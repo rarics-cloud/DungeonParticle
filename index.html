@@ -148,8 +148,8 @@
         .pixel-character-wrap{background:linear-gradient(180deg,#111c2b,#0a1019);border:2px solid #56677e;min-height:90px;box-shadow:inset 0 0 0 2px #0b111b}
         .equip-slot{min-height:70px;background:#0b121d;border:2px solid #596a82;padding:6px;display:flex;flex-direction:column;justify-content:center;font-size:11px;box-shadow:inset 0 0 0 2px #1d2a3b}
         .inventory-equip-layout{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.14fr);gap:10px;align-items:stretch}
-        .pixel-character-wrap.inventory-char-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;min-height:232px;overflow:hidden}
-        #inventory-character.inventory-char-canvas{width:84px;height:104px;image-rendering:pixelated;filter:drop-shadow(0 0 7px rgba(34,211,238,.20))}
+        .pixel-character-wrap.inventory-char-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;min-height:238px;overflow:hidden}
+        #inventory-character.inventory-char-canvas{width:100px;height:122px;image-rendering:pixelated;filter:drop-shadow(0 0 8px rgba(34,211,238,.22))}
         .inventory-char-caption{font-size:8px;font-weight:900;letter-spacing:.12em;color:#7f93ad;margin-top:6px;white-space:nowrap}
         .inventory-slot-column{display:flex;flex-direction:column;gap:7px;justify-content:center;min-width:0}
         .inventory-slot-row{min-width:0}
@@ -187,7 +187,7 @@
             #inventory-modal .inventory-slot-column { gap: 3px !important; }
             #inventory-modal .inventory-slot-column .equip-slot { min-height: 40px !important; }
             #inventory-modal .pixel-character-wrap { min-height: 0 !important; padding: 3px !important; }
-            #inventory-modal #inventory-character.inventory-char-canvas { width: 48px !important; height: 60px !important; }
+            #inventory-modal #inventory-character.inventory-char-canvas { width: 54px !important; height: 66px !important; }
             #inventory-modal .inventory-char-caption { display: none !important; }
             #inventory-modal .equip-slot { min-height: 48px !important; padding: 3px !important; font-size: 8px !important; overflow-wrap: anywhere; }
             #inventory-modal .pixel-label { font-size: 7px !important; margin-bottom: 2px !important; letter-spacing: .06em !important; }
@@ -1438,7 +1438,7 @@
           <section class="pixel-panel p-3"><h3 class="pixel-heading mb-3">[ 장비 착용 ]</h3>
             <div class="inventory-equip-layout">
               <div class="pixel-character-wrap inventory-char-stage">
-                <canvas id="inventory-character" width="84" height="104" class="inventory-char-canvas image-rendering-pixelated"></canvas>
+                <canvas id="inventory-character" width="100" height="122" class="inventory-char-canvas image-rendering-pixelated"></canvas>
                 <div class="inventory-char-caption">MERCENARY · 장착 중</div>
               </div>
               <div class="inventory-slot-column">
@@ -6853,8 +6853,8 @@
         function showVampHealFx(got) {
             const nowSec = performance.now() / 1000;
             const sway = Math.sin(nowSec * 9.1) * 4;
-            floatingTexts.push({ x: player.x + sway, y: player.y - 58, text: '+++', color: '#ef4444', life: 0.7, vy: -54 });
-            floatingTexts.push({ x: player.x - 15 + sway * 0.5, y: player.y - 46, text: `+${got}`, color: '#f87171', life: 0.7, vy: -44 });
+            floatingTexts.push({ x: player.x + sway, y: player.y - 62, text: '+++', color: '#ef4444', life: 0.7, maxLife: 0.7, vy: -54, size: 21 });
+            floatingTexts.push({ x: player.x - 17 + sway * 0.5, y: player.y - 46, text: `+${got}`, color: '#f87171', life: 0.7, maxLife: 0.7, vy: -44, size: 13 });
             for (let i = 0; i < 12; i++) {
                 particles.push({
                     x: player.x + (Math.random() - 0.5) * 24,
@@ -7552,7 +7552,7 @@
         function drawEffectLines() {
             lightningLines.forEach(l => {
                 const k = Math.max(0, l.life / l.maxLife);
-                const steps = Math.max(4, Math.round(Math.hypot(l.x2 - l.x1, l.y2 - l.y1) / 7));
+                const steps = Math.max(4, Math.round(Math.hypot(l.x2 - l.x1, l.y2 - l.y1) / 5));
                 ctx.globalAlpha = Math.min(1, k * 1.6);
                 for (let s = 0; s <= steps; s++) {
                     const t = s / steps;
@@ -7570,41 +7570,41 @@
                 }
                 ctx.globalAlpha = 1;
             });
-            // v1.9.2 : 레이피어 '>' 뾰족한 찌르기 검기 (이중 화살촉 + 궤적 코어)
+            // v1.9.2 : 레이피어 '>' 뾰족한 찌르기 검기 (두꺼운 이중 화살촉 + 궤적 코어)
             thrustEffects.forEach(th => {
                 const k = Math.max(0, th.life / th.maxLife);
-                const grow = Math.min(1, (1 - k) * 3.6 + 0.42);
+                const grow = Math.min(1, (1 - k) * 3.6 + 0.45);
                 const len = th.length * grow;
                 const px = Math.cos(th.angle), py = Math.sin(th.angle);
                 const nx = -py, ny = px;
                 ctx.globalAlpha = Math.min(1, k * 1.8);
-                // 궤적 줄기 : 끝으로 갈수록 밝아지는 픽셀 코어
-                for (let d = 10; d <= len; d += 4) {
+                // 궤적 줄기 : 끝으로 갈수록 밝아지는 픽셀 코어 + 아래위 두께
+                for (let d = 12; d <= len; d += 4) {
                     const sx = th.x + px * d, sy = th.y + py * d;
-                    fxPixel(sx, sy, d > len * 0.78 ? '#ffffff' : th.color);
-                    if (d > len * 0.35) {
-                        fxPixel(sx + nx * 4, sy + ny * 4, th.color);
-                        fxPixel(sx - nx * 4, sy - ny * 4, th.color);
-                    }
+                    fxPixel(sx, sy, d > len * 0.8 ? '#ffffff' : th.color);
+                    if (d < len * 0.66) fxPixel(sx + nx * 4, sy + ny * 4, th.color);
                 }
-                // 큰 '>' 화살촉 : 끝에서 뒤로 벌어지는 두 날
                 const tipX = th.x + px * len, tipY = th.y + py * len;
-                const arm = Math.min(30, 12 + len * 0.26);
+                const arm = Math.max(20, Math.min(54, len * 0.46));
+                // 큰 '>' 화살촉 : 끝에서 뒤로 벌어지는 두꺼운 두 날
                 for (const side of [-1, 1]) {
-                    const ax = Math.cos(th.angle + side * 0.62), ay = Math.sin(th.angle + side * 0.62);
-                    for (let d = 2; d <= arm; d += 3) {
+                    const ax = Math.cos(th.angle + side * 0.66), ay = Math.sin(th.angle + side * 0.66);
+                    for (let d = 0; d <= arm; d += 4) {
                         const bx = tipX - ax * d, by = tipY - ay * d;
-                        fxPixel(bx, by, d < arm * 0.42 ? '#ffffff' : th.color);
-                        if (d < arm * 0.72) fxPixel(bx + nx * 3 * side, by + ny * 3 * side, th.color);
+                        fxPixel(bx, by, d < arm * 0.3 ? '#ffffff' : th.color);
+                        fxPixel(bx + nx * 4 * side, by + ny * 4 * side, th.color);
+                        fxPixel(bx - nx * 4 * side, by - ny * 4 * side, th.color);
+                        if (d > arm * 0.6) fxPixel(bx - ax * 4, by - ay * 4, th.color);
                     }
                 }
-                // 안쪽 작은 '>' (이중 화살촉)
-                const tip2X = th.x + px * (len * 0.7), tip2Y = th.y + py * (len * 0.7);
-                const arm2 = arm * 0.6;
+                // 뒤쪽에 한 번 더 작은 '>' (이중 화살촉)
+                const tip2X = th.x + px * (len * 0.66), tip2Y = th.y + py * (len * 0.66);
                 for (const side of [-1, 1]) {
-                    const ax = Math.cos(th.angle + side * 0.6), ay = Math.sin(th.angle + side * 0.6);
-                    for (let d = 2; d <= arm2; d += 3) {
-                        fxPixel(tip2X - ax * d, tip2Y - ay * d, th.color);
+                    const ax = Math.cos(th.angle + side * 0.66), ay = Math.sin(th.angle + side * 0.66);
+                    for (let d = 0; d <= arm * 0.62; d += 4) {
+                        const bx = tip2X - ax * d, by = tip2Y - ay * d;
+                        fxPixel(bx, by, th.color);
+                        fxPixel(bx + nx * 4 * side, by + ny * 4 * side, th.color);
                     }
                 }
                 ctx.globalAlpha = 1;
@@ -7677,7 +7677,7 @@
             const t = (typeof now === 'number' ? now : performance.now()) / 1000;
             const fx = weaponFx();
             const acc = equippedAccessoryFxColor();
-            const cx = Math.floor(W / 2), floorY = H - 18;
+            const cx = Math.floor(W / 2), floorY = H - 20;
 
             // 스테이지 바닥
             const floorGrad = c.createLinearGradient(0, floorY - 8, 0, H);
@@ -7688,7 +7688,7 @@
 
             // 무기 오라
             const auraY = floorY - 32;
-            const auraR = 42 + Math.sin(t * 2.2) * 4;
+            const auraR = 50 + Math.sin(t * 2.2) * 5;
             const aura = c.createRadialGradient(cx, auraY, 2, cx, auraY, auraR);
             aura.addColorStop(0, withAlpha(fx.color, 0.30));
             aura.addColorStop(0.55, withAlpha(fx.color, 0.10));
@@ -7698,7 +7698,7 @@
             // 떠오르는 픽셀 파티클 (무기색 + 장신구색)
             for (let i = 0; i < 12; i++) {
                 const ph = (t * 0.34 + i * 0.317) % 1;
-                const px = cx + Math.sin(i * 2.1 + t * 1.25) * 31;
+                const px = cx + Math.sin(i * 2.1 + t * 1.25) * 37;
                 const py = floorY - 8 - ph * 72;
                 c.globalAlpha = (1 - ph) * 0.8;
                 c.fillStyle = i % 3 === 0 ? acc : (i % 3 === 1 ? fx.color : fx.glow);
@@ -7713,13 +7713,13 @@
 
             const sprite = player.dir === 'up' ? MERC_SPRITES.up : player.dir === 'down' ? MERC_SPRITES.down : (player.dir === 'left' || player.dir === 'right') ? MERC_SPRITES.right : MERC_SPRITES.idle;
             const flip = player.dir === 'left';
-            const scale = 5;
+            const scale = 6;
             const ox = cx - Math.floor(sprite[0].length * scale / 2);
             const oy = floorY - sprite.length * scale + 2;
 
             // 그림자
             c.fillStyle = 'rgba(0,0,0,0.45)';
-            c.beginPath(); c.ellipse(cx, floorY + 1, 17, 5, 0, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(cx, floorY + 1, 20, 6, 0, 0, Math.PI * 2); c.fill();
 
             // 장착 무기 실루엣 (손 위치에 무기 종류별 형태)
             const wk = equipWeaponKey();
@@ -11582,10 +11582,11 @@
             }
             ctx.globalAlpha = 1;
 
-            ctx.font = 'bold 14px "Noto Sans KR", sans-serif';
             ctx.textAlign = 'center';
             floatingTexts.forEach(f => {
-                ctx.globalAlpha = Math.max(0, f.life / 0.7);
+                const fpx = f.size || 14;
+                ctx.font = `bold ${fpx}px "Noto Sans KR", sans-serif`;
+                ctx.globalAlpha = Math.max(0, Math.min(1, f.life / (f.maxLife || 0.7)));
                 ctx.fillStyle = '#000000';
                 ctx.fillText(f.text, f.x + 1, f.y + 1);
                 ctx.fillStyle = f.color;
