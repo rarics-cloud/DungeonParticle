@@ -10980,13 +10980,13 @@
                     if ((en.hitTintTimer || 0) > 0 && en.hitTint) {
                         const k = Math.min(1, en.hitTintTimer / Math.max(0.01, en.hitTintMax || 0.18));
                         tintCol = en.hitTint;
-                        tintA = 0.26 + 0.34 * k + (en.staggerTimer > 0 ? 0.10 : 0);
+                        tintA = 0.20 + 0.26 * k + (en.staggerTimer > 0 ? 0.08 : 0);
                     } else if ((en.burnTimer || 0) > 0) {
                         tintCol = Math.sin(nowMs / 120 + en.x) > 0 ? '#fb923c' : '#ef4444';
-                        tintA = 0.24 + 0.12 * Math.sin(nowMs / 95 + en.y);
+                        tintA = 0.20 + 0.09 * Math.sin(nowMs / 95 + en.y);
                     } else if ((en.chillTimer || 0) > 0) {
                         tintCol = '#7dd3fc';
-                        tintA = 0.28 + 0.10 * Math.sin(nowMs / 150 + en.y);
+                        tintA = 0.22 + 0.08 * Math.sin(nowMs / 150 + en.y);
                     }
                     if (tintCol && tintA > 0) {
                         drawSpriteTint(sprite, en.x + staggerShakeX + slitherX, en.y + yOffset, en.scale, en.x > player.x, tintCol, tintA);
