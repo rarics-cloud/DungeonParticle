@@ -1,4 +1,4 @@
-# DungeonParticle (용병 · The Mercenary)
+# Dungeon Particle
 
 8방향 도트 액션 게임 — 브라우저에서 바로 실행되는 단일 HTML 파일 게임입니다.
 
