@@ -3265,7 +3265,7 @@
                 if (btnBossRush) btnBossRush.className = 'px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-purple-600 text-white border border-purple-400 shadow whitespace-nowrap shrink-0';
                 player.x = WORLD_WIDTH / 2;
                 player.y = WORLD_HEIGHT * 0.72;
-                bossRushRunStartBest = Object.assign({}, loadHighScores().boss_rush);
+                bossRushRunStartBest = (() => { const bb = loadHighScores().boss_rush; return { floor: bb.bestFloor, time: bb.bestTime, kills: bb.bestKills, lv: bb.bestLv }; })();
                 spawnBossRushFloor(1);
             } else {
                 tutBox.style.display = 'none';
@@ -4160,11 +4160,16 @@
         }
         function bossRushScoreHtml() {
             const r = recordBossRushScore();
-            const s = bossRushRunStartBest || { floor: 0, time: 0, kills: 0, lv: 1 };
+            const s0 = bossRushRunStartBest || {};
+            const s = {
+                floor: s0.floor !== undefined ? s0.floor : (s0.bestFloor || 0),
+                time: s0.time !== undefined ? s0.time : (s0.bestTime || 0),
+                kills: s0.kills !== undefined ? s0.kills : (s0.bestKills || 0)
+            };
             const isNew = r.floor > s.floor || (r.floor === s.floor && r.time > 0 && (s.time <= 0 || r.time < s.time)) || r.kills > s.kills;
             const tag = f => f ? ' <span style="color:#facc15;font-weight:900">NEW!</span>' : '';
             const bestFloorTxt = r.floor > 0 ? `${r.floor}층` : '—';
-            const bestTimeTxt = r.time > 0 ? formatRunTime(r.time) : '—';
+            const bestTimeTxt = r.floor > 0 ? formatRunTime(r.time) : '—';
             return `<div style="margin:0 0 18px;padding:10px 8px;background:#0f1117;border:2px solid #334155;border-radius:6px;font-size:13px;line-height:1.8;color:#e2e8f0"><div style="color:#c084fc;font-weight:900">🏆 보스 러시 최고 기록${isNew ? ' <span style="color:#facc15;font-size:12px">NEW RECORD!</span>' : ''}</div>최고 도달 ${bestFloorTxt}${tag(r.floor > s.floor)} · 도달 시간 ${bestTimeTxt}${tag(r.floor === s.floor && r.time > 0 && (s.time <= 0 || r.time < s.time))} · 최다 처치 ${r.kills}${tag(r.kills > s.kills)}</div>`;
         }
 
