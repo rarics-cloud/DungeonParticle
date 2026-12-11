@@ -2627,6 +2627,10 @@
             return icon || '◇';
         }
         function getConsumableCount(id) { return consumables[id] || 0; }
+        // v1.8.1 : 튜토리얼 모드에서는 소모품 6종을 수량 걱정 없이 무제한으로 테스트
+        function isTutorialUnlimitedItems() { return gameMode === 'tutorial'; }
+        function consumableStockText(id) { return isTutorialUnlimitedItems() ? '∞' : String(getConsumableCount(id)); }
+        function consumableRatioText(id) { return isTutorialUnlimitedItems() ? '∞ (무제한)' : `${getConsumableCount(id)}/${CONSUMABLE_MAX}`; }
         function consumableSlotName(key) { return key === 'consumable1' ? '소모품 1' : '소모품 2'; }
 
         let tutStep = 1;
@@ -4744,7 +4748,8 @@
                 poisonTimer: 0, poisonTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, comboBuffTimer: 0
             });
             // v1.8 : 소모품 수량·상인·버프 초기화 (장착 슬롯은 유지)
-            CONSUMABLES.forEach(c => { consumables[c.id] = 0; });
+            // v1.8.1 : 튜토리얼은 6종을 최대치로 채워 두고, 호드·보스 러시는 기존처럼 0으로 초기화
+            CONSUMABLES.forEach(c => { consumables[c.id] = isTutorialUnlimitedItems() ? CONSUMABLE_MAX : 0; });
             scarecrow = null;
             merchant = null;
             windElixirTimer = 0;
@@ -4843,6 +4848,12 @@
                 tutMoved = 0;
                 tutAttacked = 0;
                 tutSkilled = 0;
+                // v1.8.1 : 튜토리얼은 슬롯이 비어 있으면 HP·MP 포션을 자동 장착해 바로 써 볼 수 있게 한다
+                if (!consumSlots[0]) consumSlots[0] = 'hp_potion';
+                if (!consumSlots[1]) consumSlots[1] = consumSlots[0] === 'mp_potion' ? 'wind_elixir' : 'mp_potion';
+                saveConsumableSlots();
+                renderConsumableHUD();
+                showFullscreenToast('튜토리얼 모드: 소모품 6종 무제한! 인벤토리(I) → 소모품 탭에서 슬롯을 바꿔 바로 써 보세요.');
                 updateTutorialUI();
                 spawnEnemy('slime', player.x + 180, player.y);
                 spawnEnemy('slime', player.x - 180, player.y);
@@ -6344,17 +6355,17 @@
                         return `<div class="consumable-list-item">
                             <div>${consumableIconSvg(c.id, 26)}</div>
                             <div class="min-w-0">
-                                <div class="cl-name">${c.name} <span style="color:#fbbf24">${n}/${CONSUMABLE_MAX}</span>${inSlot ? `<span style="color:#67e8f9;font-size:9px"> · 슬롯${inSlot}</span>` : ''}</div>
+                                <div class="cl-name">${c.name} <span style="color:#fbbf24">${consumableRatioText(c.id)}</span>${inSlot ? `<span style="color:#67e8f9;font-size:9px"> · 슬롯${inSlot}</span>` : ''}</div>
                                 <div class="cl-desc">${c.desc}</div>
-                                <div class="cl-price">상점 ${c.price.toLocaleString('ko-KR')} G</div>
+                                <div class="cl-price">${isTutorialUnlimitedItems() ? '튜토리얼 · 무료 무제한' : `상점 ${c.price.toLocaleString('ko-KR')} G`}</div>
                             </div>
                             <div class="flex items-center">
                                 <button onclick="equipConsumable('${c.id}', 0)" ${inSlot === 1 ? 'disabled' : ''}>슬롯1</button>
                                 <button onclick="equipConsumable('${c.id}', 1)" ${inSlot === 2 ? 'disabled' : ''}>슬롯2</button>
                             </div>
                         </div>`;
-                    }).join('') + `<div class="text-[10px] text-slate-500 text-center pt-1">보유 수량은 떠돌이 상인에게서 구매해 채울 수 있습니다. (종류당 최대 ${CONSUMABLE_MAX}개)</div>`;
-                    document.getElementById('inventory-count').textContent = `소모품 6종 · 종류당 최대 ${CONSUMABLE_MAX}개`;
+                    }).join('') + `<div class="text-[10px] text-slate-500 text-center pt-1">${isTutorialUnlimitedItems() ? `튜토리얼 모드 · 6종 모두 무제한으로 사용할 수 있습니다. (슬롯1·슬롯2 버튼으로 자유롭게 교체)` : `보유 수량은 떠돌이 상인에게서 구매해 채울 수 있습니다. (종류당 최대 ${CONSUMABLE_MAX}개)`}</div>`;
+                    document.getElementById('inventory-count').textContent = isTutorialUnlimitedItems() ? '소모품 6종 · 튜토리얼 무제한' : `소모품 6종 · 종류당 최대 ${CONSUMABLE_MAX}개`;
                     cwrap.scrollTop = 0;
                 }
             }
@@ -6372,7 +6383,7 @@
             }
             const c = CONSUMABLE_MAP[id];
             const n = getConsumableCount(id);
-            return `${consumableIconSvg(id, 26)}<span class="cs-key">${keyLabel}</span><span class="cs-count ${n === 0 ? 'zero' : ''}">${n}</span>`;
+            return `${consumableIconSvg(id, 26)}<span class="cs-key">${keyLabel}</span><span class="cs-count ${n === 0 && !isTutorialUnlimitedItems() ? 'zero' : ''}">${consumableStockText(id)}</span>`;
         }
 
         function renderConsumableHUD() {
@@ -6396,7 +6407,7 @@
                     const id = consumSlots[i];
                     const c = id ? CONSUMABLE_MAP[id] : null;
                     if (!c) return `<div class="consumable-chip empty" style="flex:1 1 46%"><span style="font-size:9px;font-weight:900;color:#64748b">슬롯 ${i + 1} · 비어 있음</span></div>`;
-                    return `<div class="consumable-chip" style="flex:1 1 46%">${consumableIconSvg(id, 20)}<div class="min-w-0"><div class="cc-name">${c.name}</div><div class="cc-count">${i + 1}번 슬롯 · ${getConsumableCount(id)}/${CONSUMABLE_MAX}</div></div><button class="cc-clear" onclick="unequipConsumable(${i})">해제</button></div>`;
+                    return `<div class="consumable-chip" style="flex:1 1 46%">${consumableIconSvg(id, 20)}<div class="min-w-0"><div class="cc-name">${c.name}</div><div class="cc-count">${i + 1}번 슬롯 · ${consumableRatioText(id)}</div></div><button class="cc-clear" onclick="unequipConsumable(${i})">해제</button></div>`;
                 }).join('');
             }
         }
@@ -6441,12 +6452,17 @@
                 return;
             }
             const c = CONSUMABLE_MAP[id];
-            if (getConsumableCount(id) <= 0) {
-                addFloatingText(player.x, player.y - 36, `${c.name} 소진! 떠돌이 상인에게 구매하세요`, '#f87171');
-                playSound('hit');
-                return;
+            if (isTutorialUnlimitedItems()) {
+                // 튜토리얼 : 수량을 차감하지 않고 항상 최대치로 유지한다
+                consumables[id] = CONSUMABLE_MAX;
+            } else {
+                if (getConsumableCount(id) <= 0) {
+                    addFloatingText(player.x, player.y - 36, `${c.name} 소진! 떠돌이 상인에게 구매하세요`, '#f87171');
+                    playSound('hit');
+                    return;
+                }
+                consumables[id]--;
             }
-            consumables[id]--;
             applyConsumableEffect(id);
             renderConsumableHUD();
             const inv = document.getElementById('inventory-modal');
@@ -6684,20 +6700,21 @@
             if (!list) return;
             list.innerHTML = CONSUMABLES.map(c => {
                 const owned = getConsumableCount(c.id);
-                const full = owned >= CONSUMABLE_MAX;
-                const poor = gold < c.price;
+                const tut = isTutorialUnlimitedItems();
+                const full = !tut && owned >= CONSUMABLE_MAX;
+                const poor = !tut && gold < c.price;
                 const equippedSlot = consumSlots[0] === c.id ? 1 : consumSlots[1] === c.id ? 2 : 0;
                 return `<div class="shop-item bg-slate-800/80 border border-slate-700 rounded-lg p-2 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="px-icon-wrap" style="width:34px;height:34px">${consumableIconSvg(c.id, 26)}</span>
                         <div class="min-w-0">
-                            <div class="text-[11px] font-black text-slate-100">${c.name} <span class="text-amber-300">${owned}/${CONSUMABLE_MAX}</span>${equippedSlot ? `<span class="text-[9px] text-cyan-300"> · 슬롯${equippedSlot}</span>` : ''}</div>
+                            <div class="text-[11px] font-black text-slate-100">${c.name} <span class="text-amber-300">${consumableRatioText(c.id)}</span>${equippedSlot ? `<span class="text-[9px] text-cyan-300"> · 슬롯${equippedSlot}</span>` : ''}</div>
                             <div class="text-[10px] text-slate-400 leading-tight">${c.desc}</div>
                         </div>
                     </div>
                     <div class="text-right shrink-0">
-                        <div class="text-[11px] font-black ${poor ? 'text-rose-400' : 'text-amber-300'}">${c.price.toLocaleString('ko-KR')} G</div>
-                        <button type="button" onclick="buyConsumable('${c.id}')" ${full ? 'disabled' : ''} class="px-2 py-1 text-[10px] font-black border-2 ${full ? 'bg-slate-700 border-slate-600 text-slate-400' : poor ? 'bg-rose-900 border-rose-600 text-rose-200' : 'bg-amber-700 border-amber-400 text-white'}">${full ? '3개 보유' : poor ? '골드 부족' : '구매'}</button>
+                        <div class="text-[11px] font-black ${poor ? 'text-rose-400' : 'text-amber-300'}">${tut ? '무료' : `${c.price.toLocaleString('ko-KR')} G`}</div>
+                        <button type="button" onclick="buyConsumable('${c.id}')" ${full ? 'disabled' : ''} class="px-2 py-1 text-[10px] font-black border-2 ${full ? 'bg-slate-700 border-slate-600 text-slate-400' : poor ? 'bg-rose-900 border-rose-600 text-rose-200' : 'bg-amber-700 border-amber-400 text-white'}">${tut ? '무료 테스트' : full ? '3개 보유' : poor ? '골드 부족' : '구매'}</button>
                     </div>
                 </div>`;
             }).join('');
@@ -6706,6 +6723,17 @@
         function buyConsumable(id) {
             const c = CONSUMABLE_MAP[id];
             if (!c) return;
+            if (isTutorialUnlimitedItems()) {
+                // 튜토리얼 : 골드 차감·수량 제한 없이 바로 테스트
+                consumables[id] = CONSUMABLE_MAX;
+                playSound('magic');
+                renderMerchantShop();
+                renderConsumableHUD();
+                const tutInv = document.getElementById('inventory-modal');
+                if (tutInv && !tutInv.classList.contains('hidden')) renderInventory();
+                showFullscreenToast(`튜토리얼 모드에서는 ${c.name}을(를) 무료로 무제한 사용할 수 있습니다.`);
+                return;
+            }
             if (getConsumableCount(id) >= CONSUMABLE_MAX) {
                 showFullscreenToast(`${c.name}은(는) 최대 ${CONSUMABLE_MAX}개까지만 소지할 수 있습니다.`);
                 playSound('hit');
@@ -10231,7 +10259,7 @@
             updatePCKeyLabels();
             drawLobbyHeroIcon();
             // v1.8 : 소모품 슬롯 · 팝업 내부 파티클
-            try { loadConsumableSlots(); renderConsumableHUD(); initConsumableSlotInput(); installPopupParticles(); } catch (err) { console.error('소모품 UI 초기화 오류:', err); }
+            try { loadConsumableSlots(); if (isTutorialUnlimitedItems()) CONSUMABLES.forEach(c => { consumables[c.id] = CONSUMABLE_MAX; }); renderConsumableHUD(); initConsumableSlotInput(); installPopupParticles(); } catch (err) { console.error('소모품 UI 초기화 오류:', err); }
             const startHorde = new URLSearchParams(window.location.search).get('start') === 'horde';
             if (startHorde) {
                 titleScreenActive = false;
