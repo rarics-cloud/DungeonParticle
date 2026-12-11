@@ -5021,7 +5021,8 @@
         }
 
         function getCommonDamageMult() {
-            return 1 + getCommonPassiveLv('cp3') * 0.03;
+            // v1.9 : 광전사의 갑옷 공격력 +10%는 기본 베기와 모든 스킬 피해에 함께 적용
+            return (1 + getCommonPassiveLv('cp3') * 0.03) * eqDamageMult();
         }
 
         function upgradeSkill(treeKey, id) {
@@ -5351,7 +5352,7 @@
             const strMult = 1 + player.stats.str * 0.05;
             const comboMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
             const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
-            let dmg = Math.max(1, Math.round(22 * (1 + p1Lv * 0.16) * getCommonDamageMult() * strMult * comboMult * curseMult * eqDamageMult()));
+            let dmg = Math.max(1, Math.round(22 * (1 + p1Lv * 0.16) * getCommonDamageMult() * strMult * comboMult * curseMult));
 
             if (isDashAttack) {
                 const startX = player.x;
