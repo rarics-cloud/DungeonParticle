@@ -50,12 +50,20 @@
         .btn-glow:active {
             transform: scale(0.92);
         }
-        /* 메뉴 및 스킬트리 모달 내부 터치 스크롤 허용 */
+        /* 모달/오버레이 내부 터치 스크롤 허용
+           (* { touch-action: none } 때문에 자식 요소에서 시작한 터치가 스크롤을 막는다.
+            따라서 스크롤 가능한 모든 모달의 자손에게 pan-y를 강제 적용한다.) */
         #menu-modal, #menu-modal *,
         #skill-tree-modal, #skill-tree-modal *,
-        #stat-modal, #stat-modal * {
+        #stat-modal, #stat-modal *,
+        #monster-modal, #monster-modal *,
+        #inventory-modal, #inventory-modal *,
+        #mode-select-overlay, #mode-select-overlay *,
+        #boss-difficulty-overlay, #boss-difficulty-overlay *,
+        #ready-prompt-overlay, #ready-prompt-overlay * {
             touch-action: pan-y !important;
             -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
         }
         /* 터치 기기(모바일/태블릿)에서는 가로모드에서도 항상 터치패드 표시 */
         @media (hover: none) and (pointer: coarse) {
@@ -724,7 +732,7 @@
             </div>
         </div>
 
-        <!-- 우측: 모드 전환 & 스킬트리 선택 -->
+        <!-- 우측: 인벤토리 · 스텟 · 스킬트리 · (튜토리얼)몬스터 추가 · 메뉴 -->
         <div id="hud-right-controls" class="flex flex-col items-end gap-1.5 pointer-events-auto">
             <div class="flex gap-1.5">
                 <button onclick="openInventory()" id="btn-inventory" title="인벤토리 열기" aria-label="인벤토리 열기" class="px-2 py-1.5 rounded-lg bg-amber-950 border border-amber-500 shadow hover:bg-amber-900 transition shrink-0" style="image-rendering:pixelated"><svg width="25" height="25" viewBox="0 0 25 25" aria-hidden="true" shape-rendering="crispEdges"><path fill="#3b2114" d="M7 5h11v3h3v13H4V8h3z"/><path fill="#8b542b" d="M8 7h9v2h3v10H5V9h3z"/><path fill="#b8793e" d="M8 9h9v2H8zM6 11h2v6H6zM17 11h2v6h-2z"/><path fill="#d39a58" d="M10 3h5v2h2v4h-2V7h-5v2H8V5h2z"/><path fill="#5a321c" d="M10 12h5v5h-5z"/><path fill="#e0b36c" d="M11 13h3v3h-3z"/><path fill="#3b2114" d="M4 19h17v2H4z"/></svg></button>
@@ -734,18 +742,8 @@
                 <button onclick="openSkillTreeModal()" id="btn-skill-tree" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-600 text-white border border-amber-400 shadow hover:bg-amber-500 transition flex items-center gap-1 whitespace-nowrap shrink-0">
                     🌳 스킬트리 <span id="sp-badge" class="px-1.5 py-0.5 bg-slate-950 text-amber-300 rounded-full text-[10px] whitespace-nowrap">SP 1</span>
                 </button>
-                <button onclick="toggleSound()" id="btn-sound" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0" title="소리 켜기/끄기">🔊</button>
-                <button onclick="toggleFullscreen()" id="btn-fullscreen" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0" title="전체화면 전환">⛶</button>
                 <button onclick="openMonsterModal()" id="btn-monster-add" class="hidden px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-fuchsia-700 text-white border border-fuchsia-400 shadow hover:bg-fuchsia-600 transition whitespace-nowrap shrink-0" title="튜토리얼 전용 · 몬스터 추가">👾 몬스터 추가</button>
                 <button onclick="openMenuModal()" id="btn-menu" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-700 text-white border border-slate-400 shadow hover:bg-slate-600 transition flex items-center gap-1 whitespace-nowrap shrink-0" title="게임 메뉴">⚙️ 메뉴</button>
-            </div>
-
-            <!-- 3가지 스킬트리 선택 -->
-            <div class="bg-slate-900/85 backdrop-blur-sm border border-slate-700 rounded-lg p-1.5 flex gap-1 shadow-lg">
-                <button onclick="selectSkillTree('power')" id="tree-power" class="px-2 py-1 rounded text-[11px] font-bold bg-amber-600/90 text-white border border-amber-400 transition">💥 한방형</button>
-                <button onclick="selectSkillTree('combo')" id="tree-combo" class="px-2 py-1 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition">⚡ 연계형</button>
-                <button onclick="selectSkillTree('special')" id="tree-special" class="px-2 py-1 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition">❄️ 특수형</button>
-
             </div>
         </div>
     </div>
@@ -824,7 +822,7 @@
 
 
     <!-- 메뉴 모달 (v1.6: 메뉴 허브 → 키 설정 / 디스플레이 / 도감) -->
-    <div id="menu-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6">
+    <div id="menu-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeMenuModal()">
         <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5 shadow-2xl" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <h2 class="text-lg sm:text-xl font-black text-cyan-400">⚙️ 게임 메뉴</h2>
@@ -923,6 +921,13 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
+                        <div class="text-xs font-black text-emerald-300">🔊 소리 (효과음 · 배경음)</div>
+                        <div class="text-[10px] text-slate-400">게임 효과음과 배경 음악을 켜고 끕니다.</div>
+                    </div>
+                    <button type="button" onclick="toggleSound()" id="menu-btn-sound" class="px-2.5 py-1 rounded text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400 shrink-0">🔊 소리 켜짐</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
                         <div class="text-xs font-black text-amber-300">⛶ 전체화면 (주소창 숨김)</div>
                         <div class="text-[10px] text-slate-400">모바일 주소줄을 가립니다. iOS Safari는 공유 → 홈 화면에 추가를 이용하세요.</div>
                     </div>
@@ -966,7 +971,7 @@
     </div>
 
     <!-- 몬스터 추가 모달 (v1.6 · 튜토리얼 전용) -->
-    <div id="monster-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6">
+    <div id="monster-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeMonsterModal()">
         <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5 shadow-2xl" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-3 gap-2">
                 <div>
@@ -985,7 +990,7 @@
 
 
     <!-- 스텟 분배 모달 -->
-    <div id="stat-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-y-contain" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
+    <div id="stat-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-y-contain" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;" onclick="if(event.target===this) closeStatModal()">
         <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-md max-h-[82vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5 shadow-2xl my-auto" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <div>
@@ -1002,7 +1007,7 @@
     </div>
 
     <!-- 스킬트리 육성 모달 -->
-    <div id="skill-tree-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6">
+    <div id="skill-tree-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeSkillTreeModal()">
         <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-5 shadow-2xl" style="-webkit-overflow-scrolling: touch;">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <div>
@@ -1073,12 +1078,25 @@
             startBattleBgmLoop();
         }
 
+        function updateSoundUI() {
+            const btn = document.getElementById('btn-sound');
+            if (btn) btn.textContent = soundEnabled ? '🔊' : '🔇';
+            const mBtn = document.getElementById('menu-btn-sound');
+            if (mBtn) {
+                mBtn.textContent = soundEnabled ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+                mBtn.className = soundEnabled
+                    ? 'px-2.5 py-1 rounded text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400 shrink-0'
+                    : 'px-2.5 py-1 rounded text-[11px] font-black border bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-600 shrink-0';
+            }
+        }
+
         function toggleSound() {
             soundEnabled = !soundEnabled;
-            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
             if (bgmGain && audioCtx) {
                 bgmGain.gain.setTargetAtTime(shouldPlayBattleBgm() ? 0.24 : 0, audioCtx.currentTime, 0.03);
             }
+            if (soundEnabled) { try { initAudio(); } catch (_) {} }
+            updateSoundUI();
             saveUserSettings();
         }
 
@@ -2107,8 +2125,7 @@
                     }
                     if (typeof saved.soundEnabled === 'boolean') {
                         soundEnabled = saved.soundEnabled;
-                        const btnSound = document.getElementById('btn-sound');
-                        if (btnSound) btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+                        updateSoundUI();
                     }
                     if (saved.viewZoomMode === 'auto' || saved.viewZoomMode === 'normal' || saved.viewZoomMode === 'wide' || saved.viewZoomMode === 'ultrawide') {
                         viewZoomMode = saved.viewZoomMode;
@@ -2486,6 +2503,7 @@
         }
 
         function formatKeyName(k) {
+            if (typeof k !== 'string' || k.length === 0) return '미지정';
             if (k === ' ') return 'SPACE';
             if (k === 'shift') return 'SHIFT';
             if (k === 'control') return 'CTRL';
@@ -2882,10 +2900,14 @@
             if (k === 'escape') {
                 const monsterModal = document.getElementById('monster-modal');
                 if (monsterModal && !monsterModal.classList.contains('hidden')) { closeMonsterModal(); return; }
+                const skillModalEsc = document.getElementById('skill-tree-modal');
+                if (skillModalEsc && !skillModalEsc.classList.contains('hidden')) { closeSkillTreeModal(); return; }
+                const statModalEsc = document.getElementById('stat-modal');
+                if (statModalEsc && !statModalEsc.classList.contains('hidden')) { closeStatModal(); return; }
                 const inv = document.getElementById('inventory-modal');
                 if (inv && !inv.classList.contains('hidden')) { closeInventory(); return; }
                 const menuModal = document.getElementById('menu-modal');
-                if (!menuModal.classList.contains('hidden')) {
+                if (menuModal && !menuModal.classList.contains('hidden')) {
                     closeMenuModal();
                 } else if (!isPaused) {
                     openMenuModal();
@@ -3125,17 +3147,24 @@
         // ===== 메뉴 허브 / 하위 패널 =====
         let currentMenuPanel = 'hub';
         function openMenuModal() {
-            isPaused = true;
             listeningAction = null;
             listeningDevice = null;
-            updateDpadModeUI();
-            updateViewZoomUI();
-            renderKeyBindings();
-            closeMenuPanel(true);
             const modal = document.getElementById('menu-modal');
+            // 모달을 그리는 도중 예외가 나더라도 모달은 반드시 열리게 한다.
+            // (열리지 않으면 isPaused만 true로 남아 게임이 멈춘 것처럼 보인다)
+            try {
+                updateDpadModeUI();
+                updateViewZoomUI();
+                renderKeyBindings();
+                updateSoundUI();
+                closeMenuPanel(true);
+            } catch (err) {
+                console.error('메뉴 렌더링 오류:', err);
+            }
             if (!modal) return;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            isPaused = true;
             const scroller = modal.firstElementChild;
             if (scroller) scroller.scrollTop = 0;
         }
@@ -3167,7 +3196,7 @@
                 else { el.classList.add('hidden'); el.classList.remove('flex'); }
             });
             if (name === 'keys') renderKeyBindings();
-            if (name === 'display') updateViewZoomUI();
+            if (name === 'display') { updateViewZoomUI(); updateSoundUI(); }
             if (name === 'codex') {
                 renderEnemyCodex();
                 switchCodexTab('enemies');
@@ -3349,13 +3378,15 @@
                 showFullscreenToast('몬스터 추가는 튜토리얼 모드에서만 사용할 수 있습니다.');
                 return;
             }
-            buildMonsterModal();
-            isPaused = true;
-            listeningAction = null;
             const modal = document.getElementById('monster-modal');
             if (!modal) return;
+            try { buildMonsterModal(); } catch (err) { console.error('몬스터 목록 렌더링 오류:', err); }
+            listeningAction = null;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            isPaused = true;
+            const scroller = modal.firstElementChild;
+            if (scroller) scroller.scrollTop = 0;
         }
 
         function closeMonsterModal(silent) {
@@ -3438,11 +3469,12 @@
         }
 
         function updatePCKeyLabels() {
-            document.getElementById('pc-key-atk').textContent = formatKeyName(keyBinds.attack);
-            document.getElementById('pc-key-dash').textContent = formatKeyName(keyBinds.dash);
-            document.getElementById('pc-key-switch').textContent = formatKeyName(keyBinds.switchTree);
-            document.getElementById('pc-key-z').textContent = formatKeyName(keyBinds.skillZ);
-            document.getElementById('pc-key-x').textContent = formatKeyName(keyBinds.skillX);
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            set('pc-key-atk', formatKeyName(keyBinds.attack));
+            set('pc-key-dash', formatKeyName(keyBinds.dash));
+            set('pc-key-switch', formatKeyName(keyBinds.switchTree));
+            set('pc-key-z', formatKeyName(keyBinds.skillZ));
+            set('pc-key-x', formatKeyName(keyBinds.skillX));
         }
 
         function spawnEnemyFromMenu(type) {
@@ -3474,18 +3506,21 @@
 
 
         function openStatModal() {
-            isPaused = true;
-            renderStatModal();
             const modal = document.getElementById('stat-modal');
+            if (!modal) return;
+            try { renderStatModal(); } catch (err) { console.error('스텟 렌더링 오류:', err); }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            isPaused = true;
             requestAnimationFrame(() => focusModalControl(modal, 1));
         }
 
         function closeStatModal() {
             const modal = document.getElementById('stat-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
             if (levelUpSequenceActive) {
                 openSkillTreeModal();
                 return;
@@ -3586,8 +3621,10 @@
 
         function closeSkillTreeModal() {
             const modal = document.getElementById('skill-tree-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
             if (levelUpSequenceActive) {
                 levelUpSequenceActive = false;
                 isPaused = false;
@@ -3863,17 +3900,19 @@
         function selectSkillTree(tree, silent) {
             if (tree === 'flame') tree = 'power';
             currentTree = tree;
+            // HUD의 스킬형 버튼은 제거되었을 수 있으므로 요소가 있을 때만 갱신한다
             ['power', 'combo', 'special'].forEach(t => {
                 const el = document.getElementById('tree-' + t);
-                if (t === tree) {
-                    el.className = 'px-2 py-1 rounded text-[11px] font-bold bg-amber-600/90 text-white border border-amber-400 transition';
-                } else {
-                    el.className = 'px-2 py-1 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition';
-                }
+                if (!el) return;
+                el.className = t === tree
+                    ? 'px-2 py-1 rounded text-[11px] font-bold bg-amber-600/90 text-white border border-amber-400 transition'
+                    : 'px-2 py-1 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition';
             });
             const info = SKILL_TREES[tree];
-            document.getElementById('pc-name-z').textContent = info.z.name;
-            document.getElementById('pc-name-x').textContent = info.x.name;
+            const zEl = document.getElementById('pc-name-z');
+            if (zEl) zEl.textContent = info.z.name;
+            const xEl = document.getElementById('pc-name-x');
+            if (xEl) xEl.textContent = info.x.name;
             updateTouchSkillSwitch();
             if (!silent) addFloatingText(player.x, player.y - 35, `스킬트리: ${info.name}!`, '#22d3ee');
         }
@@ -5282,7 +5321,7 @@
             modal.classList.remove('hidden');
             isPaused = true;
             Object.keys(keys).forEach(k => delete keys[k]);
-            renderInventory();
+            try { renderInventory(); } catch (err) { console.error('인벤토리 렌더링 오류:', err); }
             requestAnimationFrame(() => focusModalControl(modal, 1));
         }
         function closeInventory() {
@@ -8569,11 +8608,58 @@
             lastTime = performance.now();
         }
 
+        // ===== 일시정지 상태 자동 보정 =====
+        // 여러 모달/오버레이가 각자 isPaused를 켜고 끄기 때문에, 어느 한 경로에서
+        // 되돌리지 못하면 게임이 영구히 멈춘 것처럼 보인다. 매 프레임 실제 화면 상태로
+        // 다시 계산해 어떤 경로로 빠지더라도 다음 프레임에 자동 복구되게 한다.
+        function isOverlayOpen(id) {
+            const el = document.getElementById(id);
+            if (!el) return false;
+            if (el.classList.contains('hidden')) return false;
+            if (el.style.display === 'none') return false;
+            return true;
+        }
+
+        function anyBlockingUiOpen() {
+            if (titleScreenActive || modeSelectActive || bossDifficultyActive || readyPromptActive) return true;
+            if (hordeGameOver || hordeVictory || finalGameOverActive) return true;
+            return isOverlayOpen('menu-modal') ||
+                   isOverlayOpen('monster-modal') ||
+                   isOverlayOpen('inventory-modal') ||
+                   isOverlayOpen('stat-modal') ||
+                   isOverlayOpen('skill-tree-modal');
+        }
+
+        function reconcilePauseState() {
+            const blocked = anyBlockingUiOpen();
+            if (blocked) {
+                if (!isPaused) isPaused = true;
+            } else if (isPaused) {
+                isPaused = false;
+                lastTime = performance.now();
+            }
+        }
+
+        let gameLoopErrorCount = 0;
         function gameLoop(now) {
-            const dt = Math.min(0.05, (now - lastTime) / 1000);
-            lastTime = now;
-            update(dt);
-            draw();
+            try {
+                reconcilePauseState();
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                update(dt);
+                draw();
+            } catch (err) {
+                // 한 프레임의 예외가 requestAnimationFrame 루프를 영구히 끊지 않도록 방어
+                gameLoopErrorCount++;
+                if (gameLoopErrorCount <= 3) console.error('게임 루프 오류:', err);
+                try {
+                    if (typeof ctx.reset === 'function') ctx.reset();
+                    else ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.globalAlpha = 1;
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.imageSmoothingEnabled = false;
+                } catch (_) {}
+            }
             requestAnimationFrame(gameLoop);
         }
 
