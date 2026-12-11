@@ -58,6 +58,7 @@
         #stat-modal, #stat-modal *,
         #monster-modal, #monster-modal *,
         #inventory-modal, #inventory-modal *,
+        #lobby-overlay, #lobby-overlay *,
         #mode-select-overlay, #mode-select-overlay *,
         #boss-difficulty-overlay, #boss-difficulty-overlay *,
         #ready-prompt-overlay, #ready-prompt-overlay * {
@@ -596,6 +597,41 @@
             .codex-grid { grid-template-columns: 1fr; }
             .monster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
+        /* ===== v1.7 메인 메뉴(로비) : 게임 시작 / 도감 보기 / 옵션 / 나가기 ===== */
+        #lobby-overlay {
+            position: fixed; inset: 0; z-index: 10044;
+            background: rgba(12, 9, 7, 0.92);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 12px; user-select: none; touch-action: pan-y !important;
+        }
+        .lobby-box { width: min(92vw, 420px); max-height: 92vh; overflow-y: auto; overscroll-y-contain; -webkit-overflow-scrolling: touch; touch-action: pan-y !important; }
+        .lobby-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 2px solid #35465b; padding-bottom: 7px; margin-bottom: 10px; }
+        .lobby-title { font-size: 12px; font-weight: 900; color: #fcd477; letter-spacing: 0.1em; }
+        .lobby-sub { font-size: 10px; font-weight: 800; color: #91a4bc; letter-spacing: 0.14em; }
+        .lobby-menu { display: flex; flex-direction: column; gap: 7px; }
+        .lobby-btn {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            padding: 10px 11px; text-align: left; cursor: pointer;
+            background: #182333; border: 2px solid #526078;
+            box-shadow: inset 0 0 0 2px #0b111b, 2px 2px 0 #090d14;
+            color: #e2e8f0; transition: transform .1s ease, border-color .1s ease, background .1s ease;
+        }
+        .lobby-btn:hover, .lobby-btn:focus-visible, .lobby-btn.selected {
+            transform: translateX(2px); background: #233044; border-color: #f2c66d;
+            box-shadow: inset 0 0 0 2px #4a3517, 0 0 0 2px rgba(250, 204, 21, .3);
+        }
+        .lobby-icon { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #0b111b; border: 2px solid #35465b; font-size: 18px; }
+        .lobby-copy { min-width: 0; }
+        .lobby-name { display: block; font-size: 13.5px; font-weight: 900; letter-spacing: 0.02em; }
+        .lobby-desc { display: block; font-size: 10px; font-weight: 700; color: #a9b8ca; margin-top: 1px; }
+        .lobby-foot { margin-top: 9px; text-align: center; font-size: 10px; color: #64748b; }
+        @media screen and (max-height: 520px) {
+            .lobby-box { width: min(94vw, 440px); }
+            .lobby-btn { padding: 7px 9px; }
+            .lobby-name { font-size: 12px; }
+            .lobby-desc { display: none; }
+            .lobby-icon { width: 28px; height: 28px; font-size: 15px; }
+        }
 </style>
 </head>
 <body class="relative overflow-hidden bg-slate-950">
@@ -641,6 +677,47 @@
                 </button>
             </div>
             <div style="margin-top:9px;text-align:center;font-size:10px;color:#64748b;">터치 또는 방향키 · Enter/A 선택</div>
+        </div>
+    </div>
+
+    <!-- 메인 메뉴(로비) v1.7 : 게임 시작 / 도감 보기 / 옵션 / 나가기 -->
+    <div id="lobby-overlay" role="dialog" aria-label="메인 메뉴">
+        <div class="pixel-dialog-box lobby-box">
+            <div class="lobby-head">
+                <span class="lobby-title">DUNGEON PARTICLE</span>
+                <span class="lobby-sub">MAIN MENU</span>
+            </div>
+            <div id="lobby-menu" class="lobby-menu">
+                <button type="button" class="lobby-btn selected" data-lobby="start" onclick="lobbyStartGame()">
+                    <span class="lobby-icon">⚔️</span>
+                    <span class="lobby-copy">
+                        <span class="lobby-name">게임 시작</span>
+                        <span class="lobby-desc">튜토리얼 · 호드 모드 · 보스 러시</span>
+                    </span>
+                </button>
+                <button type="button" class="lobby-btn" data-lobby="codex" onclick="lobbyOpenCodex()">
+                    <span class="lobby-icon">📖</span>
+                    <span class="lobby-copy">
+                        <span class="lobby-name">도감 보기</span>
+                        <span class="lobby-desc">적(일반·보스) · 장비(무기·방어구·장신구)</span>
+                    </span>
+                </button>
+                <button type="button" class="lobby-btn" data-lobby="options" onclick="lobbyOpenOptions()">
+                    <span class="lobby-icon">⚙️</span>
+                    <span class="lobby-copy">
+                        <span class="lobby-name">옵션</span>
+                        <span class="lobby-desc">키 설정 · 화면 시야 · 전체화면 · 소리</span>
+                    </span>
+                </button>
+                <button type="button" class="lobby-btn" data-lobby="exit" onclick="lobbyExitToTitle()">
+                    <span class="lobby-icon">🚪</span>
+                    <span class="lobby-copy">
+                        <span class="lobby-name">나가기</span>
+                        <span class="lobby-desc">타이틀 화면으로 돌아갑니다</span>
+                    </span>
+                </button>
+            </div>
+            <div class="lobby-foot">터치 또는 방향키 · Enter/A 선택</div>
         </div>
     </div>
 
@@ -825,15 +902,16 @@
     <div id="menu-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeMenuModal()">
         <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5 shadow-2xl" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
-                <h2 class="text-lg sm:text-xl font-black text-cyan-400">⚙️ 게임 메뉴</h2>
+                <h2 id="menu-modal-title" class="text-lg sm:text-xl font-black text-cyan-400">⚙️ 게임 메뉴</h2>
                 <div class="flex items-center gap-2">
-                    <button onclick="closeMenuModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">닫기 (계속)</button>
+                    <button onclick="closeMenuModal()" id="menu-modal-close-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">닫기 (계속)</button>
                 </div>
             </div>
 
-            <!-- 메뉴 허브 (v1.6) : 모드 변경 / 키 설정 / 디스플레이 / 도감 / 타이틀로 / 닫기 -->
+            <!-- 메뉴 허브 (v1.6) : 모드 변경 / 키 설정 / 디스플레이 / 도감 / 타이틀로 / 닫기
+                 v1.7: 메인 메뉴(로비)에서 열면 '모드 변경 / 타이틀로' 항목을 숨기고 '← 메인 메뉴'로 바뀐다 -->
             <div id="menu-hub" class="flex flex-col gap-2">
-                <button type="button" class="menu-hub-btn" onclick="openModeSelectFromMenu()">
+                <button type="button" class="menu-hub-btn" id="menu-hub-mode" onclick="openModeSelectFromMenu()">
                     <span class="menu-hub-icon">🎮</span>
                     <span>
                         <span class="menu-hub-title">모드 변경</span>
@@ -861,7 +939,7 @@
                         <span class="menu-hub-desc" style="display:block">적(일반/보스) · 장비(무기/방어구/장신구)</span>
                     </span>
                 </button>
-                <button type="button" class="menu-hub-btn" onclick="goToTitleFromMenu()">
+                <button type="button" class="menu-hub-btn" id="menu-hub-totitle" onclick="goToTitleFromMenu()">
                     <span class="menu-hub-icon">🏠</span>
                     <span>
                         <span class="menu-hub-title">타이틀로</span>
@@ -871,8 +949,8 @@
                 <button type="button" class="menu-hub-btn" onclick="closeMenuModal()">
                     <span class="menu-hub-icon">✕</span>
                     <span>
-                        <span class="menu-hub-title">닫기</span>
-                        <span class="menu-hub-desc" style="display:block">게임으로 계속</span>
+                        <span class="menu-hub-title" id="menu-hub-close-title">닫기</span>
+                        <span class="menu-hub-desc" style="display:block" id="menu-hub-close-desc">게임으로 계속</span>
                     </span>
                 </button>
             </div>
@@ -2402,6 +2480,21 @@
                         else if (just(0) || just(9)) confirmBossDifficulty();
                         continue;
                     }
+                    if (lobbyActive && !isOverlayOpen('menu-modal')) {
+                        const axY = gp.axes?.[1] || 0;
+                        if (just(12) || (axY < -0.6 && performance.now() - gpMenuNavAt > 220)) {
+                            gpMenuNavAt = performance.now();
+                            moveLobbySelection(-1);
+                        } else if (just(13) || (axY > 0.6 && performance.now() - gpMenuNavAt > 220)) {
+                            gpMenuNavAt = performance.now();
+                            moveLobbySelection(1);
+                        } else if (just(0) || just(9)) {
+                            confirmLobbySelection();
+                        } else if (just(1)) {
+                            lobbyExitToTitle();
+                        }
+                        continue;
+                    }
                     if (readyPromptActive) {
                         if (pressed.some((_, b) => just(b))) {
                             dismissReadyPrompt();
@@ -2527,12 +2620,18 @@
             hordeGameOver = false;
             hordeDeathTimer = null;
             isPaused = true;
+            closeLobby();
+            menuFromLobby = false;
+            modeSelectFromMenu = false;
+            bossDifficultyActive = false;
             ['horde-game-over', 'horde-victory', 'horde-final-gameover', 'stage-clear-banner'].forEach(id => {
                 const o = document.getElementById(id);
                 if (o) o.remove();
             });
             const ms = document.getElementById('mode-select-overlay');
             if (ms) ms.style.display = 'none';
+            const bd = document.getElementById('boss-difficulty-overlay');
+            if (bd) bd.style.display = 'none';
             const rp = document.getElementById('ready-prompt-overlay');
             if (rp) rp.style.display = 'none';
 
@@ -2562,8 +2661,94 @@
         }
 
         function goToTitleFromMenu() {
+            menuFromLobby = false;
             closeMenuModal();
             showTitleScreenOverlay();
+        }
+
+        // ===== v1.7 메인 메뉴(로비) =====
+        // 타이틀 → 로비 → (게임 시작 / 도감 보기 / 옵션 / 나가기)
+        let lobbyActive = false;
+        let lobbyIndex = 0;
+        let menuFromLobby = false;   // 메뉴 모달을 로비에서 열었는지(인게임 메뉴와 구분)
+
+        function setLobbyVisible(visible) {
+            const el = document.getElementById('lobby-overlay');
+            if (el) el.style.display = visible ? 'flex' : 'none';
+        }
+
+        function updateLobbySelection() {
+            const cards = document.querySelectorAll('#lobby-menu .lobby-btn');
+            cards.forEach((c, idx) => c.classList.toggle('selected', idx === lobbyIndex));
+        }
+
+        function openLobby() {
+            uiTransitionLockUntil = performance.now() + 420;
+            lobbyActive = true;
+            lobbyIndex = 0;
+            menuFromLobby = false;
+            isPaused = true;
+            updateLobbySelection();
+            setLobbyVisible(true);
+        }
+
+        function closeLobby() {
+            lobbyActive = false;
+            setLobbyVisible(false);
+        }
+
+        function moveLobbySelection(delta) {
+            const cards = document.querySelectorAll('#lobby-menu .lobby-btn');
+            if (!cards.length) return;
+            lobbyIndex = (lobbyIndex + delta + cards.length) % cards.length;
+            updateLobbySelection();
+            try { playSound('slash'); } catch (_) {}
+        }
+
+        function confirmLobbySelection() {
+            const cards = document.querySelectorAll('#lobby-menu .lobby-btn');
+            const card = cards[lobbyIndex];
+            if (!card) return;
+            const action = card.dataset.lobby;
+            if (action === 'start') lobbyStartGame();
+            else if (action === 'codex') lobbyOpenCodex();
+            else if (action === 'options') lobbyOpenOptions();
+            else lobbyExitToTitle();
+        }
+
+        // 1) 게임 시작 : 기존 모드 선택 화면(뒤로 = 메인 메뉴)
+        function lobbyStartGame() {
+            if (!lobbyActive || performance.now() < uiTransitionLockUntil) return;
+            uiTransitionLockUntil = performance.now() + 420;
+            openModeSelect('lobby');
+            try { playSound('magic'); } catch (_) {}
+        }
+
+        // 2) 도감 보기 : 로비 문맥의 메뉴 모달을 도감 패널로 바로 열기
+        function lobbyOpenCodex() {
+            if (!lobbyActive || performance.now() < uiTransitionLockUntil) return;
+            uiTransitionLockUntil = performance.now() + 300;
+            openMenuModal();
+            openMenuPanel('codex');
+            try { playSound('magic'); } catch (_) {}
+        }
+
+        // 3) 옵션 : 로비 문맥의 메뉴 허브(키 설정 / 디스플레이 / 도감 / 메인 메뉴)
+        function lobbyOpenOptions() {
+            if (!lobbyActive || performance.now() < uiTransitionLockUntil) return;
+            uiTransitionLockUntil = performance.now() + 300;
+            menuFromLobby = true;
+            openMenuModal();
+            try { playSound('magic'); } catch (_) {}
+        }
+
+        // 4) 나가기 : 타이틀 대기 화면("아무 키나 눌러 시작")으로 복귀
+        function lobbyExitToTitle() {
+            if (!lobbyActive || performance.now() < uiTransitionLockUntil) return;
+            uiTransitionLockUntil = performance.now() + 420;
+            closeLobby();
+            showTitleScreenOverlay();
+            try { playSound('slash'); } catch (_) {}
         }
 
         let mobileAutoFsDone = false;
@@ -2622,7 +2807,7 @@
                 el.style.pointerEvents = 'none';
                 setTimeout(() => { if (el.parentNode) el.remove(); }, 320);
             }
-            openModeSelect();
+            openLobby();
             try { playSound('magic'); } catch (_) {}
         }
 
@@ -2652,9 +2837,13 @@
         }
 
         function openModeSelect(fromMenu) {
-            modeSelectFromMenu = !!fromMenu;
+            // fromMenu: undefined/false = 타이틀, true/'menu' = 인게임 메뉴, 'lobby' = 메인 메뉴(로비)
+            modeSelectFromMenu = fromMenu || false;
             const backBtn = document.getElementById('mode-select-back');
-            if (backBtn) backBtn.style.display = modeSelectFromMenu ? 'inline-block' : 'none';
+            if (backBtn) {
+                backBtn.style.display = modeSelectFromMenu ? 'inline-block' : 'none';
+                backBtn.textContent = modeSelectFromMenu === 'lobby' ? '← 뒤로' : '← 메뉴';
+            }
             modeSelectActive = true;
             isPaused = true;
             modeSelectIndex = 0;
@@ -2666,11 +2855,19 @@
 
         function closeModeSelectToMenu() {
             if (!modeSelectActive || !modeSelectFromMenu) return;
+            const from = modeSelectFromMenu;
             modeSelectActive = false;
             modeSelectFromMenu = false;
             const ms = document.getElementById('mode-select-overlay');
             if (ms) ms.style.display = 'none';
-            openMenuModal();
+            if (from === 'lobby') {
+                // 로비에서 열었던 모드 선택 → 뒤로 가면 로비로 복귀 (게임 화면은 시작 전 상태 그대로 유지)
+                isPaused = true;
+                if (!lobbyActive) openLobby();
+                else setLobbyVisible(true);
+            } else {
+                openMenuModal();
+            }
         }
 
         function updateModeSelectUI() {
@@ -2771,6 +2968,8 @@
         }
 
         function beginModeRun(mode) {
+            closeLobby();
+            modeSelectFromMenu = false;
             setGameMode(mode);
             if (mode === 'horde' || mode === 'boss_rush') {
                 readyPromptActive = true;
@@ -2847,6 +3046,20 @@
                 }
                 return;
             }
+            // v1.7 메인 메뉴(로비) : 키보드로 항목 이동·선택, ESC는 나가기
+            if (lobbyActive && !isOverlayOpen('menu-modal')) {
+                e.preventDefault();
+                if (e.key === 'Escape') {
+                    lobbyExitToTitle();
+                } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    moveLobbySelection(-1);
+                } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    moveLobbySelection(1);
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    confirmLobbySelection();
+                }
+                return;
+            }
             if (readyPromptActive) {
                 e.preventDefault();
                 dismissReadyPrompt();
@@ -2868,6 +3081,9 @@
                 return;
             }
             const k = e.key.toLowerCase();
+
+            // 로비에서 옵션/도감을 열어 둔 동안에는 게임용 단축키(I/스텟/스킬트리)를 막는다
+            if (lobbyActive && !modeSelectActive && k !== 'escape' && k !== keyBinds.menuWindow) return;
 
             // 키보드 키설정 대기 중일 때
             if (listeningAction && listeningDevice === 'kb') {
@@ -3146,9 +3362,35 @@
 
         // ===== 메뉴 허브 / 하위 패널 =====
         let currentMenuPanel = 'hub';
+        // 로비(메인 메뉴) 문맥과 인게임 문맥을 같은 메뉴 모달로 처리한다.
+        // 로비에서는 '모드 변경 / 타이틀로'를 숨기고 닫기 동작을 '메인 메뉴로'로 바꿉니다.
+        function applyMenuContextUI() {
+            const lobbyCtx = !!menuFromLobby;
+            const modeBtn = document.getElementById('menu-hub-mode');
+            if (modeBtn) modeBtn.style.display = lobbyCtx ? 'none' : '';
+            const titleBtn = document.getElementById('menu-hub-totitle');
+            if (titleBtn) titleBtn.style.display = lobbyCtx ? 'none' : '';
+            const heading = document.getElementById('menu-modal-title');
+            if (heading) heading.textContent = lobbyCtx ? '⚙️ 옵션' : '⚙️ 게임 메뉴';
+            const closeBtn = document.getElementById('menu-modal-close-btn');
+            if (closeBtn) closeBtn.textContent = lobbyCtx ? '← 메인 메뉴' : '닫기 (계속)';
+            const closeTitle = document.getElementById('menu-hub-close-title');
+            if (closeTitle) closeTitle.textContent = lobbyCtx ? '메인 메뉴로' : '닫기';
+            const closeDesc = document.getElementById('menu-hub-close-desc');
+            if (closeDesc) closeDesc.textContent = lobbyCtx ? '메인 메뉴로 돌아갑니다' : '게임으로 계속';
+            const modal = document.getElementById('menu-modal');
+            if (modal) {
+                modal.querySelectorAll('.menu-back-btn').forEach(b => {
+                    b.textContent = lobbyCtx ? '← 옵션' : '← 메뉴';
+                });
+            }
+        }
+
         function openMenuModal() {
             listeningAction = null;
             listeningDevice = null;
+            // 인게임 HUD에서 열면 게임 문맥, 로비에서 열면 로비 문맥
+            menuFromLobby = !!lobbyActive && !titleScreenActive;
             const modal = document.getElementById('menu-modal');
             // 모달을 그리는 도중 예외가 나더라도 모달은 반드시 열리게 한다.
             // (열리지 않으면 isPaused만 true로 남아 게임이 멈춘 것처럼 보인다)
@@ -3158,6 +3400,7 @@
                 renderKeyBindings();
                 updateSoundUI();
                 closeMenuPanel(true);
+                applyMenuContextUI();
             } catch (err) {
                 console.error('메뉴 렌더링 오류:', err);
             }
@@ -3165,12 +3408,12 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             isPaused = true;
+            if (menuFromLobby) setLobbyVisible(false);
             const scroller = modal.firstElementChild;
             if (scroller) scroller.scrollTop = 0;
         }
 
         function closeMenuModal() {
-            isPaused = false;
             listeningAction = null;
             saveUserSettings();
             const modal = document.getElementById('menu-modal');
@@ -3180,6 +3423,15 @@
             }
             closeMonsterModal(true);
             markModalClosedGuard();
+            if (menuFromLobby) {
+                // 로비에서 열었던 메뉴 → 게임을 재개하지 않고 메인 메뉴로 복귀
+                menuFromLobby = false;
+                applyMenuContextUI();
+                if (lobbyActive) { setLobbyVisible(true); isPaused = true; }
+                else isPaused = false;
+            } else {
+                isPaused = false;
+            }
             lastTime = performance.now();
         }
 
@@ -3228,6 +3480,8 @@
                 modal.classList.remove('flex');
             }
             listeningAction = null;
+            menuFromLobby = false;
+            applyMenuContextUI();
             markModalClosedGuard();
             openModeSelect(true);
         }
@@ -8621,7 +8875,7 @@
         }
 
         function anyBlockingUiOpen() {
-            if (titleScreenActive || modeSelectActive || bossDifficultyActive || readyPromptActive) return true;
+            if (lobbyActive || titleScreenActive || modeSelectActive || bossDifficultyActive || readyPromptActive) return true;
             if (hordeGameOver || hordeVictory || finalGameOverActive) return true;
             return isOverlayOpen('menu-modal') ||
                    isOverlayOpen('monster-modal') ||
