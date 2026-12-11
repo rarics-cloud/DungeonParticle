@@ -2878,7 +2878,7 @@
                 ctx.restore();
             }
 
-            // ---- 바닥 전조 : 패턴 3 (270도 열물 부채꼴, 뒤 90도 안전) ----
+            // ---- 바닥 전조 : 패턴 3 (270도 먹물 부채꼴, 뒤 90도 안전) ----
             if (state === 'ink_windup') {
                 const prog = 1 - Math.max(0, (en.tentTimer || 0) / 0.5);
                 const gap = Math.PI / 2;
@@ -10165,9 +10165,9 @@
                         en.frostActionCd = 3.2;
                     }
                 } else if (en.isTentacle) {
-                    // v2.0 텐타클(거대 갑오링어) 보스 AI — 4패턴 순환
+                    // v2.0 텐타클(거대 갑오징어) 보스 AI — 4패턴 순환
                     // 1) 8방향 중 무작위 2방향 긴 다리 뻗기  2) 점프 후 착지 + 360° 파도
-                    // 3) 270° 열물 발사(피견 시 화면 흐림)   4) 다리를 쭉 뻗고 360° 회전 전진
+                    // 3) 270° 먹물 발사(피격 시 화면 흐림)   4) 다리를 쭉 뻗고 360° 회전 전진
                     const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate();
                     en.tentPhase += dt * 3.4 * rate;
                     const T = en.tentState || 'idle';
@@ -10348,7 +10348,7 @@
                                 en.tentJumpH = 0;
                                 startAttackTelegraph(en, 0.45);
                             } else if (pattern === 2) {
-                                // 패턴 3 : 270° 열물 발사 (전방 방향 고정, 뒤 90° 안전)
+                                // 패턴 3 : 270° 먹물 발사 (전방 방향 고정, 뒤 90° 안전)
                                 en.tentAngle = aimAng;
                                 en.tentState = 'ink_windup';
                                 en.tentTimer = 0.5;
@@ -12360,7 +12360,7 @@
 
             enemyProjectiles.forEach(ep => {
                 if (ep.isInkShot) {
-                    // v2.0 : 텐타클 열물 탄 — 검푸른 덩어리에 청록 테두리
+                    // v2.0 : 텐타클 먹물 탄 — 검푸른 덩어리에 청록 테두리
                     const px = Math.floor(ep.x), py = Math.floor(ep.y);
                     const wob = Math.floor(Math.sin(performance.now() / 90 + ep.x) * 2);
                     ctx.save();
@@ -12477,7 +12477,7 @@
                 ctx.restore();
             }
 
-            // v2.0 : 텐타클 열물 디버프 — 화면을 짙게 덮지만 플레이어·적·전조 실루엣은 희미하게 보이게 남긴다
+            // v2.0 : 텐타클 먹물 디버프 — 화면을 짙게 덮지만 플레이어·적·전조 실루엣은 희미하게 보이게 남긴다
             if (inkBlindTimer > 0) {
                 const tRemain = inkBlindTimer;
                 const fadeIn = Math.min(1, (inkBlindMax - tRemain) / 0.16);
@@ -12488,7 +12488,7 @@
                 const nowMs = performance.now();
                 ctx.save();
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
-                // 플레이어 주변은 숨통이 트이게, 가장자리로 갈수록 짙은 열물
+                // 플레이어 주변은 숨통이 트이게, 가장자리로 갈수록 짙은 먹물
                 const inkRadius = Math.max(canvas.width, canvas.height) * 0.82;
                 const inkg = ctx.createRadialGradient(psx, psy, 40, psx, psy, inkRadius);
                 inkg.addColorStop(0, `rgba(3, 12, 18, ${a * 0.36})`);
@@ -12497,7 +12497,7 @@
                 inkg.addColorStop(1, `rgba(1, 6, 10, ${a * 0.93})`);
                 ctx.fillStyle = inkg;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
-                // 열물 열록 · 흐르는 방울
+                // 먹물 얼룩 · 흐르는 방울
                 inkBlobs.forEach((b, idx) => {
                     const bx = b.x * canvas.width + Math.sin(nowMs / 1400 + b.wob) * 12;
                     const by = b.y * canvas.height + Math.cos(nowMs / 1600 + b.wob) * 10 + (1 - tRemain / Math.max(0.01, inkBlindMax)) * 30 * b.drip;
@@ -12513,7 +12513,7 @@
                     ctx.lineWidth = 3;
                     ctx.stroke();
                 });
-                // 짧은 시간마다 열물 방울이 떨어지는 연출
+                // 짧은 시간마다 먹물 방울이 떨어지는 연출
                 ctx.globalAlpha = a * 0.5;
                 ctx.fillStyle = '#0b1220';
                 for (let d = 0; d < 7; d++) {
