@@ -3370,8 +3370,7 @@
             if (modeBtn) modeBtn.style.display = lobbyCtx ? 'none' : '';
             const titleBtn = document.getElementById('menu-hub-totitle');
             if (titleBtn) titleBtn.style.display = lobbyCtx ? 'none' : '';
-            const heading = document.getElementById('menu-modal-title');
-            if (heading) heading.textContent = lobbyCtx ? '⚙️ 옵션' : '⚙️ 게임 메뉴';
+            updateMenuHeading();
             const closeBtn = document.getElementById('menu-modal-close-btn');
             if (closeBtn) closeBtn.textContent = lobbyCtx ? '← 메인 메뉴' : '닫기 (계속)';
             const closeTitle = document.getElementById('menu-hub-close-title');
@@ -3384,6 +3383,14 @@
                     b.textContent = lobbyCtx ? '← 옵션' : '← 메뉴';
                 });
             }
+        }
+
+        function updateMenuHeading() {
+            const heading = document.getElementById('menu-modal-title');
+            if (!heading) return;
+            if (!menuFromLobby) { heading.textContent = '⚙️ 게임 메뉴'; return; }
+            const titles = { hub: '⚙️ 옵션', keys: '⌨️ 키 설정', display: '🖥️ 디스플레이', codex: '📖 도감' };
+            heading.textContent = titles[currentMenuPanel] || '⚙️ 옵션';
         }
 
         function openMenuModal() {
@@ -3399,6 +3406,7 @@
                 updateViewZoomUI();
                 renderKeyBindings();
                 updateSoundUI();
+                currentMenuPanel = 'hub';
                 closeMenuPanel(true);
                 applyMenuContextUI();
             } catch (err) {
@@ -3453,6 +3461,7 @@
                 renderEnemyCodex();
                 switchCodexTab('enemies');
             }
+            updateMenuHeading();
             const modal = document.getElementById('menu-modal');
             const scroller = modal && modal.firstElementChild;
             if (scroller) scroller.scrollTop = 0;
@@ -3467,6 +3476,7 @@
             });
             if (!silent) {
                 currentMenuPanel = 'hub';
+                updateMenuHeading();
                 const modal = document.getElementById('menu-modal');
                 const scroller = modal && modal.firstElementChild;
                 if (scroller) scroller.scrollTop = 0;
