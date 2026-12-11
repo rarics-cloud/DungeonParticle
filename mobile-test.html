@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DP viewport test</title>
+<style>
+  html,body{margin:0;padding:0;background:#05070b;color:#9aa8bd;font:10px/1.2 monospace}
+  body{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+  .cell{display:flex;flex-direction:column;gap:2px}
+  .cap{color:#4b5a70}
+  iframe{display:block;border:0;background:#000}
+</style>
+</head>
+<body>
+<script>
+  var q = new URLSearchParams(location.search);
+  var src = q.get('src') || './index.html';
+  var auto = q.get('auto') === '1';
+  var sizes = (q.get('sizes') || '800x360').split(',').map(function (s) {
+    var p = s.split('x'); return [parseInt(p[0], 10), parseInt(p[1], 10)];
+  });
+  window.framesBySize = {};
+  window.ready = [];
+  sizes.forEach(function (pair, i) {
+    var cell = document.createElement('div');
+    cell.className = 'cell';
+    var cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.textContent = pair[0] + 'x' + pair[1];
+    var f = document.createElement('iframe');
+    f.id = 'f' + i;
+    f.width = pair[0];
+    f.height = pair[1];
+    f.src = src;
+    cell.appendChild(cap);
+    cell.appendChild(f);
+    document.body.appendChild(cell);
+    window.framesBySize[pair[0] + 'x' + pair[1]] = f;
+    if (auto) {
+      f.addEventListener('load', function () {
+        var w = f.contentWindow;
+        setTimeout(function () { try { w.dismissTitleScreen(); } catch (e) {} }, 300);
+        setTimeout(function () { try { w.lobbyStartGame(); } catch (e) {} }, 900);
+        setTimeout(function () { try { w.chooseGameMode('tutorial'); } catch (e) {} }, 1500);
+        setTimeout(function () { window.ready.push(f.id); }, 2400);
+      });
+    }
+  });
+</script>
+</body>
+</html>
