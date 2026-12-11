@@ -147,6 +147,13 @@
         .pixel-label{font-size:9px;font-weight:900;letter-spacing:.16em;color:#91a4bc;margin-bottom:4px}
         .pixel-character-wrap{background:linear-gradient(180deg,#111c2b,#0a1019);border:2px solid #56677e;min-height:90px;box-shadow:inset 0 0 0 2px #0b111b}
         .equip-slot{min-height:70px;background:#0b121d;border:2px solid #596a82;padding:6px;display:flex;flex-direction:column;justify-content:center;font-size:11px;box-shadow:inset 0 0 0 2px #1d2a3b}
+        .inventory-equip-layout{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.14fr);gap:10px;align-items:stretch}
+        .pixel-character-wrap.inventory-char-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;min-height:232px;overflow:hidden}
+        #inventory-character.inventory-char-canvas{width:84px;height:104px;image-rendering:pixelated;filter:drop-shadow(0 0 7px rgba(34,211,238,.20))}
+        .inventory-char-caption{font-size:8px;font-weight:900;letter-spacing:.12em;color:#7f93ad;margin-top:6px;white-space:nowrap}
+        .inventory-slot-column{display:flex;flex-direction:column;gap:7px;justify-content:center;min-width:0}
+        .inventory-slot-row{min-width:0}
+        .inventory-slot-column .equip-slot{min-height:52px}
         .equip-slot .item-name{font-weight:900;color:#f8d78b}
         .pixel-btn{background:#26364a;border:2px solid #718096;color:#dbe6f4;font-size:10px;font-weight:900;letter-spacing:.06em;box-shadow:inset 0 -2px #101722}
         .pixel-btn:hover{background:#3a4d65}.pixel-btn.active{background:#805b22;border-color:#f2c66d;color:#fff1c2}
@@ -176,10 +183,12 @@
             #inventory-modal .inventory-shell > .grid { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) !important; gap: 6px !important; }
             #inventory-modal .pixel-panel { min-height: 0 !important; padding: 6px !important; overflow: hidden; }
             #inventory-modal .pixel-heading { font-size: 10px !important; margin-bottom: 5px !important; }
-            #inventory-modal .pixel-panel > div.grid { grid-template-columns: minmax(0,1fr) 42px minmax(0,1fr) !important; gap: 4px !important; }
+            #inventory-modal .inventory-equip-layout { grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr) !important; gap: 4px !important; }
+            #inventory-modal .inventory-slot-column { gap: 3px !important; }
+            #inventory-modal .inventory-slot-column .equip-slot { min-height: 40px !important; }
             #inventory-modal .pixel-character-wrap { min-height: 0 !important; padding: 3px !important; }
-            #inventory-modal #inventory-character { width: 30px !important; height: 35px !important; }
-            #inventory-modal .pixel-character-wrap > div { font-size: 6px !important; letter-spacing: 0 !important; margin-top: 2px !important; }
+            #inventory-modal #inventory-character.inventory-char-canvas { width: 48px !important; height: 60px !important; }
+            #inventory-modal .inventory-char-caption { display: none !important; }
             #inventory-modal .equip-slot { min-height: 48px !important; padding: 3px !important; font-size: 8px !important; overflow-wrap: anywhere; }
             #inventory-modal .pixel-label { font-size: 7px !important; margin-bottom: 2px !important; letter-spacing: .06em !important; }
             #inventory-modal .pixel-panel .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 5px !important; }
@@ -1426,11 +1435,18 @@
       <div class="inventory-shell w-full max-w-6xl max-h-[95vh] overflow-y-auto p-3 sm:p-5 text-slate-100">
         <div class="flex items-center justify-between gap-3 mb-3 border-b-2 border-amber-500/50 pb-3"><div><div class="text-[10px] tracking-[0.3em] text-amber-400 font-black">■ MERCENARY / EQUIPMENT</div><h2 class="text-xl sm:text-2xl font-black tracking-widest">인벤토리</h2></div><div class="flex items-center gap-2"><div class="pixel-gold px-3 py-2 text-amber-300 font-black text-sm">GOLD <span id="inventory-gold">0</span></div><button onclick="closeInventory()" class="pixel-btn px-3 py-2">닫기 ✕</button></div></div>
         <div class="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-3">
-          <section class="pixel-panel p-3"><h3 class="pixel-heading mb-3">[ 장비 착용 ]</h3><div class="grid grid-cols-[1fr_112px_1fr] sm:grid-cols-[1fr_170px_1fr] gap-2 items-center">
-            <div class="space-y-3"><div><div class="pixel-label">WEAPON</div><div id="equip-weapon" class="equip-slot"></div></div><div><div class="pixel-label">ARMOR</div><div id="equip-armor" class="equip-slot"></div></div></div>
-            <div class="pixel-character-wrap flex flex-col items-center justify-center p-2"><canvas id="inventory-character" width="36" height="42" class="w-[36px] h-[42px] image-rendering-pixelated"></canvas></div>
-            <div class="space-y-3"><div><div class="pixel-label">ACCESSORY</div><div id="equip-accessory" class="equip-slot"></div></div><div><div class="pixel-label">SLOT INFO</div><div class="equip-slot" style="align-items:center;justify-content:center;text-align:center;color:#64748b;font-size:9.5px;font-weight:900;line-height:1.4">무기 1 · 방어구 1<br>장신구 1 (v1.9)</div></div></div>
-          </div><div class="mt-3"><div class="pixel-label">CONSUMABLE SLOT 1 / 2</div><div id="consumable-equip-row"></div></div><p class="text-[10px] text-slate-500 text-center mt-3">장착된 슬롯의 해제 버튼으로 장비를 벗을 수 있습니다.</p></section>
+          <section class="pixel-panel p-3"><h3 class="pixel-heading mb-3">[ 장비 착용 ]</h3>
+            <div class="inventory-equip-layout">
+              <div class="pixel-character-wrap inventory-char-stage">
+                <canvas id="inventory-character" width="84" height="104" class="inventory-char-canvas image-rendering-pixelated"></canvas>
+                <div class="inventory-char-caption">MERCENARY · 장착 중</div>
+              </div>
+              <div class="inventory-slot-column">
+                <div class="inventory-slot-row"><div class="pixel-label">WEAPON</div><div id="equip-weapon" class="equip-slot"></div></div>
+                <div class="inventory-slot-row"><div class="pixel-label">ARMOR</div><div id="equip-armor" class="equip-slot"></div></div>
+                <div class="inventory-slot-row"><div class="pixel-label">ACCESSORY</div><div id="equip-accessory" class="equip-slot"></div></div>
+              </div>
+            </div><div class="mt-3"><div class="pixel-label">CONSUMABLE SLOT 1 / 2</div><div id="consumable-equip-row"></div></div><p class="text-[10px] text-slate-500 text-center mt-3">장착된 슬롯의 해제 버튼으로 장비를 벗을 수 있습니다.</p></section>
           <section class="pixel-panel p-3 min-h-[330px]"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="pixel-heading" id="inventory-list-title">[ 보유 장비 ]</h3><span id="inventory-count" class="text-[10px] text-slate-400"></span></div>
             <div class="grid grid-cols-5 gap-1.5 mb-3"><button class="inventory-filter pixel-btn active" data-filter="all" onclick="setInventoryFilter('all')">전체</button><button class="inventory-filter pixel-btn" data-filter="weapon" onclick="setInventoryFilter('weapon')">무기</button><button class="inventory-filter pixel-btn" data-filter="armor" onclick="setInventoryFilter('armor')">방어구</button><button class="inventory-filter pixel-btn" data-filter="accessory" onclick="setInventoryFilter('accessory')">장신구</button><button class="inventory-filter pixel-btn" data-filter="consumable" onclick="setInventoryFilter('consumable')">소모품</button></div><div id="inventory-items" class="inventory-list flex flex-col gap-1.5"></div><div id="inventory-consumables" class="inventory-list hidden flex-col gap-1.5"></div>
           </section></div><div class="text-center text-[10px] text-slate-500 mt-3 tracking-wide">I KEY : INVENTORY · PAUSED WHILE INVENTORY IS OPEN</div>
@@ -1798,8 +1814,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v1.9.1';
-        const GAME_BUILD_NUMBER = '20261211.3';
+        const GAME_BUILD_VERSION = 'v1.9.2';
+        const GAME_BUILD_NUMBER = '20261211.4';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2169,6 +2185,52 @@
                     noiseSrc.stop(now + dur);
                     return;
                 }
+            } catch (e) {}
+        }
+
+        // v1.9.2 : 연쇄 번개검 — 치지직거리는 전기 스파크 SFX (음소거 설정 준수)
+        let lastZapSoundAt = 0;
+        function playZapSound() {
+            if (!soundEnabled) return;
+            const nowMs = performance.now();
+            if (nowMs - lastZapSoundAt < 90) return;
+            lastZapSoundAt = nowMs;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const dur = 0.24;
+                const rate = 8000;
+                const buf = audioCtx.createBuffer(1, Math.floor(rate * dur), rate);
+                const data = buf.getChannelData(0);
+                let last = 0;
+                for (let i = 0; i < data.length; i++) {
+                    const pr = i / data.length;
+                    const white = Math.random() * 2 - 1;
+                    last = last * 0.42 + white * 0.58;
+                    const crackle = Math.random() < 0.14 + pr * 0.3 ? 1 : 0.22;
+                    const env = Math.pow(1 - pr, 1.5);
+                    data[i] = (last * 0.55 + white * 0.45) * crackle * env * 0.85;
+                }
+                const src = audioCtx.createBufferSource();
+                src.buffer = buf;
+                const hp = audioCtx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.setValueAtTime(1500, now);
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.5, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+                src.start(now); src.stop(now + dur);
+                const osc = audioCtx.createOscillator();
+                const og = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(1900, now);
+                osc.frequency.exponentialRampToValueAtTime(240, now + 0.11);
+                og.gain.setValueAtTime(0.11, now);
+                og.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.connect(og); og.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.13);
             } catch (e) {}
         }
 
@@ -2632,6 +2694,25 @@
             }
         }
 
+        // v1.9.2 : 스프라이트에 속성 색을 입히는 틴트 오버레이
+        function drawSpriteTint(sprite, cx, cy, scale, flipX, color, alpha) {
+            const rows = sprite.length;
+            const cols = sprite[0].length;
+            const startX = cx - (cols * scale) / 2;
+            const startY = cy - (rows * scale) / 2;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(0.75, alpha));
+            ctx.fillStyle = color;
+            for (let r = 0; r < rows; r++) {
+                for (let cc = 0; cc < cols; cc++) {
+                    const ch = sprite[r][flipX ? (cols - 1 - cc) : cc];
+                    if (!PALETTE[ch]) continue;
+                    ctx.fillRect(Math.floor(startX + cc * scale), Math.floor(startY + r * scale), scale, scale);
+                }
+            }
+            ctx.restore();
+        }
+
         // ==========================================
         // 4. 게임 상태, 플레이어 & 스킬트리 데이터
         // ==========================================
@@ -2716,7 +2797,7 @@
             // 무기 5종
             { key: 'wave_sword', name: '파동검', type: 'weapon', icon: 'dp-e-wave', effect: '3타마다 전방 관통 파동 검기 (85% 피해)', desc: '기본 베기 3타마다 전방 260px를 관통하는 시안 파동 검기를 날린다.' },
             { key: 'rapier', name: '레이피어', type: 'weapon', icon: 'dp-e-rapier', effect: '길게 찌르기 · 피해 1.5배 · 직선 관통', desc: '부채꼴 베기 대신 앞으로 길게 찌른다. 사거리 +55%, 폭은 좁고 피해 1.5배, 뒷줄까지 관통한다.' },
-            { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', effect: '360도 원형 베기 · 범위 +15% · 공격속도 -27%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 38% 길어진다.' },
+            { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', effect: '360도 원형 베기 · 범위 +15% · 공격속도 -57%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 2.35배(0.28초 → 약 0.66초)로 길어져 묵직하게 휘두른다.' },
             { key: 'resonance_sword', name: '공명 마검', type: 'weapon', icon: 'dp-e-resonance', effect: 'Z·X 적중 0.5초 뒤 2차 폭발 (40% · 90px)', desc: '보라 검기. Z·X 스킬이 적중한 자리에 0.5초 뒤 반경 90px 파티클 폭발이 터져 원 피해의 40%를 준다.' },
             { key: 'chain_sword', name: '연쇄 번개검', type: 'weapon', icon: 'dp-e-chain', effect: '적중 시 연쇄 번개 3회 (65/45/30%)', desc: '일렉트릭 옐로우 검기. 기본 베기·스킬 적중 시 주변 적에게 최대 3회 연쇄 번개가 튀고 일반 몹을 0.45초 경직시킨다.' },
             // 방어구 5종
@@ -5302,7 +5383,8 @@
 
             const isDashAttack = player.dashAttackWindow > 0;
             player.dashAttackWindow = 0;
-            const atkDur = isDashAttack ? 0.26 : 0.22;
+            // v1.9.2 : 광전사 대검은 한 번 휘두르는 모션 자체도 묵직하게
+            const atkDur = isDashAttack ? 0.26 : (weaponKey === 'greatsword' ? 0.30 : 0.22);
             if (isDashAttack) {
                 // 회피 공격 동안은 공격 모션이 끝날 때까지 무적 판정 유지
                 player.invuln = Math.max(player.invuln || 0, atkDur);
@@ -5310,12 +5392,12 @@
             } else {
                 player.dashAttackInvulnActive = false;
             }
-            player.attackLockTimer = isDashAttack ? 0.14 : 0.10;
+            player.attackLockTimer = isDashAttack ? 0.14 : (weaponKey === 'greatsword' ? 0.16 : 0.10);
 
             player.attackTimer = atkDur;
             // v1.9 : 공격속도 — 광란의 팔찌 +12% · 광전사의 갑옷 +10% · 전환의 코어 +10%
             let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
-            if (weaponKey === 'greatsword') atkCd *= 1.38; // 광전사 대검 : 기본 쿨타임 +38%
+            if (weaponKey === 'greatsword') atkCd *= 2.35; // v1.9.2 : 광전사 대검 기본 쿨타임 2.35배 (0.28초 → 약 0.66초) 묵직한 공속
             player.attackCooldown = Math.max(0.10, atkCd);
             player.swingAngle = Math.atan2(player.facingY, player.facingX);
             playSound('slash');
@@ -5341,31 +5423,59 @@
                 player.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, player.y + Math.sin(player.swingAngle) * lungeDist));
                 resolveObstacleCollision(player, 14);
 
-                dmg = Math.round(dmg * 1.25);
                 screenShake = Math.max(screenShake, 6);
                 triggerVibration([20, 15]);
 
-                // 시원한 전진 질풍 2중 검기 & 충격파
-                slashEffects.push({
-                    x: player.x, y: player.y, angle: player.swingAngle,
-                    radius: 84, life: 0.22, maxLife: 0.22, color: fx.color, width: 20
-                });
-                slashEffects.push({
-                    x: player.x, y: player.y, angle: player.swingAngle,
-                    radius: 68, life: 0.18, maxLife: 0.18, color: fx.glow, width: 10
-                });
-                shockwaves.push({ x: startX, y: startY, r: 8, maxR: 62, color: fx.color, life: 0.22, maxLife: 0.22 });
-                spawnParticles(player.x, player.y, fx.glow, 16, 210);
-                spawnParticles(player.x, player.y, '#e0f2fe', 10, 170);
-
-                hitEnemiesInArc(player.x, player.y, 98, player.swingAngle, Math.PI * 0.85, dmg, 260);
+                if (weaponKey === 'rapier') {
+                    // v1.9.2 : 레이피어 회피 공격 = 부채꼴 대신 긴 직선 관통 찌르기 (피해 1.5배 · 민트 '>' 검기)
+                    const thrustDmg = Math.round(dmg * 1.5);
+                    spawnThrustEffect(player.x, player.y, player.swingAngle, 132, '#34d399');
+                    slashEffects.push({
+                        x: player.x, y: player.y, angle: player.swingAngle,
+                        radius: 92, life: 0.16, maxLife: 0.16, color: '#34d399', width: 8
+                    });
+                    shockwaves.push({ x: startX, y: startY, r: 8, maxR: 58, color: '#34d399', life: 0.2, maxLife: 0.2 });
+                    spawnParticles(player.x + Math.cos(player.swingAngle) * 58, player.y + Math.sin(player.swingAngle) * 58, '#34d399', 16, 210);
+                    spawnParticles(player.x + Math.cos(player.swingAngle) * 108, player.y + Math.sin(player.swingAngle) * 108, '#d1fae5', 10, 150);
+                    hitEnemiesInRect(player.x, player.y, player.swingAngle, 128, 18, thrustDmg, 250);
+                } else if (weaponKey === 'greatsword') {
+                    // v1.9.2 : 광전사 대검 회피 공격 = 360도 원형 베기
+                    dmg = Math.round(dmg * 1.25);
+                    slashEffects.push({
+                        x: player.x, y: player.y, angle: 0,
+                        radius: 96, life: 0.24, maxLife: 0.24, color: '#ef4444', width: 24, fullCircle: true
+                    });
+                    slashEffects.push({
+                        x: player.x, y: player.y, angle: 0,
+                        radius: 70, life: 0.18, maxLife: 0.18, color: '#fecaca', width: 10, fullCircle: true
+                    });
+                    shockwaves.push({ x: startX, y: startY, r: 10, maxR: 96, color: '#ef4444', life: 0.24, maxLife: 0.24 });
+                    spawnParticles(player.x, player.y, '#ef4444', 22, 230);
+                    spawnParticles(player.x, player.y, '#fecaca', 12, 180);
+                    hitEnemiesInArc(player.x, player.y, 96, 0, Math.PI * 2, dmg, 240);
+                } else {
+                    dmg = Math.round(dmg * 1.25);
+                    // 시원한 전진 질풍 2중 검기 & 충격파
+                    slashEffects.push({
+                        x: player.x, y: player.y, angle: player.swingAngle,
+                        radius: 84, life: 0.22, maxLife: 0.22, color: fx.color, width: 20
+                    });
+                    slashEffects.push({
+                        x: player.x, y: player.y, angle: player.swingAngle,
+                        radius: 68, life: 0.18, maxLife: 0.18, color: fx.glow, width: 10
+                    });
+                    shockwaves.push({ x: startX, y: startY, r: 8, maxR: 62, color: fx.color, life: 0.22, maxLife: 0.22 });
+                    spawnParticles(player.x, player.y, fx.glow, 16, 210);
+                    spawnParticles(player.x, player.y, '#e0f2fe', 10, 170);
+                    hitEnemiesInArc(player.x, player.y, 98, player.swingAngle, Math.PI * 0.85, dmg, 260);
+                }
             } else if (weaponKey === 'rapier') {
                 // 레이피어 : 앞으로 길게 찌르기 (길이 +55%, 폭 좁게, 피해 1.5배, 뒷줄까지 직선 관통)
                 const thrustDmg = Math.round(dmg * 1.5);
-                spawnThrustEffect(player.x, player.y, player.swingAngle, 112, fx.color);
+                spawnThrustEffect(player.x, player.y, player.swingAngle, 116, fx.color);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 40, player.y + Math.sin(player.swingAngle) * 40, fx.color, 12, 190);
-                spawnParticles(player.x + Math.cos(player.swingAngle) * 92, player.y + Math.sin(player.swingAngle) * 92, fx.glow, 8, 120);
-                hitEnemiesInRect(player.x, player.y, player.swingAngle, 108, 17, thrustDmg, 140);
+                spawnParticles(player.x + Math.cos(player.swingAngle) * 96, player.y + Math.sin(player.swingAngle) * 96, fx.glow, 8, 120);
+                hitEnemiesInRect(player.x, player.y, player.swingAngle, 110, 17, thrustDmg, 140);
                 screenShake = Math.max(screenShake, 3);
             } else if (weaponKey === 'greatsword') {
                 // 광전사 대검 : 360도 원형 베기 (범위 +15%)
@@ -5686,6 +5796,14 @@
             return hitWall;
         }
 
+        // v1.9.2 : 적에게 잠깐 속성 색 틴트를 입힌다 (피격·경직 연출)
+        function applyEnemyTint(en, color, dur) {
+            if (!en || !color) return;
+            en.hitTint = color;
+            en.hitTintTimer = Math.max(en.hitTintTimer || 0, dur);
+            en.hitTintMax = Math.max(dur, en.hitTintMax || 0.18);
+        }
+
         function damageEnemy(en, dmg, knockback, srcX, srcY, opts) {
             const kind = (opts && opts.kind) || 'hit';
             const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + getCommonPassiveLv('cp3') * 0.01);
@@ -5705,6 +5823,9 @@
             const willDie = en.hp - hpDmg <= 0;
             en.hp -= hpDmg;
             en.flash = 0.16;
+            // v1.9.2 : 속성검/속성 상태 피격 — 맞은 속성 색으로 잠깐 물들며 경직된다
+            const tintColor = (opts && opts.tint) || (kind === 'hit' ? weaponFx().color : kind === 'chain' ? '#facc15' : null);
+            if (tintColor && hpDmg > 0 && !willDie) applyEnemyTint(en, tintColor, isCrit ? 0.28 : 0.18);
 
             if (willDie) {
                 en.vx = 0;
@@ -5727,7 +5848,7 @@
             // v1.9 : 장비 적중 효과 (직접 타격에만, 화상·번개 틱에는 재발동하지 않음)
             if (kind === 'hit') onHitEquipEffects(en, finalDmg);
             // 흡혈 송곳니 : 적 처치 시 HP +2
-            if (en.hp <= 0 && hasEquip('vamp_fang')) healPlayerAmount(2);
+            if (en.hp <= 0 && hasEquip('vamp_fang')) healPlayerAmount(2, { vamp: true });
         }
 
         // ==========================================
@@ -6511,6 +6632,26 @@
             }
         }
 
+        // v1.9.2 : 불씨 반지 — 이글이글 타오르는 화염 파티클 (주황·노랑·붉은 불꽃)
+        const FLAME_COLORS = ['#ef4444', '#f97316', '#fb923c', '#facc15', '#fde047'];
+        function spawnFlameParticles(x, y, radius, count) {
+            const r = Math.max(8, radius || 14);
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const d = Math.random() * r;
+                particles.push({
+                    x: x + Math.cos(a) * d,
+                    y: y + Math.sin(a) * d * 0.7 - 2,
+                    vx: (Math.random() - 0.5) * 30,
+                    vy: -32 - Math.random() * 62,
+                    size: 2 + Math.random() * 3,
+                    color: FLAME_COLORS[(Math.random() * FLAME_COLORS.length) | 0],
+                    life: 0.34 + Math.random() * 0.34,
+                    maxLife: 0.68
+                });
+            }
+        }
+
         function addFloatingText(x, y, text, color) {
             floatingTexts.push({ x, y, text, color, life: 0.7, vy: -40 });
         }
@@ -6671,7 +6812,8 @@
         // v1.9 : 장비 효과 · 보물상자 · 10웨이브 장비 상인 · 보스러시 출전 세팅
         // ==========================================
         let waveSlashes = [];       // 파동검 관통 검기
-        let lightningLines = [];    // 연쇄 번개 궤적·레이피어 찌르기 궤적
+        let lightningLines = [];    // 연쇄 번개 궤적
+        let thrustEffects = [];     // v1.9.2 : 레이피어 '>' 찌르기 검기
         let delayedBlasts = [];     // 공명 마검 2차 폭발
         let treasureChests = [];    // 빛나는 장비 상자
         let equipMerchant = null;   // 10웨이브 장비 상인
@@ -6695,13 +6837,36 @@
             updateHUD();
         }
 
-        function healPlayerAmount(n) {
+        function healPlayerAmount(n, opts) {
             if (!(n > 0)) return;
             const before = player.hp;
             player.hp = Math.min(player.maxHp, player.hp + n);
             const got = Math.round(player.hp - before);
-            if (got > 0) addFloatingText(player.x, player.y - 44, `+${got} HP`, '#4ade80');
+            if (got > 0) {
+                if (opts && opts.vamp) showVampHealFx(got);
+                else addFloatingText(player.x, player.y - 44, `+${got} HP`, '#4ade80');
+            }
             updateHUD();
+        }
+
+        // v1.9.2 : 흡혈 회복 — 머리 위로 빨간 '+++'와 피의 픽셀이 떠오른다
+        function showVampHealFx(got) {
+            const nowSec = performance.now() / 1000;
+            const sway = Math.sin(nowSec * 9.1) * 4;
+            floatingTexts.push({ x: player.x + sway, y: player.y - 58, text: '+++', color: '#ef4444', life: 0.7, vy: -54 });
+            floatingTexts.push({ x: player.x - 15 + sway * 0.5, y: player.y - 46, text: `+${got}`, color: '#f87171', life: 0.7, vy: -44 });
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x: player.x + (Math.random() - 0.5) * 24,
+                    y: player.y - 10 - Math.random() * 22,
+                    vx: (Math.random() - 0.5) * 24,
+                    vy: -42 - Math.random() * 58,
+                    size: 2 + Math.random() * 2,
+                    color: Math.random() < 0.55 ? '#ef4444' : '#f87171',
+                    life: 0.42 + Math.random() * 0.28,
+                    maxLife: 0.7
+                });
+            }
         }
 
         function nearestOtherEnemy(from, maxDist, exclude) {
@@ -6751,6 +6916,8 @@
             en.burnTimer = Math.max(en.burnTimer || 0, 3.5);
             en.burnDmg = Math.max(3, Math.round(6 + player.lv * 0.6));
             en.burnTick = Math.min(en.burnTick || 0.5, 0.5);
+            // v1.9.2 : 화상 발화 — 불꽃이 확 타오르는 파티클 버스트
+            spawnFlameParticles(en.x, en.y - 4, (en.radius || 14) * 0.9, 14);
             spawnParticles(en.x, en.y - 6, '#f97316', 8, 110);
             spawnParticles(en.x, en.y - 6, '#facc15', 4, 80);
             if (!wasBurning) addFloatingText(en.x, en.y - 30, '화상!', '#fb923c');
@@ -6766,6 +6933,10 @@
             const mults = [0.65, 0.45, 0.30];
             const hitSet = new Set([from]);
             let cur = from;
+            // 타격한 본체도 잠깐 번개색으로 물든다
+            applyEnemyTint(from, '#facc15', 0.22);
+            spawnParticles(from.x, from.y - 10, '#facc15', 6, 120);
+            playZapSound();
             for (let i = 0; i < 3; i++) {
                 const next = nearestOtherEnemy(cur, 190, hitSet);
                 if (!next) break;
@@ -6773,7 +6944,11 @@
                 lightningLines.push({ x1: cur.x, y1: cur.y - 8, x2: next.x, y2: next.y - 8, life: 0.18, maxLife: 0.18, color: '#facc15', width: 2 });
                 damageEnemy(next, dmg, 40, cur.x, cur.y, { kind: 'chain' });
                 if (!next.isBoss && !next.isElite) next.staggerTimer = Math.max(next.staggerTimer || 0, 0.45);
-                spawnParticles(next.x, next.y - 10, '#facc15', 8, 130);
+                // v1.9.2 : 연쇄 대상도 노란 번개 틴트 + 노란 파티클
+                applyEnemyTint(next, '#facc15', 0.34);
+                spawnParticles(next.x, next.y - 10, '#facc15', 10, 150);
+                spawnParticles(next.x, next.y - 4, '#fef08a', 7, 120);
+                spawnParticles(next.x, next.y, '#ffffff', 4, 95);
                 hitSet.add(next);
                 cur = next;
             }
@@ -6798,7 +6973,7 @@
             // 서리 핵 : 타격 시 10% — 85px 1.5초 둔화
             if (hasEquip('frost_core') && Math.random() < 0.10) chillNearby(en.x, en.y, 85, 1.5);
             // 흡혈 송곳니 : 정예·보스 타격 시 8% — HP +1
-            if (hasEquip('vamp_fang') && (en.isBoss || en.isElite) && Math.random() < 0.08) healPlayerAmount(1);
+            if (hasEquip('vamp_fang') && (en.isBoss || en.isElite) && Math.random() < 0.08) healPlayerAmount(1, { vamp: true });
             // 공명 마검 : Z·X 적중 자리에 0.5초 뒤 2차 파티클 폭발 (원 피해 40% · 반경 90px)
             if (hasEquip('resonance_sword') && isSkillHit && now - lastResonanceAt > 140) {
                 lastResonanceAt = now;
@@ -6836,18 +7011,35 @@
             }
         }
 
+        // v1.9.2 : 레이피어 — 막대기 대신 앞이 뾰족한 '>' 화살촉 검기
         function spawnThrustEffect(x, y, angle, length, color) {
-            lightningLines.push({
-                x1: x, y1: y - 6,
-                x2: x + Math.cos(angle) * length, y2: y - 6 + Math.sin(angle) * length,
-                life: 0.16, maxLife: 0.16, color: color || '#34d399', width: 4, straight: true
-            });
+            thrustEffects.push({ x, y: y - 6, angle, length, color: color || '#34d399', life: 0.24, maxLife: 0.24 });
+            const tipX = x + Math.cos(angle) * length;
+            const tipY = y - 6 + Math.sin(angle) * length;
+            const cMain = color || '#34d399';
+            const cGlow = cMain === '#34d399' ? '#d1fae5' : '#ffffff';
+            for (let i = 0; i < 9; i++) {
+                particles.push({
+                    x: tipX + (Math.random() - 0.5) * 10,
+                    y: tipY + (Math.random() - 0.5) * 10,
+                    vx: Math.cos(angle) * (70 + Math.random() * 140) + (Math.random() - 0.5) * 110,
+                    vy: Math.sin(angle) * (70 + Math.random() * 140) + (Math.random() - 0.5) * 110,
+                    size: 2 + Math.random() * 2,
+                    color: Math.random() < 0.5 ? cMain : cGlow,
+                    life: 0.20 + Math.random() * 0.22,
+                    maxLife: 0.42
+                });
+            }
         }
 
         function updateEffectLines(dt) {
             for (let i = lightningLines.length - 1; i >= 0; i--) {
                 lightningLines[i].life -= dt;
                 if (lightningLines[i].life <= 0) lightningLines.splice(i, 1);
+            }
+            for (let i = thrustEffects.length - 1; i >= 0; i--) {
+                thrustEffects[i].life -= dt;
+                if (thrustEffects[i].life <= 0) thrustEffects.splice(i, 1);
             }
         }
 
@@ -7378,6 +7570,45 @@
                 }
                 ctx.globalAlpha = 1;
             });
+            // v1.9.2 : 레이피어 '>' 뾰족한 찌르기 검기 (이중 화살촉 + 궤적 코어)
+            thrustEffects.forEach(th => {
+                const k = Math.max(0, th.life / th.maxLife);
+                const grow = Math.min(1, (1 - k) * 3.6 + 0.42);
+                const len = th.length * grow;
+                const px = Math.cos(th.angle), py = Math.sin(th.angle);
+                const nx = -py, ny = px;
+                ctx.globalAlpha = Math.min(1, k * 1.8);
+                // 궤적 줄기 : 끝으로 갈수록 밝아지는 픽셀 코어
+                for (let d = 10; d <= len; d += 4) {
+                    const sx = th.x + px * d, sy = th.y + py * d;
+                    fxPixel(sx, sy, d > len * 0.78 ? '#ffffff' : th.color);
+                    if (d > len * 0.35) {
+                        fxPixel(sx + nx * 4, sy + ny * 4, th.color);
+                        fxPixel(sx - nx * 4, sy - ny * 4, th.color);
+                    }
+                }
+                // 큰 '>' 화살촉 : 끝에서 뒤로 벌어지는 두 날
+                const tipX = th.x + px * len, tipY = th.y + py * len;
+                const arm = Math.min(30, 12 + len * 0.26);
+                for (const side of [-1, 1]) {
+                    const ax = Math.cos(th.angle + side * 0.62), ay = Math.sin(th.angle + side * 0.62);
+                    for (let d = 2; d <= arm; d += 3) {
+                        const bx = tipX - ax * d, by = tipY - ay * d;
+                        fxPixel(bx, by, d < arm * 0.42 ? '#ffffff' : th.color);
+                        if (d < arm * 0.72) fxPixel(bx + nx * 3 * side, by + ny * 3 * side, th.color);
+                    }
+                }
+                // 안쪽 작은 '>' (이중 화살촉)
+                const tip2X = th.x + px * (len * 0.7), tip2Y = th.y + py * (len * 0.7);
+                const arm2 = arm * 0.6;
+                for (const side of [-1, 1]) {
+                    const ax = Math.cos(th.angle + side * 0.6), ay = Math.sin(th.angle + side * 0.6);
+                    for (let d = 2; d <= arm2; d += 3) {
+                        fxPixel(tip2X - ax * d, tip2Y - ay * d, th.color);
+                    }
+                }
+                ctx.globalAlpha = 1;
+            });
             // 파동검 검기 : 시안 파티클 파도
             waveSlashes.forEach(w => {
                 const k = Math.max(0, w.life / w.maxLife);
@@ -7405,6 +7636,7 @@
             isPaused = true;
             Object.keys(keys).forEach(k => delete keys[k]);
             try { renderInventory(); } catch (err) { console.error('인벤토리 렌더링 오류:', err); }
+            try { startInventoryCharLoop(); } catch (err) {}
             requestAnimationFrame(() => focusModalControl(modal, 1));
         }
         function closeInventory() {
@@ -7420,13 +7652,131 @@
         // v1.9.1 : 등급이 없어졌으므로 정렬은 분류(무기→방어구→장신구) 순서만 따른다
         function itemPower(it) { if(typeof it.power==='number') return it.power; return it.type==='weapon'?3:it.type==='armor'?2:1; }
         function itemEffect(it) { return it.effect || (it.type==='weapon'?'기본 검기':it.type==='armor'?'추가 효과 없음':'추가 효과 없음'); }
-        function drawInventoryCharacter() {
-            const canvas=document.getElementById('inventory-character'); if(!canvas||typeof MERC_SPRITES==='undefined') return;
-            const c=canvas.getContext('2d'); c.clearRect(0,0,canvas.width,canvas.height);
-            const sprite=player.dir==='up'?MERC_SPRITES.up:player.dir==='down'?MERC_SPRITES.down:(player.dir==='left'||player.dir==='right')?MERC_SPRITES.right:MERC_SPRITES.idle, flip=player.dir==='left';
-            // 전투 화면과 동일한 픽셀 배율(3배)로 표시: 확대된 초상화가 아닌 실제 플레이어 크기
-            const scale=3, ox=Math.floor((canvas.width-sprite[0].length*scale)/2), oy=Math.floor((canvas.height-sprite.length*scale)/2);
-            for(let y=0;y<sprite.length;y++) for(let x=0;x<sprite[y].length;x++){const ch=sprite[y][flip?sprite[y].length-1-x:x],color=PALETTE[ch];if(color){c.fillStyle=color;c.fillRect(ox+x*scale,oy+y*scale,scale,scale);}}
+        // v1.9.2 : 인벤토리 캐릭터 스테이지 — 장착 중인 무기 색 오라·검기·장신구 파티클이 살아 움직인다
+        let inventoryCharRaf = null;
+        function withAlpha(hex, a) {
+            const raw = (hex || '#888888').replace('#', '');
+            const full = raw.length === 3 ? raw.split('').map(x => x + x).join('') : raw;
+            const n = parseInt(full, 16) || 0;
+            return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+        }
+        function equippedAccessoryFxColor() {
+            const map = {
+                ember_ring: '#fb923c', frost_core: '#7dd3fc', vamp_fang: '#f87171', magnet_charm: '#facc15',
+                feather: '#a7f3d0', bracelet: '#fda4af', confuse_mask: '#c084fc', fear_skull: '#a855f7',
+                taunt_banner: '#f59e0b', convert_core: '#67e8f9'
+            };
+            return map[eqKey('accessory')] || '#64748b';
+        }
+        function drawInventoryCharacter(now) {
+            const canvas = document.getElementById('inventory-character');
+            if (!canvas || typeof MERC_SPRITES === 'undefined') return;
+            const c = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height;
+            c.clearRect(0, 0, W, H);
+            const t = (typeof now === 'number' ? now : performance.now()) / 1000;
+            const fx = weaponFx();
+            const acc = equippedAccessoryFxColor();
+            const cx = Math.floor(W / 2), floorY = H - 18;
+
+            // 스테이지 바닥
+            const floorGrad = c.createLinearGradient(0, floorY - 8, 0, H);
+            floorGrad.addColorStop(0, 'rgba(64,88,120,0.45)');
+            floorGrad.addColorStop(1, 'rgba(8,13,22,0)');
+            c.fillStyle = floorGrad; c.fillRect(0, floorY - 8, W, H - floorY + 8);
+            c.fillStyle = 'rgba(148,180,214,0.28)'; c.fillRect(9, floorY, W - 18, 1);
+
+            // 무기 오라
+            const auraY = floorY - 32;
+            const auraR = 42 + Math.sin(t * 2.2) * 4;
+            const aura = c.createRadialGradient(cx, auraY, 2, cx, auraY, auraR);
+            aura.addColorStop(0, withAlpha(fx.color, 0.30));
+            aura.addColorStop(0.55, withAlpha(fx.color, 0.10));
+            aura.addColorStop(1, withAlpha(fx.color, 0));
+            c.fillStyle = aura; c.beginPath(); c.arc(cx, auraY, auraR, 0, Math.PI * 2); c.fill();
+
+            // 떠오르는 픽셀 파티클 (무기색 + 장신구색)
+            for (let i = 0; i < 12; i++) {
+                const ph = (t * 0.34 + i * 0.317) % 1;
+                const px = cx + Math.sin(i * 2.1 + t * 1.25) * 31;
+                const py = floorY - 8 - ph * 72;
+                c.globalAlpha = (1 - ph) * 0.8;
+                c.fillStyle = i % 3 === 0 ? acc : (i % 3 === 1 ? fx.color : fx.glow);
+                c.fillRect(Math.round(px), Math.round(py), i % 2 ? 2 : 3, i % 2 ? 2 : 3);
+            }
+            c.globalAlpha = 1;
+
+            // 장신구 발치 링
+            c.strokeStyle = withAlpha(acc, 0.42 + 0.22 * Math.sin(t * 3.1));
+            c.lineWidth = 1;
+            c.beginPath(); c.ellipse(cx, floorY + 1, 22, 6, 0, 0, Math.PI * 2); c.stroke();
+
+            const sprite = player.dir === 'up' ? MERC_SPRITES.up : player.dir === 'down' ? MERC_SPRITES.down : (player.dir === 'left' || player.dir === 'right') ? MERC_SPRITES.right : MERC_SPRITES.idle;
+            const flip = player.dir === 'left';
+            const scale = 5;
+            const ox = cx - Math.floor(sprite[0].length * scale / 2);
+            const oy = floorY - sprite.length * scale + 2;
+
+            // 그림자
+            c.fillStyle = 'rgba(0,0,0,0.45)';
+            c.beginPath(); c.ellipse(cx, floorY + 1, 17, 5, 0, 0, Math.PI * 2); c.fill();
+
+            // 장착 무기 실루엣 (손 위치에 무기 종류별 형태)
+            const wk = equipWeaponKey();
+            const handX = cx + (flip ? -11 : 11), handY = oy + 26;
+            c.save();
+            if (wk === 'greatsword') {
+                c.strokeStyle = fx.color; c.lineWidth = 5; c.lineCap = 'butt';
+                c.beginPath(); c.moveTo(handX, handY + 8); c.lineTo(handX + (flip ? -16 : 16), handY - 16); c.stroke();
+                c.strokeStyle = fx.glow; c.lineWidth = 1.5;
+                c.beginPath(); c.moveTo(handX, handY + 6); c.lineTo(handX + (flip ? -14 : 14), handY - 14); c.stroke();
+            } else if (wk === 'rapier') {
+                c.strokeStyle = fx.glow; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(handX, handY + 5); c.lineTo(handX + (flip ? -21 : 21), handY - 19); c.stroke();
+                c.fillStyle = fx.color; c.fillRect(handX + (flip ? -23 : 21), handY - 21, 2, 2);
+            } else {
+                c.strokeStyle = fx.color; c.lineWidth = 3;
+                c.beginPath(); c.moveTo(handX, handY + 4); c.lineTo(handX + (flip ? -14 : 14), handY - 13); c.stroke();
+                c.strokeStyle = fx.glow; c.lineWidth = 1;
+                c.beginPath(); c.moveTo(handX + (flip ? -3 : 3), handY + 1); c.lineTo(handX + (flip ? -13 : 13), handY - 11); c.stroke();
+            }
+            c.restore();
+
+            // 캐릭터 픽셀
+            for (let y = 0; y < sprite.length; y++) {
+                for (let x = 0; x < sprite[y].length; x++) {
+                    const ch = sprite[y][flip ? sprite[y].length - 1 - x : x];
+                    const color = PALETTE[ch];
+                    if (color) { c.fillStyle = color; c.fillRect(ox + x * scale, oy + y * scale, scale, scale); }
+                }
+            }
+
+            // 주기적인 검기 아크 (무기색)
+            const cyc = (t % 1.8) / 1.8;
+            if (cyc < 0.3) {
+                const k = cyc / 0.3;
+                c.save();
+                c.translate(cx, oy + 26);
+                c.rotate(-1.15 + k * 2.5);
+                c.globalAlpha = (1 - k) * 0.85;
+                c.strokeStyle = fx.color; c.lineWidth = 4; c.lineCap = 'round';
+                c.beginPath(); c.arc(0, 0, 29, -0.55, 0.55); c.stroke();
+                c.globalAlpha = (1 - k) * 0.95;
+                c.strokeStyle = fx.glow; c.lineWidth = 1.5;
+                c.beginPath(); c.arc(0, 0, 24, -0.55, 0.55); c.stroke();
+                c.restore();
+                c.globalAlpha = 1;
+            }
+        }
+        function startInventoryCharLoop() {
+            if (inventoryCharRaf) return;
+            const step = () => {
+                const modal = document.getElementById('inventory-modal');
+                if (!modal || modal.classList.contains('hidden')) { inventoryCharRaf = null; return; }
+                drawInventoryCharacter(performance.now());
+                inventoryCharRaf = requestAnimationFrame(step);
+            };
+            inventoryCharRaf = requestAnimationFrame(step);
         }
         function renderInventory() {
             document.getElementById('inventory-gold').textContent=gold.toLocaleString('ko-KR'); drawInventoryCharacter(); renderConsumableHUD();
@@ -8812,6 +9162,7 @@
             for (let i = enemies.length - 1; i >= 0; i--) {
                 const en = enemies[i];
                 if (en.flash > 0) en.flash -= dt;
+                if ((en.hitTintTimer || 0) > 0) en.hitTintTimer = Math.max(0, en.hitTintTimer - dt);
                 if (en.slowTimer > 0) en.slowTimer -= dt;
                 if (en.staggerTimer > 0) en.staggerTimer = Math.max(0, en.staggerTimer - dt);
                 if (en.isElite && en.hp > 0) updateEliteTrait(en, dt);
@@ -8828,13 +9179,20 @@
                 if (en.burnTimer > 0) {
                     en.burnTimer -= dt;
                     en.burnTick = (en.burnTick || 0.5) - dt;
-                    if (Math.random() < 0.35) spawnParticles(en.x + (Math.random() - 0.5) * 18, en.y - 6, Math.random() < 0.5 ? '#f97316' : '#facc15', 1, 40);
+                    // v1.9.2 : 불씨 반지 — 불꽃이 이글이글 계속 타오른다
+                    if (Math.random() < 0.55) spawnFlameParticles(en.x, en.y - 6, (en.radius || 14) * 0.85, 1);
+                    if (Math.random() < 0.45) spawnParticles(en.x + (Math.random() - 0.5) * 20, en.y - 10, Math.random() < 0.5 ? '#f97316' : '#facc15', 1, 55);
+                    if (Math.random() < 0.12) spawnParticles(en.x, en.y - 16, '#fde047', 1, 30);
                     if (en.burnTick <= 0) {
                         en.burnTick = 0.5;
                         damageEnemy(en, en.burnDmg || 6, 0, en.x, en.y, { kind: 'dot' });
                     }
                 }
-                if ((en.chillTimer || 0) > 0) en.chillTimer = Math.max(0, en.chillTimer - dt);
+                if ((en.chillTimer || 0) > 0) {
+                    en.chillTimer = Math.max(0, en.chillTimer - dt);
+                    // v1.9.2 : 서리 핵 — 서리 파티클이 흩날린다
+                    if (Math.random() < 0.16) spawnParticles(en.x + (Math.random() - 0.5) * 22, en.y - 8 - Math.random() * 14, Math.random() < 0.5 ? '#7dd3fc' : '#e0f2fe', 1, 38);
+                }
                 const confused = (en.confuseTimer || 0) > 0;
                 const feared = (en.fearTimer || 0) > 0;
                 if (confused) en.confuseTimer = Math.max(0, en.confuseTimer - dt);
@@ -10615,6 +10973,25 @@
                     ? Math.sin(performance.now() * 0.085) * (en.isBoss ? 2.5 : 3.5)
                     : 0;
                 drawPixelSprite(sprite, en.x + staggerShakeX + slitherX, en.y + yOffset, en.scale, en.x > player.x, en.flash > 0);
+                // v1.9.2 : 속성 피격 틴트 · 화상(주황/붉은) · 서리(시안) 상태 색
+                {
+                    const nowMs = performance.now();
+                    let tintCol = null, tintA = 0;
+                    if ((en.hitTintTimer || 0) > 0 && en.hitTint) {
+                        const k = Math.min(1, en.hitTintTimer / Math.max(0.01, en.hitTintMax || 0.18));
+                        tintCol = en.hitTint;
+                        tintA = 0.26 + 0.34 * k + (en.staggerTimer > 0 ? 0.10 : 0);
+                    } else if ((en.burnTimer || 0) > 0) {
+                        tintCol = Math.sin(nowMs / 120 + en.x) > 0 ? '#fb923c' : '#ef4444';
+                        tintA = 0.24 + 0.12 * Math.sin(nowMs / 95 + en.y);
+                    } else if ((en.chillTimer || 0) > 0) {
+                        tintCol = '#7dd3fc';
+                        tintA = 0.28 + 0.10 * Math.sin(nowMs / 150 + en.y);
+                    }
+                    if (tintCol && tintA > 0) {
+                        drawSpriteTint(sprite, en.x + staggerShakeX + slitherX, en.y + yOffset, en.scale, en.x > player.x, tintCol, tintA);
+                    }
+                }
 
                 if (en.isGargoyle && en.breathState === 'windup') {
                     const prog = 1 - Math.max(0, en.breathTimer / 0.65);
