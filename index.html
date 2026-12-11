@@ -2346,8 +2346,38 @@
             showTitleScreenOverlay();
         }
 
+        let mobileAutoFsDone = false;
+        function isMobileTouchDevice() {
+            return (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
+                   ('ontouchstart' in window && Math.min(window.innerWidth, window.innerHeight) <= 900);
+        }
+        function tryEnterMobileFullscreen() {
+            if (!isMobileTouchDevice() || mobileAutoFsDone) return;
+            if (document.fullscreenElement || document.webkitFullscreenElement) { mobileAutoFsDone = true; return; }
+            try {
+                const root = document.documentElement;
+                if (root.requestFullscreen) {
+                    const p = root.requestFullscreen({ navigationUI: 'hide' });
+                    if (p && typeof p.then === 'function') {
+                        p.then(() => { mobileAutoFsDone = true; }).catch(() => {
+                            try {
+                                const p2 = root.requestFullscreen();
+                                if (p2 && typeof p2.then === 'function') p2.then(() => { mobileAutoFsDone = true; }).catch(() => {});
+                            } catch (_) {}
+                        });
+                    }
+                } else if (root.webkitRequestFullscreen) {
+                    root.webkitRequestFullscreen();
+                    mobileAutoFsDone = true;
+                } else {
+                    window.scrollTo(0, 1);
+                }
+            } catch (_) {}
+        }
+
         function dismissTitleScreen() {
             if (!titleScreenActive || performance.now() < uiTransitionLockUntil) return;
+            tryEnterMobileFullscreen();
             uiTransitionLockUntil = performance.now() + 420;
             titleScreenActive = false;
             const el = document.getElementById('title-screen-overlay');
@@ -2392,6 +2422,7 @@
 
         function chooseGameMode(mode) {
             if (!modeSelectActive || performance.now() < uiTransitionLockUntil) return;
+            tryEnterMobileFullscreen();
             uiTransitionLockUntil = performance.now() + 420;
             modeSelectActive = false;
             const ms = document.getElementById('mode-select-overlay');
