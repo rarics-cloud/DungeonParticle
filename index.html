@@ -155,7 +155,7 @@
             #hud-right-controls > div:first-child { gap: 3px !important; flex-wrap: wrap; justify-content: flex-end; }
             #btn-inventory { padding: 3px 5px !important; }
             #btn-inventory svg { width: 20px !important; height: 20px !important; }
-            #btn-menu, #btn-stat-modal, #btn-skill-tree, #btn-mode-tut, #btn-mode-horde, #btn-mode-boss-rush, #btn-sound, #btn-fullscreen { font-size: 9px !important; padding: 3px 5px !important; }
+            #btn-menu, #btn-stat-modal, #btn-skill-tree, #btn-monster-add, #btn-sound, #btn-fullscreen { font-size: 9px !important; padding: 3px 5px !important; }
         }
         @media screen and (max-width: 768px) and (max-height: 520px) {
             #inventory-modal { padding: 4px !important; align-items: center !important; }
@@ -520,6 +520,74 @@
             text-align: center;
             animation: stageClearPop 1.85s ease-out forwards;
         }
+
+        /* ===== v1.6 메뉴 허브 · 도감 · 몬스터 추가 · 보스 난이도 ===== */
+        .menu-hub-btn {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            padding: 10px 12px; text-align: left; cursor: pointer;
+            background: #182333; border: 2px solid #526078;
+            box-shadow: inset 0 0 0 2px #0b111b, 2px 2px 0 #090d14;
+            color: #e2e8f0; transition: transform .1s ease, border-color .1s ease, background .1s ease;
+        }
+        .menu-hub-btn:hover, .menu-hub-btn:focus-visible {
+            transform: translateX(2px); background: #233044; border-color: #f2c66d;
+            box-shadow: inset 0 0 0 2px #4a3517, 0 0 0 2px rgba(250, 204, 21, .3);
+        }
+        .menu-hub-icon { width: 30px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #0b111b; border: 2px solid #35465b; font-size: 16px; }
+        .menu-hub-title { font-size: 12.5px; font-weight: 900; color: #fcd477; letter-spacing: .04em; }
+        .menu-hub-desc { font-size: 10px; color: #94a3b8; font-weight: 700; margin-top: 1px; }
+        .menu-back-btn { padding: 4px 9px; background: #26364a; border: 2px solid #718096; color: #dbe6f4; font-size: 10.5px; font-weight: 900; cursor: pointer; }
+        .menu-back-btn:hover { background: #3a4d65; }
+        .menu-panel { display: flex; flex-direction: column; gap: 8px; }
+        .menu-panel.hidden { display: none !important; }
+        .menu-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 2px solid #35465b; margin-bottom: 2px; }
+        .menu-panel-title { font-size: 12px; font-weight: 900; color: #fcd477; letter-spacing: .1em; }
+        /* 도감 */
+        .codex-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .codex-tab { padding: 7px 4px; font-size: 11px; font-weight: 900; background: #0b121d; border: 2px solid #526078; color: #94a3b8; cursor: pointer; }
+        .codex-tab.active { background: #805b22; border-color: #f2c66d; color: #fff1c2; }
+        .codex-subtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+        .codex-subtab { padding: 5px 3px; font-size: 10px; font-weight: 900; background: #0b121d; border: 2px solid #40516a; color: #94a3b8; cursor: pointer; }
+        .codex-subtab.active { background: #264653; border-color: #38bdf8; color: #e0f2fe; }
+        .codex-section-label { font-size: 9.5px; font-weight: 900; letter-spacing: .16em; color: #91a4bc; margin: 4px 0 2px; }
+        .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 6px; }
+        .codex-card { display: flex; gap: 7px; align-items: flex-start; padding: 6px; background: #0c1420; border: 1px solid #40516a; }
+        .codex-card.boss { border-color: #7f1d1d; background: #150d12; }
+        .codex-sprite-wrap { flex-shrink: 0; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; background: #070b11; border: 2px solid #35465b; }
+        .codex-sprite { width: 42px; height: 42px; image-rendering: pixelated; image-rendering: crisp-edges; }
+        .codex-name { font-size: 10.5px; font-weight: 900; color: #f1d69c; line-height: 1.2; }
+        .codex-name.boss { color: #fca5a5; }
+        .codex-stats { font-size: 8.5px; font-weight: 800; color: #7dd3fc; margin-top: 1px; }
+        .codex-trait { font-size: 8.5px; color: #94a3b8; margin-top: 2px; line-height: 1.35; font-weight: 700; }
+        .codex-item-row { display: flex; gap: 7px; align-items: flex-start; padding: 6px; background: #0c1420; border: 1px solid #40516a; }
+        .codex-item-icon { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; background: #070b11; border: 2px solid #35465b; }
+        .codex-rarity { font-size: 8.5px; font-weight: 900; }
+        /* 몬스터 추가 */
+        .monster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 5px; }
+        .monster-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 3px 5px; background: #0c1420; border: 2px solid #40516a; cursor: pointer; transition: border-color .1s, background .1s, transform .1s; }
+        .monster-card:hover, .monster-card:focus-visible { border-color: #facc15; background: #1b2738; transform: translateY(-1px); }
+        .monster-card.boss { border-color: #7f1d1d; }
+        .monster-card canvas { width: 44px; height: 44px; image-rendering: pixelated; image-rendering: crisp-edges; }
+        .monster-card .m-name { font-size: 10px; font-weight: 900; color: #e2e8f0; margin-top: 1px; }
+        .monster-card.boss .m-name { color: #fca5a5; }
+        .monster-card .m-tag { font-size: 8px; font-weight: 800; color: #64748b; }
+        /* 보스 러시 난이도 */
+        #boss-difficulty-overlay {
+            position: fixed; inset: 0; z-index: 10048; background: rgba(12, 9, 7, .9);
+            display: none; flex-direction: column; align-items: center; justify-content: center; padding: 12px;
+            user-select: none; touch-action: manipulation;
+        }
+        .diff-card { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 11px; background: #182333; border: 2px solid #526078; box-shadow: inset 0 0 0 2px #0b111b, 2px 2px 0 #090d14; text-align: left; cursor: pointer; transition: transform .1s, border-color .1s, background .1s; }
+        .diff-card:hover, .diff-card.selected { transform: translateX(2px); background: #233044; border-color: #f2c66d; box-shadow: inset 0 0 0 2px #4a3517, 0 0 0 2px rgba(250, 204, 21, .3); }
+        .diff-badge { width: 46px; flex-shrink: 0; text-align: center; font-size: 10px; font-weight: 900; letter-spacing: .06em; padding: 4px 0; border: 2px solid; }
+        .diff-name { font-size: 13px; font-weight: 900; }
+        .diff-desc { font-size: 9.5px; color: #cbd5e1; font-weight: 700; margin-top: 1px; }
+        .diff-record { font-size: 9.5px; font-weight: 800; margin-top: 2px; color: #fcd477; }
+        .diff-record.empty { color: #64748b; }
+        @media screen and (max-width: 420px) {
+            .codex-grid { grid-template-columns: 1fr; }
+            .monster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
 </style>
 </head>
 <body class="relative overflow-hidden bg-slate-950">
@@ -534,7 +602,10 @@
         <div class="pixel-dialog-box">
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #35465b;padding-bottom:7px;margin-bottom:10px;">
                 <span style="font-size:13px;font-weight:900;color:#fcd477;letter-spacing:0.12em;">MODE SELECT</span>
-                <span style="font-size:10px;font-weight:700;color:#91a4bc;">모드 선택</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" id="mode-select-back" onclick="closeModeSelectToMenu()" style="display:none;padding:3px 7px;background:#26364a;border:2px solid #718096;color:#dbe6f4;font-size:9.5px;font-weight:900;cursor:pointer;">← 메뉴</button>
+                    <span style="font-size:10px;font-weight:700;color:#91a4bc;">모드 선택</span>
+                </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:7px;">
                 <button type="button" class="mode-card selected" data-mode="tutorial" onclick="chooseGameMode('tutorial')">
@@ -556,12 +627,27 @@
                     <div class="px-icon-wrap"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#e9d5ff"/><rect class="px-spark-b" x="8" y="1" width="1" height="1" fill="#fef08a"/><rect class="px-spark-a" x="13" y="3" width="1" height="1" fill="#c084fc"/><rect x="2" y="5" width="2" height="5" fill="#facc15"/><rect x="7" y="4" width="2" height="6" fill="#fde047"/><rect x="12" y="5" width="2" height="5" fill="#facc15"/><rect x="4" y="7" width="3" height="3" fill="#eab308"/><rect x="9" y="7" width="3" height="3" fill="#eab308"/><rect x="2" y="10" width="12" height="2" fill="#facc15"/><rect x="2" y="12" width="12" height="1" fill="#a16207"/><rect x="4" y="9" width="1" height="1" fill="#38bdf8"/><rect x="7" y="8" width="2" height="2" fill="#c084fc"/><rect x="11" y="9" width="1" height="1" fill="#f43f5e"/></svg></div>
                     <div>
                         <div style="font-size:13px;font-weight:900;color:#c084fc;">보스 러시</div>
-                        <div style="font-size:10px;color:#cbd5e1;">투기장 연속 보스전 · 층마다 Lv+2</div>
+                        <div style="font-size:10px;color:#cbd5e1;">투기장 연속 보스전 · 층마다 Lv+2 · 난이도 선택</div>
                         <div class="mode-best" id="mode-best-boss-rush">🏆 기록 없음</div>
                     </div>
                 </button>
             </div>
             <div style="margin-top:9px;text-align:center;font-size:10px;color:#64748b;">터치 또는 방향키 · Enter/A 선택</div>
+        </div>
+    </div>
+
+    <!-- 보스 러시 난이도 선택 (v1.6) -->
+    <div id="boss-difficulty-overlay">
+        <div class="pixel-dialog-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #35465b;padding-bottom:7px;margin-bottom:10px;gap:8px;">
+                <span style="font-size:13px;font-weight:900;color:#c084fc;letter-spacing:0.12em;">BOSS RUSH</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" onclick="closeBossDifficultyToModeSelect()" style="padding:3px 7px;background:#26364a;border:2px solid #718096;color:#dbe6f4;font-size:9.5px;font-weight:900;cursor:pointer;">← 모드 선택</button>
+                    <span style="font-size:10px;font-weight:700;color:#91a4bc;">난이도 선택</span>
+                </div>
+            </div>
+            <div id="boss-diff-list" style="display:flex;flex-direction:column;gap:7px;"></div>
+            <div style="margin-top:9px;text-align:center;font-size:10px;color:#64748b;">난이도별로 최고 기록이 따로 저장됩니다 · 터치 또는 방향키 · Enter/A 선택</div>
         </div>
     </div>
 
@@ -603,6 +689,7 @@
                 <div class="flex flex-col">
                     <div class="flex items-center gap-2">
                         <span class="text-[9px] font-bold text-cyan-400/80 tracking-[0.18em]">MERCENARY</span>
+                        <span id="hud-mode-badge" class="text-[9px] font-black tracking-wide text-slate-300 bg-slate-800/90 border border-slate-600 rounded px-1.5 py-[1px] whitespace-nowrap">튜토리얼</span>
                     </div>
                     <!-- HP 바 -->
                     <div id="hp-bar-wrap" class="hud-value-bar w-36 sm:w-48 bg-slate-800 rounded-md overflow-hidden border border-slate-600 mt-1">
@@ -641,18 +728,16 @@
         <div id="hud-right-controls" class="flex flex-col items-end gap-1.5 pointer-events-auto">
             <div class="flex gap-1.5">
                 <button onclick="openInventory()" id="btn-inventory" title="인벤토리 열기" aria-label="인벤토리 열기" class="px-2 py-1.5 rounded-lg bg-amber-950 border border-amber-500 shadow hover:bg-amber-900 transition shrink-0" style="image-rendering:pixelated"><svg width="25" height="25" viewBox="0 0 25 25" aria-hidden="true" shape-rendering="crispEdges"><path fill="#3b2114" d="M7 5h11v3h3v13H4V8h3z"/><path fill="#8b542b" d="M8 7h9v2h3v10H5V9h3z"/><path fill="#b8793e" d="M8 9h9v2H8zM6 11h2v6H6zM17 11h2v6h-2z"/><path fill="#d39a58" d="M10 3h5v2h2v4h-2V7h-5v2H8V5h2z"/><path fill="#5a321c" d="M10 12h5v5h-5z"/><path fill="#e0b36c" d="M11 13h3v3h-3z"/><path fill="#3b2114" d="M4 19h17v2H4z"/></svg></button>
-                <button onclick="openMenuModal()" id="btn-menu" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-700 text-white border border-slate-500 shadow hover:bg-slate-600 transition flex items-center gap-1 whitespace-nowrap shrink-0">⚙️ 메뉴</button>
                 <button onclick="openStatModal()" id="btn-stat-modal" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-emerald-600 text-white border border-emerald-400 shadow hover:bg-emerald-500 transition flex items-center gap-1 whitespace-nowrap shrink-0">
                     📊 스텟 <span id="stat-badge" class="px-1.5 py-0.5 bg-slate-950 text-emerald-300 rounded-full text-[10px] whitespace-nowrap">0</span>
                 </button>
                 <button onclick="openSkillTreeModal()" id="btn-skill-tree" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-600 text-white border border-amber-400 shadow hover:bg-amber-500 transition flex items-center gap-1 whitespace-nowrap shrink-0">
                     🌳 스킬트리 <span id="sp-badge" class="px-1.5 py-0.5 bg-slate-950 text-amber-300 rounded-full text-[10px] whitespace-nowrap">SP 1</span>
                 </button>
-                <button onclick="setGameMode('tutorial')" id="btn-mode-tut" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-cyan-600 text-white border border-cyan-400 shadow hover:bg-cyan-500 transition whitespace-nowrap shrink-0">튜토리얼</button>
-                <button onclick="setGameMode('horde')" id="btn-mode-horde" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 shadow hover:bg-rose-600 hover:text-white transition whitespace-nowrap shrink-0">🔥 호드</button>
-                <button onclick="setGameMode('boss_rush')" id="btn-mode-boss-rush" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 shadow hover:bg-purple-600 hover:text-white transition whitespace-nowrap shrink-0">👑 보스</button>
                 <button onclick="toggleSound()" id="btn-sound" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0" title="소리 켜기/끄기">🔊</button>
                 <button onclick="toggleFullscreen()" id="btn-fullscreen" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0" title="전체화면 전환">⛶</button>
+                <button onclick="openMonsterModal()" id="btn-monster-add" class="hidden px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-fuchsia-700 text-white border border-fuchsia-400 shadow hover:bg-fuchsia-600 transition whitespace-nowrap shrink-0" title="튜토리얼 전용 · 몬스터 추가">👾 몬스터 추가</button>
+                <button onclick="openMenuModal()" id="btn-menu" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-700 text-white border border-slate-400 shadow hover:bg-slate-600 transition flex items-center gap-1 whitespace-nowrap shrink-0" title="게임 메뉴">⚙️ 메뉴</button>
             </div>
 
             <!-- 3가지 스킬트리 선택 -->
@@ -738,25 +823,68 @@
     </div>
 
 
-    <!-- 메뉴 모달 (키설정 & 적설정) -->
+    <!-- 메뉴 모달 (v1.6: 메뉴 허브 → 키 설정 / 디스플레이 / 도감) -->
     <div id="menu-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6">
         <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5 shadow-2xl" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <h2 class="text-lg sm:text-xl font-black text-cyan-400">⚙️ 게임 메뉴</h2>
                 <div class="flex items-center gap-2">
-                    <button onclick="goToTitleFromMenu()" class="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-xs font-black border border-amber-400 transition">🏠 타이틀로</button>
                     <button onclick="closeMenuModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">닫기 (계속)</button>
                 </div>
             </div>
 
-            <!-- 탭 버튼 -->
-            <div class="flex gap-2 mb-4">
-                <button onclick="switchMenuTab('keys')" id="tab-btn-keys" class="flex-1 py-2 rounded-lg text-xs font-black bg-cyan-600 text-white border border-cyan-400 transition">⌨️ 키설정</button>
-                <button onclick="switchMenuTab('enemies')" id="tab-btn-enemies" class="flex-1 py-2 rounded-lg text-xs font-black bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition">👾 적설정 (소환)</button>
+            <!-- 메뉴 허브 (v1.6) : 모드 변경 / 키 설정 / 디스플레이 / 도감 / 타이틀로 / 닫기 -->
+            <div id="menu-hub" class="flex flex-col gap-2">
+                <button type="button" class="menu-hub-btn" onclick="openModeSelectFromMenu()">
+                    <span class="menu-hub-icon">🎮</span>
+                    <span>
+                        <span class="menu-hub-title">모드 변경</span>
+                        <span class="menu-hub-desc" style="display:block">튜토리얼 · 호드 모드 · 보스 러시</span>
+                    </span>
+                </button>
+                <button type="button" class="menu-hub-btn" onclick="openMenuPanel('keys')">
+                    <span class="menu-hub-icon">⌨️</span>
+                    <span>
+                        <span class="menu-hub-title">키 설정</span>
+                        <span class="menu-hub-desc" style="display:block">키보드 · 게임패드 버튼 · 십자키 용도</span>
+                    </span>
+                </button>
+                <button type="button" class="menu-hub-btn" onclick="openMenuPanel('display')">
+                    <span class="menu-hub-icon">🖥️</span>
+                    <span>
+                        <span class="menu-hub-title">디스플레이</span>
+                        <span class="menu-hub-desc" style="display:block">화면 시야(카메라 줌) · 전체화면 · 가로모드</span>
+                    </span>
+                </button>
+                <button type="button" class="menu-hub-btn" onclick="openMenuPanel('codex')">
+                    <span class="menu-hub-icon">📖</span>
+                    <span>
+                        <span class="menu-hub-title">도감</span>
+                        <span class="menu-hub-desc" style="display:block">적(일반/보스) · 장비(무기/방어구/장신구)</span>
+                    </span>
+                </button>
+                <button type="button" class="menu-hub-btn" onclick="goToTitleFromMenu()">
+                    <span class="menu-hub-icon">🏠</span>
+                    <span>
+                        <span class="menu-hub-title">타이틀로</span>
+                        <span class="menu-hub-desc" style="display:block">타이틀 화면으로 돌아갑니다</span>
+                    </span>
+                </button>
+                <button type="button" class="menu-hub-btn" onclick="closeMenuModal()">
+                    <span class="menu-hub-icon">✕</span>
+                    <span>
+                        <span class="menu-hub-title">닫기</span>
+                        <span class="menu-hub-desc" style="display:block">게임으로 계속</span>
+                    </span>
+                </button>
             </div>
 
-            <!-- 키설정 패널 -->
-            <div id="menu-panel-keys" class="flex flex-col gap-2">
+            <!-- 키 설정 패널 -->
+            <div id="menu-panel-keys" class="menu-panel hidden">
+                <div class="menu-panel-head">
+                    <span class="menu-panel-title">⌨️ 키 설정</span>
+                    <button type="button" class="menu-back-btn" onclick="closeMenuPanel()">← 메뉴</button>
+                </div>
                 <div class="flex items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
                         <div class="text-xs font-black text-emerald-300">🎮 패드 십자키(D-Pad) 용도</div>
@@ -766,6 +894,20 @@
                         <button onclick="setDpadMode('move')" id="dpad-mode-move" class="px-2 py-1 rounded text-[11px] font-black border bg-cyan-600 text-white border-cyan-400">이동</button>
                         <button onclick="setDpadMode('shortcut')" id="dpad-mode-shortcut" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">단축키</button>
                     </div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
+                    <span>[키보드] 또는 [게임패드] 버튼을 눌러 키를 변경하세요.</span>
+                    <span id="keybind-save-status" class="text-emerald-400 font-bold">자동 저장됨</span>
+                </div>
+                <div id="key-bind-list" class="flex flex-col gap-2"></div>
+                <button onclick="resetKeyBindings()" class="mt-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600">키보드 & 게임패드 기본값 초기화</button>
+            </div>
+
+            <!-- 디스플레이 패널 -->
+            <div id="menu-panel-display" class="menu-panel hidden">
+                <div class="menu-panel-head">
+                    <span class="menu-panel-title">🖥️ 디스플레이</span>
+                    <button type="button" class="menu-back-btn" onclick="closeMenuPanel()">← 메뉴</button>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
@@ -786,89 +928,58 @@
                     </div>
                     <button onclick="toggleFullscreen()" id="menu-btn-fullscreen" class="px-2.5 py-1 rounded text-[11px] font-black border bg-amber-700 hover:bg-amber-600 text-white border-amber-400 shrink-0">전체화면 전환</button>
                 </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
-                    <span>[키보드] 또는 [게임패드] 버튼을 눌러 키를 변경하세요.</span>
-                    <span id="keybind-save-status" class="text-emerald-400 font-bold">자동 저장됨</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
+                        <div class="text-xs font-black text-fuchsia-300">📱 가로모드 잠금</div>
+                        <div class="text-[10px] text-slate-400">전체화면 진입 시 자동으로 가로모드 고정을 시도합니다. (지원 브라우저에서만 적용)</div>
+                    </div>
+                    <button onclick="lockLandscapeManually()" class="px-2.5 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600 shrink-0">지금 시도</button>
                 </div>
-                <div id="key-bind-list" class="flex flex-col gap-2"></div>
-                <button onclick="resetKeyBindings()" class="mt-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600">키보드 & 게임패드 기본값 초기화</button>
             </div>
 
-            <!-- 적설정 패널 -->
-            <div id="menu-panel-enemies" class="hidden flex-col gap-2.5">
-                <p class="text-xs text-slate-400">튜토리얼 또는 현재 필드에 원하는 몬스터를 즉시 소환합니다.</p>
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="spawnEnemyFromMenu('slime')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-emerald-900/50 border border-slate-600 hover:border-emerald-400 text-left transition">
-                        <div class="text-xs font-black text-emerald-400">🟢 슬라임</div>
-                        <div class="text-[10px] text-slate-400">약함 / 작음</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('goblin')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-lime-900/50 border border-slate-600 hover:border-lime-400 text-left transition">
-                        <div class="text-xs font-black text-lime-400">👺 고블린</div>
-                        <div class="text-[10px] text-slate-400">보통 / 빠름</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('mage')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-purple-900/50 border border-slate-600 hover:border-purple-400 text-left transition">
-                        <div class="text-xs font-black text-purple-400">🧙 메이지</div>
-                        <div class="text-[10px] text-slate-400">원거리 마법 공격</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('orc')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-amber-900/50 border border-slate-600 hover:border-amber-400 text-left transition">
-                        <div class="text-xs font-black text-amber-400">👹 오크</div>
-                        <div class="text-[10px] text-slate-400">강함 / 높은 체력</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('fire_giant')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-orange-900/50 border border-orange-500/50 hover:border-orange-400 text-left transition">
-                        <div class="text-xs font-black text-orange-400">🔥 불꽃거인</div>
-                        <div class="text-[10px] text-slate-400">오크보다 큼 / 포물선 불덩이</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('harpy')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-sky-900/50 border border-sky-500/50 hover:border-sky-400 text-left transition">
-                        <div class="text-xs font-black text-sky-400">🦅 하피</div>
-                        <div class="text-[10px] text-slate-400">빠른 이동 / 중거리 급습 비행 공격</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('spider')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-lime-950/60 border border-lime-500/50 hover:border-lime-400 text-left transition">
-                        <div class="text-xs font-black text-lime-400">🕷️ 독거미</div>
-                        <div class="text-[10px] text-slate-400">오크 크기 / 지속 독 도트 피해</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('wraith')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-indigo-950/60 border border-indigo-500/50 hover:border-indigo-400 text-left transition">
-                        <div class="text-xs font-black text-indigo-300">👻 망령</div>
-                        <div class="text-[10px] text-slate-400">저주 부여 / 수 초간 공격력 감소</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('minotaur')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-amber-950/60 border border-amber-500/50 hover:border-amber-400 text-left transition">
-                        <div class="text-xs font-black text-amber-300">🐂 미노타우루스</div>
-                        <div class="text-[10px] text-slate-400">부메랑 도끼 투척·회귀 / 도끼 복귀 전까지 이동 불가</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('mummy')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-stone-800 border border-stone-500/50 hover:border-amber-300 text-left transition">
-                        <div class="text-xs font-black text-amber-200">🧻 미라</div>
-                        <div class="text-[10px] text-slate-400">짧은 붕대 발사 · 속박(이동 불가) · 낮은 피해</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('viper')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-emerald-950/60 border border-emerald-500/50 hover:border-lime-400 text-left transition">
-                        <div class="text-xs font-black text-lime-300">🐍 독사</div>
-                        <div class="text-[10px] text-slate-400">기어다니며 독침 발사 · 중독 효과</div>
-                    </button>
-                    <button onclick="spawnEnemyFromMenu('gargoyle')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500/60 hover:border-orange-400 text-left transition">
-                        <div class="text-xs font-black text-slate-200">🗿 가고일</div>
-                        <div class="text-[10px] text-slate-400">미노타우루스 크기 · 비행 급습 · 입에서 일자 불기둥</div>
-                    </button>
+            <!-- 도감 패널 -->
+            <div id="menu-panel-codex" class="menu-panel hidden">
+                <div class="menu-panel-head">
+                    <span class="menu-panel-title">📖 도감</span>
+                    <button type="button" class="menu-back-btn" onclick="closeMenuPanel()">← 메뉴</button>
                 </div>
-                <button onclick="spawnEnemyFromMenu('abyss_lord')" class="p-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/60 text-left transition">
-                    <div class="text-sm font-black text-rose-400">👑 심연의 군주 (보스)</div>
-                    <div class="text-[11px] text-rose-200/80">거대 보스 / 광역 폭발 & 무차별 낙뢰</div>
-                </button>
-                <button onclick="spawnEnemyFromMenu('chimera')" class="p-3 rounded-xl bg-amber-950/50 hover:bg-amber-900/70 border border-amber-500/60 text-left transition">
-                    <div class="text-sm font-black text-amber-300">🦁 키메라 (보스)</div>
-                    <div class="text-[11px] text-amber-100/80">거대 보스 / 원거리 급습 · 독 발사 · 180도 할퀴기</div>
-                </button>
-                <button onclick="spawnEnemyFromMenu('death_knight')" class="p-3 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-rose-500/60 text-left transition">
-                    <div class="text-sm font-black text-rose-300">⚔️ 데스나이트 (보스)</div>
-                    <div class="text-[11px] text-slate-300">거대 낫 투척·회귀(범위 예고) / 회전 돌진 / 블랙홀 인력</div>
-                </button>
-                <button onclick="spawnEnemyFromMenu('frost_queen')" class="p-3 rounded-xl bg-cyan-950/60 hover:bg-sky-900/80 border border-cyan-400/60 text-left transition">
-                    <div class="text-sm font-black text-cyan-300">❄️ 서리여왕 (보스)</div>
-                    <div class="text-[11px] text-cyan-100/80">거대 보스 / 주변 삼각형 얼음파도 · 랜덤 블리자드 · 얼음벽 생성</div>
-                </button>
-                <button onclick="spawnEnemyFromMenu('hydra')" class="p-3 rounded-xl bg-purple-950/60 hover:bg-sky-950/70 border border-purple-400/60 text-left transition">
-                    <div class="text-sm font-black text-purple-300">🐉 히드라 (보스)</div>
-                    <div class="text-[11px] text-sky-200/80">초거대 보스 / 3머리 뻗기(호 범위) · 보라 독덩이 포물선 · 엇박자 2연속 돌진</div>
-                </button>
-                <button onclick="clearAllEnemies()" class="mt-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600">필드 몬스터 모두 제거</button>
+                <div class="codex-tabs">
+                    <button type="button" id="codex-tab-enemies" class="codex-tab active" onclick="switchCodexTab('enemies')">👾 적 도감</button>
+                    <button type="button" id="codex-tab-items" class="codex-tab" onclick="switchCodexTab('items')">⚔️ 장비 도감</button>
+                </div>
+                <div id="codex-enemies">
+                    <div class="codex-section-label">일반 몬스터</div>
+                    <div id="codex-enemy-normal" class="codex-grid"></div>
+                    <div class="codex-section-label" style="color:#fca5a5">보스</div>
+                    <div id="codex-enemy-boss" class="codex-grid"></div>
+                </div>
+                <div id="codex-items" class="hidden">
+                    <div class="codex-subtabs">
+                        <button type="button" id="codex-item-tab-weapon" class="codex-subtab active" onclick="switchEquipmentCodex('weapon')">무기</button>
+                        <button type="button" id="codex-item-tab-armor" class="codex-subtab" onclick="switchEquipmentCodex('armor')">방어구</button>
+                        <button type="button" id="codex-item-tab-accessory" class="codex-subtab" onclick="switchEquipmentCodex('accessory')">장신구</button>
+                    </div>
+                    <div id="codex-item-list" class="flex flex-col gap-1.5 mt-2"></div>
+                </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 몬스터 추가 모달 (v1.6 · 튜토리얼 전용) -->
+    <div id="monster-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5 shadow-2xl" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-3 gap-2">
+                <div>
+                    <h2 class="text-base sm:text-lg font-black text-fuchsia-300">👾 몬스터 추가</h2>
+                    <p class="text-[10px] text-slate-400 mt-0.5">튜토리얼 전용 · 원하는 몬스터를 누르면 용병 근처에 소환됩니다.</p>
+                </div>
+                <button onclick="closeMonsterModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 shrink-0">닫기 ✕</button>
+            </div>
+            <div class="codex-section-label">일반 몬스터</div>
+            <div id="monster-grid-normal" class="monster-grid"></div>
+            <div class="codex-section-label" style="color:#fca5a5">보스</div>
+            <div id="monster-grid-boss" class="monster-grid"></div>
+            <button onclick="spawnAllClearFromMonsterModal()" class="mt-3 w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600">필드 몬스터 모두 제거</button>
         </div>
     </div>
 
@@ -2002,6 +2113,9 @@
                     if (saved.viewZoomMode === 'auto' || saved.viewZoomMode === 'normal' || saved.viewZoomMode === 'wide' || saved.viewZoomMode === 'ultrawide') {
                         viewZoomMode = saved.viewZoomMode;
                     }
+                    if (saved.bossRushDifficulty && BOSS_RUSH_DIFFICULTIES[saved.bossRushDifficulty]) {
+                        bossRushDifficulty = saved.bossRushDifficulty;
+                    }
                 }
             } catch (e) {}
         }
@@ -2013,7 +2127,8 @@
                     gpBinds,
                     dpadMode,
                     soundEnabled,
-                    viewZoomMode
+                    viewZoomMode,
+                    bossRushDifficulty
                 }));
                 const st = document.getElementById('keybind-save-status');
                 if (st) {
@@ -2065,6 +2180,7 @@
 
         async function toggleFullscreen() {
             const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            const wasFullscreen = !!fsEl;
             try {
                 if (fsEl) {
                     if (document.exitFullscreen) await document.exitFullscreen();
@@ -2086,6 +2202,8 @@
                 window.scrollTo(0, 1);
                 showFullscreenToast('브라우저에서 전체화면 전환이 차단되었습니다. 모바일에서는 "홈 화면에 추가"로 주소창 없이 실행할 수 있습니다.');
             }
+            // 전체화면 진입에 성공했으면 가로모드 잠금을 조용히 시도한다
+            if (!wasFullscreen && (document.fullscreenElement || document.webkitFullscreenElement)) tryLockLandscape();
             updateFullscreenUI();
         }
 
@@ -2134,7 +2252,7 @@
         let gpPollTimer = null;
 
         function getVisibleGamepadModal() {
-            const ids = ['menu-modal', 'inventory-modal', 'skill-tree-modal', 'stat-modal'];
+            const ids = ['monster-modal', 'menu-modal', 'inventory-modal', 'skill-tree-modal', 'stat-modal'];
             for (const id of ids) {
                 const el = document.getElementById(id);
                 if (el && !el.classList.contains('hidden')) return el;
@@ -2211,7 +2329,7 @@
         }
 
         function clearModalGamepadFocus() {
-            document.querySelectorAll('#menu-modal button, #inventory-modal button, #skill-tree-modal button, #stat-modal button').forEach(el => {
+            document.querySelectorAll('#menu-modal button, #monster-modal button, #inventory-modal button, #skill-tree-modal button, #stat-modal button').forEach(el => {
                 el.style.outline = '';
                 el.style.outlineOffset = '';
             });
@@ -2220,6 +2338,7 @@
         function closeGamepadModal(modal) {
             if (!modal) return;
             if (modal.id === 'menu-modal') closeMenuModal();
+            else if (modal.id === 'monster-modal') closeMonsterModal();
             else if (modal.id === 'inventory-modal') closeInventory();
             else if (modal.id === 'skill-tree-modal') closeSkillTreeModal();
             else if (modal.id === 'stat-modal') closeStatModal();
@@ -2257,6 +2376,13 @@
                         } else if (just(0) || just(9)) {
                             confirmModeSelection();
                         }
+                        continue;
+                    }
+                    if (bossDifficultyActive) {
+                        if (just(14)) moveBossDifficulty(-1);
+                        else if (just(15)) moveBossDifficulty(1);
+                        else if (just(1)) closeBossDifficultyToModeSelect();
+                        else if (just(0) || just(9)) confirmBossDifficulty();
                         continue;
                     }
                     if (readyPromptActive) {
@@ -2427,24 +2553,40 @@
             return (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ||
                    ('ontouchstart' in window && Math.min(window.innerWidth, window.innerHeight) <= 900);
         }
+        // 모바일 전체화면 진입 후 가로모드 잠금을 조용히 시도한다 (실패해도 게임에는 영향 없음)
+        function tryLockLandscape() {
+            try {
+                const so = (typeof screen !== 'undefined') ? screen.orientation : null;
+                if (so && typeof so.lock === 'function') {
+                    const p = so.lock('landscape');
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                }
+            } catch (_) {}
+        }
+        function lockLandscapeManually() {
+            tryLockLandscape();
+            showFullscreenToast('가로모드 잠금을 시도했습니다. (전체화면 · 지원 브라우저에서만 적용됩니다)');
+        }
+
         function tryEnterMobileFullscreen() {
             if (!isMobileTouchDevice() || mobileAutoFsDone) return;
-            if (document.fullscreenElement || document.webkitFullscreenElement) { mobileAutoFsDone = true; return; }
+            if (document.fullscreenElement || document.webkitFullscreenElement) { mobileAutoFsDone = true; tryLockLandscape(); return; }
             try {
                 const root = document.documentElement;
                 if (root.requestFullscreen) {
                     const p = root.requestFullscreen({ navigationUI: 'hide' });
                     if (p && typeof p.then === 'function') {
-                        p.then(() => { mobileAutoFsDone = true; }).catch(() => {
+                        p.then(() => { mobileAutoFsDone = true; tryLockLandscape(); }).catch(() => {
                             try {
                                 const p2 = root.requestFullscreen();
-                                if (p2 && typeof p2.then === 'function') p2.then(() => { mobileAutoFsDone = true; }).catch(() => {});
+                                if (p2 && typeof p2.then === 'function') p2.then(() => { mobileAutoFsDone = true; tryLockLandscape(); }).catch(() => {});
                             } catch (_) {}
                         });
                     }
                 } else if (root.webkitRequestFullscreen) {
                     root.webkitRequestFullscreen();
                     mobileAutoFsDone = true;
+                    tryLockLandscape();
                 } else {
                     window.scrollTo(0, 1);
                 }
@@ -2466,7 +2608,35 @@
             try { playSound('magic'); } catch (_) {}
         }
 
-        function openModeSelect() {
+        // ===== 보스 러시 난이도 (v1.6) =====
+        const BOSS_RUSH_DIFFICULTIES = {
+            easy:   { label: 'EASY',   ko: '이지',   color: '#4ade80', short: '패턴 입문',   speedBoss: 1.0,  speedMob: 1.0,  rate: 1.0,  scaleStats: false,
+                      desc: '보스 이동·스킬/패턴 1.0배 · 체력/공격 스케일 없음' },
+            normal: { label: 'NORMAL', ko: '노말',   color: '#38bdf8', short: '기존 밸런스', speedBoss: 1.38, speedMob: 1.28, rate: 1.28, scaleStats: true,
+                      desc: '보스 이속 1.38배 · 패턴 1.28배 · 2층부터 HP/공격 스케일' },
+            hard:   { label: 'HARD',   ko: '하드',   color: '#f43f5e', short: '쉴 틈 없음',  speedBoss: 1.85, speedMob: 1.6,  rate: 1.8,  scaleStats: true,
+                      desc: '보스가 플레이어 속도에 근접 · 패턴 1.8배 난사 · HP/공격 스케일' }
+        };
+        const BOSS_RUSH_DIFF_ORDER = ['easy', 'normal', 'hard'];
+        let bossRushDifficulty = 'normal';
+        let bossDifficultyActive = false;
+        let bossDifficultyIndex = 1;
+        let modeSelectFromMenu = false;
+        let pendingModeRecordSkip = false;
+
+        function getBossRushConfig() {
+            return BOSS_RUSH_DIFFICULTIES[bossRushDifficulty] || BOSS_RUSH_DIFFICULTIES.normal;
+        }
+        // 보스 스킬/패턴 진행 속도 배율 (일반 모드에서는 1)
+        function getBossRushPatternRate() {
+            if (gameMode !== 'boss_rush') return 1;
+            return getBossRushConfig().rate;
+        }
+
+        function openModeSelect(fromMenu) {
+            modeSelectFromMenu = !!fromMenu;
+            const backBtn = document.getElementById('mode-select-back');
+            if (backBtn) backBtn.style.display = modeSelectFromMenu ? 'inline-block' : 'none';
             modeSelectActive = true;
             isPaused = true;
             modeSelectIndex = 0;
@@ -2474,6 +2644,15 @@
             updateModeSelectScores();
             const ms = document.getElementById('mode-select-overlay');
             if (ms) ms.style.display = 'flex';
+        }
+
+        function closeModeSelectToMenu() {
+            if (!modeSelectActive || !modeSelectFromMenu) return;
+            modeSelectActive = false;
+            modeSelectFromMenu = false;
+            const ms = document.getElementById('mode-select-overlay');
+            if (ms) ms.style.display = 'none';
+            openMenuModal();
         }
 
         function updateModeSelectUI() {
@@ -2497,6 +2676,99 @@
             if (card && card.dataset.mode) chooseGameMode(card.dataset.mode);
         }
 
+        // ===== 보스 러시 난이도 선택 화면 =====
+        function renderBossDifficultyList() {
+            const wrap = document.getElementById('boss-diff-list');
+            if (!wrap) return;
+            const s = loadHighScores();
+            wrap.innerHTML = BOSS_RUSH_DIFF_ORDER.map(d => {
+                const cfg = BOSS_RUSH_DIFFICULTIES[d];
+                const b = (s.boss_rush && s.boss_rush[d]) || {};
+                const has = (b.bestFloor || 0) > 0;
+                const rec = has
+                    ? `🏆 최고 ${b.bestFloor}층${b.bestTime > 0 ? ` · ${formatRunTime(b.bestTime)}` : ''} · 최다 처치 ${b.bestKills || 0}`
+                    : '🏆 기록 없음 · 도전해 보세요';
+                return `<button type="button" class="diff-card${d === bossRushDifficulty ? ' selected' : ''}" data-diff="${d}" onclick="chooseBossRushDifficulty('${d}')">`
+                    + `<span class="diff-badge" style="color:${cfg.color};border-color:${cfg.color};background:rgba(0,0,0,.35)">${cfg.label}</span>`
+                    + `<span class="min-w-0">`
+                    + `<span class="diff-name" style="color:${cfg.color}">${cfg.ko} <span style="font-size:9px;color:#94a3b8;font-weight:800">${cfg.short}</span></span>`
+                    + `<span class="diff-desc" style="display:block">${cfg.desc}</span>`
+                    + `<span class="diff-record${has ? '' : ' empty'}" style="display:block">${rec}</span>`
+                    + `</span></button>`;
+            }).join('');
+        }
+
+        function openBossDifficulty() {
+            bossDifficultyActive = true;
+            const idx = BOSS_RUSH_DIFF_ORDER.indexOf(bossRushDifficulty);
+            bossDifficultyIndex = idx < 0 ? 1 : idx;
+            renderBossDifficultyList();
+            updateBossDifficultyUI();
+            const el = document.getElementById('boss-difficulty-overlay');
+            if (el) el.style.display = 'flex';
+            try { playSound('slash'); } catch (_) {}
+        }
+
+        function updateBossDifficultyUI() {
+            const cards = document.querySelectorAll('#boss-diff-list .diff-card');
+            cards.forEach((c, idx) => c.classList.toggle('selected', idx === bossDifficultyIndex));
+        }
+
+        function moveBossDifficulty(delta) {
+            if (!bossDifficultyActive) return;
+            bossDifficultyIndex = (bossDifficultyIndex + delta + BOSS_RUSH_DIFF_ORDER.length) % BOSS_RUSH_DIFF_ORDER.length;
+            updateBossDifficultyUI();
+            try { playSound('slash'); } catch (_) {}
+        }
+
+        function confirmBossDifficulty() {
+            const diff = BOSS_RUSH_DIFF_ORDER[bossDifficultyIndex];
+            if (diff) chooseBossRushDifficulty(diff);
+        }
+
+        function closeBossDifficultyToModeSelect() {
+            if (!bossDifficultyActive) return;
+            bossDifficultyActive = false;
+            const el = document.getElementById('boss-difficulty-overlay');
+            if (el) el.style.display = 'none';
+            uiTransitionLockUntil = performance.now() + 220;
+            openModeSelect(modeSelectFromMenu);
+        }
+
+        function chooseBossRushDifficulty(diff) {
+            if (!bossDifficultyActive || !BOSS_RUSH_DIFFICULTIES[diff]) return;
+            // 난이도를 바꾸기 전에, 진행 중이던 판의 기록을 '이전' 난이도 버킷에 먼저 저장한다
+            if (gameMode === 'boss_rush' && (bossRushFloor > 1 || killCount > 0)) {
+                recordBossRushScore();
+                pendingModeRecordSkip = true;
+            }
+            bossRushDifficulty = diff;
+            saveUserSettings();
+            bossDifficultyActive = false;
+            const el = document.getElementById('boss-difficulty-overlay');
+            if (el) el.style.display = 'none';
+            uiTransitionLockUntil = performance.now() + 420;
+            beginModeRun('boss_rush');
+            try { playSound('magic'); } catch (_) {}
+        }
+
+        function beginModeRun(mode) {
+            setGameMode(mode);
+            if (mode === 'horde' || mode === 'boss_rush') {
+                readyPromptActive = true;
+                isPaused = true;
+                const titleEl = document.getElementById('ready-mode-title');
+                if (titleEl) titleEl.innerHTML = mode === 'boss_rush'
+                    ? `<div class="px-icon-wrap"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#e9d5ff"/><rect class="px-spark-b" x="8" y="1" width="1" height="1" fill="#fef08a"/><rect class="px-spark-a" x="13" y="3" width="1" height="1" fill="#c084fc"/><rect x="2" y="5" width="2" height="5" fill="#facc15"/><rect x="7" y="4" width="2" height="6" fill="#fde047"/><rect x="12" y="5" width="2" height="5" fill="#facc15"/><rect x="4" y="7" width="3" height="3" fill="#eab308"/><rect x="9" y="7" width="3" height="3" fill="#eab308"/><rect x="2" y="10" width="12" height="2" fill="#facc15"/><rect x="2" y="12" width="12" height="1" fill="#a16207"/><rect x="4" y="9" width="1" height="1" fill="#38bdf8"/><rect x="7" y="8" width="2" height="2" fill="#c084fc"/><rect x="11" y="9" width="1" height="1" fill="#f43f5e"/></svg></div><span>보스 러시 <span style="font-size:0.7em;color:${getBossRushConfig().color}">[${getBossRushConfig().label}]</span></span>`
+                    : `<div class="px-icon-wrap"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#facc15"/><rect class="px-spark-b" x="13" y="2" width="1" height="1" fill="#fb7185"/><rect class="px-spark-a" x="13" y="10" width="1" height="1" fill="#f97316"/><rect x="7" y="2" width="2" height="2" fill="#fef08a"/><rect x="6" y="4" width="4" height="2" fill="#facc15"/><rect x="5" y="5" width="6" height="3" fill="#f97316"/><rect x="4" y="7" width="8" height="4" fill="#ef4444"/><rect x="5" y="11" width="6" height="2" fill="#b91c1c"/><rect x="6" y="8" width="4" height="3" fill="#facc15"/><rect x="7" y="9" width="2" height="2" fill="#fef08a"/></svg></div><span>호드 모드</span>`;
+                const rp = document.getElementById('ready-prompt-overlay');
+                if (rp) rp.style.display = 'flex';
+            } else {
+                isPaused = false;
+                lastTime = performance.now();
+            }
+        }
+
         function chooseGameMode(mode) {
             if (!modeSelectActive || performance.now() < uiTransitionLockUntil) return;
             tryEnterMobileFullscreen();
@@ -2504,21 +2776,14 @@
             modeSelectActive = false;
             const ms = document.getElementById('mode-select-overlay');
             if (ms) ms.style.display = 'none';
-            setGameMode(mode);
-            if (mode === 'horde' || mode === 'boss_rush') {
-                readyPromptActive = true;
-                isPaused = true;
-                const titleEl = document.getElementById('ready-mode-title');
-                if (titleEl) titleEl.innerHTML = mode === 'boss_rush' ? '<div class="px-icon-wrap"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#e9d5ff"/><rect class="px-spark-b" x="8" y="1" width="1" height="1" fill="#fef08a"/><rect class="px-spark-a" x="13" y="3" width="1" height="1" fill="#c084fc"/><rect x="2" y="5" width="2" height="5" fill="#facc15"/><rect x="7" y="4" width="2" height="6" fill="#fde047"/><rect x="12" y="5" width="2" height="5" fill="#facc15"/><rect x="4" y="7" width="3" height="3" fill="#eab308"/><rect x="9" y="7" width="3" height="3" fill="#eab308"/><rect x="2" y="10" width="12" height="2" fill="#facc15"/><rect x="2" y="12" width="12" height="1" fill="#a16207"/><rect x="4" y="9" width="1" height="1" fill="#38bdf8"/><rect x="7" y="8" width="2" height="2" fill="#c084fc"/><rect x="11" y="9" width="1" height="1" fill="#f43f5e"/></svg></div><span>보스 러시</span>' : '<div class="px-icon-wrap"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#facc15"/><rect class="px-spark-b" x="13" y="2" width="1" height="1" fill="#fb7185"/><rect class="px-spark-a" x="13" y="10" width="1" height="1" fill="#f97316"/><rect x="7" y="2" width="2" height="2" fill="#fef08a"/><rect x="6" y="4" width="4" height="2" fill="#facc15"/><rect x="5" y="5" width="6" height="3" fill="#f97316"/><rect x="4" y="7" width="8" height="4" fill="#ef4444"/><rect x="5" y="11" width="6" height="2" fill="#b91c1c"/><rect x="6" y="8" width="4" height="3" fill="#facc15"/><rect x="7" y="9" width="2" height="2" fill="#fef08a"/></svg></div><span>호드 모드</span>';
-                const rp = document.getElementById('ready-prompt-overlay');
-                if (rp) rp.style.display = 'flex';
-            } else {
-                isPaused = false;
-                lastTime = performance.now();
+            if (mode === 'boss_rush') {
+                // 보스 러시는 바로 시작하지 않고 난이도(Easy/Normal/Hard)를 먼저 고른다
+                openBossDifficulty();
+                return;
             }
+            beginModeRun(mode);
             try { playSound('magic'); } catch (_) {}
         }
-
         function dismissReadyPrompt() {
             if (!readyPromptActive || performance.now() < uiTransitionLockUntil) return;
             uiTransitionLockUntil = performance.now() + 300;
@@ -2538,12 +2803,29 @@
             }
             if (modeSelectActive) {
                 e.preventDefault();
+                if (e.key === 'Escape') {
+                    closeModeSelectToMenu();
+                    return;
+                }
                 if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
                     moveModeSelection(-1);
                 } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
                     moveModeSelection(1);
                 } else if (e.key === 'Enter' || e.key === ' ') {
                     confirmModeSelection();
+                }
+                return;
+            }
+            if (bossDifficultyActive) {
+                e.preventDefault();
+                if (e.key === 'Escape') {
+                    closeBossDifficultyToModeSelect();
+                } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                    moveBossDifficulty(-1);
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                    moveBossDifficulty(1);
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    confirmBossDifficulty();
                 }
                 return;
             }
@@ -2598,6 +2880,8 @@
             }
 
             if (k === 'escape') {
+                const monsterModal = document.getElementById('monster-modal');
+                if (monsterModal && !monsterModal.classList.contains('hidden')) { closeMonsterModal(); return; }
                 const inv = document.getElementById('inventory-modal');
                 if (inv && !inv.classList.contains('hidden')) { closeInventory(); return; }
                 const menuModal = document.getElementById('menu-modal');
@@ -2777,15 +3061,83 @@
             return GP_BUTTON_NAMES[idx] || `BTN ${idx}`;
         }
 
+        // ===== v1.6 도감 · 몬스터 추가 공용 데이터 =====
+        const MONSTER_CODEX = [
+            { type: 'slime',      name: '슬라임',        cat: 'normal', tag: '약함 / 작음',       trait: '가장 약한 잡몹 · 느린 직선 추격' },
+            { type: 'goblin',     name: '고블린',        cat: 'normal', tag: '보통 / 빠름',       trait: '기본 근접 추격 · 빠른 발놀림' },
+            { type: 'mage',       name: '메이지',        cat: 'normal', tag: '원거리',           trait: '원거리 마법 탄 발사 · 체력 낮음' },
+            { type: 'orc',        name: '오크',          cat: 'normal', tag: '강함 / 높은 체력',  trait: '단단한 근접형 · 높은 체력과 피해' },
+            { type: 'fire_giant', name: '불꽃거인',      cat: 'normal', tag: '거대 / 포물선',     trait: '거대 체격 · 포물선 불덩이 투척' },
+            { type: 'harpy',      name: '하피',          cat: 'normal', tag: '비행 / 급습',       trait: '빠른 이동 · 중거리 급습 비행 공격' },
+            { type: 'spider',     name: '독거미',        cat: 'normal', tag: '독 / 도트 피해',    trait: '지속 독 도트 피해 · 오크 크기' },
+            { type: 'wraith',     name: '망령',          cat: 'normal', tag: '저주',              trait: '저주 부여 · 수 초간 공격력 감소' },
+            { type: 'minotaur',   name: '미노타우루스',  cat: 'normal', tag: '도끼 / 부메랑',     trait: '부메랑 도끼 투척·회귀 · 복귀 전까지 이동 불가' },
+            { type: 'mummy',      name: '미라',          cat: 'normal', tag: '속박',              trait: '짧은 붕대 발사 · 속박(이동 불가) · 낮은 피해' },
+            { type: 'viper',      name: '독사',          cat: 'normal', tag: '독침 / 중독',       trait: '기어다니며 독침 발사 · 중독 효과' },
+            { type: 'gargoyle',   name: '가고일',        cat: 'normal', tag: '석상 / 불기둥',     trait: '비행 급습 · 입에서 일자 불기둥' },
+            { type: 'abyss_lord', name: '심연의 군주',   cat: 'boss',   tag: '보스 / 광역',       trait: '광역 폭발 & 무차별 낙뢰 · 궤도 구체 · 잡아 던지기' },
+            { type: 'chimera',    name: '키메라',        cat: 'boss',   tag: '보스 / 기습',       trait: '원거리 급습 · 독 발사 · 180도 할퀴기' },
+            { type: 'death_knight', name: '데스나이트',  cat: 'boss',   tag: '보스 / 돌진',       trait: '낫 투척·회귀(범위 예고) · 회전 돌진 · 블랙홀 인력' },
+            { type: 'frost_queen', name: '서리여왕',     cat: 'boss',   tag: '보스 / 얼음',       trait: '주변 삼각형 얼음파도 · 랜덤 블리자드 · 얼음벽 생성' },
+            { type: 'hydra',      name: '히드라',        cat: 'boss',   tag: '보스 / 초거대',     trait: '3머리 뻗기(호 범위) · 보라 독덩이 · 엇박자 2연속 돌진' }
+        ];
+
+        // 미니 캔버스에 게임과 같은 픽셀 스프라이트를 그린다 (도감/몬스터 추가 공용)
+        function paintSpriteToCanvas(canvasEl, spriteKey) {
+            if (!canvasEl) return;
+            const sprite = ENEMY_SPRITES[spriteKey] || ENEMY_SPRITES[String(spriteKey).replace(/_body$/, '')];
+            const c2 = canvasEl.getContext('2d');
+            if (!c2) return;
+            const w = canvasEl.width, h = canvasEl.height;
+            c2.clearRect(0, 0, w, h);
+            if (!sprite || !sprite.length) return;
+            const rows = sprite.length;
+            const cols = Math.max(...sprite.map(r => r.length));
+            const scale = Math.max(1, Math.floor(Math.min((w - 4) / cols, (h - 4) / rows)));
+            const startX = Math.floor((w - cols * scale) / 2);
+            const startY = Math.floor((h - rows * scale) / 2);
+            for (let r = 0; r < rows; r++) {
+                const row = sprite[r];
+                for (let c = 0; c < row.length; c++) {
+                    const color = PALETTE[row[c]];
+                    if (!color) continue;
+                    c2.fillStyle = color;
+                    c2.fillRect(startX + c * scale, startY + r * scale, scale, scale);
+                }
+            }
+        }
+
+        function makeSpriteCanvas(type, cls) {
+            const cv = document.createElement('canvas');
+            cv.width = 48; cv.height = 48;
+            cv.className = cls || 'codex-sprite';
+            cv.setAttribute('aria-hidden', 'true');
+            cv.dataset.spriteType = type;
+            return cv;
+        }
+
+        function monsterStatsText(type) {
+            const st = (typeof ENEMY_STATS !== 'undefined' && ENEMY_STATS[type]) ? ENEMY_STATS[type] : null;
+            if (!st) return '';
+            return `HP ${st.hp} · 공격 ${st.dmg} · 이동 ${st.speed}`;
+        }
+
+        // ===== 메뉴 허브 / 하위 패널 =====
+        let currentMenuPanel = 'hub';
         function openMenuModal() {
             isPaused = true;
             listeningAction = null;
             listeningDevice = null;
             updateDpadModeUI();
+            updateViewZoomUI();
             renderKeyBindings();
+            closeMenuPanel(true);
             const modal = document.getElementById('menu-modal');
+            if (!modal) return;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            const scroller = modal.firstElementChild;
+            if (scroller) scroller.scrollTop = 0;
         }
 
         function closeMenuModal() {
@@ -2793,31 +3145,234 @@
             listeningAction = null;
             saveUserSettings();
             const modal = document.getElementById('menu-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            closeMonsterModal(true);
             markModalClosedGuard();
             lastTime = performance.now();
         }
 
-        function switchMenuTab(tab) {
-            const pKeys = document.getElementById('menu-panel-keys');
-            const pEnemies = document.getElementById('menu-panel-enemies');
-            const bKeys = document.getElementById('tab-btn-keys');
-            const bEnemies = document.getElementById('tab-btn-enemies');
+        function openMenuPanel(name) {
+            const hub = document.getElementById('menu-hub');
+            const panels = { keys: 'menu-panel-keys', display: 'menu-panel-display', codex: 'menu-panel-codex' };
+            if (!hub || !panels[name]) return;
+            currentMenuPanel = name;
+            hub.classList.add('hidden');
+            Object.keys(panels).forEach(k => {
+                const el = document.getElementById(panels[k]);
+                if (!el) return;
+                if (k === name) { el.classList.remove('hidden'); el.classList.add('flex'); }
+                else { el.classList.add('hidden'); el.classList.remove('flex'); }
+            });
+            if (name === 'keys') renderKeyBindings();
+            if (name === 'display') updateViewZoomUI();
+            if (name === 'codex') {
+                renderEnemyCodex();
+                switchCodexTab('enemies');
+            }
+            const modal = document.getElementById('menu-modal');
+            const scroller = modal && modal.firstElementChild;
+            if (scroller) scroller.scrollTop = 0;
+        }
 
-            if (tab === 'keys') {
-                pKeys.classList.remove('hidden'); pKeys.classList.add('flex');
-                pEnemies.classList.add('hidden'); pEnemies.classList.remove('flex');
-                bKeys.className = 'flex-1 py-2 rounded-lg text-xs font-black bg-cyan-600 text-white border border-cyan-400 transition';
-                bEnemies.className = 'flex-1 py-2 rounded-lg text-xs font-black bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition';
-            } else {
-                pEnemies.classList.remove('hidden'); pEnemies.classList.add('flex');
-                pKeys.classList.add('hidden'); pKeys.classList.remove('flex');
-                bEnemies.className = 'flex-1 py-2 rounded-lg text-xs font-black bg-rose-600 text-white border border-rose-400 transition';
-                bKeys.className = 'flex-1 py-2 rounded-lg text-xs font-black bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 transition';
+        function closeMenuPanel(silent) {
+            const hub = document.getElementById('menu-hub');
+            if (hub) hub.classList.remove('hidden');
+            ['menu-panel-keys', 'menu-panel-display', 'menu-panel-codex'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+            });
+            if (!silent) {
+                currentMenuPanel = 'hub';
+                const modal = document.getElementById('menu-modal');
+                const scroller = modal && modal.firstElementChild;
+                if (scroller) scroller.scrollTop = 0;
             }
         }
 
+        function openModeSelectFromMenu() {
+            const modal = document.getElementById('menu-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            listeningAction = null;
+            markModalClosedGuard();
+            openModeSelect(true);
+        }
+
+        // ===== 도감 =====
+        let enemyCodexRendered = false;
+        let currentCodexTab = 'enemies';
+        let currentEquipmentTab = 'weapon';
+
+        function renderEnemyCodex() {
+            if (enemyCodexRendered) return;
+            const normalWrap = document.getElementById('codex-enemy-normal');
+            const bossWrap = document.getElementById('codex-enemy-boss');
+            if (!normalWrap || !bossWrap) return;
+            normalWrap.innerHTML = '';
+            bossWrap.innerHTML = '';
+            MONSTER_CODEX.forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'codex-card' + (m.cat === 'boss' ? ' boss' : '');
+                const wrap = document.createElement('div');
+                wrap.className = 'codex-sprite-wrap';
+                const cv = makeSpriteCanvas(m.type, 'codex-sprite');
+                wrap.appendChild(cv);
+                const info = document.createElement('div');
+                info.className = 'min-w-0';
+                const nameEl = document.createElement('div');
+                nameEl.className = 'codex-name' + (m.cat === 'boss' ? ' boss' : '');
+                nameEl.textContent = (m.cat === 'boss' ? '👑 ' : '') + m.name;
+                const statsEl = document.createElement('div');
+                statsEl.className = 'codex-stats';
+                statsEl.textContent = monsterStatsText(m.type);
+                const traitEl = document.createElement('div');
+                traitEl.className = 'codex-trait';
+                traitEl.textContent = m.trait;
+                info.appendChild(nameEl);
+                info.appendChild(statsEl);
+                info.appendChild(traitEl);
+                card.appendChild(wrap);
+                card.appendChild(info);
+                (m.cat === 'boss' ? bossWrap : normalWrap).appendChild(card);
+                paintSpriteToCanvas(cv, m.type);
+            });
+            enemyCodexRendered = true;
+        }
+
+        function switchCodexTab(tab) {
+            currentCodexTab = tab === 'items' ? 'items' : 'enemies';
+            const enemiesEl = document.getElementById('codex-enemies');
+            const itemsEl = document.getElementById('codex-items');
+            const bEnemies = document.getElementById('codex-tab-enemies');
+            const bItems = document.getElementById('codex-tab-items');
+            if (!enemiesEl || !itemsEl) return;
+            if (currentCodexTab === 'enemies') {
+                enemiesEl.classList.remove('hidden');
+                itemsEl.classList.add('hidden');
+            } else {
+                enemiesEl.classList.add('hidden');
+                itemsEl.classList.remove('hidden');
+                switchEquipmentCodex(currentEquipmentTab);
+            }
+            if (bEnemies && bItems) {
+                bEnemies.classList.toggle('active', currentCodexTab === 'enemies');
+                bItems.classList.toggle('active', currentCodexTab === 'items');
+            }
+        }
+
+        const EQUIP_TYPES = { weapon: '무기', armor: '방어구', accessory: '장신구' };
+        const RARITY_COLORS = { '일반': '#cbd5e1', '고급': '#4ade80', '희귀': '#38bdf8', '영웅': '#c084fc', '전설': '#fbbf24' };
+
+        function getEquipmentCatalog(type) {
+            const base = [
+                { id: 1, name: '장검', type: 'weapon', icon: '⚔️', desc: '기본 무기', rarity: '일반' },
+                { id: 2, name: '가죽 갑옷', type: 'armor', icon: '🛡️', desc: '기본 방어구', rarity: '일반' }
+            ];
+            const out = [];
+            const seen = new Set();
+            base.concat(Array.isArray(inventoryItems) ? inventoryItems : []).forEach(it => {
+                if (!it || it.type !== type) return;
+                const key = (it.name || '') + '|' + (it.rarity || '') + '|' + (it.desc || it.effect || '');
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push(it);
+            });
+            return out;
+        }
+
+        function switchEquipmentCodex(type) {
+            currentEquipmentTab = EQUIP_TYPES[type] ? type : 'weapon';
+            ['weapon', 'armor', 'accessory'].forEach(t => {
+                const btn = document.getElementById('codex-item-tab-' + t);
+                if (btn) btn.classList.toggle('active', t === currentEquipmentTab);
+            });
+            const list = document.getElementById('codex-item-list');
+            if (!list) return;
+            const items = getEquipmentCatalog(currentEquipmentTab);
+            let html = '';
+            if (items.length) {
+                html += items.map(it => {
+                    const color = RARITY_COLORS[it.rarity || '일반'] || '#cbd5e1';
+                    return `<div class="codex-item-row"><div class="codex-item-icon">${it.icon || '◇'}</div><div class="min-w-0"><div class="codex-name">${it.name}</div><div class="codex-rarity" style="color:${color}">${it.rarity || '일반'}</div><div class="codex-trait" style="color:#8fd6b2">${itemEffect(it)}</div><div class="codex-trait">${it.desc || ''}</div></div></div>`;
+                }).join('');
+            } else {
+                html += `<div class="text-center text-[11px] text-slate-500 py-5">${EQUIP_TYPES[currentEquipmentTab]} 장비가 아직 없습니다.</div>`;
+            }
+            // 등급별 능력치 기준(게임 내 itemPower/itemEffect 규칙 그대로)
+            html += `<div class="codex-section-label" style="margin-top:6px">등급별 ${EQUIP_TYPES[currentEquipmentTab]} 능력치 기준</div>`;
+            html += ['일반', '고급', '희귀', '영웅', '전설'].map(r => {
+                const fake = { type: currentEquipmentTab, rarity: r };
+                const color = RARITY_COLORS[r] || '#cbd5e1';
+                return `<div class="flex items-center justify-between gap-2 px-2 py-1" style="background:#0b121d;border:1px solid #334155"><span class="codex-rarity" style="color:${color}">${r}</span><span class="codex-trait" style="color:#8fd6b2">${itemEffect(fake)}</span></div>`;
+            }).join('');
+            list.innerHTML = html;
+        }
+
+        // ===== 몬스터 추가 (튜토리얼 전용) =====
+        let monsterModalBuilt = false;
+        function buildMonsterModal() {
+            if (monsterModalBuilt) return;
+            const normalWrap = document.getElementById('monster-grid-normal');
+            const bossWrap = document.getElementById('monster-grid-boss');
+            if (!normalWrap || !bossWrap) return;
+            normalWrap.innerHTML = '';
+            bossWrap.innerHTML = '';
+            MONSTER_CODEX.forEach(m => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'monster-card' + (m.cat === 'boss' ? ' boss' : '');
+                btn.dataset.monsterType = m.type;
+                const cv = makeSpriteCanvas(m.type, '');
+                const nameEl = document.createElement('span');
+                nameEl.className = 'm-name';
+                nameEl.textContent = m.name;
+                const tagEl = document.createElement('span');
+                tagEl.className = 'm-tag';
+                tagEl.textContent = m.tag;
+                btn.appendChild(cv);
+                btn.appendChild(nameEl);
+                btn.appendChild(tagEl);
+                btn.addEventListener('click', () => spawnEnemyFromMenu(m.type));
+                (m.cat === 'boss' ? bossWrap : normalWrap).appendChild(btn);
+                paintSpriteToCanvas(cv, m.type);
+            });
+            monsterModalBuilt = true;
+        }
+
+        function openMonsterModal() {
+            if (gameMode !== 'tutorial') {
+                showFullscreenToast('몬스터 추가는 튜토리얼 모드에서만 사용할 수 있습니다.');
+                return;
+            }
+            buildMonsterModal();
+            isPaused = true;
+            listeningAction = null;
+            const modal = document.getElementById('monster-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMonsterModal(silent) {
+            const modal = document.getElementById('monster-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (!silent) {
+                isPaused = false;
+                markModalClosedGuard();
+                lastTime = performance.now();
+            }
+        }
+
+        function spawnAllClearFromMonsterModal() {
+            clearAllEnemies();
+        }
         function renderKeyBindings() {
             const list = document.getElementById('key-bind-list');
             const labels = [
@@ -3211,8 +3766,12 @@
 
         function setGameMode(mode) {
             // 모드 도중에 나가는 경우에도 최고 기록은 남긴다
-            if (gameMode === 'horde' && (wave > 1 || killCount > 0)) recordHordeScore();
-            if (gameMode === 'boss_rush' && (bossRushFloor > 1 || killCount > 0)) recordBossRushScore();
+            // (난이도 변경 시에는 이미 이전 난이도로 기록했으므로 중복 기록을 건너뛴다)
+            if (!pendingModeRecordSkip) {
+                if (gameMode === 'horde' && (wave > 1 || killCount > 0)) recordHordeScore();
+                if (gameMode === 'boss_rush' && (bossRushFloor > 1 || killCount > 0)) recordBossRushScore();
+            }
+            pendingModeRecordSkip = false;
             gameMode = mode;
             WORLD_WIDTH = mode === 'boss_rush' ? 1360 : 2400;
             WORLD_HEIGHT = mode === 'boss_rush' ? 1020 : 1800;
@@ -3255,16 +3814,31 @@
             bossRushFloorArrivedTime = 0;
 
             const tutBox = document.getElementById('tutorial-box');
-            const btnTut = document.getElementById('btn-mode-tut');
-            const btnHorde = document.getElementById('btn-mode-horde');
-            const btnBossRush = document.getElementById('btn-mode-boss-rush');
-            const inactiveCls = 'px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 shadow transition whitespace-nowrap shrink-0';
+            if (tutBox) tutBox.style.display = mode === 'tutorial' ? 'block' : 'none';
+            // 상단 HUD: 튜토리얼에서만 '몬스터 추가' 버튼 표시
+            const btnMonsterAdd = document.getElementById('btn-monster-add');
+            if (btnMonsterAdd) btnMonsterAdd.classList.toggle('hidden', mode !== 'tutorial');
+            if (mode !== 'tutorial') closeMonsterModal(true);
+            // 현재 모드/난이도 배지
+            const modeBadge = document.getElementById('hud-mode-badge');
+            if (modeBadge) {
+                if (mode === 'boss_rush') {
+                    const cfg = getBossRushConfig();
+                    modeBadge.textContent = `👑 보스 ${cfg.label}`;
+                    modeBadge.style.color = cfg.color;
+                    modeBadge.style.borderColor = cfg.color;
+                } else if (mode === 'horde') {
+                    modeBadge.textContent = '🔥 호드';
+                    modeBadge.style.color = '#fb7185';
+                    modeBadge.style.borderColor = '#fb7185';
+                } else {
+                    modeBadge.textContent = '튜토리얼';
+                    modeBadge.style.color = '#7dd3fc';
+                    modeBadge.style.borderColor = '#38bdf8';
+                }
+            }
 
             if (mode === 'tutorial') {
-                tutBox.style.display = 'block';
-                btnTut.className = 'px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-cyan-600 text-white border border-cyan-400 shadow whitespace-nowrap shrink-0';
-                btnHorde.className = inactiveCls;
-                if (btnBossRush) btnBossRush.className = inactiveCls;
                 tutStep = 1;
                 tutMoved = 0;
                 tutAttacked = 0;
@@ -3275,19 +3849,11 @@
                 spawnEnemy('fire_giant', player.x + 280, player.y - 110);
                 spawnEnemy('harpy', player.x - 240, player.y - 120);
             } else if (mode === 'boss_rush') {
-                tutBox.style.display = 'none';
-                btnTut.className = inactiveCls;
-                btnHorde.className = inactiveCls;
-                if (btnBossRush) btnBossRush.className = 'px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-purple-600 text-white border border-purple-400 shadow whitespace-nowrap shrink-0';
                 player.x = WORLD_WIDTH / 2;
                 player.y = WORLD_HEIGHT * 0.72;
-                bossRushRunStartBest = (() => { const bb = loadHighScores().boss_rush; return { floor: bb.bestFloor, time: bb.bestTime, kills: bb.bestKills, lv: bb.bestLv }; })();
+                bossRushRunStartBest = (() => { const bb = bossRushBucket(); return { floor: bb.bestFloor, time: bb.bestTime, kills: bb.bestKills, lv: bb.bestLv }; })();
                 spawnBossRushFloor(1);
             } else {
-                tutBox.style.display = 'none';
-                btnHorde.className = 'px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-rose-600 text-white border border-rose-400 shadow whitespace-nowrap shrink-0';
-                btnTut.className = inactiveCls;
-                if (btnBossRush) btnBossRush.className = inactiveCls;
                 hordeRunStartBest = Object.assign({}, loadHordeBest());
                 spawnHordeWave(getHordeWaveCount());
             }
@@ -3342,7 +3908,7 @@
             } else if (tutStep === 3) {
                 el.textContent = '3. Z 또는 X 키로 화려한 스킬을 사용해 적을 처치하세요!';
             } else {
-                el.textContent = '🎉 튜토리얼 완료! 우측 상단 [🔥 호드 모드]에 도전하세요!';
+                el.textContent = '🎉 튜토리얼 완료! 우측 상단 [⚙️ 메뉴] → 모드 변경으로 도전하세요!';
             }
         }
 
@@ -3779,26 +4345,29 @@
         // ==========================================
         let fireballs = []; // 불꽃거인 포물선 불덩이
 
+        // 모든 몬스터의 기본 능력치 (스폰/도감 공용 단일 소스)
+        const ENEMY_STATS = {
+            slime:      { hp: 40,  speed: 28, radius: 13, dmg: 8,  scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            goblin:     { hp: 65,  speed: 44, radius: 17, dmg: 12, scale: 3.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            mage:       { hp: 60,  speed: 30, radius: 19, dmg: 14, scale: 3.4, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            orc:        { hp: 140, speed: 26, radius: 26, dmg: 18, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            fire_giant: { hp: 280, speed: 22, radius: 34, dmg: 22, scale: 4.8, ranged: false, isGiant: true,  isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            harpy:      { hp: 75,  speed: 62, radius: 18, dmg: 15, scale: 3.2, ranged: false, isGiant: false, isHarpy: true,  isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            spider:     { hp: 125, speed: 34, radius: 26, dmg: 14, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: true,  isWraith: false, isChimera: false, isBoss: false },
+            wraith:     { hp: 95,  speed: 36, radius: 20, dmg: 13, scale: 3.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: true,  isMinotaur: false, isChimera: false, isBoss: false },
+            minotaur:   { hp: 185, speed: 28, radius: 27, dmg: 19, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: true,  isMummy: false, isChimera: false, isBoss: false },
+            mummy:      { hp: 85,  speed: 24, radius: 18, dmg: 5,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
+            viper:      { hp: 78,  speed: 56, radius: 18, dmg: 11, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
+            gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
+            abyss_lord:   { hp: 680, speed: 22, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true },
+            chimera:      { hp: 820, speed: 26, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
+            death_knight: { hp: 880, speed: 24, radius: 46, dmg: 28, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
+            frost_queen:  { hp: 850, speed: 48, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
+            hydra:        { hp: 960, speed: 24, radius: 54, dmg: 27, scale: 6.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true }
+        };
+
         function spawnEnemy(type, x, y) {
-            const stats = {
-                slime:      { hp: 40,  speed: 28, radius: 13, dmg: 8,  scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-                goblin:     { hp: 65,  speed: 44, radius: 17, dmg: 12, scale: 3.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-                mage:       { hp: 60,  speed: 30, radius: 19, dmg: 14, scale: 3.4, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-                orc:        { hp: 140, speed: 26, radius: 26, dmg: 18, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-                fire_giant: { hp: 280, speed: 22, radius: 34, dmg: 22, scale: 4.8, ranged: false, isGiant: true,  isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-                harpy:      { hp: 75,  speed: 62, radius: 18, dmg: 15, scale: 3.2, ranged: false, isGiant: false, isHarpy: true,  isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-                spider:     { hp: 125, speed: 34, radius: 26, dmg: 14, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: true,  isWraith: false, isChimera: false, isBoss: false },
-                wraith:     { hp: 95,  speed: 36, radius: 20, dmg: 13, scale: 3.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: true,  isMinotaur: false, isChimera: false, isBoss: false },
-                minotaur:   { hp: 185, speed: 28, radius: 27, dmg: 19, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: true,  isMummy: false, isChimera: false, isBoss: false },
-                mummy:      { hp: 85,  speed: 24, radius: 18, dmg: 5,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
-                viper:      { hp: 78,  speed: 56, radius: 18, dmg: 11, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
-                gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
-                abyss_lord:   { hp: 680, speed: 22, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true },
-                chimera:      { hp: 820, speed: 26, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
-                death_knight: { hp: 880, speed: 24, radius: 46, dmg: 28, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
-                frost_queen:  { hp: 850, speed: 48, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
-                hydra:        { hp: 960, speed: 24, radius: 54, dmg: 27, scale: 6.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true }
-            }[type];
+            const stats = ENEMY_STATS[type];
 
             enemies.push({
                 type,
@@ -4080,15 +4649,31 @@
         const HORDE_BEST_KEY = 'mercenary_horde_best_v1'; // v1.4 이하 호드 전용 키 (1회 이전용)
         let highScores = null;
 
+        function defaultBossRushRecord() {
+            return { bestFloor: 0, bestTime: 0, bestKills: 0, bestLv: 1 };
+        }
         function defaultHighScores() {
             return {
                 horde: { bestWave: 0, bestKills: 0, bestLv: 1 },
-                boss_rush: { bestFloor: 0, bestTime: 0, bestKills: 0, bestLv: 1 }
+                boss_rush: {
+                    easy: defaultBossRushRecord(),
+                    normal: defaultBossRushRecord(),
+                    hard: defaultBossRushRecord()
+                }
             };
         }
         function safeInt(v, min, fallback) {
             const n = Math.floor(Number(v));
             return Number.isFinite(n) ? Math.max(min, n) : fallback;
+        }
+        function normalizeBossRushRecord(b) {
+            const o = b || {};
+            return {
+                bestFloor: safeInt(o.bestFloor, 0, 0),
+                bestTime: Number.isFinite(Number(o.bestTime)) && Number(o.bestTime) > 0 ? Number(o.bestTime) : 0,
+                bestKills: safeInt(o.bestKills, 0, 0),
+                bestLv: safeInt(o.bestLv, 1, 1)
+            };
         }
         function loadHighScores() {
             if (highScores) return highScores;
@@ -4099,14 +4684,17 @@
                 if (raw) {
                     const o = JSON.parse(raw) || {};
                     const h = o.horde || {};
-                    const b = o.boss_rush || {};
                     s.horde.bestWave = safeInt(h.bestWave, 0, 0);
                     s.horde.bestKills = safeInt(h.bestKills, 0, 0);
                     s.horde.bestLv = safeInt(h.bestLv, 1, 1);
-                    s.boss_rush.bestFloor = safeInt(b.bestFloor, 0, 0);
-                    s.boss_rush.bestTime = Number.isFinite(Number(b.bestTime)) && Number(b.bestTime) > 0 ? Number(b.bestTime) : 0;
-                    s.boss_rush.bestKills = safeInt(b.bestKills, 0, 0);
-                    s.boss_rush.bestLv = safeInt(b.bestLv, 1, 1);
+                    const br = o.boss_rush || {};
+                    if (br.bestFloor !== undefined || br.bestTime !== undefined || br.bestKills !== undefined) {
+                        // v1.5 이하의 단일 보스 러시 기록은 NORMAL 난이도 기록으로 자연스럽게 이전
+                        s.boss_rush.normal = normalizeBossRushRecord(br);
+                        needsSave = true;
+                    } else {
+                        BOSS_RUSH_DIFF_ORDER.forEach(d => { s.boss_rush[d] = normalizeBossRushRecord(br[d]); });
+                    }
                 } else {
                     // v1.4 이하 호드 최고 기록을 새 전용 키로 1회 이전한다
                     const legacyRaw = localStorage.getItem(HORDE_BEST_KEY);
@@ -4155,10 +4743,15 @@
             return `<div style="margin:0 0 18px;padding:10px 8px;background:#0f1117;border:2px solid #334155;border-radius:6px;font-size:13px;line-height:1.8;color:#e2e8f0"><div style="color:#fbbf24;font-weight:900">🏆 호드 최고 기록${isNew ? ' <span style="color:#facc15;font-size:12px">NEW RECORD!</span>' : ''}</div>최고 웨이브 ${b.wave}${tag(b.wave > s.wave)} · 최다 처치 ${b.kills}${tag(b.kills > s.kills)} · 최고 Lv.${b.lv}${tag(b.lv > s.lv)}</div>`;
         }
 
-        // --- 보스 러시: 최고 도달 층 / 그 층까지 최단 도달 시간 / 최다 처치 ---
-        function recordBossRushScore() {
+        // --- 보스 러시: 난이도별 최고 도달 층 / 그 층까지 최단 도달 시간 / 최다 처치 ---
+        function bossRushBucket(diff) {
+            const key = BOSS_RUSH_DIFFICULTIES[diff] ? diff : bossRushDifficulty;
             const s = loadHighScores();
-            const b = s.boss_rush;
+            if (!s.boss_rush[key]) s.boss_rush[key] = defaultBossRushRecord();
+            return s.boss_rush[key];
+        }
+        function recordBossRushScore() {
+            const b = bossRushBucket();
             const prev = { floor: b.bestFloor, time: b.bestTime, kills: b.bestKills, lv: b.bestLv };
             const floor = Math.max(1, safeInt(bossRushFloor, 1, 1));
             const arrival = Math.max(0, Number(bossRushFloorArrivedTime) || 0);
@@ -4178,6 +4771,7 @@
         }
         function bossRushScoreHtml() {
             const r = recordBossRushScore();
+            const cfg = getBossRushConfig();
             const s0 = bossRushRunStartBest || {};
             const s = {
                 floor: s0.floor !== undefined ? s0.floor : (s0.bestFloor || 0),
@@ -4188,7 +4782,21 @@
             const tag = f => f ? ' <span style="color:#facc15;font-weight:900">NEW!</span>' : '';
             const bestFloorTxt = r.floor > 0 ? `${r.floor}층` : '—';
             const bestTimeTxt = r.floor > 0 ? formatRunTime(r.time) : '—';
-            return `<div style="margin:0 0 18px;padding:10px 8px;background:#0f1117;border:2px solid #334155;border-radius:6px;font-size:13px;line-height:1.8;color:#e2e8f0"><div style="color:#c084fc;font-weight:900">🏆 보스 러시 최고 기록${isNew ? ' <span style="color:#facc15;font-size:12px">NEW RECORD!</span>' : ''}</div>최고 도달 ${bestFloorTxt}${tag(r.floor > s.floor)} · 도달 시간 ${bestTimeTxt}${tag(r.floor === s.floor && r.time > 0 && (s.time <= 0 || r.time < s.time))} · 최다 처치 ${r.kills}${tag(r.kills > s.kills)}</div>`;
+            return `<div style="margin:0 0 18px;padding:10px 8px;background:#0f1117;border:2px solid #334155;border-radius:6px;font-size:13px;line-height:1.8;color:#e2e8f0"><div style="color:${cfg.color};font-weight:900">🏆 보스 러시 [${cfg.label}] 최고 기록${isNew ? ' <span style="color:#facc15;font-size:12px">NEW RECORD!</span>' : ''}</div>최고 도달 ${bestFloorTxt}${tag(r.floor > s.floor)} · 도달 시간 ${bestTimeTxt}${tag(r.floor === s.floor && r.time > 0 && (s.time <= 0 || r.time < s.time))} · 최다 처치 ${r.kills}${tag(r.kills > s.kills)}</div>`;
+        }
+
+        // 난이도 전체에서 가장 좋은 기록 (모드 선택 카드 표시용)
+        function bestBossRushAcrossDifficulties() {
+            const s = loadHighScores();
+            let best = null;
+            BOSS_RUSH_DIFF_ORDER.forEach(d => {
+                const b = s.boss_rush[d] || defaultBossRushRecord();
+                if ((b.bestFloor || 0) <= 0) return;
+                if (!best || b.bestFloor > best.b.bestFloor || (b.bestFloor === best.b.bestFloor && b.bestTime > 0 && (best.b.bestTime <= 0 || b.bestTime < best.b.bestTime))) {
+                    best = { diff: d, b };
+                }
+            });
+            return best;
         }
 
         // 모드 선택 화면 하단의 최고 기록 표시를 갱신한다
@@ -4205,16 +4813,16 @@
             }
             const bossEl = document.getElementById('mode-best-boss-rush');
             if (bossEl) {
-                const b = s.boss_rush;
-                const has = b.bestFloor > 0;
-                bossEl.textContent = has
-                    ? `🏆 최고 도달 ${b.bestFloor}층${b.bestTime > 0 ? ` · ${formatRunTime(b.bestTime)}` : ''} · 최다 처치 ${b.bestKills}`
-                    : '🏆 기록 없음 · 도전해 보세요';
-                bossEl.classList.toggle('empty', !has);
+                const best = bestBossRushAcrossDifficulties();
+                if (best) {
+                    const cfg = BOSS_RUSH_DIFFICULTIES[best.diff];
+                    bossEl.textContent = `🏆 최고 도달 ${best.b.bestFloor}층 (${cfg.label})${best.b.bestTime > 0 ? ` · ${formatRunTime(best.b.bestTime)}` : ''} · 최다 처치 ${best.b.bestKills}`;
+                } else {
+                    bossEl.textContent = '🏆 기록 없음 · 도전해 보세요';
+                }
+                bossEl.classList.toggle('empty', !best);
             }
         }
-
-        // ===== 정예 몬스터 고유 특성 =====
         function applyEliteTrait(en, id) {
             en.eliteTrait = id;
             if (id === 'shield') {
@@ -4332,13 +4940,21 @@
         }
 
         function applyBossRushScaling(en, floor) {
-            // 보스러시 한정: 보스와 일반 몬스터 모두 이동속도를 높여 투기장 압박감을 강화
+            // 난이도별 압박감 조정 (v1.6)
+            // Easy: 1.0배 입문 · Normal: 기존 밸런스 · Hard: 보스가 플레이어 속도에 근접
+            const cfg = getBossRushConfig();
+            const ramp = Math.min(0.22, (floor - 1) * 0.015);
             if (en.isBoss) {
-                en.speed *= 1.38 + Math.min(0.22, (floor - 1) * 0.015);
+                const mul = cfg.speedBoss + ramp;
+                if (bossRushDifficulty === 'hard') {
+                    en.speed = Math.max(en.speed * mul, (player.speed || 220) * 0.92);
+                } else {
+                    en.speed *= mul;
+                }
             } else {
-                en.speed *= 1.28 + Math.min(0.22, (floor - 1) * 0.015);
+                en.speed *= cfg.speedMob + ramp;
             }
-            if (floor <= 1) return;
+            if (!cfg.scaleStats || floor <= 1) return;
             const step = floor - 1;
             const hpMul = 1 + step * 0.12;
             const dmgMul = 1 + step * 0.04;
@@ -4421,10 +5037,11 @@
             const old = document.getElementById('stage-clear-banner');
             if (old) old.remove();
             const best = recordBossRushScore();
-            const bestTxt = best.floor > 0 ? `🏆 최고 도달 ${best.floor}층${best.time > 0 ? ` · ${formatRunTime(best.time)}` : ''}` : '';
+            const diffCfg = getBossRushConfig();
+            const bestTxt = best.floor > 0 ? `🏆 [${diffCfg.label}] 최고 도달 ${best.floor}층${best.time > 0 ? ` · ${formatRunTime(best.time)}` : ''}` : '';
             const el = document.createElement('div');
             el.id = 'stage-clear-banner';
-            el.innerHTML = `<div style="padding:16px 28px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid #facc15;box-shadow:0 0 0 3px #5c3d12,0 0 28px rgba(250,204,21,0.35),0 14px 36px #000;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,34px);font-weight:1000;color:#fde047;text-shadow:3px 3px #78350f;letter-spacing:0.06em;">🏆 STAGE ${floor} 승리!</div><div style="font-size:clamp(12px,2.4vw,15px);font-weight:800;color:#7dd3fc;margin-top:6px;">축하합니다! 보스를 처치했습니다!</div><div style="font-size:clamp(11px,2vw,13px);font-weight:700;color:#cbd5e1;margin-top:3px;">잠시 후 ${floor + 1}층으로 이동합니다...</div>${bestTxt ? `<div style="font-size:clamp(10px,1.8vw,12px);font-weight:800;color:#fcd477;margin-top:5px;">${bestTxt}</div>` : ''}</div>`;
+            el.innerHTML = `<div style="padding:16px 28px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid #facc15;box-shadow:0 0 0 3px #5c3d12,0 0 28px rgba(250,204,21,0.35),0 14px 36px #000;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,34px);font-weight:1000;color:#fde047;text-shadow:3px 3px #78350f;letter-spacing:0.06em;">🏆 [${getBossRushConfig().label}] STAGE ${floor} 승리!</div><div style="font-size:clamp(12px,2.4vw,15px);font-weight:800;color:#7dd3fc;margin-top:6px;">축하합니다! 보스를 처치했습니다!</div><div style="font-size:clamp(11px,2vw,13px);font-weight:700;color:#cbd5e1;margin-top:3px;">잠시 후 ${floor + 1}층으로 이동합니다...</div>${bestTxt ? `<div style="font-size:clamp(10px,1.8vw,12px);font-weight:800;color:#fcd477;margin-top:5px;">${bestTxt}</div>` : ''}</div>`;
             document.body.appendChild(el);
             setTimeout(() => { if (el.parentNode) el.remove(); }, 2100);
         }
@@ -5539,7 +6156,7 @@
                 }
 
                 if (en.type === 'hydra') {
-                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
+                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate();
                     en.hydraPhase += dt * 4.5 * rate;
                     // 머리 뻗기 부드러운 복귀 기본값
                     if (en.hydraState !== 'stretch_strike') {
@@ -5683,7 +6300,7 @@
                     }
                 } else if (en.type === 'chimera') {
                     // 키메라 보스 AI: 1) 원거리 급습 2) 독 투사체 발사 3) 전방 180도 할퀴기
-                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
+                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate();
                     if (en.chimeraLungeTimer > 0) {
                         en.chimeraLungeTimer -= dt;
                         en.x += en.chimeraLungeVx * dt * rate;
@@ -5758,7 +6375,7 @@
                     // 0) 거대한 낫을 전방으로 날렸다가 다시 돌아오게 하기(타격범위 예고 선표시)
                     // 1) 낫을 크게 회전하면서 전진
                     // 2) 검은 빨아들이는 구멍 생성
-                    const rate = (en.slowTimer > 0 ? 0.65 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
+                    const rate = (en.slowTimer > 0 ? 0.65 : 1) * getBossRushPatternRate();
                     if (en.dkSpinHitCd > 0) en.dkSpinHitCd = Math.max(0, en.dkSpinHitCd - dt);
 
                     if (en.dkSpinAdvanceTimer > 0) {
@@ -5842,7 +6459,7 @@
                     // 0) 주변으로 삼각형 얼음파도 방출
                     // 1) 랜덤 위치에 블리자드 장판 다발 낙하
                     // 2) 플레이어 이동 경로/주변에 랜덤 얼음벽 생성
-                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
+                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate();
                     if (dist > 110) {
                         en.x += (dx / dist) * spd * dt;
                         en.y += (dy / dist) * spd * dt;
@@ -5938,7 +6555,7 @@
                     // 1) 기존 원형 장판 범위 내에서 돌았다가 돌아오는 궤도 돌진
                     // 2) 근거리에서 팔을 쭉 뻗어 플레이어를 잡고 던지는 패턴
                     // 3) 기존 원형 광역기 & 무차별 낙뢰
-                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
+                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate();
                     if (en.abyssOrbitHitCd > 0) en.abyssOrbitHitCd = Math.max(0, en.abyssOrbitHitCd - dt);
                     if (en.abyssGrabCd > 0) en.abyssGrabCd = Math.max(0, en.abyssGrabCd - dt * rate);
 
@@ -7859,9 +8476,10 @@
                 const hb = loadHordeBest();
                 document.getElementById('kill-text').textContent = `WAVE ${wave} · 처치: ${killCount} · 🏆 ${Math.max(hb.wave, wave)}W/${Math.max(hb.kills, killCount)}`;
             } else if (gameMode === 'boss_rush') {
-                const bb = loadHighScores().boss_rush;
+                const cfg = getBossRushConfig();
+                const bb = bossRushBucket();
                 const bestTxt = bb.bestFloor > 0 ? ` · 🏆 ${bb.bestFloor}F` : '';
-                document.getElementById('kill-text').textContent = `👑 STAGE ${bossRushFloor} · 처치: ${killCount} · ⏱ ${formatRunTime(runElapsed)}${bestTxt}`;
+                document.getElementById('kill-text').textContent = `👑 [${cfg.label}] STAGE ${bossRushFloor} · 처치: ${killCount} · ⏱ ${formatRunTime(runElapsed)}${bestTxt}`;
             } else {
                 document.getElementById('kill-text').textContent = `처치: ${killCount}`;
             }
@@ -7899,7 +8517,7 @@
             const overlay = document.createElement('div');
             overlay.id = 'horde-game-over';
             overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,8,12,.86);backdrop-filter:blur(3px);';
-            overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px 18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">전투 결과</div><div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">용병이 쓰러졌습니다.<br>처치한 몬스터: <span style="color:#facc15;font-weight:800">${killCount}마리</span> · ${gameMode === 'boss_rush' ? `도달한 스테이지: <span style="color:#c084fc;font-weight:800">${bossRushFloor}층</span> · 플레이 ${formatRunTime(runElapsed)}` : `도달한 웨이브: <span style="color:#fb923c;font-weight:800">${wave}</span>`}</div>${gameMode === 'horde' ? hordeScoreHtml() : (gameMode === 'boss_rush' ? bossRushScoreHtml() : '')}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button onclick="restartHordeGame()" style="padding:9px 22px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">다시하기</button><button onclick="showFinalGameOverScreen()" style="padding:9px 22px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">그만하기</button></div></div>`;
+            overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px 18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">전투 결과</div><div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">용병이 쓰러졌습니다.<br>처치한 몬스터: <span style="color:#facc15;font-weight:800">${killCount}마리</span> · ${gameMode === 'boss_rush' ? `도달한 스테이지: <span style="color:#c084fc;font-weight:800">${bossRushFloor}층</span> · 난이도 <span style="color:${getBossRushConfig().color};font-weight:800">${getBossRushConfig().label}</span> · 플레이 ${formatRunTime(runElapsed)}` : `도달한 웨이브: <span style="color:#fb923c;font-weight:800">${wave}</span>`}</div>${gameMode === 'horde' ? hordeScoreHtml() : (gameMode === 'boss_rush' ? bossRushScoreHtml() : '')}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button onclick="restartHordeGame()" style="padding:9px 22px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">다시하기</button><button onclick="showFinalGameOverScreen()" style="padding:9px 22px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">그만하기</button></div></div>`;
             document.body.appendChild(overlay);
         }
 
