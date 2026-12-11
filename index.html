@@ -676,7 +676,19 @@
         }
         #menu-modal::before, #monster-modal::before, #stat-modal::before, #skill-tree-modal::before { z-index: 0; }
         /* 인벤토리 창도 파티클 배경 위로 올립니다 (기존 픽셀 스타일 유지) */
-        .inventory-shell { position: relative; z-index: 1; }
+        .inventory-shell { position: relative; z-index: 1; isolation: isolate; }
+        .inventory-shell > * { position: relative; z-index: 1; }
+        .inventory-shell::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(125, 211, 252, .16) 0 1px, transparent 1.6px),
+                radial-gradient(circle at 50% 50%, rgba(242, 198, 109, .14) 0 1px, transparent 1.6px),
+                linear-gradient(rgba(53, 70, 91, .22) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(53, 70, 91, .22) 1px, transparent 1px);
+            background-size: 27px 27px, 43px 43px, 14px 14px, 14px 14px;
+            background-position: 0 0, 13px 19px, 0 0, 0 0;
+            animation: dpInnerDust 26s linear infinite, dpInnerTwinkle 7.5s ease-in-out infinite;
+        }
 
         /* 공통 팝업 프레임 : 각진 픽셀 테두리 + 다단 베벨 그림자 */
         .dp-popup, .pixel-dialog-box {
@@ -815,6 +827,7 @@
         .consumable-slot .cs-count.zero { color: #f87171; border-color: #7f1d1d; }
         @media screen and (max-width: 768px) {
             #consumable-hud { gap: 3px; }
+            #touch-consumable-row { gap: 11px !important; }
             .consumable-slot { width: 34px; height: 34px; flex: 0 0 34px; border-width: 1px; }
             .consumable-slot .cs-ico { width: 21px; height: 21px; }
             .consumable-slot .cs-key { min-width: 11px; height: 11px; line-height: 9px; font-size: 7px; top: -4px; left: -4px; }
@@ -1255,7 +1268,7 @@
             <div class="pixel-character-wrap flex flex-col items-center justify-center p-2"><canvas id="inventory-character" width="36" height="42" class="w-[36px] h-[42px] image-rendering-pixelated"></canvas></div>
             <div class="space-y-3"><div><div class="pixel-label">ACCESSORY 01</div><div id="equip-accessory1" class="equip-slot"></div></div><div><div class="pixel-label">ACCESSORY 02</div><div id="equip-accessory2" class="equip-slot"></div></div></div>
           </div><div class="mt-3"><div class="pixel-label">CONSUMABLE SLOT 1 / 2</div><div id="consumable-equip-row"></div></div><p class="text-[10px] text-slate-500 text-center mt-3">장착된 슬롯의 해제 버튼으로 장비를 벗을 수 있습니다.</p></section>
-          <section class="pixel-panel p-3 min-h-[330px]"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="pixel-heading">[ 보유 장비 ]</h3><span id="inventory-count" class="text-[10px] text-slate-400"></span></div>
+          <section class="pixel-panel p-3 min-h-[330px]"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="pixel-heading" id="inventory-list-title">[ 보유 장비 ]</h3><span id="inventory-count" class="text-[10px] text-slate-400"></span></div>
             <div class="grid grid-cols-5 gap-1.5 mb-3"><button class="inventory-filter pixel-btn active" data-filter="all" onclick="setInventoryFilter('all')">전체</button><button class="inventory-filter pixel-btn" data-filter="weapon" onclick="setInventoryFilter('weapon')">무기</button><button class="inventory-filter pixel-btn" data-filter="armor" onclick="setInventoryFilter('armor')">방어구</button><button class="inventory-filter pixel-btn" data-filter="accessory" onclick="setInventoryFilter('accessory')">장신구</button><button class="inventory-filter pixel-btn" data-filter="consumable" onclick="setInventoryFilter('consumable')">소모품</button></div><div id="inventory-items" class="inventory-list flex flex-col gap-1.5"></div><div id="inventory-consumables" class="inventory-list hidden flex-col gap-1.5"></div>
           </section></div><div class="text-center text-[10px] text-slate-500 mt-3 tracking-wide">I KEY : INVENTORY · PAUSED WHILE INVENTORY IS OPEN</div>
       </div></div>
@@ -2549,18 +2562,21 @@
         let magnetTimer = 0;
         let consumableTrailTick = 0;
         const MERCHANT_SPRITE = [
-            '.....88.....',
-            '....8777....',
-            '...877777...',
-            '....0000....',
-            '...0E00E0...',
-            '....0000....',
-            '..99999999..',
-            '.5599999955.',
-            '.5669999665.',
-            '..99999999..',
-            '..999..999..',
-            '..999..999..'
+            '......88......',
+            '.....8778.....',
+            '....877778....',
+            '...87777778...',
+            '..8777777778..',
+            '.888888888888.',
+            '......00......',
+            '.....0E0E.....',
+            '......00......',
+            '..555.9999....',
+            '..565.99999...',
+            '..5559999999..',
+            '.....999999...',
+            '.....99..99...',
+            '.....99..99...'
         ];
 
         const SCARECROW_SPRITE = [
@@ -2588,7 +2604,7 @@
         function uiIconHtml(icon, size) {
             if (typeof icon === 'string' && icon.indexOf('dp-') === 0) {
                 const px = size || 18;
-                return `<svg class="dp-ico" style="width:${px}px;height:${px}px" aria-hidden="true"><use href="#${icon}"/></svg>`;
+                return `<svg class="dp-ico" style="width:${px}px;height:${px}px;display:inline-block;vertical-align:-3px;margin-right:2px" aria-hidden="true"><use href="#${icon}"/></svg>`;
             }
             return icon || '◇';
         }
@@ -6301,6 +6317,8 @@
                 list.classList.toggle('hidden', showCons);
                 cwrap.classList.toggle('hidden', !showCons);
                 cwrap.classList.toggle('flex', showCons);
+                const titleEl = document.getElementById('inventory-list-title');
+                if (titleEl) titleEl.textContent = showCons ? '[ 보유 소모품 ]' : '[ 보유 장비 ]';
                 if (showCons) {
                     cwrap.innerHTML = CONSUMABLES.map(c => {
                         const n = getConsumableCount(c.id);
@@ -6716,7 +6734,7 @@
 
         // ===== 팝업 내부 픽셀 파티클 레이어 =====
         function installPopupParticles(root) {
-            const sel = '.dp-popup, .pixel-dialog-box';
+            const sel = '.dp-popup, .pixel-dialog-box, .inventory-shell';
             let nodes = [];
             if (root) {
                 if (root.matches && root.matches(sel)) nodes.push(root);
