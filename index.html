@@ -1646,6 +1646,7 @@
         let bossRushTransitioning = false;
         let bossRushClearTimer = 0;
         let bossRushLastBoss = null;
+        let bossRushPendingVictoryPopup = false;
         let finalGameOverActive = false;
         let isPaused = true;
         let hitStop = 0;
@@ -2821,6 +2822,13 @@
                 if (pendingLevelUpCount > 0) {
                     pendingLevelUpCount--;
                     setTimeout(() => startLevelUpSequence(), 0);
+                } else if (gameMode === 'boss_rush' && bossRushTransitioning && bossRushPendingVictoryPopup) {
+                    bossRushPendingVictoryPopup = false;
+                    bossRushClearTimer = 2.2;
+                    showStageClearBanner(bossRushFloor);
+                    playSound('levelup');
+                    spawnParticles(player.x, player.y, '#facc15', 26, 190);
+                    spawnParticles(player.x, player.y, '#38bdf8', 20, 160);
                 }
                 return;
             }
@@ -3022,6 +3030,7 @@
             bossRushTransitioning = false;
             bossRushClearTimer = 0;
             bossRushLastBoss = null;
+            bossRushPendingVictoryPopup = false;
 
             const tutBox = document.getElementById('tutorial-box');
             const btnTut = document.getElementById('btn-mode-tut');
@@ -3730,9 +3739,20 @@
             const isRush = bossCount === 0 && wave >= 6 && wave % 4 === 2;
             const baseCount = isRush ? Math.max(1, Math.round(spawnCount * 0.6)) : spawnCount;
 
-            // 해금된 몬스터 종류는 웨이브마다 최소 1마리씩 보장하고, 나머지는 가중치 랜덤으로 채운다.
+            // 해금된 몬스터 종류는 웨이브마다 최소 1마리씩 보장하고, 초반 웨이브에도 중후반 일반 몬스터 1개체씩 선행 등장시킨다.
             const typeList = [];
             if (baseCount >= pool.length) pool.forEach(e => typeList.push(e.type));
+            if (wave < 14) {
+                const lockedMid = [['spider', 5], ['wraith', 5], ['harpy', 5], ['mummy', 5], ['viper', 5], ['mage', 5], ['orc', 7]].filter(d => wave < d[1]).map(d => d[0]);
+                const lockedLate = [['minotaur', 11], ['gargoyle', 11], ['fire_giant', 14]].filter(d => wave < d[1]).map(d => d[0]);
+                if (wave <= 4) {
+                    if (lockedMid.length > 0 && typeList.length < baseCount) typeList.push(lockedMid[Math.floor(Math.random() * lockedMid.length)]);
+                    if (lockedLate.length > 0 && typeList.length < baseCount) typeList.push(lockedLate[Math.floor(Math.random() * lockedLate.length)]);
+                } else {
+                    const lockedAll = lockedMid.concat(lockedLate);
+                    if (lockedAll.length > 0 && typeList.length < baseCount) typeList.push(lockedAll[Math.floor(Math.random() * lockedAll.length)]);
+                }
+            }
             while (typeList.length < baseCount) typeList.push(pickWeightedType(pool));
             shuffleArray(typeList);
 
@@ -3962,7 +3982,7 @@
         function applyBossRushScaling(en, floor) {
             // 보스러시 한정: 보스와 일반 몬스터 모두 이동속도를 높여 투기장 압박감을 강화
             if (en.isBoss) {
-                en.speed *= 1.24 + Math.min(0.20, (floor - 1) * 0.015);
+                en.speed *= 1.38 + Math.min(0.22, (floor - 1) * 0.015);
             } else {
                 en.speed *= 1.28 + Math.min(0.22, (floor - 1) * 0.015);
             }
@@ -3975,10 +3995,18 @@
             en.dmg = Math.round(en.dmg * dmgMul);
         }
 
+        function pickSafeBossRushPos(preferX, preferY, minDist = 250) {
+            let sx = Math.max(95, Math.min(WORLD_WIDTH - 95, preferX));
+            let sy = Math.max(115, Math.min(WORLD_HEIGHT - 115, preferY));
+            if (Math.hypot(sx - player.x, sy - player.y) < minDist) {
+                sx = player.x < WORLD_WIDTH * 0.5 ? WORLD_WIDTH * 0.74 : WORLD_WIDTH * 0.26;
+                sy = player.y < WORLD_HEIGHT * 0.5 ? WORLD_HEIGHT * 0.76 : WORLD_HEIGHT * 0.24;
+            }
+            return { x: sx, y: sy };
+        }
+
         function spawnBossRushFloor(floor) {
-            // 보스러시는 캐릭터와 적이 충분히 떨어져서 시작
-            player.x = WORLD_WIDTH / 2;
-            player.y = WORLD_HEIGHT * 0.74;
+            // 플레이어 현재 위치를 유지하고, 보스/몬스터만 플레이어와 일정 거리 이상 떨어져 등장
             const allBosses = ['frost_queen', 'chimera', 'death_knight', 'abyss_lord', 'hydra'];
             const bossCount = floor <= 10 ? 1 : (Math.random() < 0.55 ? 2 : 1);
             let pool = shuffleArray(allBosses.slice());
@@ -3989,11 +4017,12 @@
             bossRushLastBoss = chosenBosses[0];
 
             chosenBosses.forEach((bType, idx) => {
-                const bx = bossCount === 1
+                const rawBx = bossCount === 1
                     ? WORLD_WIDTH / 2 + (Math.random() - 0.5) * 180
                     : WORLD_WIDTH * (idx === 0 ? 0.30 : 0.70);
-                const by = 220 + (Math.random() - 0.5) * 60;
-                spawnEnemy(bType, bx, by);
+                const rawBy = (player.y < WORLD_HEIGHT * 0.45 ? WORLD_HEIGHT - 220 : 220) + (Math.random() - 0.5) * 60;
+                const pos = pickSafeBossRushPos(rawBx, rawBy, 260);
+                spawnEnemy(bType, pos.x, pos.y);
                 const boss = enemies[enemies.length - 1];
                 if (boss) applyBossRushScaling(boss, floor);
             });
@@ -4003,9 +4032,10 @@
                 const normalPool = shuffleArray(['slime', 'goblin', 'spider', 'wraith', 'harpy', 'mummy', 'viper', 'mage', 'orc', 'minotaur', 'gargoyle', 'fire_giant']);
                 const mobCount = 1 + Math.floor(Math.random() * 3);
                 for (let m = 0; m < mobCount; m++) {
-                    const mx = 180 + Math.random() * (WORLD_WIDTH - 360);
-                    const my = 160 + Math.random() * 190;
-                    spawnEnemy(normalPool[m % normalPool.length], mx, my);
+                    const rawMx = 180 + Math.random() * (WORLD_WIDTH - 360);
+                    const rawMy = (player.y < WORLD_HEIGHT * 0.45 ? WORLD_HEIGHT - 250 : 180) + Math.random() * 140;
+                    const pos = pickSafeBossRushPos(rawMx, rawMy, 210);
+                    spawnEnemy(normalPool[m % normalPool.length], pos.x, pos.y);
                     const mob = enemies[enemies.length - 1];
                     if (mob) applyBossRushScaling(mob, floor);
                 }
@@ -4032,6 +4062,7 @@
                 startLevelUpSequence();
             }
             updateHUD();
+            return gained;
         }
 
         function showStageClearBanner(floor) {
@@ -4039,9 +4070,9 @@
             if (old) old.remove();
             const el = document.createElement('div');
             el.id = 'stage-clear-banner';
-            el.innerHTML = `<div style="padding:12px 24px;border-radius:2px;background:#101722;border:3px solid #f2c66d;box-shadow:0 0 0 3px #4a3517,0 12px 32px #000;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,34px);font-weight:1000;color:#fde047;text-shadow:3px 3px #78350f;letter-spacing:0.06em;">Stage ${floor} Clear!</div><div style="font-size:clamp(11px,2.3vw,14px);font-weight:800;color:#7dd3fc;margin-top:4px;">레벨 +2 상승! 다음 스테이지로 이동합니다</div></div>`;
+            el.innerHTML = `<div style="padding:16px 28px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid #facc15;box-shadow:0 0 0 3px #5c3d12,0 0 28px rgba(250,204,21,0.35),0 14px 36px #000;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,34px);font-weight:1000;color:#fde047;text-shadow:3px 3px #78350f;letter-spacing:0.06em;">🏆 STAGE ${floor} 승리!</div><div style="font-size:clamp(12px,2.4vw,15px);font-weight:800;color:#7dd3fc;margin-top:6px;">축하합니다! 보스를 처치했습니다!</div><div style="font-size:clamp(11px,2vw,13px);font-weight:700;color:#cbd5e1;margin-top:3px;">잠시 후 ${floor + 1}층으로 이동합니다...</div></div>`;
             document.body.appendChild(el);
-            setTimeout(() => { if (el.parentNode) el.remove(); }, 1850);
+            setTimeout(() => { if (el.parentNode) el.remove(); }, 2100);
         }
 
         // ===== 이펙트 부하 관리: 파티클이 많아지면 시체/피부터 줄이고, 공격 이펙트는 끝까지 지킨다 =====
@@ -5150,7 +5181,7 @@
                 }
 
                 if (en.type === 'hydra') {
-                    const rate = en.slowTimer > 0 ? 0.6 : 1;
+                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
                     en.hydraPhase += dt * 4.5 * rate;
                     // 머리 뻗기 부드러운 복귀 기본값
                     if (en.hydraState !== 'stretch_strike') {
@@ -5294,7 +5325,7 @@
                     }
                 } else if (en.type === 'chimera') {
                     // 키메라 보스 AI: 1) 원거리 급습 2) 독 투사체 발사 3) 전방 180도 할퀴기
-                    const rate = en.slowTimer > 0 ? 0.6 : 1;
+                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
                     if (en.chimeraLungeTimer > 0) {
                         en.chimeraLungeTimer -= dt;
                         en.x += en.chimeraLungeVx * dt * rate;
@@ -5369,7 +5400,7 @@
                     // 0) 거대한 낫을 전방으로 날렸다가 다시 돌아오게 하기(타격범위 예고 선표시)
                     // 1) 낫을 크게 회전하면서 전진
                     // 2) 검은 빨아들이는 구멍 생성
-                    const rate = en.slowTimer > 0 ? 0.65 : 1;
+                    const rate = (en.slowTimer > 0 ? 0.65 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
                     if (en.dkSpinHitCd > 0) en.dkSpinHitCd = Math.max(0, en.dkSpinHitCd - dt);
 
                     if (en.dkSpinAdvanceTimer > 0) {
@@ -5453,7 +5484,7 @@
                     // 0) 주변으로 삼각형 얼음파도 방출
                     // 1) 랜덤 위치에 블리자드 장판 다발 낙하
                     // 2) 플레이어 이동 경로/주변에 랜덤 얼음벽 생성
-                    const rate = en.slowTimer > 0 ? 0.62 : 1;
+                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
                     if (dist > 110) {
                         en.x += (dx / dist) * spd * dt;
                         en.y += (dy / dist) * spd * dt;
@@ -5549,7 +5580,7 @@
                     // 1) 기존 원형 장판 범위 내에서 돌았다가 돌아오는 궤도 돌진
                     // 2) 근거리에서 팔을 쭉 뻗어 플레이어를 잡고 던지는 패턴
                     // 3) 기존 원형 광역기 & 무차별 낙뢰
-                    const rate = en.slowTimer > 0 ? 0.62 : 1;
+                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * (gameMode === 'boss_rush' ? 1.28 : 1);
                     if (en.abyssOrbitHitCd > 0) en.abyssOrbitHitCd = Math.max(0, en.abyssOrbitHitCd - dt);
                     if (en.abyssGrabCd > 0) en.abyssGrabCd = Math.max(0, en.abyssGrabCd - dt * rate);
 
@@ -6187,12 +6218,18 @@
                     }
                 } else if (enemies.length === 0) {
                     bossRushTransitioning = true;
-                    bossRushClearTimer = 1.9;
-                    showStageClearBanner(bossRushFloor);
-                    grantBossRushLevels(2);
-                    playSound('levelup');
-                    spawnParticles(player.x, player.y, '#facc15', 24, 180);
-                    spawnParticles(player.x, player.y, '#38bdf8', 18, 150);
+                    const gainedLv = grantBossRushLevels(2);
+                    if (gainedLv > 0) {
+                        bossRushPendingVictoryPopup = true;
+                        bossRushClearTimer = 2.2;
+                    } else {
+                        bossRushPendingVictoryPopup = false;
+                        bossRushClearTimer = 2.2;
+                        showStageClearBanner(bossRushFloor);
+                        playSound('levelup');
+                        spawnParticles(player.x, player.y, '#facc15', 24, 180);
+                        spawnParticles(player.x, player.y, '#38bdf8', 18, 150);
+                    }
                 }
             }
 
