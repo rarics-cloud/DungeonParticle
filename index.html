@@ -6881,14 +6881,14 @@
             const n = 9 + Math.floor(Math.random() * 4);
             for (let i = 0; i < n; i++) {
                 const ang = Math.random() * Math.PI * 2;
-                const rad = 6 + Math.random() * 24;
-                const big = i < 4 || Math.random() < 0.3;
+                const rad = 13 + Math.random() * 24;
+                const big = i < 5 || Math.random() < 0.3;
                 healCrosses.push({
                     x: player.x + Math.cos(ang) * rad,
-                    y: player.y - 18 + Math.sin(ang) * rad * 0.6,
-                    vx: Math.cos(ang) * 12,
-                    vy: -34 - Math.random() * 30,
-                    px: big ? 3 : 2,
+                    y: player.y - 20 + Math.sin(ang) * rad * 0.6,
+                    vx: Math.cos(ang) * 14,
+                    vy: -40 - Math.random() * 32,
+                    px: big ? 4 : 3,
                     shape: HEAL_CROSS_SHAPES[big ? 1 : 0],
                     delay: i * 0.05 + Math.random() * 0.05,
                     t: 0,
@@ -6955,16 +6955,16 @@
         function showVampHealFx(got) {
             spawnHealCrossBurst();
             floatingTexts.push({ x: player.x + (Math.random() - 0.5) * 6, y: player.y - 56, text: `+${got}`, color: '#fda4af', life: 0.85, maxLife: 0.85, vy: -46, size: 17 });
-            for (let i = 0; i < 6; i++) {
+            for (let i = 0; i < 4; i++) {
                 particles.push({
-                    x: player.x + (Math.random() - 0.5) * 20,
-                    y: player.y - 8 - Math.random() * 20,
-                    vx: (Math.random() - 0.5) * 20,
-                    vy: -38 - Math.random() * 40,
-                    size: Math.random() < 0.5 ? 1 : 2,
-                    color: Math.random() < 0.5 ? '#ff6b6b' : '#fda4af',
-                    life: 0.32 + Math.random() * 0.22,
-                    maxLife: 0.54
+                    x: player.x + (Math.random() - 0.5) * 22,
+                    y: player.y - 10 - Math.random() * 18,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: -44 - Math.random() * 36,
+                    size: 1,
+                    color: '#fda4af',
+                    life: 0.3 + Math.random() * 0.2,
+                    maxLife: 0.5
                 });
             }
         }
