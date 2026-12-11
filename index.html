@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v1.9.4';
-        const GAME_BUILD_NUMBER = '20261212.1';
+        const GAME_BUILD_VERSION = 'v1.9.5';
+        const GAME_BUILD_NUMBER = '20261212.2';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -6093,6 +6093,7 @@
                 abyssOrbitAngle: 0,
                 abyssOrbitDir: 1,
                 abyssOrbitHitCd: 0,
+                abyssOrbitWindup: false, // v1.9.5 : 궤도 구체 전조(미리 반짝임) 중인지
                 abyssGrabState: 'none', // 'none' | 'windup' | 'reach' | 'hold' | 'throw'
                 abyssGrabCd: 4.5,
                 abyssGrabTimer: 0,
@@ -10048,26 +10049,40 @@
                             const zoneRadius = 180;
 
                             if (pat === 0) {
-                                // 패턴 1: 원형 장판 + 원형 범위 내에서 돌았다가 돌아오기
-                                hazardZones.push({
-                                    type: 'aoe',
-                                    x: cx,
-                                    y: cy,
-                                    radius: zoneRadius,
-                                    timer: 1.45,
-                                    maxTimer: 1.45,
-                                    dmg: 28
+                                // v1.9.5 : 궤도 구체 전조 — 발동 직전 0.36초 동안 제자리에 멈춰 흰색으로 점멸하고
+                                //          머리 위 느낌표·바닥 경고 링과 함께 돌 궤도를 미리 보여준 뒤 장판과 궤도 돌진이 시작된다
+                                const orbitAngle = Math.atan2(dy, dx);
+                                const orbitDir = Math.random() < 0.5 ? 1 : -1;
+                                en.abyssOrbitWindup = true;
+                                startEnemyWindup(en, 0.36, () => {
+                                    en.abyssOrbitWindup = false;
+                                    if (en.hp <= 0) return;
+                                    // 패턴 1: 원형 장판 + 원형 범위 내에서 돌았다가 돌아오기
+                                    hazardZones.push({
+                                        type: 'aoe',
+                                        x: cx,
+                                        y: cy,
+                                        radius: zoneRadius,
+                                        timer: 1.45,
+                                        maxTimer: 1.45,
+                                        dmg: 28
+                                    });
+                                    shockwaves.push({ x: cx, y: cy, r: 14, maxR: zoneRadius, color: '#a855f7', life: 0.38, maxLife: 0.38 });
+                                    en.abyssOrbitTimer = 1.45;
+                                    en.abyssOrbitPhase = 'out';
+                                    en.abyssOrbitCenterX = cx;
+                                    en.abyssOrbitCenterY = cy;
+                                    en.abyssOrbitRadius = zoneRadius - 32;
+                                    en.abyssOrbitAngle = orbitAngle;
+                                    en.abyssOrbitDir = orbitDir;
+                                    en.abyssOrbitHitCd = 0;
+                                    // 예고한 궤도 위로 구체 파티클이 솟아오른다
+                                    for (let k = 0; k < 14; k++) {
+                                        const pa = (Math.PI * 2 * k) / 14;
+                                        spawnParticles(cx + Math.cos(pa) * (zoneRadius - 32), cy + Math.sin(pa) * (zoneRadius - 32), k % 2 === 0 ? '#c084fc' : '#f43f5e', 2, 85);
+                                    }
+                                    playSound('heavy');
                                 });
-                                shockwaves.push({ x: cx, y: cy, r: 14, maxR: zoneRadius, color: '#a855f7', life: 0.38, maxLife: 0.38 });
-                                en.abyssOrbitTimer = 1.45;
-                                en.abyssOrbitPhase = 'out';
-                                en.abyssOrbitCenterX = cx;
-                                en.abyssOrbitCenterY = cy;
-                                en.abyssOrbitRadius = zoneRadius - 32;
-                                en.abyssOrbitAngle = Math.atan2(dy, dx);
-                                en.abyssOrbitDir = Math.random() < 0.5 ? 1 : -1;
-                                en.abyssOrbitHitCd = 0;
-                                playSound('heavy');
                             } else if (pat === 1) {
                                 // 패턴 2: 원형 폭발 + 원형 폭발 범위 외곽에 낙뢰 연계
                                 hazardZones.push({
@@ -11418,6 +11433,28 @@
                     ctx.fillText(bossTitle, en.x, barY - 4);
 
                     if (en.type === 'abyss_lord') {
+                        // v1.9.5 : 궤도 구체 전조 — 돌 궤도(장판 반경 180 - 32 = 148)를 점선과 예고 구체로 미리 보여준다
+                        if (en.abyssOrbitWindup && (en.windupTimer || 0) > 0) {
+                            const wnow = performance.now();
+                            const pulse = 0.5 + 0.5 * Math.sin(wnow / 60);
+                            ctx.save();
+                            ctx.strokeStyle = `rgba(192, 132, 252, ${0.22 + 0.38 * pulse})`;
+                            ctx.lineWidth = 2;
+                            ctx.setLineDash([8, 8]);
+                            ctx.beginPath();
+                            ctx.arc(en.x, en.y, 148, 0, Math.PI * 2);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            for (let k = 0; k < 8; k++) {
+                                const oa = (Math.PI * 2 * k) / 8 + wnow / 420;
+                                const ox = en.x + Math.cos(oa) * 148;
+                                const oy = en.y + Math.sin(oa) * 148;
+                                ctx.globalAlpha = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(wnow / 70 + k));
+                                ctx.fillStyle = k % 2 === 0 ? '#c084fc' : '#f43f5e';
+                                ctx.fillRect(Math.floor(ox) - 3, Math.floor(oy) - 3, 6, 6);
+                            }
+                            ctx.restore();
+                        }
                         if (en.abyssOrbitTimer > 0) {
                             ctx.save();
                             ctx.strokeStyle = 'rgba(192, 132, 252, 0.55)';
