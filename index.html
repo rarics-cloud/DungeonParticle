@@ -6853,8 +6853,8 @@
         function showVampHealFx(got) {
             const nowSec = performance.now() / 1000;
             const sway = Math.sin(nowSec * 9.1) * 4;
-            floatingTexts.push({ x: player.x + sway, y: player.y - 62, text: '+++', color: '#ef4444', life: 0.7, maxLife: 0.7, vy: -54, size: 21 });
-            floatingTexts.push({ x: player.x - 17 + sway * 0.5, y: player.y - 46, text: `+${got}`, color: '#f87171', life: 0.7, maxLife: 0.7, vy: -44, size: 13 });
+            floatingTexts.push({ x: player.x + sway, y: player.y - 74, text: '+++', color: '#ef4444', life: 0.7, maxLife: 0.7, vy: -55, size: 21 });
+            floatingTexts.push({ x: player.x - 18 + sway * 0.5, y: player.y - 56, text: `+${got}`, color: '#f87171', life: 0.7, maxLife: 0.7, vy: -44, size: 13 });
             for (let i = 0; i < 12; i++) {
                 particles.push({
                     x: player.x + (Math.random() - 0.5) * 24,
