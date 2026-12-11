@@ -1280,12 +1280,12 @@
     <!-- 스텟 분배 모달 -->
     <div id="stat-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-y-contain" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;" onclick="if(event.target===this) closeStatModal()">
         <div class="dp-popup w-full max-w-md max-h-[82vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5 my-auto" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
-            <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
-                <div>
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3 mb-4">
+                <div class="min-w-0 flex-1">
                     <h2 class="text-lg sm:text-xl font-black text-emerald-400 flex items-center gap-2"><span class="dp-h-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-stat"/></svg></span>용병 스텟 분배</h2>
                     <p class="text-xs text-slate-400">레벨업 시 획득한 포인트(5P)로 능력을 강화하세요. <span id="modal-atk-mult" class="text-rose-300 font-bold ml-1">(총 공격력 배율: 100%)</span></p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0 ml-auto">
                     <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-black shrink-0">잔여: <span id="modal-stat-points">0</span>P</span>
                     <button onclick="closeStatModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 shrink-0 whitespace-nowrap">닫기</button>
                 </div>
