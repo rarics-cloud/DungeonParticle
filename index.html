@@ -10325,7 +10325,7 @@
                             spawnParticles(en.x + (Math.random() - 0.5) * 60, en.y + 30 + (Math.random() - 0.5) * 20, '#2dd4bf', 1, 30);
                         }
                         en.tentActionCd -= dt * rate;
-                        if (en.tentActionCd <= 0 && dist < 720 && dx !== 0 && dy !== 0) {
+                        if (en.tentActionCd <= 0 && dist < 720 && (Math.abs(dx) + Math.abs(dy)) > 2) {
                             const pattern = en.tentPatternIdx % 4;
                             en.tentPatternIdx++;
                             if (pattern === 0) {
@@ -12518,7 +12518,7 @@
                 ctx.fillStyle = '#0b1220';
                 for (let d = 0; d < 7; d++) {
                     const dx = ((d * 137 + Math.floor(nowMs / 90)) % Math.max(1, canvas.width));
-                    const dy = ((Math.floor(nowMs / 2.2) + d * 97) % Math.max(1, canvas.height));
+                    const dy = ((Math.floor(nowMs / 12) + d * 97) % Math.max(1, canvas.height));
                     ctx.fillRect(dx, dy, 4, 10);
                 }
                 ctx.globalAlpha = 1;
