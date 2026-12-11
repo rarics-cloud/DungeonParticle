@@ -674,6 +674,8 @@
             animation: dpDustDrift 22s linear infinite, dpDustTwinkle 5.2s ease-in-out infinite;
         }
         #menu-modal::before, #monster-modal::before, #stat-modal::before, #skill-tree-modal::before { z-index: 0; }
+        /* 인벤토리 창도 파티클 배경 위로 올립니다 (기존 픽셀 스타일 유지) */
+        .inventory-shell { position: relative; z-index: 1; }
 
         /* 공통 팝업 프레임 : 각진 픽셀 테두리 + 다단 베벨 그림자 */
         .dp-popup, .pixel-dialog-box {
