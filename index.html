@@ -115,6 +115,13 @@
                 height: 44px !important;
                 opacity: 0.65;
             }
+            #touch-btn-skill-switch {
+                min-width: 68px !important;
+                height: 23px !important;
+                padding: 0 7px !important;
+                font-size: 10px !important;
+                opacity: 0.8;
+            }
             #touch-btn-atk {
                 width: 62px !important;
                 height: 62px !important;
@@ -379,6 +386,33 @@
             box-shadow: inset 0 -3px rgba(0, 0, 0, 0.45), 2px 2px 0 rgba(0, 0, 0, 0.55) !important;
             image-rendering: pixelated;
         }
+        /* 모바일 스킬형 전환 버튼 (Z / X 바로 위, v1.5) */
+        #touch-btn-skill-switch {
+            min-width: 82px;
+            height: 27px;
+            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            border: 2px solid #fbbf24;
+            background: rgba(120, 53, 15, 0.88);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: 0.01em;
+            touch-action: manipulation;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+        #touch-btn-skill-switch:active {
+            transform: scale(0.94);
+        }
+        #touch-btn-skill-switch .skill-switch-arrow {
+            font-size: 9px;
+            opacity: 0.75;
+        }
 
         #mode-select-overlay, #ready-prompt-overlay {
             position: fixed;
@@ -439,6 +473,22 @@
             border-color: #f2c66d;
             box-shadow: inset 0 0 0 2px #4a3517, 0 0 0 2px rgba(250, 204, 21, 0.3);
         }
+        /* 모드 선택 카드 하단 최고 기록 (v1.5) */
+        .mode-best {
+            margin-top: 3px;
+            font-size: 9.5px;
+            font-weight: 800;
+            line-height: 1.35;
+            letter-spacing: 0.01em;
+            color: #fcd477;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .mode-best.empty {
+            color: #64748b;
+            font-weight: 700;
+        }
         @keyframes stageClearPop {
             0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0; }
             20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
@@ -484,6 +534,7 @@
                     <div>
                         <div style="font-size:13px;font-weight:900;color:#fb7185;">호드 모드</div>
                         <div style="font-size:10px;color:#cbd5e1;">웨이브 대군 생존전</div>
+                        <div class="mode-best" id="mode-best-horde">🏆 기록 없음</div>
                     </div>
                 </button>
                 <button type="button" class="mode-card" data-mode="boss_rush" onclick="chooseGameMode('boss_rush')">
@@ -491,6 +542,7 @@
                     <div>
                         <div style="font-size:13px;font-weight:900;color:#c084fc;">보스 러시</div>
                         <div style="font-size:10px;color:#cbd5e1;">투기장 연속 보스전 · 층마다 Lv+2</div>
+                        <div class="mode-best" id="mode-best-boss-rush">🏆 기록 없음</div>
                     </div>
                 </button>
             </div>
@@ -633,16 +685,21 @@
         </div>
         <!-- 우측: Z/X 스킬과 기본 공격, 회피 버튼 -->
         <div class="flex items-end gap-3 pointer-events-auto">
-            <!-- Z / X 스킬 -->
-            <div class="flex items-end gap-2.5">
-                <button id="touch-btn-z" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-cyan-600 to-blue-800 border-2 border-cyan-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
-                    <div id="touch-cd-z" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
-                    <span class="text-base font-black text-white relative z-10">Z</span>
+            <!-- 스킬형 전환(모바일) + Z / X 스킬 : 전환 버튼을 Z/X 바로 위에 배치 -->
+            <div class="flex flex-col items-center gap-1.5">
+                <button type="button" id="touch-btn-skill-switch" aria-label="스킬형 전환" title="탭하여 스킬형 전환 (한방 → 연계 → 특수)">
+                    <span id="touch-skill-switch-label">💥 한방</span><span class="skill-switch-arrow">▸</span>
                 </button>
-                <button id="touch-btn-x" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-indigo-900 border-2 border-purple-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
-                    <div id="touch-cd-x" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
-                    <span class="text-base font-black text-white relative z-10">X</span>
-                </button>
+                <div class="flex items-end gap-2.5">
+                    <button id="touch-btn-z" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-cyan-600 to-blue-800 border-2 border-cyan-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
+                        <div id="touch-cd-z" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
+                        <span class="text-base font-black text-white relative z-10">Z</span>
+                    </button>
+                    <button id="touch-btn-x" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-indigo-900 border-2 border-purple-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
+                        <div id="touch-cd-x" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
+                        <span class="text-base font-black text-white relative z-10">X</span>
+                    </button>
+                </div>
             </div>
             <!-- 회피를 기본 공격 바로 위에 배치 -->
             <div class="flex flex-col items-center gap-2">
@@ -1699,6 +1756,9 @@
         let hordeVictory = false;
         let hordeBest = null;          // 호드모드 최고 기록 캐시
         let hordeRunStartBest = null;  // 이번 판 시작 시점의 최고 기록 (NEW 표시용)
+        let bossRushRunStartBest = null;   // 보스 러시 이번 판 시작 시점의 최고 기록 (NEW 표시용)
+        let runElapsed = 0;                // 호드/보스 러시 플레이 경과 시간(초)
+        let bossRushFloorArrivedTime = 0;  // 현재 층에 도달한 시점의 경과 시간(초)
         let eliteBlasts = [];          // 폭발 정예의 사후 폭발 예고/폭발
         const ELITE_TRAITS = {
             shield:  { name: '방어막', color: '#38bdf8' },
@@ -2395,6 +2455,7 @@
             isPaused = true;
             modeSelectIndex = 0;
             updateModeSelectUI();
+            updateModeSelectScores();
             const ms = document.getElementById('mode-select-overlay');
             if (ms) ms.style.display = 'flex';
         }
@@ -3133,8 +3194,9 @@
         }
 
         function setGameMode(mode) {
-            // 호드 도중에 나가는 경우에도 최고 기록은 남긴다
+            // 모드 도중에 나가는 경우에도 최고 기록은 남긴다
             if (gameMode === 'horde' && (wave > 1 || killCount > 0)) recordHordeScore();
+            if (gameMode === 'boss_rush' && (bossRushFloor > 1 || killCount > 0)) recordBossRushScore();
             gameMode = mode;
             WORLD_WIDTH = mode === 'boss_rush' ? 1360 : 2400;
             WORLD_HEIGHT = mode === 'boss_rush' ? 1020 : 1800;
@@ -3173,6 +3235,8 @@
             bossRushClearTimer = 0;
             bossRushLastBoss = null;
             bossRushPendingVictoryPopup = false;
+            runElapsed = 0;
+            bossRushFloorArrivedTime = 0;
 
             const tutBox = document.getElementById('tutorial-box');
             const btnTut = document.getElementById('btn-mode-tut');
@@ -3201,6 +3265,7 @@
                 if (btnBossRush) btnBossRush.className = 'px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-purple-600 text-white border border-purple-400 shadow whitespace-nowrap shrink-0';
                 player.x = WORLD_WIDTH / 2;
                 player.y = WORLD_HEIGHT * 0.72;
+                bossRushRunStartBest = Object.assign({}, loadHighScores().boss_rush);
                 spawnBossRushFloor(1);
             } else {
                 tutBox.style.display = 'none';
@@ -3227,7 +3292,27 @@
             const info = SKILL_TREES[tree];
             document.getElementById('pc-name-z').textContent = info.z.name;
             document.getElementById('pc-name-x').textContent = info.x.name;
+            updateTouchSkillSwitch();
             if (!silent) addFloatingText(player.x, player.y - 35, `스킬트리: ${info.name}!`, '#22d3ee');
+        }
+
+        // 모바일 스킬형 전환 버튼 표시 (상단 HUD 버튼과 항상 같은 상태를 보여 준다)
+        const TOUCH_SKILL_SWITCH_STYLE = {
+            power:   { label: '💥 한방', color: '#fde68a', bg: 'rgba(120, 53, 15, 0.88)', border: '#fbbf24' },
+            combo:   { label: '⚡ 연계', color: '#bae6fd', bg: 'rgba(12, 74, 110, 0.88)', border: '#38bdf8' },
+            special: { label: '❄️ 특수', color: '#e9d5ff', bg: 'rgba(76, 29, 149, 0.88)', border: '#c084fc' }
+        };
+        function updateTouchSkillSwitch() {
+            const btn = document.getElementById('touch-btn-skill-switch');
+            const label = document.getElementById('touch-skill-switch-label');
+            if (!btn || !label) return;
+            const st = TOUCH_SKILL_SWITCH_STYLE[currentTree] || TOUCH_SKILL_SWITCH_STYLE.power;
+            const info = SKILL_TREES[currentTree] || SKILL_TREES.power;
+            label.textContent = st.label;
+            btn.style.color = st.color;
+            btn.style.background = st.bg;
+            btn.style.borderColor = st.border;
+            btn.setAttribute('aria-label', `스킬형 전환 (현재 ${info.name})`);
         }
 
         function updateTutorialUI() {
@@ -3971,37 +4056,139 @@
             ctx.fillStyle = color;
             ctx.fillRect(Math.floor(x / FX_PX) * FX_PX, Math.floor(y / FX_PX) * FX_PX, FX_PX, FX_PX);
         }
-        // ===== 호드모드 최고 기록 (호드모드만 저장) =====
-        const HORDE_BEST_KEY = 'mercenary_horde_best_v1';
-        function loadHordeBest() {
-            if (hordeBest) return hordeBest;
-            let b = { wave: 0, kills: 0, lv: 1 };
+        // ===== 모드별 최고 기록 (v1.5: 전용 키에 통합 저장) =====
+        // 저장 위치: dungeon_particle_highscores_v1 / 구조: { horde:{bestWave,bestKills,bestLv}, boss_rush:{bestFloor,bestTime,bestKills,bestLv} }
+        const HIGHSCORE_STORAGE_KEY = 'dungeon_particle_highscores_v1';
+        const HORDE_BEST_KEY = 'mercenary_horde_best_v1'; // v1.4 이하 호드 전용 키 (1회 이전용)
+        let highScores = null;
+
+        function defaultHighScores() {
+            return {
+                horde: { bestWave: 0, bestKills: 0, bestLv: 1 },
+                boss_rush: { bestFloor: 0, bestTime: 0, bestKills: 0, bestLv: 1 }
+            };
+        }
+        function safeInt(v, min, fallback) {
+            const n = Math.floor(Number(v));
+            return Number.isFinite(n) ? Math.max(min, n) : fallback;
+        }
+        function loadHighScores() {
+            if (highScores) return highScores;
+            const s = defaultHighScores();
+            let needsSave = false;
             try {
-                const raw = localStorage.getItem(HORDE_BEST_KEY);
+                const raw = localStorage.getItem(HIGHSCORE_STORAGE_KEY);
                 if (raw) {
-                    const o = JSON.parse(raw);
-                    b = { wave: o.wave | 0, kills: o.kills | 0, lv: Math.max(1, o.lv | 0) };
+                    const o = JSON.parse(raw) || {};
+                    const h = o.horde || {};
+                    const b = o.boss_rush || {};
+                    s.horde.bestWave = safeInt(h.bestWave, 0, 0);
+                    s.horde.bestKills = safeInt(h.bestKills, 0, 0);
+                    s.horde.bestLv = safeInt(h.bestLv, 1, 1);
+                    s.boss_rush.bestFloor = safeInt(b.bestFloor, 0, 0);
+                    s.boss_rush.bestTime = Number.isFinite(Number(b.bestTime)) && Number(b.bestTime) > 0 ? Number(b.bestTime) : 0;
+                    s.boss_rush.bestKills = safeInt(b.bestKills, 0, 0);
+                    s.boss_rush.bestLv = safeInt(b.bestLv, 1, 1);
+                } else {
+                    // v1.4 이하 호드 최고 기록을 새 전용 키로 1회 이전한다
+                    const legacyRaw = localStorage.getItem(HORDE_BEST_KEY);
+                    if (legacyRaw) {
+                        const o = JSON.parse(legacyRaw) || {};
+                        s.horde.bestWave = safeInt(o.wave, 0, 0);
+                        s.horde.bestKills = safeInt(o.kills, 0, 0);
+                        s.horde.bestLv = safeInt(o.lv, 1, 1);
+                        needsSave = true;
+                    }
                 }
             } catch (e) { /* 저장소를 못 쓰는 환경에서는 이번 접속 동안만 기록 */ }
-            hordeBest = b;
-            return b;
+            highScores = s;
+            if (needsSave) saveHighScores();
+            return highScores;
+        }
+        function saveHighScores() {
+            if (!highScores) return;
+            try { localStorage.setItem(HIGHSCORE_STORAGE_KEY, JSON.stringify(highScores)); } catch (e) {}
+        }
+        function formatRunTime(sec) {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        }
+
+        // --- 호드 모드: 최고 웨이브 / 최고 처치 수 / 최고 레벨 ---
+        function loadHordeBest() {
+            const h = loadHighScores().horde;
+            return { wave: h.bestWave, kills: h.bestKills, lv: h.bestLv };
         }
         function recordHordeScore() {
-            const b = loadHordeBest();
-            const next = {
-                wave: Math.max(b.wave, wave),
-                kills: Math.max(b.kills, killCount),
-                lv: Math.max(b.lv, player.lv)
-            };
-            hordeBest = next;
-            try { localStorage.setItem(HORDE_BEST_KEY, JSON.stringify(next)); } catch (e) {}
-            return next;
+            const s = loadHighScores();
+            const h = s.horde;
+            const prev = { wave: h.bestWave, kills: h.bestKills, lv: h.bestLv };
+            h.bestWave = Math.max(h.bestWave, safeInt(wave, 0, 0));
+            h.bestKills = Math.max(h.bestKills, safeInt(killCount, 0, 0));
+            h.bestLv = Math.max(h.bestLv, safeInt(player && player.lv, 1, 1));
+            if (h.bestWave !== prev.wave || h.bestKills !== prev.kills || h.bestLv !== prev.lv) saveHighScores();
+            return { wave: h.bestWave, kills: h.bestKills, lv: h.bestLv };
         }
         function hordeScoreHtml() {
             const b = recordHordeScore();
             const s = hordeRunStartBest || { wave: 0, kills: 0, lv: 1 };
+            const isNew = b.wave > s.wave || b.kills > s.kills || b.lv > s.lv;
             const tag = f => f ? ' <span style="color:#facc15;font-weight:900">NEW!</span>' : '';
-            return `<div style="margin:0 0 18px;padding:10px 8px;background:#0f1117;border:2px solid #334155;border-radius:6px;font-size:13px;line-height:1.8;color:#e2e8f0"><div style="color:#fbbf24;font-weight:900">🏆 호드 최고 기록</div>웨이브 ${b.wave}${tag(b.wave > s.wave)} · 처치 ${b.kills}${tag(b.kills > s.kills)} · Lv.${b.lv}${tag(b.lv > s.lv)}</div>`;
+            return `<div style="margin:0 0 18px;padding:10px 8px;background:#0f1117;border:2px solid #334155;border-radius:6px;font-size:13px;line-height:1.8;color:#e2e8f0"><div style="color:#fbbf24;font-weight:900">🏆 호드 최고 기록${isNew ? ' <span style="color:#facc15;font-size:12px">NEW RECORD!</span>' : ''}</div>최고 웨이브 ${b.wave}${tag(b.wave > s.wave)} · 최다 처치 ${b.kills}${tag(b.kills > s.kills)} · 최고 Lv.${b.lv}${tag(b.lv > s.lv)}</div>`;
+        }
+
+        // --- 보스 러시: 최고 도달 층 / 그 층까지 최단 도달 시간 / 최다 처치 ---
+        function recordBossRushScore() {
+            const s = loadHighScores();
+            const b = s.boss_rush;
+            const prev = { floor: b.bestFloor, time: b.bestTime, kills: b.bestKills, lv: b.bestLv };
+            const floor = Math.max(1, safeInt(bossRushFloor, 1, 1));
+            const arrival = Math.max(0, Number(bossRushFloorArrivedTime) || 0);
+            let newFloor = false, newTime = false;
+            if (floor > b.bestFloor) {
+                b.bestFloor = floor;
+                b.bestTime = arrival;
+                newFloor = true;
+            } else if (floor === b.bestFloor && arrival > 0 && (b.bestTime <= 0 || arrival < b.bestTime)) {
+                b.bestTime = arrival;
+                newTime = true;
+            }
+            b.bestKills = Math.max(b.bestKills, safeInt(killCount, 0, 0));
+            b.bestLv = Math.max(b.bestLv, safeInt(player && player.lv, 1, 1));
+            if (b.bestFloor !== prev.floor || b.bestTime !== prev.time || b.bestKills !== prev.kills || b.bestLv !== prev.lv) saveHighScores();
+            return { floor: b.bestFloor, time: b.bestTime, kills: b.bestKills, lv: b.bestLv, newFloor, newTime };
+        }
+        function bossRushScoreHtml() {
+            const r = recordBossRushScore();
+            const s = bossRushRunStartBest || { floor: 0, time: 0, kills: 0, lv: 1 };
+            const isNew = r.floor > s.floor || (r.floor === s.floor && r.time > 0 && (s.time <= 0 || r.time < s.time)) || r.kills > s.kills;
+            const tag = f => f ? ' <span style="color:#facc15;font-weight:900">NEW!</span>' : '';
+            const bestFloorTxt = r.floor > 0 ? `${r.floor}층` : '—';
+            const bestTimeTxt = r.time > 0 ? formatRunTime(r.time) : '—';
+            return `<div style="margin:0 0 18px;padding:10px 8px;background:#0f1117;border:2px solid #334155;border-radius:6px;font-size:13px;line-height:1.8;color:#e2e8f0"><div style="color:#c084fc;font-weight:900">🏆 보스 러시 최고 기록${isNew ? ' <span style="color:#facc15;font-size:12px">NEW RECORD!</span>' : ''}</div>최고 도달 ${bestFloorTxt}${tag(r.floor > s.floor)} · 도달 시간 ${bestTimeTxt}${tag(r.floor === s.floor && r.time > 0 && (s.time <= 0 || r.time < s.time))} · 최다 처치 ${r.kills}${tag(r.kills > s.kills)}</div>`;
+        }
+
+        // 모드 선택 화면 하단의 최고 기록 표시를 갱신한다
+        function updateModeSelectScores() {
+            const s = loadHighScores();
+            const hordeEl = document.getElementById('mode-best-horde');
+            if (hordeEl) {
+                const h = s.horde;
+                const has = h.bestWave > 0 || h.bestKills > 0;
+                hordeEl.textContent = has
+                    ? `🏆 최고 웨이브 ${h.bestWave} · 최다 처치 ${h.bestKills}`
+                    : '🏆 기록 없음 · 도전해 보세요';
+                hordeEl.classList.toggle('empty', !has);
+            }
+            const bossEl = document.getElementById('mode-best-boss-rush');
+            if (bossEl) {
+                const b = s.boss_rush;
+                const has = b.bestFloor > 0;
+                bossEl.textContent = has
+                    ? `🏆 최고 도달 ${b.bestFloor}층${b.bestTime > 0 ? ` · ${formatRunTime(b.bestTime)}` : ''} · 최다 처치 ${b.bestKills}`
+                    : '🏆 기록 없음 · 도전해 보세요';
+                bossEl.classList.toggle('empty', !has);
+            }
         }
 
         // ===== 정예 몬스터 고유 특성 =====
@@ -4210,9 +4397,11 @@
         function showStageClearBanner(floor) {
             const old = document.getElementById('stage-clear-banner');
             if (old) old.remove();
+            const best = recordBossRushScore();
+            const bestTxt = best.floor > 0 ? `🏆 최고 도달 ${best.floor}층${best.time > 0 ? ` · ${formatRunTime(best.time)}` : ''}` : '';
             const el = document.createElement('div');
             el.id = 'stage-clear-banner';
-            el.innerHTML = `<div style="padding:16px 28px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid #facc15;box-shadow:0 0 0 3px #5c3d12,0 0 28px rgba(250,204,21,0.35),0 14px 36px #000;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,34px);font-weight:1000;color:#fde047;text-shadow:3px 3px #78350f;letter-spacing:0.06em;">🏆 STAGE ${floor} 승리!</div><div style="font-size:clamp(12px,2.4vw,15px);font-weight:800;color:#7dd3fc;margin-top:6px;">축하합니다! 보스를 처치했습니다!</div><div style="font-size:clamp(11px,2vw,13px);font-weight:700;color:#cbd5e1;margin-top:3px;">잠시 후 ${floor + 1}층으로 이동합니다...</div></div>`;
+            el.innerHTML = `<div style="padding:16px 28px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid #facc15;box-shadow:0 0 0 3px #5c3d12,0 0 28px rgba(250,204,21,0.35),0 14px 36px #000;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,34px);font-weight:1000;color:#fde047;text-shadow:3px 3px #78350f;letter-spacing:0.06em;">🏆 STAGE ${floor} 승리!</div><div style="font-size:clamp(12px,2.4vw,15px);font-weight:800;color:#7dd3fc;margin-top:6px;">축하합니다! 보스를 처치했습니다!</div><div style="font-size:clamp(11px,2vw,13px);font-weight:700;color:#cbd5e1;margin-top:3px;">잠시 후 ${floor + 1}층으로 이동합니다...</div>${bestTxt ? `<div style="font-size:clamp(10px,1.8vw,12px);font-weight:800;color:#fcd477;margin-top:5px;">${bestTxt}</div>` : ''}</div>`;
             document.body.appendChild(el);
             setTimeout(() => { if (el.parentNode) el.remove(); }, 2100);
         }
@@ -4493,6 +4682,7 @@
 
         function update(dt) {
             if (isPaused) return;
+            if ((gameMode === 'horde' || gameMode === 'boss_rush') && hordeDeathTimer === null) runElapsed += dt;
             if (hordeDeathTimer !== null) {
                 hordeDeathTimer = Math.max(0, hordeDeathTimer - dt);
                 if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 35);
@@ -6350,6 +6540,7 @@
                     if (bossRushClearTimer <= 0) {
                         bossRushTransitioning = false;
                         bossRushFloor++;
+                        bossRushFloorArrivedTime = runElapsed;
                         enemyProjectiles = [];
                         hazardZones = [];
                         lightningBolts = [];
@@ -6359,6 +6550,7 @@
                         poolBubbles = [];
                         blackHoles = [];
                         spawnBossRushFloor(bossRushFloor);
+                        recordBossRushScore();
                         updateHUD();
                     }
                 } else if (enemies.length === 0) {
@@ -7644,7 +7836,9 @@
                 const hb = loadHordeBest();
                 document.getElementById('kill-text').textContent = `WAVE ${wave} · 처치: ${killCount} · 🏆 ${Math.max(hb.wave, wave)}W/${Math.max(hb.kills, killCount)}`;
             } else if (gameMode === 'boss_rush') {
-                document.getElementById('kill-text').textContent = `👑 STAGE ${bossRushFloor} · 처치: ${killCount}`;
+                const bb = loadHighScores().boss_rush;
+                const bestTxt = bb.bestFloor > 0 ? ` · 🏆 ${bb.bestFloor}F` : '';
+                document.getElementById('kill-text').textContent = `👑 STAGE ${bossRushFloor} · 처치: ${killCount} · ⏱ ${formatRunTime(runElapsed)}${bestTxt}`;
             } else {
                 document.getElementById('kill-text').textContent = `처치: ${killCount}`;
             }
@@ -7682,7 +7876,7 @@
             const overlay = document.createElement('div');
             overlay.id = 'horde-game-over';
             overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,8,12,.86);backdrop-filter:blur(3px);';
-            overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px 18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">전투 결과</div><div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">용병이 쓰러졌습니다.<br>처치한 몬스터: <span style="color:#facc15;font-weight:800">${killCount}마리</span> · ${gameMode === 'boss_rush' ? `도달한 스테이지: <span style="color:#c084fc;font-weight:800">${bossRushFloor}층</span>` : `도달한 웨이브: <span style="color:#fb923c;font-weight:800">${wave}</span>`}</div>${gameMode === 'horde' ? hordeScoreHtml() : ''}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button onclick="restartHordeGame()" style="padding:9px 22px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">다시하기</button><button onclick="showFinalGameOverScreen()" style="padding:9px 22px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">그만하기</button></div></div>`;
+            overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px 18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">전투 결과</div><div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">용병이 쓰러졌습니다.<br>처치한 몬스터: <span style="color:#facc15;font-weight:800">${killCount}마리</span> · ${gameMode === 'boss_rush' ? `도달한 스테이지: <span style="color:#c084fc;font-weight:800">${bossRushFloor}층</span> · 플레이 ${formatRunTime(runElapsed)}` : `도달한 웨이브: <span style="color:#fb923c;font-weight:800">${wave}</span>`}</div>${gameMode === 'horde' ? hordeScoreHtml() : (gameMode === 'boss_rush' ? bossRushScoreHtml() : '')}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button onclick="restartHordeGame()" style="padding:9px 22px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">다시하기</button><button onclick="showFinalGameOverScreen()" style="padding:9px 22px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">그만하기</button></div></div>`;
             document.body.appendChild(overlay);
         }
 
@@ -7753,7 +7947,28 @@
                 pc.classList.add('hidden');
                 pc.style.display = 'none';
             }
+            updateTouchSkillSwitch();
         }
+
+        // 모바일 스킬형 전환 버튼: 탭하면 기존 전환 로직과 완전히 같은 경로(cycleSkillTree)로 동작한다
+        (function initTouchSkillSwitch() {
+            const btn = document.getElementById('touch-btn-skill-switch');
+            if (!btn) return;
+            let lastFireAt = -1e9;
+            const fire = () => {
+                const now = performance.now();
+                if (now - lastFireAt < 350) return; // touchstart 이후 따라오는 click 중복 방지
+                lastFireAt = now;
+                cycleSkillTree();
+            };
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                fire();
+            }, { passive: false });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); }, { passive: false });
+            btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fire(); });
+        })();
 
         window.addEventListener('touchstart', enableTouchControls, { once: true, passive: true });
         ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
@@ -7776,6 +7991,7 @@
             }
             setGameMode(startHorde ? 'horde' : 'tutorial');
             selectSkillTree('power');
+            updateModeSelectScores();
             startBattleBgmLoop();
             startGamepadPolling();
             requestAnimationFrame(gameLoop);
