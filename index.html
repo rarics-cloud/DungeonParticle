@@ -2,7 +2,10 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Dungeon Particle - 8방향 도트 액션</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
@@ -19,6 +22,7 @@
             padding: 0;
             width: 100%;
             height: 100%;
+            height: 100dvh;
             overflow: hidden;
             background-color: #0b0d13;
             font-family: 'Noto Sans KR', sans-serif;
@@ -141,7 +145,7 @@
             #hud-right-controls > div:first-child { gap: 3px !important; flex-wrap: wrap; justify-content: flex-end; }
             #btn-inventory { padding: 3px 5px !important; }
             #btn-inventory svg { width: 20px !important; height: 20px !important; }
-            #btn-menu, #btn-stat-modal, #btn-skill-tree, #btn-mode-tut, #btn-mode-horde, #btn-sound { font-size: 9px !important; padding: 3px 5px !important; }
+            #btn-menu, #btn-stat-modal, #btn-skill-tree, #btn-mode-tut, #btn-mode-horde, #btn-mode-boss-rush, #btn-sound, #btn-fullscreen { font-size: 9px !important; padding: 3px 5px !important; }
         }
         @media screen and (max-width: 768px) and (max-height: 520px) {
             #inventory-modal { padding: 4px !important; align-items: center !important; }
@@ -581,6 +585,7 @@
                 <button onclick="setGameMode('horde')" id="btn-mode-horde" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 shadow hover:bg-rose-600 hover:text-white transition whitespace-nowrap shrink-0">🔥 호드</button>
                 <button onclick="setGameMode('boss_rush')" id="btn-mode-boss-rush" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 shadow hover:bg-purple-600 hover:text-white transition whitespace-nowrap shrink-0">👑 보스</button>
                 <button onclick="toggleSound()" id="btn-sound" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0" title="소리 켜기/끄기">🔊</button>
+                <button onclick="toggleFullscreen()" id="btn-fullscreen" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0" title="전체화면 전환">⛶</button>
             </div>
 
             <!-- 3가지 스킬트리 선택 -->
@@ -688,6 +693,25 @@
                         <button onclick="setDpadMode('move')" id="dpad-mode-move" class="px-2 py-1 rounded text-[11px] font-black border bg-cyan-600 text-white border-cyan-400">이동</button>
                         <button onclick="setDpadMode('shortcut')" id="dpad-mode-shortcut" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">단축키</button>
                     </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
+                        <div class="text-xs font-black text-cyan-300">🔍 화면 시야 (카메라 줌)</div>
+                        <div class="text-[10px] text-slate-400">자동 모드에서는 모바일 화면을 넓게 줌 아웃해 보여줍니다.</div>
+                    </div>
+                    <div class="flex gap-1 shrink-0">
+                        <button onclick="setViewZoomMode('auto')" id="zoom-mode-auto" class="px-2 py-1 rounded text-[11px] font-black border bg-cyan-600 text-white border-cyan-400">자동</button>
+                        <button onclick="setViewZoomMode('normal')" id="zoom-mode-normal" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">기본</button>
+                        <button onclick="setViewZoomMode('wide')" id="zoom-mode-wide" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">넓게</button>
+                        <button onclick="setViewZoomMode('ultrawide')" id="zoom-mode-ultrawide" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">더 넓게</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
+                        <div class="text-xs font-black text-amber-300">⛶ 전체화면 (주소창 숨김)</div>
+                        <div class="text-[10px] text-slate-400">모바일 주소줄을 가립니다. iOS Safari는 공유 → 홈 화면에 추가를 이용하세요.</div>
+                    </div>
+                    <button onclick="toggleFullscreen()" id="menu-btn-fullscreen" class="px-2.5 py-1 rounded text-[11px] font-black border bg-amber-700 hover:bg-amber-600 text-white border-amber-400 shrink-0">전체화면 전환</button>
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
                     <span>[키보드] 또는 [게임패드] 버튼을 눌러 키를 변경하세요.</span>
@@ -823,14 +847,28 @@
         let width = window.innerWidth;
         let height = window.innerHeight;
 
+        let viewZoomMode = 'auto';
+        function getCameraZoom() {
+            if (viewZoomMode === 'normal') return 1;
+            if (viewZoomMode === 'wide') return 0.78;
+            if (viewZoomMode === 'ultrawide') return 0.65;
+            // 자동: 모바일·작은 가로화면에서는 PC/태블릿급 시야가 나오도록 카메라를 줌 아웃
+            if (width <= 960 || height <= 560) {
+                return Math.min(1, Math.max(0.64, Math.min(width / 1120, height / 640)));
+            }
+            return 1;
+        }
+
         function resizeCanvas() {
-            width = window.innerWidth;
-            height = window.innerHeight;
+            const vv = window.visualViewport;
+            width = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+            height = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
             canvas.width = width;
             canvas.height = height;
             ctx.imageSmoothingEnabled = false;
         }
         window.addEventListener('resize', resizeCanvas);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
         // ==========================================
@@ -1885,6 +1923,9 @@
                         const btnSound = document.getElementById('btn-sound');
                         if (btnSound) btnSound.textContent = soundEnabled ? '🔊' : '🔇';
                     }
+                    if (saved.viewZoomMode === 'auto' || saved.viewZoomMode === 'normal' || saved.viewZoomMode === 'wide' || saved.viewZoomMode === 'ultrawide') {
+                        viewZoomMode = saved.viewZoomMode;
+                    }
                 }
             } catch (e) {}
         }
@@ -1895,7 +1936,8 @@
                     keyBinds,
                     gpBinds,
                     dpadMode,
-                    soundEnabled
+                    soundEnabled,
+                    viewZoomMode
                 }));
                 const st = document.getElementById('keybind-save-status');
                 if (st) {
@@ -1905,6 +1947,74 @@
                 }
             } catch (e) {}
         }
+
+        function setViewZoomMode(mode) {
+            if (mode !== 'auto' && mode !== 'normal' && mode !== 'wide' && mode !== 'ultrawide') return;
+            viewZoomMode = mode;
+            updateViewZoomUI();
+            saveUserSettings();
+        }
+
+        function updateViewZoomUI() {
+            const activeCls = 'px-2 py-1 rounded text-[11px] font-black border bg-cyan-600 text-white border-cyan-400';
+            const inactiveCls = 'px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600';
+            ['auto', 'normal', 'wide', 'ultrawide'].forEach(m => {
+                const el = document.getElementById('zoom-mode-' + m);
+                if (el) el.className = viewZoomMode === m ? activeCls : inactiveCls;
+            });
+        }
+
+        function showFullscreenToast(msg) {
+            const old = document.getElementById('fullscreen-toast');
+            if (old) old.remove();
+            const el = document.createElement('div');
+            el.id = 'fullscreen-toast';
+            el.style.cssText = 'position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:80;max-width:min(90vw,380px);padding:10px 14px;background:rgba(15,23,42,0.95);border:2px solid #f59e0b;border-radius:8px;color:#fef3c7;font-size:12px;font-weight:700;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,0.65);pointer-events:none;';
+            el.textContent = msg;
+            document.body.appendChild(el);
+            setTimeout(() => { if (el.parentNode) el.remove(); }, 3400);
+        }
+
+        function updateFullscreenUI() {
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            const btn = document.getElementById('btn-fullscreen');
+            if (btn) {
+                btn.textContent = isFs ? '🡼' : '⛶';
+                btn.title = isFs ? '전체화면 나가기' : '전체화면 전환';
+            }
+            const mBtn = document.getElementById('menu-btn-fullscreen');
+            if (mBtn) mBtn.textContent = isFs ? '전체화면 나가기' : '전체화면 전환';
+            setTimeout(resizeCanvas, 80);
+        }
+
+        async function toggleFullscreen() {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            try {
+                if (fsEl) {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } else {
+                    const root = document.documentElement;
+                    if (root.requestFullscreen) {
+                        try { await root.requestFullscreen({ navigationUI: 'hide' }); }
+                        catch (e) { await root.requestFullscreen(); }
+                    } else if (root.webkitRequestFullscreen) {
+                        root.webkitRequestFullscreen();
+                    } else {
+                        window.scrollTo(0, 1);
+                        showFullscreenToast('이 브라우저는 전체화면 버튼을 지원하지 않습니다. 공유(□↑) → "홈 화면에 추가"로 실행하면 주소창 없이 전체화면으로 플레이할 수 있습니다.');
+                        return;
+                    }
+                }
+            } catch (err) {
+                window.scrollTo(0, 1);
+                showFullscreenToast('브라우저에서 전체화면 전환이 차단되었습니다. 모바일에서는 "홈 화면에 추가"로 주소창 없이 실행할 수 있습니다.');
+            }
+            updateFullscreenUI();
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreenUI);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
 
         function updateDpadModeUI() {
             const btnMove = document.getElementById('dpad-mode-move');
@@ -1936,6 +2046,7 @@
                 if ([12, 13, 14, 15].includes(gpBinds.menuWindow)) gpBinds.menuWindow = DEFAULT_GP_BINDS.menuWindow;
             }
             updateDpadModeUI();
+        updateViewZoomUI();
             saveUserSettings();
             preserveModalScrollAndFocus(document.getElementById('menu-modal'), () => renderKeyBindings());
         }
@@ -3759,7 +3870,7 @@
             const spawned = [];
             for (let i = 0; i < baseCount; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const dist = Math.max(width, height) * 0.55 + 60 + Math.random() * 120;
+                const _cz = getCameraZoom(); const dist = Math.max(width / _cz, height / _cz) * 0.55 + 60 + Math.random() * 120;
                 const x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + Math.cos(angle) * dist));
                 const y = Math.max(30, Math.min(WORLD_HEIGHT - 30, player.y + Math.sin(angle) * dist));
                 spawnEnemy(typeList[i], x, y);
@@ -3801,7 +3912,7 @@
             if (bossCount > 0) {
                 const bossTypes = shuffleArray(['frost_queen', 'chimera', 'death_knight', 'abyss_lord', 'hydra']);
                 const baseAngle = Math.random() * Math.PI * 2;
-                const dist = Math.max(width, height) * 0.45 + 80;
+                const _czb = getCameraZoom(); const dist = Math.max(width / _czb, height / _czb) * 0.45 + 80;
                 for (let b = 0; b < bossCount; b++) {
                     const angle = baseAngle + b * Math.PI; // 두 마리면 서로 반대편에서 등장
                     const bx = Math.max(80, Math.min(WORLD_WIDTH - 80, player.x + Math.cos(angle) * dist));
@@ -4546,8 +4657,11 @@
             player.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, player.y));
             resolveObstacleCollision(player, 14);
 
-            camera.x = Math.max(0, Math.min(WORLD_WIDTH - width, player.x - width / 2));
-            camera.y = Math.max(0, Math.min(WORLD_HEIGHT - height, player.y - height / 2));
+            const camZoom = getCameraZoom();
+            const viewW = width / camZoom;
+            const viewH = height / camZoom;
+            camera.x = viewW >= WORLD_WIDTH ? (WORLD_WIDTH - viewW) / 2 : Math.max(0, Math.min(WORLD_WIDTH - viewW, player.x - viewW / 2));
+            camera.y = viewH >= WORLD_HEIGHT ? (WORLD_HEIGHT - viewH) / 2 : Math.max(0, Math.min(WORLD_HEIGHT - viewH, player.y - viewH / 2));
 
             // 플레이어 투사체
             for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -6360,7 +6474,11 @@
             ctx.fillStyle = '#3b2e20';
             ctx.fillRect(0, 0, width, height);
 
+            const camZoom = getCameraZoom();
+            const viewW = width / camZoom;
+            const viewH = height / camZoom;
             ctx.save();
+            ctx.scale(camZoom, camZoom);
             ctx.translate(-camera.x, -camera.y);
 
             goldDrops.forEach(drop => {
@@ -6426,13 +6544,13 @@
                 });
             } else {
             dirtPatches.forEach(d => {
-                if (d.x + d.w < camera.x || d.x > camera.x + width || d.y + d.h < camera.y || d.y > camera.y + height) return;
+                if (d.x + d.w < camera.x || d.x > camera.x + viewW || d.y + d.h < camera.y || d.y > camera.y + viewH) return;
                 ctx.fillStyle = d.color;
                 ctx.fillRect(Math.floor(d.x), Math.floor(d.y), d.w, d.h);
             });
 
             worldObjects.forEach(obj => {
-                if (obj.x + 60 < camera.x || obj.x - 60 > camera.x + width || obj.y + 60 < camera.y || obj.y - 60 > camera.y + height) return;
+                if (obj.x + 60 < camera.x || obj.x - 60 > camera.x + viewW || obj.y + 60 < camera.y || obj.y - 60 > camera.y + viewH) return;
                 if (obj.type === 'tree') {
                     ctx.fillStyle = 'rgba(0,0,0,0.35)';
                     ctx.fillRect(obj.x - 16, obj.y + 16, 32, 8);
@@ -6459,7 +6577,7 @@
 
             for (let i = 0; i < floorPixelRemains.length; i++) {
                 const fp = floorPixelRemains[i];
-                if (fp.x + fp.size < camera.x || fp.x - fp.size > camera.x + width || fp.y + fp.size < camera.y || fp.y - fp.size > camera.y + height) continue;
+                if (fp.x + fp.size < camera.x || fp.x - fp.size > camera.x + viewW || fp.y + fp.size < camera.y || fp.y - fp.size > camera.y + viewH) continue;
                 ctx.fillStyle = fp.color;
                 ctx.fillRect(Math.floor(fp.x - fp.size / 2), Math.floor(fp.y - fp.size / 2), fp.size, fp.size);
             }
@@ -7437,8 +7555,8 @@
             // 모바일은 작은 화면에 맞춰 시야 반경을 줄이고, 안개가 화면 안에서 자연스럽게 드러나도록 조정한다.
             {
                 const isSmallScreen = width < 768;
-                const playerScreenX = player.x - camera.x;
-                const playerScreenY = player.y - camera.y;
+                const playerScreenX = (player.x - camera.x) * camZoom;
+                const playerScreenY = (player.y - camera.y) * camZoom;
                 const clearRadius = isSmallScreen ? 105 : 175;
                 const fogRadius = isSmallScreen ? 520 : 820;
 
