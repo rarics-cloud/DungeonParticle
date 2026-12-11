@@ -194,7 +194,7 @@
             /* v1.9.3 : 왼쪽 패널을 flex 컬럼으로 묶어 소모품 슬롯이 항상 패널 안에 남도록 */
             #inventory-modal .inventory-left-panel { display: flex; flex-direction: column; min-height: 0 !important; }
             #inventory-modal .inventory-left-panel .inventory-equip-layout { flex: 1 1 auto; min-height: 0 !important; }
-            #inventory-modal .inventory-left-panel .inventory-slot-column { justify-content: flex-start !important; gap: 4px !important; }
+            #inventory-modal .inventory-left-panel .inventory-slot-column { justify-content: center !important; gap: 5px !important; }
             #inventory-modal .inventory-slot-row .pixel-label { margin-bottom: 0 !important; line-height: 1.1 !important; }
             #inventory-modal .inventory-consumable-block { margin-top: 5px !important; flex: 0 0 auto; }
             #inventory-modal .inventory-hint { display: none !important; }
@@ -208,7 +208,7 @@
             #inventory-modal .consumable-chip .cc-count { font-size: 7px !important; line-height: 1.1 !important; }
             #inventory-modal .consumable-chip .cc-clear { font-size: 7px !important; padding: 0 2px !important; }
             #inventory-modal .pixel-character-wrap { min-height: 0 !important; padding: 3px !important; }
-            #inventory-modal #inventory-character.inventory-char-canvas { width: 54px !important; height: 66px !important; }
+            #inventory-modal #inventory-character.inventory-char-canvas { width: 74px !important; height: 90px !important; }
             #inventory-modal .inventory-char-caption { display: none !important; }
             #inventory-modal .equip-slot { min-height: 0 !important; padding: 2px 3px !important; font-size: 8px !important; overflow-wrap: anywhere; }
             #inventory-modal .pixel-label { font-size: 7px !important; margin-bottom: 2px !important; letter-spacing: .06em !important; }
@@ -6878,21 +6878,21 @@
             ['00100', '00100', '11111', '00100', '00100']
         ];
         function spawnHealCrossBurst() {
-            const n = 8 + Math.floor(Math.random() * 4);
+            const n = 9 + Math.floor(Math.random() * 4);
             for (let i = 0; i < n; i++) {
                 const ang = Math.random() * Math.PI * 2;
-                const rad = 7 + Math.random() * 26;
-                const big = Math.random() < 0.34;
+                const rad = 6 + Math.random() * 24;
+                const big = i < 4 || Math.random() < 0.3;
                 healCrosses.push({
                     x: player.x + Math.cos(ang) * rad,
-                    y: player.y - 4 + Math.sin(ang) * rad * 0.5,
-                    vx: Math.cos(ang) * 9,
-                    vy: -30 - Math.random() * 34,
-                    px: big ? 2 : 1,
+                    y: player.y - 18 + Math.sin(ang) * rad * 0.6,
+                    vx: Math.cos(ang) * 12,
+                    vy: -34 - Math.random() * 30,
+                    px: big ? 3 : 2,
                     shape: HEAL_CROSS_SHAPES[big ? 1 : 0],
-                    delay: i * 0.045 + Math.random() * 0.055,
+                    delay: i * 0.05 + Math.random() * 0.05,
                     t: 0,
-                    life: 0.5 + Math.random() * 0.3,
+                    life: 0.55 + Math.random() * 0.3,
                     color: Math.random() < 0.5 ? '#f43f5e' : '#ff6b6b',
                     phase: Math.random() * Math.PI * 2
                 });
@@ -6915,14 +6915,14 @@
                 const c = healCrosses[i];
                 if (c.delay > 0) continue;
                 const k = c.t / c.life;
-                const fadeIn = Math.min(1, c.t / 0.07);
-                const alpha = fadeIn * (1 - Math.max(0, (k - 0.55) / 0.45));
+                const fadeIn = Math.min(1, c.t / 0.06);
+                const alpha = fadeIn * (1 - Math.max(0, (k - 0.6) / 0.4));
                 if (alpha <= 0) continue;
-                const twinkle = 0.72 + 0.28 * Math.sin(c.phase + c.t * 26);
                 const p = c.px;
                 const rows = c.shape;
                 const w = rows[0].length * p, h = rows.length * p;
                 const ox = Math.round(c.x - w / 2), oy = Math.round(c.y - h / 2);
+                const twinkle = 0.82 + 0.18 * Math.sin(c.phase + c.t * 22);
                 ctx.globalAlpha = Math.max(0, Math.min(1, alpha * twinkle));
                 ctx.fillStyle = c.color;
                 for (let ry = 0; ry < rows.length; ry++) {
@@ -6931,10 +6931,24 @@
                         ctx.fillRect(ox + rx * p, oy + ry * p, p, p);
                     }
                 }
-                // 픽셀 하이라이트(#fda4af) 반짝임
-                ctx.globalAlpha = Math.max(0, Math.min(1, alpha * (0.35 + 0.65 * Math.abs(Math.sin(c.phase * 1.7 + c.t * 31)))));
-                ctx.fillStyle = '#fda4af';
-                ctx.fillRect(ox, oy, p, p);
+                // 도트 십자가 내부 하이라이트 + 반짝임 (픽셀 렌더링 유지)
+                if (rows.length === 5) {
+                    const inner = HEAL_CROSS_SHAPES[0];
+                    const iox = ox + p, ioy = oy + p;
+                    ctx.fillStyle = '#fda4af';
+                    for (let ry = 0; ry < 3; ry++) {
+                        for (let rx = 0; rx < 3; rx++) {
+                            if (inner[ry][rx] === '1') ctx.fillRect(iox + rx * p, ioy + ry * p, p, p);
+                        }
+                    }
+                    if (Math.sin(c.phase * 2.3 + c.t * 30) > 0.25) {
+                        ctx.fillStyle = '#fff1f2';
+                        ctx.fillRect(iox + p, ioy + p, p, p);
+                    }
+                } else {
+                    ctx.fillStyle = '#ffd1d8';
+                    ctx.fillRect(ox + p, oy + p, p, p);
+                }
             }
             ctx.globalAlpha = 1;
         }
