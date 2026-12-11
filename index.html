@@ -594,6 +594,10 @@
         .codex-item-row { display: flex; gap: 7px; align-items: flex-start; padding: 6px; background: #0c1420; border: 1px solid #40516a; }
         .codex-item-icon { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; background: #070b11; border: 2px solid #35465b; }
         .codex-rarity { font-size: 8.5px; font-weight: 900; }
+        /* v1.9 보스 러시 출전 장비 세팅 칩 */
+        .loadout-chip { display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px; font-size: 10px; font-weight: 900; background: #0b121d; border: 2px solid #40516a; color: #94a3b8; cursor: pointer; image-rendering: pixelated; }
+        .loadout-chip.active { background: #805b22; border-color: #f2c66d; color: #fff1c2; }
+        .loadout-chip:active { transform: translateY(1px); }
         /* 몬스터 추가 */
         .monster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 5px; }
         .monster-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 3px 5px; background: #0c1420; border: 2px solid #40516a; cursor: pointer; transition: border-color .1s, background .1s, transform .1s; }
@@ -1187,12 +1191,131 @@
             <rect x="5" y="1" width="6" height="2" fill="#94a3b8"/><rect x="3" y="3" width="10" height="2" fill="#cbd5e1"/><rect x="2" y="5" width="12" height="6" fill="#cbd5e1"/><rect x="4" y="11" width="8" height="2" fill="#94a3b8"/>
             <rect x="4" y="5" width="8" height="4" fill="#0b111b"/><rect x="7" y="6" width="2" height="1" fill="#7dd3fc"/><rect x="8" y="7" width="2" height="1" fill="#facc15"/>
         </symbol>
+        <!-- v1.9 장비 20종 · 보물상자 픽셀 아이콘 (도트 + 파티클) -->
+        <symbol id="dp-e-wave" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="8" y="1" width="2" height="7" fill="#22d3ee"/><rect x="8" y="1" width="1" height="6" fill="#cffafe"/>
+            <rect x="6" y="8" width="6" height="2" fill="#0e7490"/><rect x="8" y="10" width="2" height="4" fill="#7c4a22"/><rect x="7" y="14" width="4" height="1" fill="#f2c66d"/>
+            <rect x="2" y="3" width="2" height="1" fill="#67e8f9"/><rect x="1" y="4" width="1" height="2" fill="#22d3ee"/><rect x="2" y="6" width="2" height="1" fill="#67e8f9"/>
+            <rect x="13" y="5" width="2" height="1" fill="#a5f3fc"/><rect x="14" y="6" width="1" height="2" fill="#22d3ee"/><rect x="13" y="8" width="2" height="1" fill="#a5f3fc"/>
+            <rect class="px-spark-a" x="3" y="1" width="1" height="1" fill="#bae6fd"/><rect class="px-spark-b" x="12" y="11" width="1" height="1" fill="#67e8f9"/>
+        </symbol>
+        <symbol id="dp-e-rapier" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="9" y="1" width="1" height="9" fill="#e2e8f0"/><rect x="10" y="2" width="1" height="8" fill="#a7f3d0"/><rect x="9" y="1" width="1" height="2" fill="#ffffff"/>
+            <rect x="6" y="10" width="6" height="1" fill="#34d399"/><rect x="7" y="11" width="4" height="1" fill="#059669"/><rect x="9" y="12" width="1" height="3" fill="#7c4a22"/><rect x="8" y="15" width="3" height="1" fill="#f2c66d"/>
+            <rect class="px-spark-a" x="12" y="3" width="1" height="1" fill="#d1fae5"/><rect class="px-spark-b" x="13" y="6" width="1" height="1" fill="#6ee7b7"/><rect class="px-spark-a" x="3" y="6" width="1" height="1" fill="#a7f3d0"/>
+        </symbol>
+        <symbol id="dp-e-greatsword" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="6" y="1" width="4" height="9" fill="#b91c1c"/><rect x="7" y="1" width="2" height="8" fill="#ef4444"/><rect x="6" y="1" width="1" height="8" fill="#fca5a5"/>
+            <rect x="3" y="10" width="10" height="2" fill="#7f1d1d"/><rect x="7" y="12" width="2" height="3" fill="#4c1d1d"/><rect x="5" y="15" width="6" height="1" fill="#fca5a5"/>
+            <rect class="px-spark-a" x="2" y="4" width="1" height="1" fill="#f87171"/><rect class="px-spark-b" x="13" y="5" width="1" height="1" fill="#fecaca"/><rect class="px-spark-a" x="12" y="12" width="1" height="1" fill="#ef4444"/>
+        </symbol>
+        <symbol id="dp-e-resonance" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="7" y="1" width="3" height="9" fill="#a855f7"/><rect x="7" y="1" width="1" height="8" fill="#e9d5ff"/><rect x="9" y="2" width="1" height="7" fill="#7e22ce"/>
+            <rect x="8" y="4" width="1" height="1" fill="#f5d0fe"/><rect x="8" y="6" width="1" height="1" fill="#f5d0fe"/>
+            <rect x="4" y="10" width="8" height="2" fill="#6b21a8"/><rect x="7" y="12" width="2" height="3" fill="#3b0764"/><rect x="6" y="15" width="4" height="1" fill="#c084fc"/>
+            <rect class="px-spark-a" x="3" y="3" width="1" height="1" fill="#d8b4fe"/><rect class="px-spark-b" x="12" y="4" width="1" height="1" fill="#c084fc"/><rect class="px-spark-a" x="12" y="11" width="1" height="1" fill="#a855f7"/>
+        </symbol>
+        <symbol id="dp-e-chain" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="8" y="1" width="2" height="3" fill="#facc15"/><rect x="7" y="4" width="2" height="2" fill="#fde047"/><rect x="8" y="6" width="3" height="2" fill="#eab308"/><rect x="7" y="8" width="2" height="2" fill="#facc15"/><rect x="8" y="10" width="2" height="2" fill="#a16207"/>
+            <rect x="5" y="12" width="6" height="2" fill="#f2c66d"/><rect x="8" y="14" width="2" height="1" fill="#7c4a22"/>
+            <rect class="px-spark-a" x="3" y="2" width="1" height="1" fill="#fef08a"/><rect class="px-spark-b" x="12" y="5" width="1" height="1" fill="#fde047"/><rect class="px-spark-a" x="13" y="9" width="1" height="1" fill="#facc15"/><rect class="px-spark-b" x="2" y="9" width="1" height="1" fill="#fef9c3"/>
+        </symbol>
+        <symbol id="dp-e-frost" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="4" y="3" width="8" height="3" fill="#38bdf8"/><rect x="3" y="6" width="10" height="6" fill="#0ea5e9"/><rect x="5" y="6" width="6" height="5" fill="#7dd3fc"/>
+            <rect x="4" y="12" width="8" height="2" fill="#0369a1"/><rect x="2" y="7" width="2" height="4" fill="#38bdf8"/><rect x="12" y="7" width="2" height="4" fill="#38bdf8"/>
+            <rect x="7" y="7" width="2" height="1" fill="#e0f2fe"/><rect x="6" y="9" width="1" height="2" fill="#e0f2fe"/><rect x="9" y="9" width="1" height="1" fill="#e0f2fe"/>
+            <rect class="px-spark-a" x="1" y="3" width="1" height="1" fill="#bae6fd"/><rect class="px-spark-b" x="13" y="2" width="1" height="1" fill="#7dd3fc"/><rect class="px-spark-a" x="13" y="13" width="1" height="1" fill="#e0f2fe"/>
+        </symbol>
+        <symbol id="dp-e-plate" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="4" y="2" width="8" height="2" fill="#cbd5e1"/><rect x="3" y="4" width="10" height="7" fill="#94a3b8"/><rect x="4" y="4" width="8" height="1" fill="#e2e8f0"/>
+            <rect x="7" y="4" width="2" height="7" fill="#64748b"/><rect x="4" y="7" width="8" height="1" fill="#64748b"/><rect x="5" y="11" width="6" height="3" fill="#64748b"/>
+            <rect x="1" y="5" width="2" height="5" fill="#94a3b8"/><rect x="13" y="5" width="2" height="5" fill="#94a3b8"/>
+            <rect class="px-spark-a" x="2" y="1" width="1" height="1" fill="#f1f5f9"/><rect class="px-spark-b" x="13" y="3" width="1" height="1" fill="#cbd5e1"/><rect class="px-spark-a" x="4" y="14" width="1" height="1" fill="#94a3b8"/>
+        </symbol>
+        <symbol id="dp-e-ghost" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="6" y="1" width="4" height="2" fill="#e0e7ff"/><rect x="4" y="3" width="8" height="3" fill="#c7d2fe"/><rect x="3" y="6" width="10" height="5" fill="#a5b4fc"/>
+            <rect x="4" y="11" width="2" height="3" fill="#a5b4fc"/><rect x="7" y="11" width="2" height="2" fill="#a5b4fc"/><rect x="10" y="11" width="2" height="3" fill="#a5b4fc"/>
+            <rect x="5" y="6" width="2" height="2" fill="#1e1b4b"/><rect x="9" y="6" width="2" height="2" fill="#1e1b4b"/><rect x="7" y="9" width="2" height="1" fill="#4338ca"/>
+            <rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#e0e7ff"/><rect class="px-spark-b" x="13" y="8" width="1" height="1" fill="#c7d2fe"/><rect class="px-spark-a" x="1" y="10" width="1" height="1" fill="#a5b4fc"/>
+        </symbol>
+        <symbol id="dp-e-chainmail" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="4" y="2" width="8" height="12" fill="#64748b"/><rect x="2" y="4" width="2" height="4" fill="#64748b"/><rect x="12" y="4" width="2" height="4" fill="#64748b"/>
+            <g fill="#94a3b8"><rect x="5" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="11" y="12" width="1" height="1"/></g>
+            <rect x="7" y="2" width="1" height="12" fill="#475569"/>
+            <rect class="px-spark-a" x="1" y="2" width="1" height="1" fill="#cbd5e1"/><rect class="px-spark-b" x="14" y="7" width="1" height="1" fill="#94a3b8"/>
+        </symbol>
+        <symbol id="dp-e-berserker" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="4" y="3" width="8" height="3" fill="#dc2626"/><rect x="3" y="6" width="10" height="6" fill="#991b1b"/><rect x="5" y="6" width="6" height="5" fill="#ef4444"/>
+            <rect x="6" y="7" width="4" height="3" fill="#7f1d1d"/><rect x="7" y="8" width="2" height="1" fill="#fca5a5"/>
+            <rect x="1" y="4" width="2" height="2" fill="#facc15"/><rect x="13" y="4" width="2" height="2" fill="#facc15"/><rect x="2" y="12" width="3" height="1" fill="#facc15"/><rect x="11" y="12" width="3" height="1" fill="#facc15"/>
+            <rect class="px-spark-a" x="2" y="8" width="1" height="1" fill="#f87171"/><rect class="px-spark-b" x="13" y="9" width="1" height="1" fill="#ef4444"/>
+        </symbol>
+        <symbol id="dp-e-feather" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="9" y="2" width="2" height="2" fill="#86efac"/><rect x="8" y="4" width="3" height="2" fill="#4ade80"/><rect x="7" y="6" width="3" height="3" fill="#22c55e"/><rect x="6" y="9" width="2" height="2" fill="#16a34a"/>
+            <rect x="5" y="11" width="2" height="3" fill="#f2c66d"/><rect x="10" y="4" width="2" height="1" fill="#bbf7d0"/><rect x="9" y="6" width="2" height="1" fill="#bbf7d0"/>
+            <rect class="px-spark-a" x="3" y="3" width="1" height="1" fill="#bbf7d0"/><rect class="px-spark-b" x="12" y="8" width="1" height="1" fill="#4ade80"/><rect class="px-spark-a" x="4" y="8" width="1" height="1" fill="#86efac"/>
+        </symbol>
+        <symbol id="dp-e-bracelet" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="4" y="4" width="8" height="2" fill="#f97316"/><rect x="3" y="6" width="2" height="4" fill="#ea580c"/><rect x="11" y="6" width="2" height="4" fill="#ea580c"/><rect x="4" y="10" width="8" height="2" fill="#f97316"/>
+            <rect x="5" y="3" width="2" height="1" fill="#fdba74"/><rect x="9" y="3" width="2" height="1" fill="#fdba74"/><rect x="7" y="6" width="2" height="4" fill="#facc15"/>
+            <rect class="px-spark-a" x="2" y="2" width="1" height="1" fill="#fed7aa"/><rect class="px-spark-b" x="13" y="4" width="1" height="1" fill="#fb923c"/><rect class="px-spark-a" x="13" y="12" width="1" height="1" fill="#f97316"/>
+        </symbol>
+        <symbol id="dp-e-mask" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="3" y="3" width="10" height="7" fill="#a855f7"/><rect x="4" y="4" width="8" height="5" fill="#7e22ce"/>
+            <rect x="5" y="5" width="2" height="2" fill="#facc15"/><rect x="9" y="5" width="2" height="2" fill="#facc15"/><rect x="6" y="9" width="4" height="2" fill="#4c1d95"/>
+            <rect x="2" y="6" width="1" height="3" fill="#c084fc"/><rect x="13" y="6" width="1" height="3" fill="#c084fc"/>
+            <rect class="px-spark-a" x="1" y="2" width="1" height="1" fill="#e9d5ff"/><rect class="px-spark-b" x="13" y="2" width="1" height="1" fill="#c084fc"/><rect class="px-spark-a" x="2" y="11" width="1" height="1" fill="#d8b4fe"/>
+        </symbol>
+        <symbol id="dp-e-skull" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="4" y="2" width="8" height="8" fill="#e2e8f0"/><rect x="5" y="10" width="6" height="2" fill="#cbd5e1"/>
+            <rect x="5" y="4" width="2" height="2" fill="#dc2626"/><rect x="9" y="4" width="2" height="2" fill="#dc2626"/><rect x="7" y="7" width="2" height="2" fill="#475569"/>
+            <rect x="6" y="12" width="1" height="2" fill="#94a3b8"/><rect x="8" y="12" width="1" height="2" fill="#94a3b8"/>
+            <rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#fecaca"/><rect class="px-spark-b" x="13" y="5" width="1" height="1" fill="#f87171"/><rect class="px-spark-a" x="12" y="11" width="1" height="1" fill="#ef4444"/>
+        </symbol>
+        <symbol id="dp-e-banner" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="2" y="1" width="1" height="14" fill="#8b6a32"/><rect x="3" y="2" width="9" height="7" fill="#dc2626"/><rect x="3" y="2" width="9" height="1" fill="#fca5a5"/>
+            <rect x="6" y="4" width="3" height="3" fill="#facc15"/><rect x="7" y="4" width="1" height="3" fill="#fef08a"/>
+            <rect x="3" y="9" width="2" height="1" fill="#b91c1c"/><rect x="8" y="9" width="2" height="1" fill="#b91c1c"/>
+            <rect class="px-spark-a" x="13" y="4" width="1" height="1" fill="#f87171"/><rect class="px-spark-b" x="13" y="8" width="1" height="1" fill="#fca5a5"/>
+        </symbol>
+        <symbol id="dp-e-ring" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="5" y="6" width="6" height="2" fill="#f2c66d"/><rect x="4" y="8" width="2" height="3" fill="#d4a24a"/><rect x="10" y="8" width="2" height="3" fill="#d4a24a"/><rect x="5" y="11" width="6" height="1" fill="#f2c66d"/>
+            <rect x="6" y="2" width="4" height="2" fill="#f97316"/><rect x="7" y="1" width="2" height="1" fill="#fde047"/><rect x="7" y="4" width="2" height="2" fill="#facc15"/>
+            <rect class="px-spark-a" x="3" y="4" width="1" height="1" fill="#fdba74"/><rect class="px-spark-b" x="12" y="3" width="1" height="1" fill="#fb923c"/><rect class="px-spark-a" x="12" y="12" width="1" height="1" fill="#fde047"/>
+        </symbol>
+        <symbol id="dp-e-frostcore" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="7" y="1" width="2" height="3" fill="#e0f2fe"/><rect x="6" y="4" width="4" height="4" fill="#7dd3fc"/><rect x="5" y="8" width="6" height="3" fill="#38bdf8"/><rect x="6" y="11" width="4" height="2" fill="#0284c7"/>
+            <rect x="7" y="5" width="2" height="3" fill="#f0f9ff"/><rect x="3" y="14" width="10" height="1" fill="#0ea5e9"/>
+            <rect class="px-spark-a" x="2" y="6" width="1" height="1" fill="#bae6fd"/><rect class="px-spark-b" x="13" y="4" width="1" height="1" fill="#7dd3fc"/><rect class="px-spark-a" x="13" y="11" width="1" height="1" fill="#e0f2fe"/>
+        </symbol>
+        <symbol id="dp-e-fang" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="5" y="2" width="5" height="2" fill="#e2e8f0"/><rect x="6" y="4" width="4" height="3" fill="#f1f5f9"/><rect x="7" y="7" width="2" height="3" fill="#cbd5e1"/><rect x="7" y="10" width="2" height="2" fill="#94a3b8"/>
+            <rect x="9" y="9" width="2" height="2" fill="#dc2626"/><rect x="10" y="11" width="1" height="2" fill="#991b1b"/>
+            <rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#fecaca"/><rect class="px-spark-b" x="12" y="5" width="1" height="1" fill="#f87171"/>
+        </symbol>
+        <symbol id="dp-e-charm" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="4" y="2" width="2" height="7" fill="#ef4444"/><rect x="10" y="2" width="2" height="7" fill="#38bdf8"/><rect x="4" y="9" width="8" height="2" fill="#cbd5e1"/>
+            <rect x="6" y="3" width="4" height="1" fill="#94a3b8"/><rect x="6" y="6" width="4" height="1" fill="#94a3b8"/><rect x="6" y="11" width="4" height="1" fill="#facc15"/>
+            <rect class="px-spark-a" x="2" y="2" width="1" height="1" fill="#fca5a5"/><rect class="px-spark-b" x="13" y="4" width="1" height="1" fill="#7dd3fc"/><rect class="px-spark-a" x="13" y="12" width="1" height="1" fill="#fde047"/>
+        </symbol>
+        <symbol id="dp-e-core" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="6" y="2" width="4" height="2" fill="#67e8f9"/><rect x="4" y="4" width="8" height="8" fill="#0e7490"/><rect x="6" y="6" width="4" height="4" fill="#22d3ee"/>
+            <rect x="7" y="7" width="2" height="2" fill="#ecfeff"/><rect x="1" y="7" width="3" height="2" fill="#a855f7"/><rect x="12" y="7" width="3" height="2" fill="#facc15"/>
+            <rect x="2" y="5" width="2" height="2" fill="#c084fc"/><rect x="12" y="10" width="2" height="2" fill="#fde047"/>
+            <rect class="px-spark-a" x="1" y="12" width="1" height="1" fill="#cffafe"/><rect class="px-spark-b" x="14" y="3" width="1" height="1" fill="#a5f3fc"/>
+        </symbol>
+        <symbol id="dp-e-chest" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="2" y="5" width="12" height="9" fill="#92400e"/><rect x="2" y="3" width="12" height="3" fill="#b45309"/><rect x="2" y="3" width="12" height="1" fill="#fbbf24"/>
+            <rect x="2" y="6" width="12" height="1" fill="#fbbf24"/><rect x="7" y="5" width="2" height="5" fill="#fde047"/><rect x="7" y="8" width="2" height="3" fill="#78350f"/>
+            <rect x="3" y="10" width="3" height="3" fill="#b45309"/><rect x="10" y="10" width="3" height="3" fill="#b45309"/>
+            <rect class="px-spark-a" x="1" y="2" width="1" height="1" fill="#fef08a"/><rect class="px-spark-b" x="14" y="4" width="1" height="1" fill="#facc15"/><rect class="px-spark-a" x="13" y="14" width="1" height="1" fill="#fde047"/>
+        </symbol>
     </svg>
     <!-- 게임 시작 전 타이틀 화면 (폰 · 태블릿 · PC 반응형) -->
     <div id="title-screen-overlay" role="button" aria-label="게임 시작" onclick="dismissTitleScreen()">
         <img src="data:image/webp;base64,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" alt="DUNGEON PARTICLE : Pixel striker" style="position:absolute; inset:0; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; pointer-events:none;">
         <div class="pixel-dot-hint">아무 키나 눌러 시작</div>
-        <div class="title-build-badge" id="title-build-badge">v1.8.2 · BUILD 20261211.1</div>
+        <div class="title-build-badge" id="title-build-badge">v1.9 · BUILD 20261211.2</div>
     </div>
 
     <!-- 모드 선택 화면 (타이틀 -> 작고 깔끔한 픽셀 모드 선택창) -->
@@ -1307,7 +1430,7 @@
           <section class="pixel-panel p-3"><h3 class="pixel-heading mb-3">[ 장비 착용 ]</h3><div class="grid grid-cols-[1fr_112px_1fr] sm:grid-cols-[1fr_170px_1fr] gap-2 items-center">
             <div class="space-y-3"><div><div class="pixel-label">WEAPON</div><div id="equip-weapon" class="equip-slot"></div></div><div><div class="pixel-label">ARMOR</div><div id="equip-armor" class="equip-slot"></div></div></div>
             <div class="pixel-character-wrap flex flex-col items-center justify-center p-2"><canvas id="inventory-character" width="36" height="42" class="w-[36px] h-[42px] image-rendering-pixelated"></canvas></div>
-            <div class="space-y-3"><div><div class="pixel-label">ACCESSORY 01</div><div id="equip-accessory1" class="equip-slot"></div></div><div><div class="pixel-label">ACCESSORY 02</div><div id="equip-accessory2" class="equip-slot"></div></div></div>
+            <div class="space-y-3"><div><div class="pixel-label">ACCESSORY</div><div id="equip-accessory" class="equip-slot"></div></div><div><div class="pixel-label">SLOT INFO</div><div class="equip-slot" style="align-items:center;justify-content:center;text-align:center;color:#64748b;font-size:9.5px;font-weight:900;line-height:1.4">무기 1 · 방어구 1<br>장신구 1 (v1.9)</div></div></div>
           </div><div class="mt-3"><div class="pixel-label">CONSUMABLE SLOT 1 / 2</div><div id="consumable-equip-row"></div></div><p class="text-[10px] text-slate-500 text-center mt-3">장착된 슬롯의 해제 버튼으로 장비를 벗을 수 있습니다.</p></section>
           <section class="pixel-panel p-3 min-h-[330px]"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="pixel-heading" id="inventory-list-title">[ 보유 장비 ]</h3><span id="inventory-count" class="text-[10px] text-slate-400"></span></div>
             <div class="grid grid-cols-5 gap-1.5 mb-3"><button class="inventory-filter pixel-btn active" data-filter="all" onclick="setInventoryFilter('all')">전체</button><button class="inventory-filter pixel-btn" data-filter="weapon" onclick="setInventoryFilter('weapon')">무기</button><button class="inventory-filter pixel-btn" data-filter="armor" onclick="setInventoryFilter('armor')">방어구</button><button class="inventory-filter pixel-btn" data-filter="accessory" onclick="setInventoryFilter('accessory')">장신구</button><button class="inventory-filter pixel-btn" data-filter="consumable" onclick="setInventoryFilter('consumable')">소모품</button></div><div id="inventory-items" class="inventory-list flex flex-col gap-1.5"></div><div id="inventory-consumables" class="inventory-list hidden flex-col gap-1.5"></div>
@@ -1676,8 +1799,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v1.8.2';
-        const GAME_BUILD_NUMBER = '20261211.1';
+        const GAME_BUILD_VERSION = 'v1.9';
+        const GAME_BUILD_NUMBER = '20261211.2';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2578,11 +2701,153 @@
         let foodDrops = [];
         let lastFoodDropAt = -Infinity; // 음식 드롭 전역 대기시간
         let inventoryItems = [
-            { id: 1, name: '장검', type: 'weapon', icon: 'dp-i-sword', desc: '기본 무기', rarity: '일반' },
-            { id: 2, name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', desc: '기본 방어구', rarity: '일반' }
+            { id: 1, key: 'basic_sword', name: '장검', type: 'weapon', icon: 'dp-i-sword', desc: '기본 무기', effect: '기본 검기 · 표준 사거리', rarity: '일반' },
+            { id: 2, key: 'leather_armor', name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', desc: '기본 방어구', effect: '기본 방어구 · 추가 효과 없음', rarity: '일반' }
         ];
-        let equipped = { weapon: 1, armor: 2, accessory1: null, accessory2: null };
+        let equipped = { weapon: 1, armor: 2, accessory: null };
         let nextItemId = 3;
+
+        // ==========================================
+        // v1.9 : 장비 20종 카탈로그 · 3슬롯 · 영구 도감
+        // ==========================================
+        const EQUIPMENT_DEFS = [
+            // 기본 지급 장비 (도감 제외)
+            { key: 'basic_sword', name: '장검', type: 'weapon', icon: 'dp-i-sword', rarity: '일반', base: true, price: 0, effect: '기본 검기 · 표준 사거리', desc: '용병의 기본 장검. 시안빛 검기를 부채꼴로 휘두른다.' },
+            { key: 'leather_armor', name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', rarity: '일반', base: true, price: 0, effect: '기본 방어구 · 추가 효과 없음', desc: '가볍게 몸을 감싸는 기본 가죽 갑옷.' },
+            // 무기 5종
+            { key: 'wave_sword', name: '파동검', type: 'weapon', icon: 'dp-e-wave', rarity: '고급', price: 900,
+              effect: '3타마다 전방 관통 파동 검기 (85% 피해)', desc: '기본 베기 3타마다 전방 260px를 관통하는 시안 파동 검기를 날린다.' },
+            { key: 'rapier', name: '레이피어', type: 'weapon', icon: 'dp-e-rapier', rarity: '희귀', price: 1400,
+              effect: '길게 찌르기 · 피해 1.5배 · 직선 관통', desc: '부채꼴 베기 대신 앞으로 길게 찌른다. 사거리 +55%, 폭은 좁고 피해 1.5배, 뒷줄까지 관통한다.' },
+            { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', rarity: '영웅', price: 2000,
+              effect: '360도 원형 베기 · 범위 +15% · 공격속도 -27%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 38% 길어진다.' },
+            { key: 'resonance_sword', name: '공명 마검', type: 'weapon', icon: 'dp-e-resonance', rarity: '전설', price: 2800,
+              effect: 'Z·X 적중 0.5초 뒤 2차 폭발 (40% · 90px)', desc: '보라 검기. Z·X 스킬이 적중한 자리에 0.5초 뒤 반경 90px 파티클 폭발이 터져 원 피해의 40%를 준다.' },
+            { key: 'chain_sword', name: '연쇄 번개검', type: 'weapon', icon: 'dp-e-chain', rarity: '희귀', price: 1400,
+              effect: '적중 시 연쇄 번개 3회 (65/45/30%)', desc: '일렉트릭 옐로우 검기. 기본 베기·스킬 적중 시 주변 적에게 최대 3회 연쇄 번개가 튀고 일반 몹을 0.45초 경직시킨다.' },
+            // 방어구 5종
+            { key: 'frost_armor', name: '프로스트 아머', type: 'armor', icon: 'dp-e-frost', rarity: '고급', price: 900,
+              effect: '이동방해 -60% · 서리 감속 완화(55→80%)', desc: '서리 감속·붕대 속박 등 이동방해 지속시간이 60% 줄고, 서리 감속 시 이동속도 저하가 55%에서 80%로 완화된다.' },
+            { key: 'plate_armor', name: '판금 갑옷', type: 'armor', icon: 'dp-e-plate', rarity: '고급', price: 900,
+              effect: '피격 경직 -55% · 피격 무적 +0.25초 · 이속 -12%', desc: '두꺼운 판금. 피격 시 경직시간이 55% 짧아지고 피격 무적시간이 0.25초 길어지지만 이동속도가 12% 느려진다.' },
+            { key: 'ghost_robe', name: '고스트 로브', type: 'armor', icon: 'dp-e-ghost', rarity: '희귀', price: 1400,
+              effect: '회피 후 추가 무적 0.35초 · 유령 잔상', desc: '회피(0.16초)가 끝난 뒤에도 0.35초 추가 무적이 유지되고 유령 잔상 파티클이 남는다.' },
+            { key: 'chain_mail', name: '체인 메일', type: 'armor', icon: 'dp-e-chainmail', rarity: '고급', price: 900,
+              effect: '받는 피해 10% 고정 감소', desc: '촘촘한 사슬 갑옷. 받는 모든 피해가 10% 줄어든다.' },
+            { key: 'berserker_armor', name: '광전사의 갑옷', type: 'armor', icon: 'dp-e-berserker', rarity: '전설', price: 2800,
+              effect: '공격력·공속·이속 +10% · 최대 HP 40% 상한', desc: '공격력·공격속도·이동속도가 각각 10% 오르지만, 최대 HP가 원래 최대 HP의 40%를 넘을 수 없다. 물약·회복으로도 40% 이상 회복되지 않는다.' },
+            // 장신구 10종
+            { key: 'feather', name: '질풍의 깃털', type: 'accessory', icon: 'dp-e-feather', rarity: '일반', price: 600,
+              effect: '이동속도 +10%', desc: '깃털처럼 가벼워져 이동속도가 10% 빨라진다.' },
+            { key: 'bracelet', name: '광란의 팔찌', type: 'accessory', icon: 'dp-e-bracelet', rarity: '고급', price: 900,
+              effect: '공격속도 +12%', desc: '기본 공격 쿨타임이 12% 짧아진다.' },
+            { key: 'confuse_mask', name: '혼란의 가면', type: 'accessory', icon: 'dp-e-mask', rarity: '희귀', price: 1400,
+              effect: '적중 시 10% 확률 · 일반 몹 3초 혼란', desc: '공격 적중 시 10% 확률로 일반 몹을 3.0초 혼란시켜 가까운 다른 몬스터를 쫓아 공격하게 만든다. 정예·보스 면역.' },
+            { key: 'fear_skull', name: '공포의 두개골', type: 'accessory', icon: 'dp-e-skull', rarity: '희귀', price: 1400,
+              effect: 'Z·X 적중·피격 시 12% · 120px 공포 2초', desc: 'Z·X 적중 또는 피격 시 12% 확률로 반경 120px 일반 몹을 2.0초 공포에 빠뜨려 반대 방향으로 도망가게 한다. 정예·보스 면역.' },
+            { key: 'taunt_banner', name: '도발의 깃발', type: 'accessory', icon: 'dp-e-banner', rarity: '고급', price: 900,
+              effect: '반경 260px 몹 도발·몰이 (이속 +10%)', desc: '반경 260px 안의 일반 몹이 강하게 어그로되어 플레이어 쪽으로 이속 +10%로 몰려온다.' },
+            { key: 'ember_ring', name: '불씨 반지', type: 'accessory', icon: 'dp-e-ring', rarity: '희귀', price: 1400,
+              effect: '공격 시 8% 화상 3.5초 · 70px 1회 전염', desc: '공격 시 8% 확률로 3.5초 화상(0.5초마다 틱 피해)을 입히고, 화상 걸린 적 반경 70px의 인접 몹에게 1회 전염시킨다.' },
+            { key: 'frost_core', name: '서리 핵', type: 'accessory', icon: 'dp-e-frostcore', rarity: '고급', price: 900,
+              effect: '타격 시 10% · 85px 적 1.5초 둔화(-25%)', desc: '타격 시 10% 확률로 85px 내 적을 1.5초 둔화시킨다(이동속도 -25%).' },
+            { key: 'vamp_fang', name: '흡혈 송곳니', type: 'accessory', icon: 'dp-e-fang', rarity: '고급', price: 900,
+              effect: '처치 시 HP +2 · 정예·보스 타격 8% HP +1', desc: '적을 처치할 때마다 HP를 2 회복하고, 정예·보스 타격 시 8% 확률로 HP를 1 회복한다.' },
+            { key: 'magnet_charm', name: '자석 부적', type: 'accessory', icon: 'dp-e-charm', rarity: '일반', price: 600,
+              effect: '드랍 흡입 범위 +50% · 골드 +12%', desc: '골드·음식 드랍 흡입 범위가 50% 넓어지고 획득 골드가 12% 늘어난다.' },
+            { key: 'convert_core', name: '전환의 코어', type: 'accessory', icon: 'dp-e-core', rarity: '영웅', price: 2000,
+              effect: '스킬형 전환 시 2초 공속 +10% · MP +4', desc: '스킬형을 전환할 때마다 2.0초간 공격속도 +10%와 MP +4를 얻는다. (내부 쿨 3초)' }
+        ];
+        const EQUIP_DEF_MAP = {};
+        EQUIPMENT_DEFS.forEach(d => { EQUIP_DEF_MAP[d.key] = d; });
+        const BASE_EQUIP_KEYS = ['basic_sword', 'leather_armor'];
+        const CODEX_STORAGE_KEY = 'dungeon_particle_equipment_codex_v1';
+        const LOADOUT_STORAGE_KEY = 'dungeon_particle_loadout_v1';
+
+        function loadUnlockedEquipKeys() {
+            const set = new Set(BASE_EQUIP_KEYS);
+            try {
+                const raw = localStorage.getItem(CODEX_STORAGE_KEY);
+                if (raw) {
+                    const arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) arr.forEach(k => { if (EQUIP_DEF_MAP[k]) set.add(k); });
+                }
+            } catch (e) {}
+            return set;
+        }
+        let unlockedEquipKeys = loadUnlockedEquipKeys();
+        function saveUnlockedEquipKeys() {
+            try { localStorage.setItem(CODEX_STORAGE_KEY, JSON.stringify([...unlockedEquipKeys])); } catch (e) {}
+        }
+        function isEquipUnlocked(key) {
+            if (!EQUIP_DEF_MAP[key]) return false;
+            return BASE_EQUIP_KEYS.indexOf(key) >= 0 || unlockedEquipKeys.has(key);
+        }
+        function unlockEquipKey(key) {
+            if (!EQUIP_DEF_MAP[key] || unlockedEquipKeys.has(key)) return false;
+            unlockedEquipKeys.add(key);
+            saveUnlockedEquipKeys();
+            return true;
+        }
+        function newEquipItemFromKey(key) {
+            const d = EQUIP_DEF_MAP[key];
+            if (!d) return null;
+            return { id: nextItemId++, key: d.key, name: d.name, type: d.type, icon: d.icon, desc: d.desc, effect: d.effect, rarity: d.rarity };
+        }
+        function addEquipToInventory(key) {
+            const it = newEquipItemFromKey(key);
+            if (it) inventoryItems.push(it);
+            return it;
+        }
+        function equippedItemOf(slot) { return inventoryItems.find(it => it.id === equipped[slot]) || null; }
+        function eqKey(slot) { const it = equippedItemOf(slot); return it ? (it.key || null) : null; }
+        function hasEquip(key) { return eqKey('weapon') === key || eqKey('armor') === key || eqKey('accessory') === key; }
+        function eqMoveSpeedMult() {
+            let m = 1;
+            if (hasEquip('plate_armor')) m *= 0.88;
+            if (hasEquip('feather')) m *= 1.10;
+            if (hasEquip('berserker_armor')) m *= 1.10;
+            return m;
+        }
+        function eqAttackSpeedMult() {
+            let m = 1;
+            if (hasEquip('bracelet')) m *= 1.12;
+            if (hasEquip('berserker_armor')) m *= 1.10;
+            if ((player.convertBuffTimer || 0) > 0) m *= 1.10;
+            return m;
+        }
+        function eqDamageMult() { return hasEquip('berserker_armor') ? 1.10 : 1; }
+        function eqDamageTakenMult() { return hasEquip('chain_mail') ? 0.90 : 1; }
+        function eqHpCapRatio() { return hasEquip('berserker_armor') ? 0.4 : 1; }
+        // 광전사의 갑옷 : 최대 HP를 '장비 없는 원래 최대 HP'의 40%로 강제 고정
+        function recalcMaxHpByEquip() {
+            const base = player.uncappedMaxHp || player.maxHp || 100;
+            const target = eqHpCapRatio() < 1 ? Math.max(1, Math.round(base * eqHpCapRatio())) : Math.round(base);
+            if (player.maxHp !== target) {
+                player.maxHp = target;
+                if (player.hp > target) player.hp = target;
+                updateHUD();
+            }
+        }
+        function loadBossLoadout() {
+            const fallback = { weapon: 'basic_sword', armor: 'leather_armor', accessory: null };
+            try {
+                const raw = localStorage.getItem(LOADOUT_STORAGE_KEY);
+                if (raw) {
+                    const o = JSON.parse(raw) || {};
+                    return {
+                        weapon: EQUIP_DEF_MAP[o.weapon] && EQUIP_DEF_MAP[o.weapon].type === 'weapon' ? o.weapon : 'basic_sword',
+                        armor: EQUIP_DEF_MAP[o.armor] && EQUIP_DEF_MAP[o.armor].type === 'armor' ? o.armor : 'leather_armor',
+                        accessory: EQUIP_DEF_MAP[o.accessory] && EQUIP_DEF_MAP[o.accessory].type === 'accessory' ? o.accessory : null
+                    };
+                }
+            } catch (e) {}
+            return fallback;
+        }
+        let bossLoadout = loadBossLoadout();
+        function saveBossLoadout() {
+            try { localStorage.setItem(LOADOUT_STORAGE_KEY, JSON.stringify(bossLoadout)); } catch (e) {}
+        }
 
         // ==========================================
         // v1.8 : 소모품 6종 · 떠돌이 상인
@@ -2674,6 +2939,9 @@
             speed: 220,
             hp: 100,
             maxHp: 100,
+            uncappedMaxHp: 100,   // v1.9 : 장비 상한 계산용 (장비 없는 원래 최대 HP)
+            convertBuffTimer: 0, // v1.9 : 전환의 코어 공속 버프
+            ghostGrace: 0,       // v1.9 : 고스트 로브 추가 무적
             mp: 60,
             maxMp: 60,
             mpRegen: 5.0,
@@ -3272,6 +3540,8 @@
             const nextIdx = (order.indexOf(currentTree) + 1) % order.length;
             selectSkillTree(order[nextIdx]);
             playSound('magic');
+            // v1.9 전환의 코어 : 스킬형 전환 시 2초 공속 +10% · MP +4 (내부 쿨 3초)
+            applyConvertCoreOnSwitch();
         }
 
         function showTitleScreenOverlay() {
@@ -3659,7 +3929,8 @@
             const el = document.getElementById('boss-difficulty-overlay');
             if (el) el.style.display = 'none';
             uiTransitionLockUntil = performance.now() + 420;
-            beginModeRun('boss_rush');
+            // v1.9 : 난이도 선택 직후 '출전 장비 세팅' 팝업을 띄운다
+            openBossLoadout(diff);
             try { playSound('magic'); } catch (_) {}
         }
 
@@ -4305,22 +4576,17 @@
             });
             const list = document.getElementById('codex-item-list');
             if (!list) return;
-            const items = getEquipmentCatalog(currentEquipmentTab);
-            let html = '';
-            if (items.length) {
-                html += items.map(it => {
-                    const color = RARITY_COLORS[it.rarity || '일반'] || '#cbd5e1';
-                    return `<div class="codex-item-row"><div class="codex-item-icon">${uiIconHtml(it.icon, 20)}</div><div class="min-w-0"><div class="codex-name">${it.name}</div><div class="codex-rarity" style="color:${color}">${it.rarity || '일반'}</div><div class="codex-trait" style="color:#8fd6b2">${itemEffect(it)}</div><div class="codex-trait">${it.desc || ''}</div></div></div>`;
-                }).join('');
-            } else {
-                html += `<div class="text-center text-[11px] text-slate-500 py-5">${EQUIP_TYPES[currentEquipmentTab]} 장비가 아직 없습니다.</div>`;
-            }
-            // 등급별 능력치 기준(게임 내 itemPower/itemEffect 규칙 그대로)
-            html += `<div class="codex-section-label" style="margin-top:6px">등급별 ${EQUIP_TYPES[currentEquipmentTab]} 능력치 기준</div>`;
-            html += ['일반', '고급', '희귀', '영웅', '전설'].map(r => {
-                const fake = { type: currentEquipmentTab, rarity: r };
-                const color = RARITY_COLORS[r] || '#cbd5e1';
-                return `<div class="flex items-center justify-between gap-2 px-2 py-1" style="background:#0b121d;border:1px solid #334155"><span class="codex-rarity" style="color:${color}">${r}</span><span class="codex-trait" style="color:#8fd6b2">${itemEffect(fake)}</span></div>`;
+            const defs = EQUIPMENT_DEFS.filter(d => d.type === currentEquipmentTab && !d.base);
+            const unlockedCount = defs.filter(d => isEquipUnlocked(d.key)).length;
+            const totalAll = EQUIPMENT_DEFS.filter(d => !d.base).length;
+            let html = `<div class="codex-section-label">해금 ${unlockedCount} / ${defs.length} · 전체 ${totalAll}종 · 호드 상자·장비 상인에서 영구 해금</div>`;
+            html += defs.map(def => {
+                const color = RARITY_COLORS[def.rarity] || '#cbd5e1';
+                const open = isEquipUnlocked(def.key);
+                if (!open) {
+                    return `<div class="codex-item-row" style="opacity:.58"><div class="codex-item-icon" style="filter:grayscale(1) brightness(.55)">${uiIconHtml(def.icon, 20)}</div><div class="min-w-0"><div class="codex-name" style="color:#64748b">??? · 미해금</div><div class="codex-rarity" style="color:${color}">${def.rarity}</div><div class="codex-trait">호드 상자·장비 상인에서 획득하면 영구 해금됩니다.</div></div></div>`;
+                }
+                return `<div class="codex-item-row"><div class="codex-item-icon">${uiIconHtml(def.icon, 20)}</div><div class="min-w-0"><div class="codex-name">${def.name} <span style="font-size:8.5px;color:#4ade80">해금</span></div><div class="codex-rarity" style="color:${color}">${def.rarity}</div><div class="codex-trait" style="color:#8fd6b2">${def.effect}</div><div class="codex-trait">${def.desc}</div></div></div>`;
             }).join('');
             list.innerHTML = html;
         }
@@ -4586,6 +4852,8 @@
             player.stats[key] += amount;
             if (key === 'vit') {
                 player.maxHp += 15 * amount;
+                player.uncappedMaxHp = (player.uncappedMaxHp || 100) + 15 * amount;
+                recalcMaxHpByEquip();
                 player.hp = Math.min(player.maxHp, player.hp + 15 * amount);
             } else if (key === 'int') {
                 player.maxMp += 12 * amount;
@@ -4736,6 +5004,8 @@
         function applyCommonPassiveEffect(id, deltaLv) {
             if (id === 'cp1') {
                 player.maxHp += 12 * deltaLv;
+                player.uncappedMaxHp = (player.uncappedMaxHp || 100) + 12 * deltaLv;
+                recalcMaxHpByEquip();
                 player.hp = Math.min(player.maxHp, player.hp + 12 * deltaLv);
                 player.staminaRegen += 1.2 * deltaLv;
             } else if (id === 'cp2') {
@@ -4774,14 +5044,14 @@
         // 모드가 바뀔 때마다 스텟/스킬/레벨/장비를 전부 초기화 (튜토리얼과 호드는 진행도를 공유하지 않는다)
         function resetPlayerProgress() {
             Object.assign(player, {
-                speed: 220, hp: 100, maxHp: 100, mp: 60, maxMp: 60, mpRegen: 5.0,
+                speed: 220, hp: 100, maxHp: 100, uncappedMaxHp: 100, mp: 60, maxMp: 60, mpRegen: 5.0,
                 stamina: 100, maxStamina: 100, staminaRegen: 22.0,
                 lv: 1, exp: 0, nextExp: 100, sp: 1, statPoints: 0,
                 stats: { str: 0, vit: 0, int: 0, luk: 0 },
                 attackTimer: 0, attackCooldown: 0, invuln: 0,
                 dashTimer: 0, dashCooldown: 0, dashVx: 0, dashVy: 0, dashAttackWindow: 0,
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
-                hitStaggerTimer: 0, kbVx: 0, kbVy: 0,
+                hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0,
                 poisonTimer: 0, poisonTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, comboBuffTimer: 0
             });
             // v1.8 : 소모품 수량·상인·버프 초기화 (장착 슬롯은 유지)
@@ -4798,11 +5068,25 @@
             Object.keys(SKILL_UPGRADES).forEach(k => SKILL_UPGRADES[k].forEach(n => { n.lv = 0; }));
             COMMON_PASSIVES.forEach(p => { p.lv = 0; });
             inventoryItems = [
-                { id: 1, name: '장검', type: 'weapon', icon: 'dp-i-sword', desc: '기본 무기', rarity: '일반' },
-                { id: 2, name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', desc: '기본 방어구', rarity: '일반' }
+                { id: 1, key: 'basic_sword', name: '장검', type: 'weapon', icon: 'dp-i-sword', desc: '기본 무기', effect: '기본 검기 · 표준 사거리', rarity: '일반' },
+                { id: 2, key: 'leather_armor', name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', desc: '기본 방어구', effect: '기본 방어구 · 추가 효과 없음', rarity: '일반' }
             ];
-            equipped = { weapon: 1, armor: 2, accessory1: null, accessory2: null };
+            equipped = { weapon: 1, armor: 2, accessory: null };
             nextItemId = 3;
+            // v1.9 : 튜토리얼은 20종 장비를 전부 지급해 자유롭게 테스트 (도감 해금은 하지 않는다)
+            if (gameMode === 'tutorial') {
+                EQUIPMENT_DEFS.forEach(d => {
+                    if (BASE_EQUIP_KEYS.indexOf(d.key) >= 0) return;
+                    const it = newEquipItemFromKey(d.key);
+                    if (it) inventoryItems.push(it);
+                });
+            }
+            // v1.9 : 판이 바뀌면 필드의 상자·장비 상인·투사체 이펙트도 초기화
+            treasureChests = [];
+            equipMerchant = null;
+            waveSlashes = [];
+            lightningLines = [];
+            delayedBlasts = [];
             selectSkillTree('power', true);
         }
 
@@ -4832,6 +5116,8 @@
             lingeringPools = [];
             poolBubbles = [];
             blackHoles = [];
+            // v1.9 : 보스 러시는 도감 해금 장비로 출전 세팅(무기 1 · 방어구 1 · 장신구 1)
+            if (mode === 'boss_rush') applyBossLoadoutToRun();
             player.hp = player.maxHp;
             player.x = WORLD_WIDTH / 2;
             player.y = WORLD_HEIGHT / 2;
@@ -5008,6 +5294,18 @@
             spawnParticles(player.x, player.y, '#fef08a', 10, 140);
         }
 
+        // v1.9 : 무기별 검기 색·패턴 (무기마다 휘두르는 검기 색과 판정이 다르다)
+        const WEAPON_FX = {
+            basic_sword:     { color: '#22d3ee', glow: '#a5f3fc' },
+            wave_sword:      { color: '#22d3ee', glow: '#cffafe' },
+            rapier:          { color: '#34d399', glow: '#d1fae5' },
+            greatsword:      { color: '#ef4444', glow: '#fecaca' },
+            resonance_sword: { color: '#a855f7', glow: '#e9d5ff' },
+            chain_sword:     { color: '#facc15', glow: '#fef08a' }
+        };
+        function equipWeaponKey() { return eqKey('weapon') || 'basic_sword'; }
+        function weaponFx() { return WEAPON_FX[equipWeaponKey()] || WEAPON_FX.basic_sword; }
+
         function performBasicAttack() {
             if (isPaused || player.attackCooldown > 0) return;
             const atkCost = 10;
@@ -5019,6 +5317,8 @@
             updateHUD();
             const c1Lv = SKILL_UPGRADES.combo[0].lv;
             const p1Lv = SKILL_UPGRADES.power[0].lv;
+            const weaponKey = equipWeaponKey();
+            const fx = weaponFx();
 
             const isDashAttack = player.dashAttackWindow > 0;
             player.dashAttackWindow = 0;
@@ -5033,7 +5333,10 @@
             player.attackLockTimer = isDashAttack ? 0.14 : 0.10;
 
             player.attackTimer = atkDur;
-            player.attackCooldown = Math.max(0.14, 0.28 - c1Lv * 0.024);
+            // v1.9 : 공격속도 — 광란의 팔찌 +12% · 광전사의 갑옷 +10% · 전환의 코어 +10%
+            let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
+            if (weaponKey === 'greatsword') atkCd *= 1.38; // 광전사 대검 : 기본 쿨타임 +38%
+            player.attackCooldown = Math.max(0.10, atkCd);
             player.swingAngle = Math.atan2(player.facingY, player.facingX);
             playSound('slash');
 
@@ -5048,7 +5351,7 @@
             const strMult = 1 + player.stats.str * 0.05;
             const comboMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
             const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
-            let dmg = Math.max(1, Math.round(22 * (1 + p1Lv * 0.16) * getCommonDamageMult() * strMult * comboMult * curseMult));
+            let dmg = Math.max(1, Math.round(22 * (1 + p1Lv * 0.16) * getCommonDamageMult() * strMult * comboMult * curseMult * eqDamageMult()));
 
             if (isDashAttack) {
                 const startX = player.x;
@@ -5064,42 +5367,52 @@
 
                 // 시원한 전진 질풍 2중 검기 & 충격파
                 slashEffects.push({
-                    x: player.x,
-                    y: player.y,
-                    angle: player.swingAngle,
-                    radius: 84,
-                    life: 0.22,
-                    maxLife: 0.22,
-                    color: '#34d399',
-                    width: 20
+                    x: player.x, y: player.y, angle: player.swingAngle,
+                    radius: 84, life: 0.22, maxLife: 0.22, color: fx.color, width: 20
                 });
                 slashEffects.push({
-                    x: player.x,
-                    y: player.y,
-                    angle: player.swingAngle,
-                    radius: 68,
-                    life: 0.18,
-                    maxLife: 0.18,
-                    color: '#e0f2fe',
-                    width: 10
+                    x: player.x, y: player.y, angle: player.swingAngle,
+                    radius: 68, life: 0.18, maxLife: 0.18, color: fx.glow, width: 10
                 });
-                shockwaves.push({ x: startX, y: startY, r: 8, maxR: 62, color: '#34d399', life: 0.22, maxLife: 0.22 });
-                spawnParticles(player.x, player.y, '#6ee7b7', 16, 210);
+                shockwaves.push({ x: startX, y: startY, r: 8, maxR: 62, color: fx.color, life: 0.22, maxLife: 0.22 });
+                spawnParticles(player.x, player.y, fx.glow, 16, 210);
                 spawnParticles(player.x, player.y, '#e0f2fe', 10, 170);
 
                 hitEnemiesInArc(player.x, player.y, 98, player.swingAngle, Math.PI * 0.85, dmg, 260);
+            } else if (weaponKey === 'rapier') {
+                // 레이피어 : 앞으로 길게 찌르기 (길이 +55%, 폭 좁게, 피해 1.5배, 뒷줄까지 직선 관통)
+                const thrustDmg = Math.round(dmg * 1.5);
+                spawnThrustEffect(player.x, player.y, player.swingAngle, 112, fx.color);
+                spawnParticles(player.x + Math.cos(player.swingAngle) * 40, player.y + Math.sin(player.swingAngle) * 40, fx.color, 12, 190);
+                spawnParticles(player.x + Math.cos(player.swingAngle) * 92, player.y + Math.sin(player.swingAngle) * 92, fx.glow, 8, 120);
+                hitEnemiesInRect(player.x, player.y, player.swingAngle, 108, 17, thrustDmg, 140);
+                screenShake = Math.max(screenShake, 3);
+            } else if (weaponKey === 'greatsword') {
+                // 광전사 대검 : 360도 원형 베기 (범위 +15%)
+                slashEffects.push({
+                    x: player.x, y: player.y, angle: 0,
+                    radius: 80, life: 0.20, maxLife: 0.20, color: fx.color, width: 22, fullCircle: true
+                });
+                shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 88, color: '#fca5a5', life: 0.20, maxLife: 0.20 });
+                spawnParticles(player.x, player.y, '#ef4444', 18, 200);
+                spawnParticles(player.x, player.y, '#fecaca', 10, 150);
+                hitEnemiesInArc(player.x, player.y, 80, 0, Math.PI * 2, dmg, 220);
+                screenShake = Math.max(screenShake, 4);
             } else {
                 slashEffects.push({
-                    x: player.x,
-                    y: player.y,
-                    angle: player.swingAngle,
-                    radius: 58,
-                    life: 0.18,
-                    maxLife: 0.18,
-                    color: '#22d3ee',
-                    width: 14
+                    x: player.x, y: player.y, angle: player.swingAngle,
+                    radius: 58, life: 0.18, maxLife: 0.18, color: fx.color, width: 14
+                });
+                slashEffects.push({
+                    x: player.x, y: player.y, angle: player.swingAngle,
+                    radius: 52, life: 0.14, maxLife: 0.14, color: fx.glow, width: 5
                 });
                 hitEnemiesInArc(player.x, player.y, 70, player.swingAngle, Math.PI * 0.75, dmg, 180);
+                // 파동검 : 기본 베기 3타마다 전방 관통 파티클 검기
+                if (weaponKey === 'wave_sword') {
+                    player.waveSwingCount = (player.waveSwingCount || 0) + 1;
+                    if (player.waveSwingCount % 3 === 0) fireWaveSlash(player.swingAngle, Math.round(dmg * 0.85));
+                }
             }
         }
 
@@ -5116,6 +5429,8 @@
             }
             player.mp -= mpCost;
             updateHUD();
+            // v1.9 : 이 시점부터 0.6초 내 적중은 '스킬 적중'으로 판정 (콤보 연타 지연타 포함)
+            player.skillHitWindow = performance.now() + 600;
 
             const nowSec = performance.now() / 1000;
             let isChainCombo = false;
@@ -5305,7 +5620,7 @@
                 player.dashTimer = 0;
                 player.dashVx = 0;
                 player.dashVy = 0;
-                if (!player.dashAttackInvulnActive) {
+                if (!player.dashAttackInvulnActive && !((player.ghostGrace || 0) > 0)) {
                     player.invuln = 0;
                 }
                 player.attackLockTimer = Math.max(player.attackLockTimer || 0, 0.14);
@@ -5321,6 +5636,36 @@
                 screenShake = Math.max(screenShake, 5);
                 playSound('hit');
                 triggerVibration(20);
+            }
+        }
+
+        // v1.9 : 레이피어용 직선 관통 판정 — 좁은 폭으로 길게 찔러 뒷줄까지 맞춘다
+        function hitEnemiesInRect(ox, oy, angle, length, halfWidth, damage, knockback) {
+            if (merchant && !merchantShopOpen && performance.now() >= merchantShopGuardUntil) {
+                if (Math.hypot(merchant.x - ox, merchant.y - oy) <= length + 28) {
+                    openMerchantShop();
+                    return;
+                }
+            }
+            const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
+            damage = Math.max(1, Math.round(damage * curseMult));
+            const ux = Math.cos(angle), uy = Math.sin(angle);
+            let hitAny = false;
+            enemies.forEach(en => {
+                const dx = en.x - ox, dy = en.y - oy;
+                const along = dx * ux + dy * uy;
+                const perp = Math.abs(-dx * uy + dy * ux);
+                if (along >= -8 && along <= length + en.radius && perp <= halfWidth + en.radius) {
+                    damageEnemy(en, damage, knockback, ox, oy, { kind: 'hit' });
+                    hitAny = true;
+                }
+            });
+            const hitWallAny = damageIceWallsInArc(ox, oy, length, angle, 0.6, damage, { isSkill: false });
+            if (hitAny || hitWallAny) {
+                hitStop = 0.05;
+                screenShake = Math.max(screenShake, 4);
+                playSound('hit');
+                triggerVibration(18);
             }
         }
 
@@ -5361,7 +5706,8 @@
             return hitWall;
         }
 
-        function damageEnemy(en, dmg, knockback, srcX, srcY) {
+        function damageEnemy(en, dmg, knockback, srcX, srcY, opts) {
+            const kind = (opts && opts.kind) || 'hit';
             const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + getCommonPassiveLv('cp3') * 0.01);
             const isCrit = Math.random() < critChance;
             const finalDmg = isCrit ? Math.round(dmg * 1.75) : dmg;
@@ -5398,6 +5744,10 @@
 
             spawnParticles(en.x, en.y, isCrit ? '#fb923c' : '#fef08a', isCrit ? 14 : 8, 150, { groundY: en.y + 16, bounces: 2 });
             addFloatingText(en.x, en.y - (en.isBoss ? 48 : 18), isCrit ? `💥 -${finalDmg}!` : `-${finalDmg}`, isCrit ? '#fb923c' : '#fde047');
+            // v1.9 : 장비 적중 효과 (직접 타격에만, 화상·번개 틱에는 재발동하지 않음)
+            if (kind === 'hit') onHitEquipEffects(en, finalDmg);
+            // 흡혈 송곳니 : 적 처치 시 HP +2
+            if (en.hp <= 0 && hasEquip('vamp_fang')) healPlayerAmount(2);
         }
 
         // ==========================================
@@ -6247,6 +6597,8 @@
             }
 
             // 공격자(강한 몬스터일수록) 기반 넉백 및 히트 경직 강화
+            // v1.9 체인 메일 : 받는 모든 피해 10% 고정 감소
+            amount = Math.max(1, Math.round(amount * eqDamageTakenMult()));
             const strengthFactor = Math.min(2.6, Math.max(0.75, amount / 10));
             const kbSpeed = 165 * Math.pow(strengthFactor, 1.25);
             if (srcX !== null && srcY !== null) {
@@ -6254,11 +6606,13 @@
                 player.kbVx = Math.cos(ang) * kbSpeed;
                 player.kbVy = Math.sin(ang) * kbSpeed;
             }
-            player.hitStaggerTimer = Math.min(0.36, 0.14 + (strengthFactor - 0.75) * 0.12);
+            let staggerDur = Math.min(0.36, 0.14 + (strengthFactor - 0.75) * 0.12);
+            if (hasEquip('plate_armor')) staggerDur *= 0.45; // 판금 갑옷 : 피격 경직 55% 단축
+            player.hitStaggerTimer = staggerDur;
             hitStop = Math.max(hitStop, Math.min(0.085, 0.035 + (strengthFactor - 0.75) * 0.025));
 
             player.hp = Math.max(0, player.hp - amount);
-            player.invuln = 0.65;
+            player.invuln = 0.65 + (hasEquip('plate_armor') ? 0.25 : 0); // 판금 갑옷 : 피격 무적 +0.25초
             hurtFlash = 0.75;
             screenShake = Math.max(screenShake, Math.min(18, 7 * strengthFactor));
             playSound('hurt');
@@ -6301,6 +6655,8 @@
             }
             addFloatingText(player.x, player.y - 25, `-${amount}`, '#ef4444');
             updateHUD();
+            // v1.9 공포의 두개골 : 피격 시 12% — 120px 일반 몹 2초 공포
+            if (hasEquip('fear_skull') && Math.random() < 0.12) fearNormalEnemies(player.x, player.y, 120, 2.0);
 
             if (player.hp <= 0 && (gameMode === 'horde' || gameMode === 'boss_rush') && hordeDeathTimer === null) {
                 const pInfo = getCurrentPlayerSpriteInfo();
@@ -6329,6 +6685,740 @@
                 addFloatingText(player.x, player.y - 45, '부활!', '#22d3ee');
                 updateHUD();
             }
+        }
+
+        // ==========================================
+        // v1.9 : 장비 효과 · 보물상자 · 10웨이브 장비 상인 · 보스러시 출전 세팅
+        // ==========================================
+        let waveSlashes = [];       // 파동검 관통 검기
+        let lightningLines = [];    // 연쇄 번개 궤적·레이피어 찌르기 궤적
+        let delayedBlasts = [];     // 공명 마검 2차 폭발
+        let treasureChests = [];    // 빛나는 장비 상자
+        let equipMerchant = null;   // 10웨이브 장비 상인
+        let chestPopupOpen = false;
+        let equipShopOpen = false;
+        let equipMerchantGuardUntil = 0;
+        let loadoutPopupOpen = false;
+        let loadoutTemp = null;
+        let pendingLoadoutDifficulty = 'normal';
+        let lastResonanceAt = 0;
+        let lastConvertCoreAt = 0;
+
+        function applyConvertCoreOnSwitch() {
+            if (!hasEquip('convert_core')) return;
+            const now = performance.now();
+            if (now - lastConvertCoreAt < 3000) return; // 내부 쿨 3초
+            lastConvertCoreAt = now;
+            player.convertBuffTimer = 2.0;
+            player.mp = Math.min(player.maxMp, player.mp + 4);
+            addFloatingText(player.x, player.y - 58, '전환의 코어: 공속 +10% · MP +4', '#67e8f9');
+            updateHUD();
+        }
+
+        function healPlayerAmount(n) {
+            if (!(n > 0)) return;
+            const before = player.hp;
+            player.hp = Math.min(player.maxHp, player.hp + n);
+            const got = Math.round(player.hp - before);
+            if (got > 0) addFloatingText(player.x, player.y - 44, `+${got} HP`, '#4ade80');
+            updateHUD();
+        }
+
+        function nearestOtherEnemy(from, maxDist, exclude) {
+            let best = null, bestD = maxDist;
+            for (const en of enemies) {
+                if (!en || en === from || en.hp <= 0) continue;
+                if (exclude && exclude.has(en)) continue;
+                const d = Math.hypot(en.x - from.x, en.y - from.y);
+                if (d < bestD) { bestD = d; best = en; }
+            }
+            return best;
+        }
+
+        // 공포의 두개골 : 반경 내 일반 몹을 공포 상태로
+        function fearNormalEnemies(x, y, radius, dur) {
+            let count = 0;
+            enemies.forEach(en => {
+                if (!en || en.hp <= 0 || en.isBoss || en.isElite) return;
+                if (Math.hypot(en.x - x, en.y - y) <= radius + en.radius) {
+                    en.fearTimer = Math.max(en.fearTimer || 0, dur);
+                    spawnParticles(en.x, en.y - 16, '#a855f7', 5, 80);
+                    count++;
+                }
+            });
+            if (count > 0) {
+                addFloatingText(x, y - 40, '공포!', '#c084fc');
+                playSound('magic');
+            }
+        }
+
+        // 서리 핵 : 반경 내 적 둔화
+        function chillNearby(x, y, radius, dur) {
+            enemies.forEach(en => {
+                if (!en || en.hp <= 0) return;
+                if (Math.hypot(en.x - x, en.y - y) <= radius + en.radius) {
+                    en.chillTimer = Math.max(en.chillTimer || 0, dur);
+                    spawnParticles(en.x, en.y - 14, '#7dd3fc', 3, 70);
+                }
+            });
+            addFloatingText(x, y - 34, '서리 둔화 -25%', '#7dd3fc');
+        }
+
+        // 불씨 반지 : 3.5초 화상 + 반경 70px 1회 전염
+        function igniteEnemy(en, canSpread) {
+            if (!en || en.hp <= 0) return;
+            const wasBurning = (en.burnTimer || 0) > 0;
+            en.burnTimer = Math.max(en.burnTimer || 0, 3.5);
+            en.burnDmg = Math.max(3, Math.round(6 + player.lv * 0.6));
+            en.burnTick = Math.min(en.burnTick || 0.5, 0.5);
+            spawnParticles(en.x, en.y - 6, '#f97316', 8, 110);
+            spawnParticles(en.x, en.y - 6, '#facc15', 4, 80);
+            if (!wasBurning) addFloatingText(en.x, en.y - 30, '화상!', '#fb923c');
+            if (canSpread) {
+                const nearby = enemies.filter(o => o !== en && o.hp > 0 && Math.hypot(o.x - en.x, o.y - en.y) <= 70);
+                if (nearby.length) addFloatingText(en.x, en.y - 46, '화상 전염', '#fbbf24');
+                nearby.forEach(o => igniteEnemy(o, false));
+            }
+        }
+
+        // 연쇄 번개검 : 65% → 45% → 30% 피해로 최대 3회 튕김
+        function chainLightningFrom(from, baseDmg) {
+            const mults = [0.65, 0.45, 0.30];
+            const hitSet = new Set([from]);
+            let cur = from;
+            for (let i = 0; i < 3; i++) {
+                const next = nearestOtherEnemy(cur, 190, hitSet);
+                if (!next) break;
+                const dmg = Math.max(1, Math.round(baseDmg * mults[i]));
+                lightningLines.push({ x1: cur.x, y1: cur.y - 8, x2: next.x, y2: next.y - 8, life: 0.18, maxLife: 0.18, color: '#facc15', width: 2 });
+                damageEnemy(next, dmg, 40, cur.x, cur.y, { kind: 'chain' });
+                if (!next.isBoss && !next.isElite) next.staggerTimer = Math.max(next.staggerTimer || 0, 0.45);
+                spawnParticles(next.x, next.y - 10, '#facc15', 8, 130);
+                hitSet.add(next);
+                cur = next;
+            }
+        }
+
+        // 타격 시 발동하는 장비 효과 모음
+        function onHitEquipEffects(en, dmg) {
+            const now = performance.now();
+            const isSkillHit = now < (player.skillHitWindow || 0);
+            // 혼란의 가면 : 공격 적중 시 10% — 일반 몹 3초 혼란 (정예·보스 면역)
+            if (hasEquip('confuse_mask') && !en.isBoss && !en.isElite && Math.random() < 0.10) {
+                en.confuseTimer = Math.max(en.confuseTimer || 0, 3.0);
+                addFloatingText(en.x, en.y - 30, '혼란!', '#c084fc');
+                spawnParticles(en.x, en.y - 10, '#a855f7', 8, 90);
+            }
+            // 공포의 두개골 : Z·X 적중 시 12% — 120px 일반 몹 2초 공포
+            if (hasEquip('fear_skull') && isSkillHit && Math.random() < 0.12) {
+                fearNormalEnemies(en.x, en.y, 120, 2.0);
+            }
+            // 불씨 반지 : 공격 시 8% — 화상 + 1회 전염
+            if (hasEquip('ember_ring') && Math.random() < 0.08) igniteEnemy(en, true);
+            // 서리 핵 : 타격 시 10% — 85px 1.5초 둔화
+            if (hasEquip('frost_core') && Math.random() < 0.10) chillNearby(en.x, en.y, 85, 1.5);
+            // 흡혈 송곳니 : 정예·보스 타격 시 8% — HP +1
+            if (hasEquip('vamp_fang') && (en.isBoss || en.isElite) && Math.random() < 0.08) healPlayerAmount(1);
+            // 공명 마검 : Z·X 적중 자리에 0.5초 뒤 2차 파티클 폭발 (원 피해 40% · 반경 90px)
+            if (hasEquip('resonance_sword') && isSkillHit && now - lastResonanceAt > 140) {
+                lastResonanceAt = now;
+                delayedBlasts.push({ x: en.x, y: en.y, radius: 90, dmg: Math.max(2, Math.round(dmg * 0.4)), timer: 0.5 });
+            }
+            // 연쇄 번개검 : 기본·스킬 적중 시 최대 3회 연쇄
+            if (hasEquip('chain_sword')) chainLightningFrom(en, dmg);
+        }
+
+        function fireWaveSlash(angle, damage) {
+            waveSlashes.push({
+                x: player.x + Math.cos(angle) * 22,
+                y: player.y + Math.sin(angle) * 22,
+                vx: Math.cos(angle) * 680, vy: Math.sin(angle) * 680,
+                angle, damage, life: 0.4, maxLife: 0.4, hit: new Set()
+            });
+            spawnParticles(player.x, player.y, '#22d3ee', 14, 190);
+            spawnParticles(player.x, player.y, '#cffafe', 8, 150);
+            playSound('magic');
+        }
+
+        function updateWaveSlashes(dt) {
+            for (let i = waveSlashes.length - 1; i >= 0; i--) {
+                const w = waveSlashes[i];
+                w.x += w.vx * dt; w.y += w.vy * dt; w.life -= dt;
+                for (const en of enemies) {
+                    if (w.hit.has(en)) continue;
+                    if (Math.hypot(en.x - w.x, en.y - w.y) <= 26 + en.radius) {
+                        w.hit.add(en);
+                        damageEnemy(en, Math.round(w.damage), 150, w.x, w.y, { kind: 'hit' });
+                    }
+                }
+                if (Math.random() < 0.7) spawnParticles(w.x, w.y, Math.random() < 0.5 ? '#22d3ee' : '#cffafe', 2, 60);
+                if (w.life <= 0) waveSlashes.splice(i, 1);
+            }
+        }
+
+        function spawnThrustEffect(x, y, angle, length, color) {
+            lightningLines.push({
+                x1: x, y1: y - 6,
+                x2: x + Math.cos(angle) * length, y2: y - 6 + Math.sin(angle) * length,
+                life: 0.16, maxLife: 0.16, color: color || '#34d399', width: 4, straight: true
+            });
+        }
+
+        function updateEffectLines(dt) {
+            for (let i = lightningLines.length - 1; i >= 0; i--) {
+                lightningLines[i].life -= dt;
+                if (lightningLines[i].life <= 0) lightningLines.splice(i, 1);
+            }
+        }
+
+        function updateDelayedBlasts(dt) {
+            for (let i = delayedBlasts.length - 1; i >= 0; i--) {
+                const b = delayedBlasts[i];
+                b.timer -= dt;
+                if (b.timer > 0) continue;
+                shockwaves.push({ x: b.x, y: b.y, r: 8, maxR: b.radius, color: '#a855f7', life: 0.32, maxLife: 0.32 });
+                slashEffects.push({ x: b.x, y: b.y, angle: 0, radius: b.radius, life: 0.28, maxLife: 0.28, color: '#c084fc', width: 16, fullCircle: true });
+                spawnParticles(b.x, b.y, '#a855f7', 26, 210);
+                spawnParticles(b.x, b.y, '#e9d5ff', 14, 150);
+                for (const en of enemies.slice()) {
+                    if (en.hp > 0 && Math.hypot(en.x - b.x, en.y - b.y) <= b.radius + en.radius) {
+                        damageEnemy(en, b.dmg, 120, b.x, b.y, { kind: 'resonance' });
+                    }
+                }
+                playSound('magic');
+                screenShake = Math.max(screenShake, 5);
+                delayedBlasts.splice(i, 1);
+            }
+        }
+
+        const EQUIP_DROP_WEIGHTS = { '일반': 34, '고급': 28, '희귀': 21, '영웅': 12, '전설': 5 };
+        function rollEquipDefForDrop() {
+            const pool = EQUIPMENT_DEFS.filter(d => !d.base);
+            const total = pool.reduce((a, d) => a + (EQUIP_DROP_WEIGHTS[d.rarity] || 10), 0);
+            let r = Math.random() * total;
+            for (const d of pool) {
+                r -= (EQUIP_DROP_WEIGHTS[d.rarity] || 10);
+                if (r <= 0) return d;
+            }
+            return pool[pool.length - 1];
+        }
+
+        // 호드 모드 : 정예/보스 처치 시 빛나는 픽셀 보물상자 드랍
+        function maybeDropTreasureChest(en) {
+            if (gameMode !== 'horde') return;
+            const chance = en.isBoss ? 0.85 : (en.isElite ? 0.35 : 0);
+            if (chance <= 0 || Math.random() >= chance) return;
+            const def = rollEquipDefForDrop();
+            treasureChests.push({ x: en.x, y: en.y, defKey: def.key, bob: Math.random() * Math.PI * 2, spawnT: 0 });
+            addFloatingText(en.x, en.y - 54, '✨ 빛나는 장비 상자!', '#fde047');
+            spawnParticles(en.x, en.y, '#facc15', 26, 200);
+            spawnParticles(en.x, en.y, '#fef08a', 14, 150);
+            playSound('levelup');
+        }
+
+        function updateTreasureChests(dt) {
+            for (let i = treasureChests.length - 1; i >= 0; i--) {
+                const c = treasureChests[i];
+                c.spawnT += dt;
+                if (Math.random() < 0.22) {
+                    spawnParticles(c.x + (Math.random() - 0.5) * 26, c.y + (Math.random() - 0.5) * 12, Math.random() < 0.5 ? '#facc15' : '#fef08a', 1, 24);
+                }
+                if (!chestPopupOpen && Math.hypot(player.x - c.x, player.y - c.y) < 42) {
+                    treasureChests.splice(i, 1);
+                    openChestPopup(c.defKey);
+                    break;
+                }
+            }
+        }
+
+        function openChestPopup(defKey) {
+            const def = EQUIP_DEF_MAP[defKey];
+            if (!def || chestPopupOpen) return;
+            chestPopupOpen = true;
+            const wasNew = !isEquipUnlocked(defKey);
+            if (wasNew) unlockEquipKey(defKey);
+            const item = addEquipToInventory(defKey);
+            const color = RARITY_COLORS[def.rarity] || '#cbd5e1';
+            let modal = document.getElementById('equip-chest-modal');
+            if (modal) modal.remove();
+            modal = document.createElement('div');
+            modal.id = 'equip-chest-modal';
+            modal.className = 'fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[76] flex items-center justify-center p-3';
+            modal.innerHTML = `
+                <div class="dp-popup w-full max-w-md p-4 sm:p-5" style="touch-action:pan-y">
+                    <div class="text-[10px] tracking-[0.3em] text-amber-400 font-black">■ TREASURE CHEST</div>
+                    <h2 class="text-lg sm:text-xl font-black text-amber-300 mt-1">장비 상자 획득!</h2>
+                    <div class="flex items-center gap-3 mt-3 p-2" style="background:#0b121d;border:2px solid #40516a">
+                        <div class="px-icon-wrap" style="width:56px;height:56px;flex-shrink:0">${uiIconHtml(def.icon, 40)}</div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-black text-slate-100">${def.name}</div>
+                            <div class="text-[10px] font-black" style="color:${color}">${EQUIP_TYPES[def.type]} · ${def.rarity}</div>
+                            <div class="text-[11px] font-bold mt-1" style="color:#8fd6b2">${def.effect}</div>
+                        </div>
+                    </div>
+                    <p class="text-[10.5px] text-slate-400 mt-2 leading-relaxed">${def.desc}</p>
+                    <div class="mt-2 text-[11px] font-black ${wasNew ? 'text-amber-300' : 'text-cyan-300'}">${wasNew ? '★ 장비 도감 등록 완료! (영구 해금)' : '이미 해금된 장비 · 도감 해금 상태 유지'}</div>
+                    <div class="flex gap-2 mt-4">
+                        <button type="button" class="pixel-btn flex-1 py-2" onclick="equipFromChestPopup(${item ? item.id : -1})">바로 장착</button>
+                        <button type="button" class="pixel-btn flex-1 py-2" onclick="closeChestPopup()">보관</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            try { installPopupParticles(modal); } catch (e) {}
+            playSound('levelup');
+            isPaused = true;
+            requestAnimationFrame(() => focusModalControl(modal, 1));
+        }
+
+        function closeChestPopup() {
+            const modal = document.getElementById('equip-chest-modal');
+            if (modal) modal.remove();
+            chestPopupOpen = false;
+            markModalClosedGuard();
+            reconcilePauseState();
+        }
+
+        function equipFromChestPopup(id) {
+            if (id >= 0) {
+                equipItem(id);
+                const item = inventoryItems.find(it => it.id === id);
+                if (item) showFullscreenToast(`${item.name} 장착 완료`);
+            }
+            closeChestPopup();
+        }
+
+        // 10 · 20 · 30 · 40 웨이브마다 황금/보라 장비 상인 등장 (랜덤 3종 판매)
+        function maybeSpawnEquipMerchant(w) {
+            if (gameMode !== 'horde') return;
+            if (w % 10 !== 0) return;
+            if (equipMerchant) return;
+            const pool = EQUIPMENT_DEFS.filter(d => !d.base);
+            const stock = [];
+            const used = new Set();
+            while (stock.length < 3 && used.size < pool.length) {
+                const d = pool[Math.floor(Math.random() * pool.length)];
+                if (used.has(d.key)) continue;
+                used.add(d.key);
+                const base = d.price || 900;
+                const price = Math.max(400, Math.round((base * (0.9 + Math.random() * 0.2)) / 50) * 50);
+                stock.push({ defKey: d.key, price, sold: false });
+            }
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.max(width, height) * 0.35 + 150;
+            const x = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x + Math.cos(angle) * dist));
+            const y = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y + Math.sin(angle) * dist));
+            equipMerchant = { x, y, bob: 0, life: 60, spawnT: 0, stock };
+            spawnParticles(x, y, '#c084fc', 26, 170);
+            spawnParticles(x, y, '#facc15', 18, 140);
+            shockwaves.push({ x, y, r: 8, maxR: 90, color: '#c084fc', life: 0.4, maxLife: 0.4 });
+            addFloatingText(player.x, player.y - 72, '장비 상인 등장! 다가가면 상점이 열립니다', '#fde047');
+            playSound('magic');
+        }
+
+        function updateEquipMerchant(dt) {
+            if (!equipMerchant) return;
+            equipMerchant.spawnT += dt;
+            equipMerchant.bob += dt * 3.4;
+            equipMerchant.life -= dt;
+            if (Math.random() < 0.3) {
+                spawnParticles(equipMerchant.x + (Math.random() - 0.5) * 26, equipMerchant.y - 20, Math.random() < 0.5 ? '#c084fc' : '#facc15', 1, 26);
+            }
+            if (equipMerchant.life <= 0) {
+                addFloatingText(equipMerchant.x, equipMerchant.y - 50, '장비 상인이 떠났습니다', '#94a3b8');
+                equipMerchant = null;
+                return;
+            }
+            if (equipShopOpen || performance.now() < equipMerchantGuardUntil) return;
+            const pd = Math.hypot(player.x - equipMerchant.x, player.y - equipMerchant.y);
+            if (equipMerchant.awaitLeave) {
+                if (pd > 105) equipMerchant.awaitLeave = false;
+                return;
+            }
+            if (pd < 50) {
+                equipMerchant.awaitLeave = true;
+                openEquipMerchantShop();
+            }
+        }
+
+        function openEquipMerchantShop() {
+            if (!equipMerchant || equipShopOpen) return;
+            equipShopOpen = true;
+            let modal = document.getElementById('equip-merchant-shop-modal');
+            if (modal) modal.remove();
+            modal = document.createElement('div');
+            modal.id = 'equip-merchant-shop-modal';
+            modal.className = 'fixed inset-0 bg-slate-950/88 backdrop-blur-sm z-[77] flex items-center justify-center p-3';
+            modal.setAttribute('onclick', 'if(event.target===this) closeEquipMerchantShop()');
+            modal.innerHTML = `
+                <div class="dp-popup w-full max-w-lg max-h-[88vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5" style="-webkit-overflow-scrolling:touch;touch-action:pan-y">
+                    <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3 mb-3">
+                        <div>
+                            <div class="text-[10px] tracking-[0.28em] text-fuchsia-300 font-black">■ ARMORY MERCHANT</div>
+                            <h2 class="text-lg sm:text-xl font-black text-amber-300">장비 상점 <span class="text-[10px] font-black text-fuchsia-300">10웨이브 특별</span></h2>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div class="pixel-gold px-2.5 py-1.5 text-amber-300 font-black text-[11px]">GOLD <span id="equip-shop-gold">0</span></div>
+                            <button type="button" onclick="closeEquipMerchantShop()" class="pixel-btn px-2.5 py-1.5">닫기 ✕</button>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">전체 20종 중 <span class="text-amber-300 font-bold">랜덤 3종</span>만 진열합니다. 구매한 장비는 인벤토리에 보관되고 <span class="text-fuchsia-300 font-bold">장비 도감에 영구 해금</span>됩니다.</p>
+                    <div id="equip-shop-list" class="flex flex-col gap-2"></div>
+                </div>`;
+            document.body.appendChild(modal);
+            try { installPopupParticles(modal); } catch (e) {}
+            renderEquipMerchantShop();
+            isPaused = true;
+            playSound('magic');
+            requestAnimationFrame(() => focusModalControl(modal, 1));
+        }
+
+        function renderEquipMerchantShop() {
+            const goldEl = document.getElementById('equip-shop-gold');
+            if (goldEl) goldEl.textContent = gold.toLocaleString('ko-KR');
+            const list = document.getElementById('equip-shop-list');
+            if (!list || !equipMerchant) return;
+            list.innerHTML = equipMerchant.stock.map((s, idx) => {
+                const d = EQUIP_DEF_MAP[s.defKey];
+                if (!d) return '';
+                const color = RARITY_COLORS[d.rarity] || '#cbd5e1';
+                const poor = gold < s.price;
+                return `<div class="shop-item bg-slate-800/80 border border-slate-700 rounded-lg p-2 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-icon-wrap" style="width:38px;height:38px">${uiIconHtml(d.icon, 26)}</span>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-black text-slate-100">${d.name} <span style="color:${color};font-size:9px">${d.rarity} · ${EQUIP_TYPES[d.type]}</span></div>
+                            <div class="text-[10px] text-emerald-300 leading-tight font-bold">${d.effect}</div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-[11px] font-black ${poor ? 'text-rose-400' : 'text-amber-300'}">${s.price.toLocaleString('ko-KR')} G</div>
+                        <button type="button" onclick="buyEquipFromMerchant(${idx})" ${s.sold ? 'disabled' : ''} class="px-2 py-1 text-[10px] font-black border-2 ${s.sold ? 'bg-slate-700 border-slate-600 text-slate-400' : poor ? 'bg-rose-900 border-rose-600 text-rose-200' : 'bg-amber-700 border-amber-400 text-white'}">${s.sold ? '판매완료' : poor ? '골드 부족' : '구매'}</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function buyEquipFromMerchant(idx) {
+            if (!equipMerchant) return;
+            const s = equipMerchant.stock[idx];
+            if (!s || s.sold) return;
+            const d = EQUIP_DEF_MAP[s.defKey];
+            if (!d) return;
+            if (gold < s.price) {
+                showFullscreenToast(`골드가 부족합니다. (필요 ${s.price.toLocaleString('ko-KR')} G / 보유 ${gold.toLocaleString('ko-KR')} G)`);
+                playSound('hit');
+                return;
+            }
+            gold -= s.price;
+            s.sold = true;
+            const wasNew = !isEquipUnlocked(s.defKey);
+            if (wasNew) unlockEquipKey(s.defKey);
+            addEquipToInventory(s.defKey);
+            playSound('levelup');
+            updateHUD();
+            renderEquipMerchantShop();
+            showFullscreenToast(`${d.name} 구매 완료! 인벤토리에 보관했습니다.${wasNew ? ' (장비 도감 영구 해금)' : ''}`);
+        }
+
+        function closeEquipMerchantShop() {
+            const modal = document.getElementById('equip-merchant-shop-modal');
+            if (!modal) return;
+            modal.remove();
+            equipShopOpen = false;
+            equipMerchantGuardUntil = performance.now() + 2500;
+            markModalClosedGuard();
+            reconcilePauseState();
+        }
+
+        // ===== 보스 러시 출전 장비 세팅 =====
+        function openBossLoadout(diff) {
+            pendingLoadoutDifficulty = BOSS_RUSH_DIFFICULTIES[diff] ? diff : (bossRushDifficulty || 'normal');
+            loadoutTemp = {
+                weapon: bossLoadout.weapon || 'basic_sword',
+                armor: bossLoadout.armor || 'leather_armor',
+                accessory: bossLoadout.accessory || null
+            };
+            loadoutPopupOpen = true;
+            let modal = document.getElementById('boss-loadout-modal');
+            if (modal) modal.remove();
+            modal = document.createElement('div');
+            modal.id = 'boss-loadout-modal';
+            modal.className = 'fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-[78] flex items-center justify-center p-2 sm:p-4';
+            const cfg = BOSS_RUSH_DIFFICULTIES[pendingLoadoutDifficulty] || BOSS_RUSH_DIFFICULTIES.normal;
+            modal.innerHTML = `
+                <div class="dp-popup w-full max-w-2xl max-h-[92vh] overflow-y-auto p-3 sm:p-5" style="touch-action:pan-y">
+                    <div class="flex items-start justify-between gap-2 border-b-2 border-amber-500/40 pb-2 mb-2">
+                        <div>
+                            <div class="text-[10px] tracking-[0.28em] text-amber-400 font-black">■ BOSS RUSH / LOADOUT</div>
+                            <h2 class="text-lg sm:text-xl font-black text-amber-300">출전 장비 세팅</h2>
+                        </div>
+                        <div class="text-[10px] font-black text-slate-400 text-right leading-tight">난이도 <span style="color:${cfg.color}">${cfg.label}</span><br>미해금 장비는 기본 장비로 출전</div>
+                    </div>
+                    <div id="loadout-body"></div>
+                    <div class="flex gap-2 mt-3">
+                        <button type="button" class="pixel-btn flex-1 py-2" onclick="confirmBossLoadout()">이 장비로 입장</button>
+                        <button type="button" class="pixel-btn flex-1 py-2" onclick="cancelBossLoadout()">취소</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            try { installPopupParticles(modal); } catch (e) {}
+            renderLoadoutBody();
+            isPaused = true;
+            requestAnimationFrame(() => focusModalControl(modal, 1));
+        }
+
+        function renderLoadoutBody() {
+            const body = document.getElementById('loadout-body');
+            if (!body || !loadoutTemp) return;
+            const build = (slot, title, type, allowEmpty) => {
+                const defs = EQUIPMENT_DEFS.filter(d => d.type === type && (d.base || isEquipUnlocked(d.key)));
+                let html = `<div class="mb-2"><div class="codex-section-label">${title}</div><div class="flex flex-wrap gap-1.5">`;
+                if (allowEmpty) {
+                    html += `<button type="button" class="loadout-chip${loadoutTemp[slot] ? '' : ' active'}" onclick="setLoadoutSlot('${slot}', null)">빈 슬롯</button>`;
+                }
+                defs.forEach(d => {
+                    const sel = loadoutTemp[slot] === d.key;
+                    html += `<button type="button" class="loadout-chip${sel ? ' active' : ''}" onclick="setLoadoutSlot('${slot}', '${d.key}')">${uiIconHtml(d.icon, 14)} ${d.name}</button>`;
+                });
+                html += '</div></div>';
+                return html;
+            };
+            const locked = EQUIPMENT_DEFS.filter(d => !d.base && !isEquipUnlocked(d.key)).length;
+            body.innerHTML = build('weapon', '무기 1', 'weapon', false)
+                + build('armor', '방어구 1', 'armor', false)
+                + build('accessory', '장신구 1', 'accessory', true)
+                + `<div class="text-[10px] text-slate-500 text-center leading-relaxed">전투 중에는 장비를 바꿀 수 없습니다. 미해금 장비 ${locked}종은 호드 상자·장비 상인에서 획득하면 선택할 수 있습니다.</div>`;
+        }
+
+        function setLoadoutSlot(slot, key) {
+            if (!loadoutTemp || !(slot in loadoutTemp)) return;
+            loadoutTemp[slot] = key;
+            renderLoadoutBody();
+        }
+
+        function confirmBossLoadout() {
+            if (!loadoutTemp) return;
+            bossLoadout = { weapon: loadoutTemp.weapon, armor: loadoutTemp.armor, accessory: loadoutTemp.accessory };
+            saveBossLoadout();
+            const modal = document.getElementById('boss-loadout-modal');
+            if (modal) modal.remove();
+            loadoutPopupOpen = false;
+            bossRushDifficulty = pendingLoadoutDifficulty;
+            try { saveUserSettings(); } catch (e) {}
+            beginModeRun('boss_rush');
+            try { playSound('magic'); } catch (e) {}
+        }
+
+        function cancelBossLoadout() {
+            const modal = document.getElementById('boss-loadout-modal');
+            if (modal) modal.remove();
+            loadoutPopupOpen = false;
+            loadoutTemp = null;
+            markModalClosedGuard();
+            bossDifficultyActive = false;
+            openBossDifficulty();
+        }
+
+        function applyBossLoadoutToRun() {
+            const wanted = { weapon: bossLoadout.weapon, armor: bossLoadout.armor, accessory: bossLoadout.accessory };
+            Object.keys(wanted).forEach(slot => {
+                const key = wanted[slot];
+                if (!key) { equipped[slot] = null; return; }
+                const def = EQUIP_DEF_MAP[key];
+                if (!def || def.type !== slot) { equipped[slot] = null; return; }
+                if (!def.base && !isEquipUnlocked(key)) {
+                    equipped[slot] = slot === 'weapon' ? (inventoryItems.find(it => it.key === 'basic_sword') || {}).id || null
+                                   : slot === 'armor' ? (inventoryItems.find(it => it.key === 'leather_armor') || {}).id || null
+                                   : null;
+                    return;
+                }
+                let it = inventoryItems.find(x => x.key === key);
+                if (!it) it = addEquipToInventory(key);
+                equipped[slot] = it ? it.id : null;
+            });
+            recalcMaxHpByEquip();
+        }
+
+        // ===== v1.9 드로잉 : 보물상자 · 장비 상인 · 화면 밖 방향 인디케이터 =====
+        function drawTreasureChests() {
+            const now = performance.now();
+            treasureChests.forEach(c => {
+                const bob = Math.sin(now / 240 + c.bob) * 2;
+                // 수직 빛기둥
+                const g = ctx.createLinearGradient(0, c.y - 160, 0, c.y + 10);
+                g.addColorStop(0, 'rgba(250,204,21,0)');
+                g.addColorStop(1, 'rgba(250,204,21,0.34)');
+                ctx.fillStyle = g;
+                ctx.fillRect(c.x - 13, c.y - 160, 26, 168);
+                // 반짝이는 오라
+                const pulse = 0.5 + Math.sin(now / 300) * 0.5;
+                const aura = ctx.createRadialGradient(c.x, c.y - 2, 4, c.x, c.y - 2, 46);
+                aura.addColorStop(0, `rgba(254,240,138,${0.26 + pulse * 0.14})`);
+                aura.addColorStop(1, 'rgba(254,240,138,0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath(); ctx.arc(c.x, c.y - 2, 46, 0, Math.PI * 2); ctx.fill();
+                // 그림자
+                ctx.fillStyle = 'rgba(0,0,0,.42)';
+                ctx.fillRect(c.x - 16, c.y + 7, 32, 6);
+                // 픽셀 상자
+                const by = c.y - 12 + bob;
+                ctx.fillStyle = '#92400e'; ctx.fillRect(c.x - 14, by, 28, 17);
+                ctx.fillStyle = '#b45309'; ctx.fillRect(c.x - 14, by + 5, 28, 4);
+                ctx.fillStyle = '#78350f'; ctx.fillRect(c.x - 14, by + 12, 28, 5);
+                ctx.fillStyle = '#fbbf24'; ctx.fillRect(c.x - 14, by - 2, 28, 3);
+                ctx.fillStyle = '#fde047'; ctx.fillRect(c.x - 3, by + 1, 6, 10);
+                ctx.fillStyle = '#78350f'; ctx.fillRect(c.x - 1, by + 4, 2, 4);
+                // 회전 반짝임
+                for (let s = 0; s < 3; s++) {
+                    const ang = now / 420 + s * (Math.PI * 2 / 3);
+                    ctx.fillStyle = s % 2 ? '#fef08a' : '#facc15';
+                    ctx.fillRect(Math.floor(c.x + Math.cos(ang) * 24), Math.floor(by + 7 + Math.sin(ang) * 14), 3, 3);
+                }
+            });
+        }
+
+        function drawEquipMerchantSprite() {
+            if (!equipMerchant) return;
+            const m = equipMerchant;
+            const now = performance.now();
+            const bob = Math.sin(m.bob) * 3;
+            const pulse = 0.5 + Math.sin(now / 260) * 0.5;
+            // 보라·황금 빛기둥
+            const g = ctx.createLinearGradient(0, m.y - 120, 0, m.y + 12);
+            g.addColorStop(0, 'rgba(192,132,252,0)');
+            g.addColorStop(0.55, 'rgba(192,132,252,0.22)');
+            g.addColorStop(1, 'rgba(250,204,21,0.34)');
+            ctx.fillStyle = g;
+            ctx.fillRect(m.x - 22, m.y - 120, 44, 132);
+            const aura = ctx.createRadialGradient(m.x, m.y - 6, 6, m.x, m.y - 6, 62);
+            aura.addColorStop(0, `rgba(250,204,21,${0.16 + pulse * 0.12})`);
+            aura.addColorStop(1, 'rgba(192,132,252,0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath(); ctx.arc(m.x, m.y - 6, 62, 0, Math.PI * 2); ctx.fill();
+            // 그림자
+            ctx.fillStyle = 'rgba(0,0,0,.45)';
+            ctx.beginPath(); ctx.ellipse(m.x, m.y + 22, 24, 8, 0, 0, Math.PI * 2); ctx.fill();
+            // 황금/보라 픽셀 상인
+            const bx = Math.floor(m.x), by = Math.floor(m.y - 10 + bob);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(bx - 9, by - 26, 18, 4);
+            ctx.fillStyle = '#c084fc'; ctx.fillRect(bx - 11, by - 22, 22, 3);
+            ctx.fillStyle = '#fde047'; ctx.fillRect(bx - 8, by - 19, 16, 7);
+            ctx.fillStyle = '#a855f7'; ctx.fillRect(bx - 5, by - 17, 3, 2); ctx.fillRect(bx + 2, by - 17, 3, 2);
+            ctx.fillStyle = '#7e22ce'; ctx.fillRect(bx - 10, by - 12, 20, 22);
+            ctx.fillStyle = '#c084fc'; ctx.fillRect(bx - 10, by - 12, 20, 3);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(bx - 2, by - 6, 4, 14);
+            ctx.fillStyle = '#fde047'; ctx.fillRect(bx - 6, by + 2, 12, 3);
+            ctx.fillStyle = '#4c1d95'; ctx.fillRect(bx - 8, by + 10, 6, 8); ctx.fillRect(bx + 2, by + 10, 6, 8);
+            ctx.fillStyle = '#fbbf24'; ctx.fillRect(bx - 14, by - 4, 4, 10); ctx.fillRect(bx + 10, by - 4, 4, 10);
+            // 이름표
+            ctx.save();
+            ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            const tagY = m.y - 58 + bob;
+            ctx.fillStyle = 'rgba(11,17,27,0.88)';
+            ctx.fillRect(m.x - 62, tagY - 11, 124, 17);
+            ctx.fillStyle = '#7e22ce';
+            ctx.fillRect(m.x - 62, tagY - 11, 124, 1);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('장비 상인', m.x, tagY + 2);
+            ctx.font = 'bold 8px "Noto Sans KR", sans-serif';
+            ctx.fillStyle = '#e9d5ff';
+            ctx.fillText(`${Math.max(0, Math.ceil(m.life))}s · 다가가면 상점`, m.x, tagY + 14);
+            ctx.restore();
+        }
+
+        // 보물상자·장비 상인이 화면 밖일 때 가장자리에 방향 화살표 + 아이콘 + 거리 표시
+        function drawChestIndicators() {
+            if (!treasureChests.length && !equipMerchant) return;
+            const zoom = getCameraZoom();
+            const targets = treasureChests.map(c => ({ x: c.x, y: c.y, kind: 'chest' }));
+            if (equipMerchant) targets.push({ x: equipMerchant.x, y: equipMerchant.y, kind: 'merchant' });
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            const cx = width / 2, cy = height / 2;
+            const insetX = Math.min(width * 0.5 - 34, 60);
+            const insetTop = Math.min(height * 0.5 - 34, 110);
+            const insetBottom = Math.min(height * 0.5 - 34, 130);
+            targets.forEach(t => {
+                const sx = (t.x - camera.x) * zoom;
+                const sy = (t.y - camera.y) * zoom;
+                if (sx > 10 && sx < width - 10 && sy > 10 && sy < height - 10) return;
+                const ang = Math.atan2(sy - cy, sx - cx);
+                const dx = Math.cos(ang), dy = Math.sin(ang);
+                const halfW = Math.max(20, width / 2 - insetX);
+                const halfH = Math.max(20, (dy < 0 ? (cy - insetTop) : (height - insetBottom - cy)) / Math.max(0.001, Math.abs(dy)));
+                const scale = Math.min(halfW / Math.max(0.001, Math.abs(dx)), halfH);
+                const px = cx + dx * scale;
+                const py = cy + dy * scale;
+                const dist = Math.round(Math.hypot(t.x - player.x, t.y - player.y) / 10) * 10;
+                const isMerchant = t.kind === 'merchant';
+                const pulse = 0.7 + Math.sin(performance.now() / 200) * 0.3;
+                ctx.globalAlpha = pulse;
+                // 배경 원
+                ctx.fillStyle = 'rgba(11,17,27,0.82)';
+                ctx.beginPath(); ctx.arc(px, py, 15, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = isMerchant ? '#c084fc' : '#facc15';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                // 방향 화살표
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(ang);
+                ctx.fillStyle = isMerchant ? '#e9d5ff' : '#fde047';
+                ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(15, -6); ctx.lineTo(15, 6); ctx.closePath(); ctx.fill();
+                ctx.restore();
+                // 미니 픽셀 아이콘
+                ctx.fillStyle = isMerchant ? '#7e22ce' : '#b45309';
+                ctx.fillRect(px - 6, py - 5, 12, 9);
+                ctx.fillStyle = isMerchant ? '#c084fc' : '#fbbf24';
+                ctx.fillRect(px - 6, py - 6, 12, 2);
+                ctx.fillRect(px - 1, py - 4, 2, 6);
+                // 거리
+                ctx.font = 'bold 10px "Noto Sans KR", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(8,11,18,0.8)';
+                ctx.fillRect(px - 17, py + 17, 34, 12);
+                ctx.fillStyle = isMerchant ? '#e9d5ff' : '#fde047';
+                ctx.fillText(`${isMerchant ? '상인 ' : ''}${dist}m`, px, py + 27);
+                ctx.globalAlpha = 1;
+            });
+            ctx.restore();
+        }
+
+        function drawEffectLines() {
+            lightningLines.forEach(l => {
+                const k = Math.max(0, l.life / l.maxLife);
+                const steps = Math.max(4, Math.round(Math.hypot(l.x2 - l.x1, l.y2 - l.y1) / 7));
+                ctx.globalAlpha = Math.min(1, k * 1.6);
+                for (let s = 0; s <= steps; s++) {
+                    const t = s / steps;
+                    let x = l.x1 + (l.x2 - l.x1) * t;
+                    let y = l.y1 + (l.y2 - l.y1) * t;
+                    if (!l.straight) {
+                        const jitter = (fxHash(s * 3.7, l.life * 90) - 0.5) * 14;
+                        const nx = -(l.y2 - l.y1), ny = (l.x2 - l.x1);
+                        const nm = Math.hypot(nx, ny) || 1;
+                        x += (nx / nm) * jitter;
+                        y += (ny / nm) * jitter;
+                    }
+                    fxPixel(x, y, s % 2 ? l.color : '#ffffff');
+                    if ((l.width || 2) > 2) fxPixel(x + 3, y + 2, l.color);
+                }
+                ctx.globalAlpha = 1;
+            });
+            // 파동검 검기 : 시안 파티클 파도
+            waveSlashes.forEach(w => {
+                const k = Math.max(0, w.life / w.maxLife);
+                ctx.globalAlpha = Math.min(1, k * 1.8);
+                const px = Math.cos(w.angle), py = Math.sin(w.angle);
+                const nx = -py, ny = px;
+                for (let s = -4; s <= 4; s++) {
+                    const off = s * 4;
+                    fxPixel(w.x + nx * off, w.y + ny * off, s % 2 ? '#22d3ee' : '#cffafe');
+                    fxPixel(w.x + nx * off - px * 8, w.y + ny * off - py * 8, '#0e7490');
+                }
+                ctx.globalAlpha = 1;
+            });
         }
 
         // ==========================================
@@ -6367,7 +7457,7 @@
         }
         function renderInventory() {
             document.getElementById('inventory-gold').textContent=gold.toLocaleString('ko-KR'); drawInventoryCharacter(); renderConsumableHUD();
-            const slots=[['weapon','무기'],['armor','방어구'],['accessory1','장신구'],['accessory2','장신구']];
+            const slots=[['weapon','무기'],['armor','방어구'],['accessory','장신구']];
             for(const [slot,label] of slots){const item=inventoryItems.find(it=>it.id===equipped[slot]),el=document.getElementById('equip-'+slot);el.innerHTML=item?`<div class="item-name">${uiIconHtml(item.icon, 15)} ${item.name}</div><div class="text-[10px] text-emerald-300 mt-1">${itemEffect(item)}</div><button onclick="unequipItem('${slot}')" class="mt-1 text-[10px] text-rose-300 font-bold">[ 해제 ]</button>`:`<div class="text-slate-500 text-[10px] text-center">— ${label} 없음 —</div>`;}
             const filtered=inventoryItems.filter(it=>inventoryFilter==='all'||it.type===inventoryFilter).sort((a,b)=>itemPower(b)-itemPower(a)||a.name.localeCompare(b.name,'ko'));
             const list=document.getElementById('inventory-items');
@@ -6407,8 +7497,23 @@
                 }
             }
         }
-        function equipItem(id) { const item=inventoryItems.find(it=>it.id===id);if(!item)return;const slot=item.type==='weapon'?'weapon':item.type==='armor'?'armor':item.type==='accessory'?(!equipped.accessory1?'accessory1':!equipped.accessory2?'accessory2':'accessory1'):null;if(!slot)return;equipped[slot]=id;preserveModalScrollAndFocus(document.getElementById('inventory-modal'), renderInventory); }
-        function unequipItem(slot) { if(!(slot in equipped))return;equipped[slot]=null;preserveModalScrollAndFocus(document.getElementById('inventory-modal'), renderInventory); }
+        function equipItem(id) {
+            const item = inventoryItems.find(it => it.id === id);
+            if (!item) return;
+            const slot = item.type === 'weapon' ? 'weapon' : item.type === 'armor' ? 'armor' : item.type === 'accessory' ? 'accessory' : null;
+            if (!slot) return;
+            equipped[slot] = id;
+            recalcMaxHpByEquip();
+            preserveModalScrollAndFocus(document.getElementById('inventory-modal'), renderInventory);
+            updateHUD();
+        }
+        function unequipItem(slot) {
+            if (!(slot in equipped)) return;
+            equipped[slot] = null;
+            recalcMaxHpByEquip();
+            preserveModalScrollAndFocus(document.getElementById('inventory-modal'), renderInventory);
+            updateHUD();
+        }
 
         // ==========================================
         // v1.8 : 소모품 슬롯 UI · 사용 · 인벤토리 장착
@@ -6862,6 +7967,12 @@
         function update(dt) {
             if (isPaused) return;
             updateConsumableEffects(dt);
+            // v1.9 : 장비 이펙트 · 보물상자 · 장비 상인
+            updateWaveSlashes(dt);
+            updateEffectLines(dt);
+            updateDelayedBlasts(dt);
+            updateTreasureChests(dt);
+            updateEquipMerchant(dt);
             if ((gameMode === 'horde' || gameMode === 'boss_rush') && hordeDeathTimer === null) runElapsed += dt;
             if (hordeDeathTimer !== null) {
                 hordeDeathTimer = Math.max(0, hordeDeathTimer - dt);
@@ -6889,6 +8000,8 @@
                 if (hordeDeathTimer <= 0 && !hordeGameOver) showHordeGameOver();
                 return;
             }
+            const charmMagnet = hasEquip('magnet_charm');
+            const pickR = 34 * (charmMagnet ? 1.5 : 1);
             for (let gi = goldDrops.length - 1; gi >= 0; gi--) {
                 const drop = goldDrops[gi];
                 drop.life -= dt;
@@ -6898,11 +8011,20 @@
                     const msp = Math.min(980, 520 + md * 0.9);
                     drop.x += (mdx / md) * msp * dt;
                     drop.y += (mdy / md) * msp * dt;
+                } else if (charmMagnet) {
+                    // v1.9 자석 부적 : 넓어진 흡입 범위 안이면 부드럽게 끌어당긴다
+                    const sdx = player.x - drop.x, sdy = player.y - drop.y;
+                    const sd = Math.hypot(sdx, sdy) || 1;
+                    if (sd < 120) {
+                        drop.x += (sdx / sd) * 130 * dt;
+                        drop.y += (sdy / sd) * 130 * dt;
+                    }
                 }
                 const dx = player.x - drop.x, dy = player.y - drop.y;
-                if (dx*dx + dy*dy < 34*34) {
-                    gold += drop.amount;
-                    addFloatingText(player.x, player.y - 32, `+${drop.amount} GOLD`, '#fbbf24');
+                if (dx*dx + dy*dy < pickR*pickR) {
+                    const gain = Math.round(drop.amount * (charmMagnet ? 1.12 : 1));
+                    gold += gain;
+                    addFloatingText(player.x, player.y - 32, `+${gain} GOLD`, '#fbbf24');
                     goldDrops.splice(gi, 1);
                     if (!document.getElementById('inventory-modal').classList.contains('hidden')) renderInventory();
                 } else if (drop.life <= 0) goldDrops.splice(gi, 1);
@@ -6918,7 +8040,7 @@
                     food.y += (mdy / md) * msp * dt;
                 }
                 const dx = player.x - food.x, dy = player.y - food.y;
-                if (dx*dx + dy*dy < 34*34) {
+                if (dx*dx + dy*dy < pickR*pickR) {
                     const heal = Math.round(player.maxHp * food.healPercent / 100);
                     const before = player.hp;
                     player.hp = Math.min(player.maxHp, player.hp + heal);
@@ -6980,6 +8102,7 @@
                 }
             }
 
+            const wasDashing = player.dashTimer > 0;
             if (player.dashTimer > 0) {
                 player.dashTimer -= dt;
                 player.x += player.dashVx * dt;
@@ -6997,6 +8120,28 @@
                 spawnParticles(player.x, player.y, '#6ee7b7', 1, 35);
                 spawnParticles(player.x, player.y, '#fef08a', 2, 70);
             }
+            // v1.9 고스트 로브 : 회피가 끝난 뒤 0.35초 추가 무적 + 유령 잔상
+            if (wasDashing && player.dashTimer <= 0 && hasEquip('ghost_robe')) {
+                player.ghostGrace = 0.35;
+                player.invuln = Math.max(player.invuln || 0, 0.35);
+                const gInfo = getCurrentPlayerSpriteInfo();
+                for (let g = 0; g < 3; g++) {
+                    dashAfterimages.push({
+                        sprite: gInfo.sprite,
+                        x: player.x - (player.dashVx || 0) * 0.018 * (g + 1),
+                        y: gInfo.y - (player.dashVy || 0) * 0.018 * (g + 1),
+                        scale: gInfo.scale,
+                        flip: gInfo.flip,
+                        life: 0.3 + g * 0.07,
+                        maxLife: 0.3 + g * 0.07
+                    });
+                }
+                spawnParticles(player.x, player.y, '#c7d2fe', 14, 130);
+                spawnParticles(player.x, player.y, '#e0e7ff', 8, 90);
+            }
+            if ((player.ghostGrace || 0) > 0) player.ghostGrace = Math.max(0, player.ghostGrace - dt);
+            if ((player.convertBuffTimer || 0) > 0) player.convertBuffTimer = Math.max(0, player.convertBuffTimer - dt);
+            recalcMaxHpByEquip();
             for (let i = dashAfterimages.length - 1; i >= 0; i--) {
                 dashAfterimages[i].life -= dt;
                 if (dashAfterimages[i].life <= 0) dashAfterimages.splice(i, 1);
@@ -7045,8 +8190,8 @@
             if (player.dashTimer <= 0 && (player.attackLockTimer || 0) <= 0 && (player.hitStaggerTimer || 0) <= 0 && (player.snareTimer || 0) <= 0 && mag > 0.05) {
                 ix /= mag;
                 iy /= mag;
-                const frostMult = (player.frostSlowTimer || 0) > 0 ? 0.55 : 1;
-                const moveSpeed = player.speed * (1 + SKILL_UPGRADES.combo[0].lv * 0.08) * frostMult * (windElixirTimer > 0 ? 1.25 : 1);
+                const frostMult = (player.frostSlowTimer || 0) > 0 ? (hasEquip('frost_armor') ? 0.80 : 0.55) : 1;
+                const moveSpeed = player.speed * (1 + SKILL_UPGRADES.combo[0].lv * 0.08) * frostMult * (windElixirTimer > 0 ? 1.25 : 1) * eqMoveSpeedMult();
                 player.x += ix * moveSpeed * dt;
                 player.y += iy * moveSpeed * dt;
                 player.facingX = ix;
@@ -7278,7 +8423,7 @@
                         addFloatingText(player.x, player.y - 38, '👻 저주! (공격력 -35%)', '#c4b5fd');
                     }
                     if (ep.applyBandageSnare && player.invuln <= 0) {
-                        player.snareTimer = Math.max(player.snareTimer || 0, 1.05);
+                        addPlayerSnare(1.05);
                         addFloatingText(player.x, player.y - 40, '🧻 붕대 속박! (이동 불가)', '#fde68a');
                     }
                     if (player.invuln <= 0) {
@@ -7627,7 +8772,7 @@
                 if (fw.hitCd <= 0 && Math.hypot(player.x - fw.x, player.y - fw.y) <= fw.radius + 14) {
                     fw.hitCd = 0.55;
                     damagePlayer(fw.dmg, fw.x, fw.y);
-                    player.frostSlowTimer = Math.max(player.frostSlowTimer || 0, 2.2);
+                    player.frostSlowTimer = Math.max(player.frostSlowTimer || 0, 2.2 * ((hasEquip('frost_armor')) ? 0.4 : 1));
                     addFloatingText(player.x, player.y - 36, '❄️ 서리 감속!', '#7dd3fc');
                 }
 
@@ -7665,7 +8810,7 @@
                         screenShake = Math.max(screenShake, 7);
                         if (Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + 12) {
                             damagePlayer(hz.dmg, hz.x, hz.y);
-                            player.frostSlowTimer = Math.max(player.frostSlowTimer || 0, 2.4);
+                            player.frostSlowTimer = Math.max(player.frostSlowTimer || 0, 2.4 * ((hasEquip('frost_armor')) ? 0.4 : 1));
                         }
                         hazardZones.splice(i, 1);
                     }
@@ -7706,13 +8851,53 @@
                     en.vy = (en.vy || 0) * damp;
                 }
 
+                // v1.9 : 장비 상태이상 — 화상 틱 · 혼란 · 공포 · 둔화 · 도발
+                if (en.burnTimer > 0) {
+                    en.burnTimer -= dt;
+                    en.burnTick = (en.burnTick || 0.5) - dt;
+                    if (Math.random() < 0.35) spawnParticles(en.x + (Math.random() - 0.5) * 18, en.y - 6, Math.random() < 0.5 ? '#f97316' : '#facc15', 1, 40);
+                    if (en.burnTick <= 0) {
+                        en.burnTick = 0.5;
+                        damageEnemy(en, en.burnDmg || 6, 0, en.x, en.y, { kind: 'dot' });
+                    }
+                }
+                if ((en.chillTimer || 0) > 0) en.chillTimer = Math.max(0, en.chillTimer - dt);
+                const confused = (en.confuseTimer || 0) > 0;
+                const feared = (en.fearTimer || 0) > 0;
+                if (confused) en.confuseTimer = Math.max(0, en.confuseTimer - dt);
+                if (feared) en.fearTimer = Math.max(0, en.fearTimer - dt);
+                if (confused && Math.random() < 0.22) spawnParticles(en.x, en.y - 18, '#c084fc', 1, 30);
+                if (feared && Math.random() < 0.22) spawnParticles(en.x, en.y - 18, '#a855f7', 1, 30);
+
                 const lureT = lureTargetFor(en);
-                const tgtX = lureT ? lureT.x : player.x;
-                const tgtY = lureT ? lureT.y : player.y;
+                let tgtX = lureT ? lureT.x : player.x;
+                let tgtY = lureT ? lureT.y : player.y;
+                let statusSpeedMul = 1;
+                let confuseTarget = null;
+                if (!en.isBoss && !en.isElite) {
+                    if (confused) {
+                        // 혼란의 가면 : 가까운 다른 몬스터를 쫓아가 공격
+                        confuseTarget = nearestOtherEnemy(en, 460);
+                        if (confuseTarget) { tgtX = confuseTarget.x; tgtY = confuseTarget.y; }
+                        statusSpeedMul = 1.05;
+                    } else if (feared) {
+                        // 공포의 두개골 : 플레이어 반대 방향으로 도망
+                        const fx = en.x - player.x, fy = en.y - player.y;
+                        const fm = Math.hypot(fx, fy) || 1;
+                        tgtX = en.x + (fx / fm) * 160;
+                        tgtY = en.y + (fy / fm) * 160;
+                        statusSpeedMul = 1.15;
+                    } else if (hasEquip('taunt_banner') && !lureT) {
+                        // 도발의 깃발 : 반경 260px 몹을 강하게 몰이 (이속 +10%)
+                        if (Math.hypot(player.x - en.x, player.y - en.y) <= 260) statusSpeedMul = 1.10;
+                    }
+                }
                 const dx = tgtX - en.x;
                 const dy = tgtY - en.y;
                 const dist = Math.hypot(dx, dy);
-                const spd = en.slowTimer > 0 ? en.speed * 0.45 : en.speed;
+                let spd = en.slowTimer > 0 ? en.speed * 0.45 : en.speed;
+                if (en.slowTimer <= 0 && (en.chillTimer || 0) > 0) spd = en.speed * 0.75; // 서리 핵 : -25%
+                spd *= statusSpeedMul;
 
                 if ((en.staggerTimer || 0) > 0) {
                     resolveObstacleCollision(en, en.radius);
@@ -8628,7 +9813,8 @@
                 resolveObstacleCollision(en, en.radius);
 
                 // 허수아비에 유인된 동안은 플레이어 접촉 피해 없음 (dist는 유인 대상까지의 거리)
-                if (!lureT && dist < en.radius + 16) {
+                // v1.9 : 혼란·공포 상태의 일반 몹은 플레이어를 공격하지 않는다
+                if (!lureT && !confused && !feared && dist < en.radius + 16) {
                     if (en.isSpider || en.isViper) {
                         player.poisonTimer = Math.max(player.poisonTimer, 4.0);
                         player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
@@ -8640,6 +9826,17 @@
                         damagePlayer(en.dmg, en.x, en.y);
                         if (en.isSpider || en.isViper) addFloatingText(player.x, player.y - 38, '☠️ 독 중독! (도트 피해)', '#a3e635');
                         if (en.isWraith) addFloatingText(player.x, player.y - 38, '👻 저주! (공격력 -35%)', '#c4b5fd');
+                    }
+                }
+                // v1.9 혼란 : 혼란에 빠진 몹이 다른 몹을 붙잡으면 서로 공격한다
+                if (confused && confuseTarget) {
+                    en.confuseAtkCd = (en.confuseAtkCd || 0) - dt;
+                    const cdist = Math.hypot(confuseTarget.x - en.x, confuseTarget.y - en.y);
+                    if (cdist < en.radius + confuseTarget.radius + 6 && en.confuseAtkCd <= 0) {
+                        en.confuseAtkCd = 0.55;
+                        damageEnemy(confuseTarget, Math.max(2, Math.round(en.dmg * 0.6)), 40, en.x, en.y, { kind: 'confuse' });
+                        spawnParticles(confuseTarget.x, confuseTarget.y - 6, '#a855f7', 5, 90);
+                        playSound('hit');
                     }
                 }
 
@@ -8672,6 +9869,8 @@
                     enemies.splice(i, 1);
                     killCount++;
                     if (en.isElite) onEliteDeath(en);
+                    // v1.9 : 호드 모드 정예·보스 처치 시 확률적으로 빛나는 장비 상자 드랍
+                    maybeDropTreasureChest(en);
                     // 골드는 일반 몬스터도 자주 드롭한다. 강한 몬스터일수록 확률과 양이 증가한다.
                     // 음식은 골드가 나오지 않은 경우에만 낮은 확률로 드롭한다.
                     const strength = Math.max(0, Math.min(1, ((en.dmg || 8) - 8) / 22));
@@ -8737,6 +9936,8 @@
                 addFloatingText(player.x, player.y - 55, `WAVE ${wave} · ${nextWaveCount} ENEMIES`, '#fbbf24');
                 spawnHordeWave(nextWaveCount);
                 maybeSpawnMerchantOnWave(wave);
+                // v1.9 : 10·20·30·40웨이브마다 장비 상인 등장
+                maybeSpawnEquipMerchant(wave);
                 updateHUD();
             }
 
@@ -8931,6 +10132,9 @@
                 ctx.fillStyle = '#7f1d1d'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign='center'; ctx.fillText(`${food.healPercent}%`,0,-11);
                 ctx.restore();
             });
+
+            // v1.9 : 빛나는 장비 상자 (빛기둥 + 오라)
+            drawTreasureChests();
 
             if (gameMode === 'boss_rush') {
                 // 투기장 배경 렌더링
@@ -9394,6 +10598,10 @@
                 ctx.fillRect(merchant.x - 2, bubY + 11, 4, 4);
                 ctx.restore();
             }
+            // v1.9 : 10웨이브 장비 상인 (황금/보라 빛나는 픽셀 상인)
+            drawEquipMerchantSprite();
+            // v1.9 : 연쇄 번개 · 레이피어 찌르기 · 파동검 검기
+            drawEffectLines();
             if (scarecrow) {
                 const sBob = Math.sin(scarecrow.bob) * 1.6;
                 ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -10071,6 +11279,9 @@
                 ctx.restore();
             }
 
+            // v1.9 : 안개 위에 보물상자·장비 상인 화면 밖 방향 인디케이터를 그린다
+            drawChestIndicators();
+
             if (hurtFlash > 0) {
                 ctx.fillStyle = `rgba(239, 68, 68, ${hurtFlash * 0.35})`;
                 ctx.fillRect(0, 0, width, height);
@@ -10094,6 +11305,7 @@
             if ((player.frostSlowTimer || 0) > 0) statuses.push(`서리 ${player.frostSlowTimer.toFixed(1)}s`);
             if ((player.snareTimer || 0) > 0) statuses.push(`속박 ${player.snareTimer.toFixed(1)}s`);
             if ((player.comboBuffTimer || 0) > 0) statuses.push(`공격+25% ${player.comboBuffTimer.toFixed(1)}s`);
+            if (hasEquip('berserker_armor')) statuses.push('HP상한 40%');
             document.getElementById('lv-text').textContent = statuses.length > 0 ? `Lv.${player.lv} [${statuses.join('/')}]` : `Lv.${player.lv}`;
             if (gameMode === 'horde') {
                 const hb = loadHordeBest();
@@ -10205,13 +11417,16 @@
         }
 
         function anyBlockingUiOpen() {
-            if (lobbyActive || titleScreenActive || modeSelectActive || bossDifficultyActive || readyPromptActive) return true;
+            if (lobbyActive || titleScreenActive || modeSelectActive || bossDifficultyActive || readyPromptActive || loadoutPopupOpen) return true;
             if (hordeGameOver || hordeVictory || finalGameOverActive) return true;
             return isOverlayOpen('menu-modal') ||
                    isOverlayOpen('monster-modal') ||
                    isOverlayOpen('inventory-modal') ||
                    isOverlayOpen('stat-modal') ||
                    isOverlayOpen('merchant-shop-modal') ||
+                   isOverlayOpen('equip-chest-modal') ||
+                   isOverlayOpen('equip-merchant-shop-modal') ||
+                   isOverlayOpen('boss-loadout-modal') ||
                    isOverlayOpen('skill-tree-modal');
         }
 
