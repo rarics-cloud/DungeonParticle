@@ -12516,11 +12516,12 @@
                     ctx.beginPath();
                     ctx.ellipse(bx, by, rr, rr * (0.62 + 0.18 * Math.sin(b.wob)), b.rot, 0, Math.PI * 2);
                     ctx.fill();
-                    // 번지는 테두리 (먹물이 퍼진 자국)
+                    // 번지는 자국 (테 없이 넓고 옅게)
                     ctx.globalAlpha = a * 0.16;
-                    ctx.strokeStyle = '#0b3b45';
-                    ctx.lineWidth = 7;
-                    ctx.stroke();
+                    ctx.fillStyle = '#04181e';
+                    ctx.beginPath();
+                    ctx.ellipse(bx, by, rr * 1.32, rr * 1.02, b.rot, 0, Math.PI * 2);
+                    ctx.fill();
                 });
                 // 짧은 시간마다 먹물 방울이 떨어지는 연출
                 ctx.globalAlpha = a * 0.5;
