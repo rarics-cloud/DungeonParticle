@@ -116,12 +116,15 @@
                 opacity: 0.65;
             }
             #touch-btn-skill-switch {
-                min-width: 68px !important;
-                height: 23px !important;
-                padding: 0 7px !important;
-                font-size: 10px !important;
+                width: 44px !important;
+                height: 44px !important;
+                min-width: 44px !important;
+                padding: 0 !important;
+                gap: 0 !important;
                 opacity: 0.8;
             }
+            #touch-btn-skill-switch .skill-switch-icon { font-size: 16px !important; }
+            #touch-btn-skill-switch .skill-switch-label { font-size: 9px !important; }
             #touch-btn-atk {
                 width: 62px !important;
                 height: 62px !important;
@@ -386,22 +389,22 @@
             box-shadow: inset 0 -3px rgba(0, 0, 0, 0.45), 2px 2px 0 rgba(0, 0, 0, 0.55) !important;
             image-rendering: pixelated;
         }
-        /* 모바일 스킬형 전환 버튼 (Z / X 바로 위, v1.5) */
+        /* 모바일 스킬형 전환 버튼 (Z / X 바로 위, v1.5.1)
+           회피 버튼과 같은 56×56 정사각형, 내부는 [아이콘 / 라벨] 2줄 구성 */
         #touch-btn-skill-switch {
-            min-width: 82px;
-            height: 27px;
-            padding: 0 10px;
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
+            padding: 0;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 3px;
+            gap: 1px;
             border: 2px solid #fbbf24;
             background: rgba(120, 53, 15, 0.88);
             color: #fff;
-            font-size: 11px;
-            font-weight: 900;
             line-height: 1;
-            letter-spacing: 0.01em;
             touch-action: manipulation;
             pointer-events: auto;
             cursor: pointer;
@@ -409,9 +412,21 @@
         #touch-btn-skill-switch:active {
             transform: scale(0.94);
         }
-        #touch-btn-skill-switch .skill-switch-arrow {
-            font-size: 9px;
-            opacity: 0.75;
+        #touch-btn-skill-switch .skill-switch-icon {
+            font-size: 21px;
+            line-height: 1;
+            filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.55));
+        }
+        #touch-btn-skill-switch .skill-switch-label {
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+        }
+        /* 스킬형 전환 버튼과 Z/X 사이 여유 간격 (오터치 방지) */
+        #touch-skill-cluster {
+            gap: 16px;
         }
 
         #mode-select-overlay, #ready-prompt-overlay {
@@ -686,9 +701,10 @@
         <!-- 우측: Z/X 스킬과 기본 공격, 회피 버튼 -->
         <div class="flex items-end gap-3 pointer-events-auto">
             <!-- 스킬형 전환(모바일) + Z / X 스킬 : 전환 버튼을 Z/X 바로 위에 배치 -->
-            <div class="flex flex-col items-center gap-1.5">
+            <div id="touch-skill-cluster" class="flex flex-col items-center gap-1.5">
                 <button type="button" id="touch-btn-skill-switch" aria-label="스킬형 전환" title="탭하여 스킬형 전환 (한방 → 연계 → 특수)">
-                    <span id="touch-skill-switch-label">💥 한방</span><span class="skill-switch-arrow">▸</span>
+                    <span id="touch-skill-switch-icon" class="skill-switch-icon" aria-hidden="true">💥</span>
+                    <span id="touch-skill-switch-label" class="skill-switch-label">한방</span>
                 </button>
                 <div class="flex items-end gap-2.5">
                     <button id="touch-btn-z" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-cyan-600 to-blue-800 border-2 border-cyan-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
@@ -3298,16 +3314,18 @@
 
         // 모바일 스킬형 전환 버튼 표시 (상단 HUD 버튼과 항상 같은 상태를 보여 준다)
         const TOUCH_SKILL_SWITCH_STYLE = {
-            power:   { label: '💥 한방', color: '#fde68a', bg: 'rgba(120, 53, 15, 0.88)', border: '#fbbf24' },
-            combo:   { label: '⚡ 연계', color: '#bae6fd', bg: 'rgba(12, 74, 110, 0.88)', border: '#38bdf8' },
-            special: { label: '❄️ 특수', color: '#e9d5ff', bg: 'rgba(76, 29, 149, 0.88)', border: '#c084fc' }
+            power:   { icon: '💥', label: '한방', color: '#fde68a', bg: 'rgba(120, 53, 15, 0.88)', border: '#fbbf24' },
+            combo:   { icon: '⚡', label: '연계', color: '#bae6fd', bg: 'rgba(12, 74, 110, 0.88)', border: '#38bdf8' },
+            special: { icon: '❄️', label: '특수', color: '#e9d5ff', bg: 'rgba(76, 29, 149, 0.88)', border: '#c084fc' }
         };
         function updateTouchSkillSwitch() {
             const btn = document.getElementById('touch-btn-skill-switch');
             const label = document.getElementById('touch-skill-switch-label');
+            const icon = document.getElementById('touch-skill-switch-icon');
             if (!btn || !label) return;
             const st = TOUCH_SKILL_SWITCH_STYLE[currentTree] || TOUCH_SKILL_SWITCH_STYLE.power;
             const info = SKILL_TREES[currentTree] || SKILL_TREES.power;
+            if (icon) icon.textContent = st.icon;
             label.textContent = st.label;
             btn.style.color = st.color;
             btn.style.background = st.bg;
