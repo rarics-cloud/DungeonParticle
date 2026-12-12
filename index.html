@@ -6711,7 +6711,7 @@
             player.tentGrabTimer = 1.15;
             player.invuln = Math.max(player.invuln || 0, 0.45);
             player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, 0.45);
-            // v2.0.6 : 잡혔을 때 뜨던 '🌀 촉수에 감김!' 글자 제거
+            // v2.0.6 : 잡혔을 때 뜨던 안내 문구(감김 알림) 제거 — 연출만 남긴다
             spawnParticles(player.x, player.y, '#2dd4bf', 8, 130);
             screenShake = Math.max(screenShake, 9);
             playSound('hit');
