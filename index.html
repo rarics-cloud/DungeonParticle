@@ -7843,7 +7843,7 @@
         function drawComboCounter() {
             if (comboCount < 2 || isPaused) return;
             const small = width < 768 || height < 520; // 800x360 가로 폰도 모바일 크기로
-            const rightX = width - (small ? 20 : 30);
+            const rightX = width - (small ? 24 : 40);
             const centerY = small ? Math.round(height * 0.29) : Math.round(Math.max(170, height * 0.27));
             const tier = comboTierStyle(comboCount);
             const grade = comboGrade(comboCount);
@@ -8003,7 +8003,7 @@
             player.justDodgeFlash = 1;
             player.invuln = Math.max(player.invuln || 0, 0.12);
             spawnJustDodgePlusBurst();
-            addFloatingText(player.x, player.y - 64, 'JUST DODGE!', '#a7f3d0');
+            addFloatingText(player.x, player.y - 86, 'JUST DODGE!', '#a7f3d0');
             if (mpGot > 0) floatingTexts.push({ x: player.x + 28, y: player.y - 40, text: `MP +${mpGot}`, color: '#38bdf8', life: 0.8, maxLife: 0.8, vy: -44, size: 11 });
             if (stGot > 0) floatingTexts.push({ x: player.x - 30, y: player.y - 40, text: `ST +${stGot}`, color: '#4ade80', life: 0.8, maxLife: 0.8, vy: -44, size: 11 });
             hitStop = Math.max(hitStop, 0.035);
@@ -13673,9 +13673,9 @@
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 const jdA = Math.min(1, player.justDodgeFlash);
                 const jdG = ctx.createRadialGradient(width * 0.5, height * 0.5, Math.min(width, height) * 0.12, width * 0.5, height * 0.5, Math.max(width, height) * 0.62);
-                jdG.addColorStop(0, 'rgba(255,255,255,0)');
-                jdG.addColorStop(0.5, `rgba(165, 243, 252, ${jdA * 0.14})`);
-                jdG.addColorStop(1, `rgba(103, 232, 249, ${jdA * 0.34})`);
+                jdG.addColorStop(0, `rgba(255, 255, 255, ${jdA * 0.06})`);
+                jdG.addColorStop(0.5, `rgba(165, 243, 252, ${jdA * 0.22})`);
+                jdG.addColorStop(1, `rgba(103, 232, 249, ${jdA * 0.48})`);
                 ctx.fillStyle = jdG;
                 ctx.fillRect(0, 0, width, height);
                 ctx.restore();
@@ -13702,6 +13702,7 @@
             if ((player.frostSlowTimer || 0) > 0) statuses.push(`서리 ${player.frostSlowTimer.toFixed(1)}s`);
             if ((player.snareTimer || 0) > 0) statuses.push(`속박 ${player.snareTimer.toFixed(1)}s`);
             if ((player.comboBuffTimer || 0) > 0) statuses.push(`공격+25% ${player.comboBuffTimer.toFixed(1)}s`);
+            if ((player.justDodgeBuffTimer || 0) > 0) statuses.push(`저스트+15% ${player.justDodgeBuffTimer.toFixed(1)}s`);
             if (hasEquip('berserker_armor')) statuses.push('HP상한 40%');
             document.getElementById('lv-text').textContent = statuses.length > 0 ? `Lv.${player.lv} [${statuses.join('/')}]` : `Lv.${player.lv}`;
             if (gameMode === 'horde') {
@@ -13741,6 +13742,7 @@
             if ((player.frostSlowTimer || 0) > 0) statuses.push(`서리 ${player.frostSlowTimer.toFixed(1)}s`);
             if ((player.snareTimer || 0) > 0) statuses.push(`속박 ${player.snareTimer.toFixed(1)}s`);
             if ((player.comboBuffTimer || 0) > 0) statuses.push(`공격+25% ${player.comboBuffTimer.toFixed(1)}s`);
+            if ((player.justDodgeBuffTimer || 0) > 0) statuses.push(`저스트+15% ${player.justDodgeBuffTimer.toFixed(1)}s`);
             document.getElementById('lv-text').textContent = statuses.length > 0 ? `Lv.${player.lv} [${statuses.join('/')}]` : `Lv.${player.lv}`;
         }
 
