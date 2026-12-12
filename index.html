@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.1.5';
-        const GAME_BUILD_NUMBER = '20261212.15';
+        const GAME_BUILD_VERSION = 'v2.1.6';
+        const GAME_BUILD_NUMBER = '20261213.1';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -6617,12 +6617,12 @@
             gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
             merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
             electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
-            abyss_lord:   { hp: 680, speed: 22, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true },
-            chimera:      { hp: 820, speed: 26, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
-            death_knight: { hp: 880, speed: 24, radius: 46, dmg: 28, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
+            abyss_lord:   { hp: 680, speed: 30, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true },
+            chimera:      { hp: 820, speed: 56, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
+            death_knight: { hp: 880, speed: 35, radius: 46, dmg: 28, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
             frost_queen:  { hp: 850, speed: 48, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
-            hydra:        { hp: 960, speed: 24, radius: 54, dmg: 27, scale: 6.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
-            tentacle:     { hp: 1080, speed: 23, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true }
+            hydra:        { hp: 960, speed: 40, radius: 54, dmg: 27, scale: 6.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
+            tentacle:     { hp: 1080, speed: 25, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true }
         };
 
         function spawnEnemy(type, x, y) {
@@ -7642,6 +7642,14 @@
                     }
                 }
             }
+        }
+
+        // v2.1.6 : 미라 붕대 속박 — 이동·대시가 막히는 상태를 부여한다.
+        // 프로스트 아머는 다른 이동방해(서리 감속)와 같은 규칙으로 지속시간 60% 감소.
+        function addPlayerSnare(sec) {
+            const dur = Math.max(0, sec * (hasEquip('frost_armor') ? 0.4 : 1));
+            if (dur <= 0) return;
+            player.snareTimer = Math.max(player.snareTimer || 0, dur);
         }
 
         function damagePlayer(amount, srcX = null, srcY = null) {
