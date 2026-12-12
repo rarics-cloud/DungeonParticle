@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.0.3';
-        const GAME_BUILD_NUMBER = '20261212.6';
+        const GAME_BUILD_VERSION = 'v2.0.4';
+        const GAME_BUILD_NUMBER = '20261212.7';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -6494,6 +6494,7 @@
                 merLeapCd: 1.2 + Math.random() * 1.4,
                 merLeapState: 'none',
                 merLeapTimer: 0,
+                merLeapDur: 0.45,
                 merLeapT: 0,
                 merLeapH: 0,
                 merLeapAngle: 0,
@@ -11090,11 +11091,11 @@
                         }
                     }
                 } else if (en.isMerman) {
-                    // v2.0.3 머맨 : 중거리에서 짧은 예고 뒤 가벼운 리프 어택 → 착지 정면 130° 물보라
+                    // v2.0.4 머맨 : 넓어진 265px 사거리에서 짧은 예고 뒤 시원한 리프 어택(최대 255px) → 착지 정면 130° 물보라
                     const rate = en.slowTimer > 0 ? 0.55 : 1;
                     if (en.merLeapState === 'leap') {
                         en.merLeapTimer -= dt * rate;
-                        en.merLeapT = Math.min(1, 1 - Math.max(0, en.merLeapTimer) / 0.45);
+                        en.merLeapT = Math.min(1, 1 - Math.max(0, en.merLeapTimer) / (en.merLeapDur || 0.55));
                         const lt = en.merLeapT;
                         en.x = en.merLeapStartX + (en.merLeapTargetX - en.merLeapStartX) * lt;
                         en.y = en.merLeapStartY + (en.merLeapTargetY - en.merLeapStartY) * lt;
@@ -11110,10 +11111,12 @@
                         }
                     } else {
                         en.merLeapCd -= dt * rate;
-                        if (en.merLeapCd <= 0 && dist >= 80 && dist <= 180 && (Math.abs(dx) + Math.abs(dy)) > 2) {
+                        if (en.merLeapCd <= 0 && dist >= 80 && dist <= 265 && (Math.abs(dx) + Math.abs(dy)) > 2) {
                             en.merLeapCd = 2.6 + Math.random() * 0.6; // 쿨타임 2.6~3.2초
                             const leapAng = Math.atan2(dy, dx);
-                            const leapDist = Math.min(168, Math.max(64, dist));
+                            const leapDist = Math.min(255, Math.max(64, dist));
+                            // v2.0.4 : 멀리 뛸수록 체공도 조금씩 길게 — 짧은 도약은 가볍고, 긴 도약은 시원하게
+                            en.merLeapDur = 0.42 + leapDist * 0.0008;
                             en.merLeapAngle = leapAng;
                             en.merLeapStartX = en.x;
                             en.merLeapStartY = en.y;
@@ -11123,7 +11126,7 @@
                             startEnemyWindup(en, 0.35, () => {
                                 if (en.hp <= 0) return;
                                 en.merLeapState = 'leap';
-                                en.merLeapTimer = 0.45;
+                                en.merLeapTimer = en.merLeapDur || 0.55;
                                 en.merLeapT = 0;
                                 en.merLeapH = 0;
                                 playSound('slash');
@@ -12293,7 +12296,7 @@
                 const yOffset = ((en.isHarpy || en.isGargoyle)
                     ? Math.sin(en.wingPhase) * 4 - 5 + swoopArcLift
                     : (en.isViper ? Math.cos(en.slitherPhase * 2) * 1.6 : 0) + tentJumpLift)
-                    + (en.isMerman ? -(en.merLeapH || 0) * 42 : 0)
+                    + (en.isMerman ? -(en.merLeapH || 0) * 64 : 0)
                     + (en.isAnemone ? Math.sin(en.aneWobble || 0) * 2.5 : 0);
                 const slitherX = (en.isViper ? Math.sin(en.slitherPhase) * 3.2 : 0)
                     + (en.isAnemone ? Math.sin((en.aneWobble || 0) * 0.7) * 2.2 : 0);
