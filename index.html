@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.1.1';
-        const GAME_BUILD_NUMBER = '20261212.11';
+        const GAME_BUILD_VERSION = 'v2.1.2';
+        const GAME_BUILD_NUMBER = '20261212.12';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2134,7 +2134,57 @@
             bgmSchedulerTimer = setInterval(stepBattleBgmScheduler, 50);
         }
 
-        function playSound(type) {
+        // ==========================================
+        // v2.1.2 : 전투 전용 효과음 5종 (parry · justDodge · combo · crit · skill)
+        //   한 번의 호출로 오실레이터·노이즈·필터를 겹쳐 짧게 울리고 버린다.
+        // ==========================================
+        let lastParrySfxAt = -1e9, lastJustDodgeSfxAt = -1e9, lastComboSfxAt = -1e9, lastCritSfxAt = -1e9, lastSkillSfxAt = -1e9;
+        let sfxNoiseBuf = null;
+
+        // 짧은 노이즈(찰칵·쓩·쾅)용 공용 버퍼 — 매번 만들지 않고 한 번만 만들어 재사용
+        function sfxGetNoiseBuffer() {
+            const rate = audioCtx.sampleRate;
+            if (sfxNoiseBuf && sfxNoiseBuf.sampleRate === rate) return sfxNoiseBuf;
+            const len = Math.max(1, Math.floor(rate * 0.5));
+            const buf = audioCtx.createBuffer(1, len, rate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            sfxNoiseBuf = buf;
+            return buf;
+        }
+
+        // 파형 하나 + 볼륨 엔벨로프 (f0 → f1 로 미끄러지는 소리)
+        function sfxOsc(wave, f0, f1, when, dur, vol) {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = wave;
+            o.frequency.setValueAtTime(Math.max(20, f0), when);
+            if (f1 && Math.abs(f1 - f0) > 0.5) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), when + dur);
+            g.gain.setValueAtTime(0.0001, when);
+            g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), when + Math.min(0.012, dur * 0.3));
+            g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(when); o.stop(when + dur + 0.02);
+            return o;
+        }
+
+        // 필터를 건 노이즈 타격음 (freq → freqEnd 로 훑는 대역)
+        function sfxNoise(when, dur, vol, filterType, freq, freqEnd) {
+            const src = audioCtx.createBufferSource();
+            src.buffer = sfxGetNoiseBuffer();
+            const f = audioCtx.createBiquadFilter();
+            f.type = filterType || 'highpass';
+            f.frequency.setValueAtTime(Math.max(20, freq || 2000), when);
+            if (freqEnd && Math.abs(freqEnd - (freq || 2000)) > 0.5) f.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), when + dur);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(Math.max(0.0002, vol), when);
+            g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+            src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+            src.start(when); src.stop(when + dur + 0.02);
+            return src;
+        }
+
+        function playSound(type, opts) {
             if (!soundEnabled) return;
             try {
                 initAudio();
@@ -2193,6 +2243,87 @@
                     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
                     osc.start(now);
                     osc.stop(now + 0.16);
+                } else if (type === 'parry') {
+                    // v2.1.2 : 먹물탄 베어 터뜨리기 — 금속 '찰칵' + 물방울 '톡!'
+                    //   다발로 터질 때 귀가 찢어지지 않게 55ms 안의 중복 발음은 버린다.
+                    const t = performance.now();
+                    if (t - lastParrySfxAt < 55) return;
+                    lastParrySfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    sfxNoise(now, 0.07, 0.15, 'highpass', 2600);            // 찰칵 (금속 마찰)
+                    sfxOsc('triangle', 1500, 760, now, 0.08, 0.10);         // 베는 금속음
+                    sfxOsc('sine', 2380, 1580, now + 0.012, 0.07, 0.07);    // 반짝
+                    sfxOsc('sine', 720, 240, now + 0.02, 0.12, 0.13);       // 톡, 물방울 터짐
+                    return;
+                } else if (type === 'justDodge') {
+                    // v2.1.2 : 저스트 회피 — 쓩~! 하고 올라가며 반짝이는 전용 섬광음
+                    const t = performance.now();
+                    if (t - lastJustDodgeSfxAt < 100) return;
+                    lastJustDodgeSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    sfxNoise(now, 0.26, 0.09, 'bandpass', 760, 4400);       // 공기를 가르고 올라가는 쓩~
+                    sfxOsc('sine', 700, 2600, now, 0.28, 0.10);             // 짜릿한 상승 스윕
+                    sfxOsc('triangle', 1560, 4180, now + 0.03, 0.22, 0.05); // 한 겹 위 반짝임
+                    sfxOsc('sine', 3300, 2900, now + 0.16, 0.10, 0.06);     // 끝에 톡 튀는 섬광
+                    return;
+                } else if (type === 'combo') {
+                    // v2.1.2 : 10·20·30콤보 돌파 — 띠리링~ 상승 화음 (콤보가 높을수록 반음씩 밝게)
+                    const t = performance.now();
+                    if (t - lastComboSfxAt < 120) return;
+                    lastComboSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    const lvl = Math.max(1, Math.floor(((opts && opts.combo) || 10) / 10));
+                    const bright = Math.pow(2, Math.min(12, (lvl - 1) * 2) / 12);
+                    const notes = [659.25, 783.99, 987.77, 1318.51];        // E5 G5 B5 E6
+                    for (let i = 0; i < notes.length; i++) {
+                        const at = now + i * 0.065;
+                        const f = notes[i] * bright;
+                        sfxOsc('triangle', f, f, at, i === notes.length - 1 ? 0.26 : 0.16, 0.10);
+                        sfxOsc('sine', f * 2, f * 2, at, 0.12, 0.04);
+                    }
+                    sfxNoise(now, 0.10, 0.05, 'highpass', 5200);
+                    return;
+                } else if (type === 'crit') {
+                    // v2.1.2 : 크리티컬 히트 — 날카로운 '짝!' + 묵직한 저음 '쾅!'
+                    //   여러 마리 동시 치명타가 겹쳐 터지지 않게 70ms 안의 중복 발음은 버린다.
+                    const t = performance.now();
+                    if (t - lastCritSfxAt < 70) return;
+                    lastCritSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    sfxNoise(now, 0.045, 0.20, 'highpass', 3200);           // 짝! 날카로운 어택
+                    sfxOsc('square', 980, 180, now, 0.10, 0.14);            // 꽂히는 금속
+                    sfxOsc('sawtooth', 150, 58, now + 0.01, 0.20, 0.18);    // 묵직한 몸통
+                    sfxOsc('sine', 72, 44, now + 0.01, 0.24, 0.22);         // 낮게 깔리는 쾅
+                    return;
+                } else if (type === 'skill') {
+                    // v2.1.2 : Z/X 스킬 발동음 — 스킬형(한방/연계/특수)과 Z/X에 맞춰 결을 바꾼다
+                    const t = performance.now();
+                    if (t - lastSkillSfxAt < 80) return;
+                    lastSkillSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    const skTree = (opts && opts.tree) || 'power';
+                    const skKey = (opts && opts.key) || 'z';
+                    if (skTree === 'power') {
+                        // 한방형 : 낮게 차오르는 웅~ 하고 묵직하게 내려찍는 소리
+                        sfxOsc('sawtooth', 110, 320, now, 0.14, 0.10);
+                        sfxOsc('square', 330, 96, now + 0.10, 0.16, 0.13);
+                        sfxOsc('sine', 82, 42, now + 0.10, 0.30, 0.22);
+                        sfxNoise(now + 0.10, 0.13, 0.10, 'lowpass', 1500);
+                        if (skKey === 'x') sfxNoise(now, 0.22, 0.08, 'bandpass', 1900, 480); // 내지르는 휙
+                    } else if (skTree === 'combo') {
+                        // 연계형 : 빠르게 두 번 베고 들어가는 샤샤악
+                        sfxOsc('triangle', 520, 1750, now, 0.13, 0.11);
+                        sfxOsc('triangle', 700, 2300, now + 0.09, 0.15, 0.10);
+                        sfxNoise(now, 0.17, 0.09, 'highpass', 2100);
+                    } else {
+                        // 특수형 : 서늘하게 감기는 공기 + 반짝이는 화음
+                        sfxOsc('sine', 460, 1560, now, 0.34, 0.09);
+                        sfxOsc('sine', 690, 2340, now + 0.02, 0.34, 0.05);
+                        sfxOsc('triangle', 1380, 2760, now + 0.05, 0.24, 0.05);
+                        sfxNoise(now, 0.30, 0.07, 'bandpass', 900, 4200);
+                        if (skKey === 'x') sfxOsc('square', 240, 60, now + 0.30, 0.14, 0.10); // 순간 이동 착지 펑
+                    }
+                    return;
                 } else if (type === 'pcspeaker_death') {
                     osc.disconnect();
                     const dur = 0.52;
@@ -6156,7 +6287,7 @@
             const commonDmgMult = getCommonDamageMult();
             if (currentTree === 'power') {
                 if (key === 'z') {
-                    playSound('heavy');
+                    playSound('skill', { tree: 'power', key: 'z' }); // v2.1.2 : 한방형 Z 전용 발동음
                     screenShake = 14;
                     triggerVibration([40, 30, 60]);
                     const range = 150 * (1 + p2Lv * 0.18);
@@ -6166,7 +6297,7 @@
                     hitEnemiesInArc(player.x, player.y, range + 5, 0, Math.PI * 2, dmg, 340 + p2Lv * 35);
                     // 스킬명 비표시
                 } else {
-                    playSound('heavy');
+                    playSound('skill', { tree: 'power', key: 'x' }); // v2.1.2 : 한방형 X 전용 발동음
                     screenShake = 10;
                     triggerVibration(50);
                     const dmg = Math.round(65 * (1 + p1Lv * 0.16 + p3Lv * 0.18) * commonDmgMult * strMult * comboBuffMult);
@@ -6179,7 +6310,7 @@
                 }
             } else if (currentTree === 'combo') {
                 if (key === 'z') {
-                    playSound('slash');
+                    playSound('skill', { tree: 'combo', key: 'z' }); // v2.1.2 : 연계형 Z 전용 발동음
                     triggerVibration([20, 20, 20, 20]);
                     player.x += Math.cos(angle) * 75;
                     player.y += Math.sin(angle) * 75;
@@ -6198,7 +6329,7 @@
                     }
                     // 스킬명 비표시
                 } else {
-                    playSound('heavy');
+                    playSound('skill', { tree: 'combo', key: 'x' }); // v2.1.2 : 연계형 X 전용 발동음
                     screenShake = 8;
                     triggerVibration([30, 20, 30]);
                     const range = 115 * (1 + c3Lv * 0.15);
@@ -6210,7 +6341,7 @@
                 }
             } else if (currentTree === 'special') {
                 if (key === 'z') {
-                    playSound('magic');
+                    playSound('skill', { tree: 'special', key: 'z' }); // v2.1.2 : 특수형 Z 전용 발동음
                     screenShake = 7;
                     triggerVibration(35);
                     const range = 170 + s2Lv * 22;
@@ -6226,7 +6357,7 @@
                     });
                     // 스킬명 비표시
                 } else {
-                    playSound('magic');
+                    playSound('skill', { tree: 'special', key: 'x' }); // v2.1.2 : 특수형 X 전용 발동음
                     screenShake = 10;
                     triggerVibration([25, 25, 45]);
                     if (s3Lv > 0) {
@@ -6429,6 +6560,8 @@
             const wasAlive = en.hp > 0;
             en.hp -= hpDmg;
             if (isRealHit && wasAlive) addComboHit(); // v2.1 : 피격 없이 이어지는 콤보 +1 (막타 포함)
+            // v2.1.2 : 크리티컬 히트 전용 효과음 (여러 마리 동시 치명타는 playSound 쿨다운이 합쳐 준다)
+            if (isCrit && isRealHit && wasAlive) playSound('crit');
             en.flash = 0.16;
             // v1.9.2 : 속성검/속성 상태 피격 — 맞은 속성 색으로 잠깐 물들며 경직된다
             const tintColor = (opts && opts.tint) || (kind === 'hit' ? weaponFx().color : kind === 'chain' ? '#facc15' : null);
@@ -7786,7 +7919,13 @@
             comboTimer = COMBO_HOLD_TIME;
             comboPop = 0;
             const nextGrade = comboGrade(comboCount);
-            if (nextGrade && nextGrade !== prevGrade) {
+            if (comboCount >= 10 && comboCount % 10 === 0) {
+                // v2.1.2 : 10·20·30콤보 돌파 — 띠리링~ 전용 상승 화음 (높은 콤보일수록 밝게)
+                comboTierFlash = 0;
+                screenShake = Math.max(screenShake, 3.5);
+                playSound('combo', { combo: comboCount });
+                triggerVibration(18);
+            } else if (nextGrade && nextGrade !== prevGrade) {
                 comboTierFlash = 0;
                 screenShake = Math.max(screenShake, 3.5);
                 playSound('magic');
@@ -8025,7 +8164,7 @@
             if (stGot > 0) floatingTexts.push({ x: player.x - 30, y: player.y - 40, text: `ST +${stGot}`, color: '#4ade80', life: 0.8, maxLife: 0.8, vy: -44, size: 11 });
             hitStop = Math.max(hitStop, 0.035);
             screenShake = Math.max(screenShake, 3);
-            playSound('magic');
+            playSound('justDodge'); // v2.1.2 : 저스트 회피 전용 섬광음
             triggerVibration(22);
             updateHUD();
             return true;
@@ -8062,7 +8201,7 @@
                 emitSpark(cx, cy, Math.cos(a) * 130, Math.sin(a) * 130 - 20, i % 3 === 0 ? '#a5f3fc' : '#0e7490', 0.16 + Math.random() * 0.14, i % 2 ? 3 : 4);
             }
             shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: '#22d3ee', life: 0.16, maxLife: 0.16 });
-            playSound('slash');
+            playSound('parry'); // v2.1.2 : 먹물탄 베어 터뜨리기 전용 효과음
             screenShake = Math.max(screenShake, 2);
             return true;
         }
