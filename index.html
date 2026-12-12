@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.0';
-        const GAME_BUILD_NUMBER = '20261212.3';
+        const GAME_BUILD_VERSION = 'v2.0.1';
+        const GAME_BUILD_NUMBER = '20261212.4';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2820,6 +2820,9 @@
         }
 
         // ===== v2.0 : 텐타클(거대 갑오징어) 보스 전용 다리·전조·파도 렌더링 =====
+        // v2.0.1 : 패턴 1 긴 다리 뻗기 사거리(그리기 길이 = 타격 판정 거리)
+        const LASH_REACH = 290;
+        const LASH_HALF = 30;
         function drawTentacleBossFx(en, cx, cy, bodyScale) {
             const state = en.tentState || 'idle';
             const phase = en.tentPhase || 0;
@@ -2827,28 +2830,11 @@
             const longLen = 112;
             const shortLen = 66;
 
-            // ---- 바닥 전조 : 패턴 1 (직선 2방향) ----
-            if (state === 'lash_windup' || state === 'lash_strike' || state === 'lash_recover') {
-                const prog = state === 'lash_windup' ? 1 - Math.max(0, (en.tentTimer || 0) / 0.45) : 1;
-                (en.tentLashAngles || []).forEach(la => {
-                    ctx.save();
-                    ctx.translate(en.x, en.y);
-                    ctx.rotate(la);
-                    const REACH = 430, HALF = 30;
-                    ctx.fillStyle = `rgba(13, 148, 136, ${0.12 + prog * 0.16})`;
-                    ctx.fillRect(0, -HALF, REACH, HALF * 2);
-                    ctx.fillStyle = `rgba(103, 232, 249, ${0.14 + prog * 0.24})`;
-                    ctx.fillRect(0, -HALF, REACH * prog, HALF * 2);
-                    ctx.strokeStyle = 'rgba(165, 243, 252, 0.9)';
-                    ctx.lineWidth = 2;
-                    ctx.setLineDash([9, 6]);
-                    ctx.strokeRect(0, -HALF, REACH, HALF * 2);
-                    ctx.setLineDash([]);
-                    ctx.fillStyle = 'rgba(165, 243, 252, 0.35)';
-                    ctx.fillRect(0, -2, REACH, 4);
-                    ctx.restore();
-                });
-            }
+            // v2.0.1 : 패턴 1 바닥 직선 범위선 제거 — 뻗은 다리가 그대로 범위를 보여주므로
+            // 전조는 몸통 흰 점멸(teleBlink) + 긴 다리 2개의 꿈틀(winProg)만 쓴다.
+            const winProg = state === 'lash_windup'
+                ? Math.max(0, Math.min(1, 1 - Math.max(0, en.tentTimer || 0) / 0.45))
+                : 0;
 
             // ---- 바닥 전조 : 패턴 2 (착지 지점 원형 음영) ----
             if (state === 'jump_fall') {
@@ -2964,7 +2950,8 @@
             if (lashStrike) {
                 const extArr = en.tentLashExt || [0, 0];
                 (en.tentLashAngles || []).forEach((la, i) => {
-                    drawLeg(la, 430 * (extArr[i] || 0), 17, 0.02, i * 1.7, -26);
+                    // v2.0.1 : 뻗는 사거리 430 → 290 (판정 REACH와 동일)
+                    drawLeg(la, LASH_REACH * (extArr[i] || 0), 17, 0.02, i * 1.7, -26);
                 });
                 [-0.34, 0, 0.34].forEach((off, i) => {
                     drawLeg(Math.PI * 0.5 + off, shortLen * 0.6, 10, 0.18, 3 + i);
@@ -2986,7 +2973,9 @@
             } else {
                 for (let i = 0; i < 5; i++) {
                     const long = isLong[i];
-                    drawLeg(baseAngles[i], long ? longLen : shortLen, long ? 12 : 9, long ? 0.14 : 0.2, i * 1.9);
+                    // 평상시 길이는 그대로. 패턴 1 전조 중에는 뻗을 긴 다리 2개만 더 크게 꿈틀거린다.
+                    const sway = long ? 0.14 + (winProg > 0 ? 0.34 * winProg : 0) : 0.2;
+                    drawLeg(baseAngles[i], long ? longLen : shortLen, long ? 12 : 9, sway, i * 1.9);
                 }
             }
         }
@@ -10185,8 +10174,9 @@
                         en.tentTimer -= dt * rate;
                         if (Math.random() < 0.5) {
                             en.tentLashAngles.forEach(la => {
-                                const tipX = en.x + Math.cos(la) * (140 + Math.random() * 220);
-                                const tipY = en.y + Math.sin(la) * (140 + Math.random() * 220);
+                                // v2.0.1 : 다리 끝에서 짧게 새어 나오는 반짝임 (사거리 290 안쪽)
+                                const tipX = en.x + Math.cos(la) * (100 + Math.random() * 150);
+                                const tipY = en.y + Math.sin(la) * (100 + Math.random() * 150);
                                 spawnParticles(tipX, tipY, Math.random() < 0.5 ? '#67e8f9' : '#0f766e', 1, 45);
                             });
                         }
@@ -10204,7 +10194,7 @@
                         en.tentLashExt = [ext, ext];
                         if (!en.tentLashHit && prog >= 0.28) {
                             en.tentLashHit = true;
-                            const REACH = 430, HALF = 30;
+                            const REACH = LASH_REACH, HALF = LASH_HALF;
                             const relX = player.x - en.x, relY = player.y - en.y;
                             for (const la of en.tentLashAngles) {
                                 const along = relX * Math.cos(la) + relY * Math.sin(la);
