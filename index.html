@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.0.1';
-        const GAME_BUILD_NUMBER = '20261212.4';
+        const GAME_BUILD_VERSION = 'v2.0.2';
+        const GAME_BUILD_NUMBER = '20261212.5';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2823,6 +2823,11 @@
         // v2.0.1 : 패턴 1 긴 다리 뻗기 사거리(그리기 길이 = 타격 판정 거리)
         const LASH_REACH = 290;
         const LASH_HALF = 30;
+        // v2.0.2 : 파도 링 갈라짐·포말 배치용 결정적 난수 (인덱스별 고정값 → 프레임마다 떨리지 않음)
+        function dpHash01(n) {
+            const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+            return s - Math.floor(s);
+        }
         function drawTentacleBossFx(en, cx, cy, bodyScale) {
             const state = en.tentState || 'idle';
             const phase = en.tentPhase || 0;
@@ -2897,16 +2902,81 @@
             }
 
             // ---- 패턴 2 착지 후 360도 픽셀 물결 링 ----
+            // v2.0.2 : 짙은 바다색 → 밝은 시안 → 흰 포말의 다층 링.
+            //          퍼질수록(prog↑) 링이 갈라지고 흰 거품이 뜯겨 링 밖으로 바스라진다.
             if (state === 'wave') {
                 const r = en.tentWaveR || 30;
-                const steps = Math.max(24, Math.round((2 * Math.PI * r) / 10));
-                const k = Math.max(0, Math.min(1, (en.tentTimer || 0) / 0.62));
+                const lifeLeft = Math.max(0, Math.min(1, (en.tentTimer || 0) / 0.62)); // 1 → 0
+                const prog = 1 - lifeLeft;                                              // 0(착지) → 1(최대)
+                const breakup = Math.max(0, Math.min(1, (prog - 0.16) / 0.76));         // 갈라짐 정도
+                const seed = en.tentWaveSeed || 0;
+                const segs = Math.max(48, Math.round((Math.PI * 2 * r) / 8));
+                const put = (x, y, s) => ctx.fillRect(Math.floor(x - s / 2), Math.floor(y - s / 2), s, s);
                 ctx.save();
-                ctx.globalAlpha = 0.35 + k * 0.6;
-                for (let i = 0; i < steps; i++) {
-                    const a = (i / steps) * Math.PI * 2;
-                    ctx.fillStyle = i % 3 === 0 ? '#a5f3fc' : (i % 3 === 1 ? '#22d3ee' : '#0e7490');
-                    ctx.fillRect(Math.floor(en.x + Math.cos(a) * r) - 3, Math.floor(en.y + Math.sin(a) * r) - 3, 6, 6);
+
+                // (1) 뒤따르는 안쪽 잔물결 — 청록·파란 물결 입자가 파도 뒤를 두텁게 따라간다
+                const wakeSegs = Math.round(segs * 0.85);
+                for (let i = 0; i < wakeSegs; i++) {
+                    const a = (i / wakeSegs) * Math.PI * 2;
+                    const n = dpHash01(i * 3.1 + seed * 2.3);
+                    if (dpHash01(i * 1.7 + seed) < breakup * 0.9) continue;
+                    const wr = r * 0.87 + (n - 0.5) * (8 + breakup * 18);
+                    ctx.globalAlpha = (0.28 + n * 0.42) * (0.5 + lifeLeft * 0.5);
+                    ctx.fillStyle = n < 0.34 ? '#0e7490' : (n < 0.7 ? '#0284c7' : '#22d3ee');
+                    put(en.x + Math.cos(a) * wr, en.y + Math.sin(a) * wr, n > 0.82 ? 5 : 4);
+                }
+
+                // (2) 파도 몸통 — 짙은 바다색에서 밝은 시안까지 겹겹이, 틈이 벌어지며 갈라진다
+                for (let i = 0; i < segs; i++) {
+                    const a = (i / segs) * Math.PI * 2;
+                    const n = dpHash01(i * 2.9 + seed * 1.3);
+                    if (dpHash01(i * 5.7 + seed * 0.7) < breakup * 0.62) continue; // 갈라진 틈
+                    const fray = (n - 0.5) * (3 + breakup * 18);                    // 퍼질수록 반경이 흔들려 부서진다
+                    const rr = r + fray;
+                    ctx.globalAlpha = (0.6 + n * 0.4) * (0.42 + lifeLeft * 0.58);
+                    ctx.fillStyle = n < 0.30 ? '#0284c7' : (n < 0.62 ? '#0ea5e9' : '#38bdf8');
+                    put(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr, n > 0.72 ? 7 : 6);
+                }
+
+                // (3) 물마루 하이라이트 — 밝은 시안이 앞머리에서 일렁인다
+                const crestSegs = Math.round(segs * 0.7);
+                for (let i = 0; i < crestSegs; i++) {
+                    const a = (i / crestSegs) * Math.PI * 2;
+                    const n = dpHash01(i * 4.3 + seed * 2.7);
+                    if (dpHash01(i * 7.1 + seed * 1.9) < breakup * 0.76) continue;
+                    const bump = Math.sin(a * 11 + seed * 5) * 2.5;
+                    const rr = r + 4 + bump + (n - 0.5) * (6 + breakup * 10);
+                    ctx.globalAlpha = (0.5 + n * 0.45) * (0.34 + lifeLeft * 0.66);
+                    ctx.fillStyle = n < 0.55 ? '#7dd3fc' : '#a5f3fc';
+                    put(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr, 4);
+                }
+
+                // (4) 흰 포말 — 앞머리에 겹겹이 일렁이는 거품. 멀어지면 잘게 뜯겨 성기게 남는다
+                const foamSegs = Math.round(segs * (0.82 - breakup * 0.34));
+                for (let i = 0; i < foamSegs; i++) {
+                    const a = (i / foamSegs) * Math.PI * 2;
+                    const n = dpHash01(i * 6.1 + seed * 3.3);
+                    if (n < breakup * (0.4 + 0.5 * dpHash01(i * 9.4 + seed))) continue;
+                    const glint = 0.5 + 0.5 * Math.sin(a * 17 + seed * 4 + prog * 9);
+                    if (glint < 0.3 + breakup * 0.45) continue;
+                    const rr = r + 5 + Math.sin(a * 13 + seed * 6) * 2 + (n - 0.5) * (5 + breakup * 16);
+                    const flip = dpHash01(i * 11.3 + seed * 5.1);
+                    ctx.globalAlpha = (0.55 + n * 0.45) * (0.5 + lifeLeft * 0.5);
+                    ctx.fillStyle = flip < 0.58 ? '#ffffff' : '#e0f2fe';
+                    put(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr, flip > 0.8 ? 5 : 4);
+                }
+
+                // (5) 공기 중으로 바스라지는 물보라 — 링 밖으로 흩어지는 작은 파편
+                if (breakup > 0.02) {
+                    const bits = Math.round(segs * 0.6 * breakup);
+                    for (let i = 0; i < bits; i++) {
+                        const a = dpHash01(i * 13.7 + seed * 7.9) * Math.PI * 2;
+                        const n = dpHash01(i * 17.3 + seed * 6.1);
+                        const d = r + 8 + n * (8 + breakup * 44);
+                        ctx.globalAlpha = (0.28 + n * 0.45) * (1 - breakup * 0.4);
+                        ctx.fillStyle = n < 0.42 ? '#ffffff' : (n < 0.74 ? '#e0f2fe' : '#7dd3fc');
+                        put(en.x + Math.cos(a) * d, en.y + Math.sin(a) * d, n > 0.75 ? 4 : 3);
+                    }
                 }
                 ctx.restore();
             }
@@ -10244,12 +10314,15 @@
                             en.tentTimer = 0.62;
                             en.tentWaveR = 30;
                             en.tentWaveHit = false;
+                            en.tentWaveSeed = Math.random() * 100;
                             screenShake = Math.max(screenShake, 15);
                             playSound('heavy');
                             shockwaves.push({ x: lx, y: ly, r: 26, maxR: 330, color: '#22d3ee', life: 0.6, maxLife: 0.6 });
                             shockwaves.push({ x: lx, y: ly, r: 14, maxR: 150, color: '#a5f3fc', life: 0.36, maxLife: 0.36 });
                             spawnParticles(lx, ly, '#38bdf8', 26, 250, { groundY: ly + 26, bounces: 1 });
                             spawnParticles(lx, ly, '#a5f3fc', 18, 190);
+                            spawnParticles(lx, ly, '#ffffff', 16, 165, { groundY: ly + 24, bounces: 1 });
+                            spawnParticles(lx, ly, '#e0f2fe', 20, 205);
                             resolveObstacleCollision(en, en.radius);
                         }
                     } else if (T === 'wave') {
@@ -10264,11 +10337,49 @@
                                 if (player.invuln <= 0) damagePlayer(en.dmg, en.x, en.y);
                             }
                         }
-                        if (Math.random() < 0.7) {
+                        // v2.0.2 : 파도 앞머리 흰 포말 + 뒤따르는 물결 + 멀어질수록 잘게 바스라지는 물보라
+                        const crestR = en.tentWaveR;
+                        const breakup = Math.max(0, Math.min(1, (prog - 0.16) / 0.76));
+                        // (a) 앞머리 흰 거품 — 겹겹이 일렁인다
+                        const foamN = 2 + Math.floor(prog * 2);
+                        for (let f = 0; f < foamN; f++) {
                             const wa = Math.random() * Math.PI * 2;
-                            emitSpark(en.x + Math.cos(wa) * en.tentWaveR, en.y + Math.sin(wa) * en.tentWaveR,
-                                Math.cos(wa) * 40, Math.sin(wa) * 40 - 20,
-                                Math.random() < 0.4 ? '#a5f3fc' : '#38bdf8', 0.25 + Math.random() * 0.2, Math.random() < 0.5 ? 3 : 4);
+                            const sp = 26 + Math.random() * 52;
+                            emitSpark(en.x + Math.cos(wa) * crestR, en.y + Math.sin(wa) * crestR,
+                                Math.cos(wa) * sp, Math.sin(wa) * sp - 22,
+                                Math.random() < 0.5 ? '#ffffff' : (Math.random() < 0.6 ? '#e0f2fe' : '#7dd3fc'),
+                                0.22 + Math.random() * 0.22, Math.random() < 0.5 ? 4 : 3);
+                        }
+                        // (b) 뒤따르는 물결 입자 — 링 안쪽에 두텁게 따라간다
+                        const wakeN = 2 + Math.floor(breakup * 2);
+                        for (let w = 0; w < wakeN; w++) {
+                            const wa = Math.random() * Math.PI * 2;
+                            const wr = crestR * (0.82 + Math.random() * 0.12);
+                            const sp = 10 + Math.random() * 26;
+                            emitSpark(en.x + Math.cos(wa) * wr, en.y + Math.sin(wa) * wr,
+                                Math.cos(wa) * sp, Math.sin(wa) * sp - 26,
+                                Math.random() < 0.5 ? '#0ea5e9' : '#38bdf8', 0.2 + Math.random() * 0.2, 3);
+                        }
+                        // (c) 멀어진 파도가 부서지며 흩어지는 물보라 — 튀어나가 감속·축소·페이드아웃
+                        if (breakup > 0.04 && Math.random() < 0.2 + breakup * 0.75) {
+                            const wa = Math.random() * Math.PI * 2;
+                            const nBits = 1 + Math.floor(breakup * 3);
+                            for (let b = 0; b < nBits; b++) {
+                                const oa = wa + (Math.random() - 0.5) * 0.5;
+                                const sp = 45 + Math.random() * 95 * (0.4 + breakup);
+                                const life = 0.32 + Math.random() * 0.34;
+                                particles.push({
+                                    x: en.x + Math.cos(oa) * crestR + (Math.random() - 0.5) * 12,
+                                    y: en.y + Math.sin(oa) * crestR + (Math.random() - 0.5) * 12,
+                                    vx: Math.cos(oa) * sp + (Math.random() - 0.5) * 40,
+                                    vy: Math.sin(oa) * sp + (Math.random() - 0.5) * 40 - 14,
+                                    size: 2 + Math.random() * 3,
+                                    color: Math.random() < 0.45 ? '#ffffff' : (Math.random() < 0.6 ? '#e0f2fe' : '#7dd3fc'),
+                                    life, maxLife: life,
+                                    drag: 0.06,
+                                    shrink: true
+                                });
+                            }
                         }
                         if (en.tentTimer <= 0) { en.tentState = 'idle'; en.tentActionCd = 2.2; }
                     } else if (T === 'ink_windup') {
@@ -11118,6 +11229,12 @@
                     p.vy += (p.gravity || 360) * dt;
                     p.vx *= Math.pow(0.45, dt);
                     p.rot = (p.rot || 0) + (p.vRot || 0) * dt;
+                }
+                if (p.drag) {
+                    // v2.0.2 : 바스라진 물보라가 공기 저항으로 천천히 감속한다
+                    const f = Math.pow(p.drag, dt);
+                    p.vx *= f;
+                    p.vy *= f;
                 }
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
@@ -12246,6 +12363,10 @@
                     ctx.translate(p.x, p.y);
                     ctx.rotate(p.rot || 0);
                     ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                } else if (p.shrink) {
+                    // v2.0.2 : 수명에 따라 픽셀이 줄어들며 사라진다
+                    const ss = Math.max(1, Math.round(p.size * alpha));
+                    ctx.fillRect(Math.floor(p.x - ss / 2), Math.floor(p.y - ss / 2), ss, ss);
                 } else {
                     ctx.fillRect(Math.floor(p.x - p.size / 2), Math.floor(p.y - p.size / 2), p.size, p.size);
                 }
