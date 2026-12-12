@@ -10617,7 +10617,8 @@
                         en.tentLashExt = [ext, ext];
                         // v2.0.6 : 단 한 프레임 판정 → 다리가 뻗어 나온 뒤(prog 0.18~) 매 프레임 판정
                         if (prog >= 0.18) checkTentacleLashHit(en);
-                        if (en.tentTimer <= 0) { en.tentState = 'lash_recover'; en.tentTimer = 0.5; }
+                        // v2.0.6 : 감긴 프레임에서는 grab_hold가 이어받게 상태를 덮어쓰지 않는다
+                        if (en.tentTimer <= 0 && (en.tentGrabState || 'none') === 'none') { en.tentState = 'lash_recover'; en.tentTimer = 0.5; }
                     } else if (T === 'lash_recover') {
                         // v2.0.1 : 바로 회수하지 않고, 절반은 끝까지 뻗은 채 물결치며 흔들고 나서 회수
                         en.tentTimer -= dt * rate;
@@ -10627,7 +10628,8 @@
                         en.tentLashExt = [ext, ext];
                         // v2.0.6 : 아직 충분히 뻗어 있는 동안(ext 0.45~)은 물결치는 다리에 닿으면 피격
                         if (ext >= 0.45) checkTentacleLashHit(en);
-                        if (en.tentTimer <= 0) { en.tentState = 'idle'; en.tentLashExt = [0, 0]; en.tentLashWhip = 0; en.tentActionCd = 1.9; }
+                        // v2.0.6 : 감긴 프레임에서는 grab_hold가 이어받게 상태를 덮어쓰지 않는다
+                        if (en.tentTimer <= 0 && (en.tentGrabState || 'none') === 'none') { en.tentState = 'idle'; en.tentLashExt = [0, 0]; en.tentLashWhip = 0; en.tentActionCd = 1.9; }
                     } else if (T === 'jump_rise') {
                         en.tentTimer -= dt * rate;
                         const prog = 1 - Math.max(0, en.tentTimer / 0.45);
