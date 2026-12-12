@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.0.6';
-        const GAME_BUILD_NUMBER = '20261212.9';
+        const GAME_BUILD_VERSION = 'v2.1';
+        const GAME_BUILD_NUMBER = '20261212.10';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3509,7 +3509,13 @@
             curseReduction: 0.35,
             snareTimer: 0,
             comboBuffTimer: 0,
-            comboAtkBonus: 0.25
+            comboAtkBonus: 0.25,
+            // v2.1 : 저스트 회피 — 대시 중 아슬아슬하게 공격을 흘리면 MP·스태미너를 되찾는다
+            justDodgeWindow: 0,
+            justDodgeCd: 0,
+            justDodgeBuffTimer: 0,
+            justDodgeFlash: 0,
+            lastDashStaminaCost: 30
         };
 
         const SKILL_TREES = {
@@ -3580,6 +3586,12 @@
         let shockwaves = [];
         let floatingTexts = [];
         let healCrosses = [];
+        // v2.1 : 피격 없이 이어가는 KOF식 콤보 카운터
+        let comboCount = 0;
+        let comboTimer = 0;          // 남은 유지 시간(초)
+        let comboPop = 1;            // 마지막 타격 이후 경과 — 숫자 팝 연출
+        let comboTierFlash = 99;     // 등급이 바뀐 뒤 경과 — 강조 링 연출
+        const COMBO_HOLD_TIME = 3.8;  // 3.5~4초 무타격 시 리셋
 
         // v2.0 : 텐타클 먹물 디버프 — 화면을 짙게 덮지만 플레이어 주변은 숨통이 트이도록 남긴다
         let inkBlindTimer = 0;
@@ -4100,6 +4112,7 @@
         function showTitleScreenOverlay() {
             uiTransitionLockUntil = performance.now() + 420;
             clearInkBlind(); // v2.0 : 타이틀 복귀 시 먹물 화면 흐림 해제
+            resetCombo();    // v2.1 : 타이틀 복귀 시 콤보 리셋
             titleScreenActive = true;
             modeSelectActive = false;
             readyPromptActive = false;
@@ -5675,8 +5688,10 @@
                 dashTimer: 0, dashCooldown: 0, dashVx: 0, dashVy: 0, dashAttackWindow: 0,
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
                 hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0, tentGrabTimer: 0,
-                poisonTimer: 0, poisonTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, comboBuffTimer: 0
+                poisonTimer: 0, poisonTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, comboBuffTimer: 0,
+                justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 30
             });
+            resetCombo(); // v2.1 : 판이 바뀌면 콤보도 0부터
             // v1.8 : 소모품 수량·상인·버프 초기화 (장착 슬롯은 유지)
             // v1.8.1 : 튜토리얼은 6종을 최대치로 채워 두고, 호드·보스 러시는 기존처럼 0으로 초기화
             CONSUMABLES.forEach(c => { consumables[c.id] = isTutorialUnlimitedItems() ? CONSUMABLE_MAX : 0; });
@@ -5901,6 +5916,8 @@
                 return;
             }
             player.stamina -= dashCost;
+            player.lastDashStaminaCost = dashCost; // v2.1 : 저스트 회피 시 실제 소모량의 절반을 돌려준다
+            player.justDodgeWindow = 0.22;          // v2.1 : 이 짧은 창 안에 공격을 흘리면 저스트 회피
             player.staminaRegenDelay = 0.45;
             updateHUD();
             player.dashTimer = 0.16;
@@ -6184,6 +6201,7 @@
                     const frostDmg = Math.round((35 + s2Lv * 8 + s1Lv * 6) * commonDmgMult * strMult * comboBuffMult);
                     shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: range, color: '#60a5fa', life: 0.45, maxLife: 0.45 });
                     spawnParticles(player.x, player.y, '#93c5fd', 32, 200);
+                    cutInkProjectilesNear(player.x, player.y, range + 5); // v2.1 : 서리고리로 먹물탄 베기
                     enemies.forEach(en => {
                         if (Math.hypot(en.x - player.x, en.y - player.y) < range + 5) {
                             damageEnemy(en, frostDmg, 120, player.x, player.y);
@@ -6253,6 +6271,7 @@
             }
             const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
             damage = Math.max(1, Math.round(damage * curseMult));
+            cutInkProjectilesInArc(ox, oy, range, centerAngle, arcWidth); // v2.1 : 먹물탄만 베어 터뜨린다
             let hitAny = false;
             enemies.forEach(en => {
                 const dx = en.x - ox;
@@ -6302,6 +6321,7 @@
             }
             const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
             damage = Math.max(1, Math.round(damage * curseMult));
+            cutInkProjectilesInRect(ox, oy, angle, length, halfWidth); // v2.1 : 먹물탄만 베어 터뜨린다
             const ux = Math.cos(angle), uy = Math.sin(angle);
             let hitAny = false;
             enemies.forEach(en => {
@@ -6369,9 +6389,15 @@
 
         function damageEnemy(en, dmg, knockback, srcX, srcY, opts) {
             const kind = (opts && opts.kind) || 'hit';
-            const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + getCommonPassiveLv('cp3') * 0.01);
+            const isRealHit = kind !== 'dot' && kind !== 'confuse';
+            // v2.1 : 저스트 회피 보상 — 다음 1.5초 공격 소폭 강화
+            let hitDmg = dmg;
+            if (isRealHit && (player.justDodgeBuffTimer || 0) > 0) hitDmg = Math.round(hitDmg * 1.15);
+            // v2.1 : 콤보가 쌓이면 치명타 확률이 소소하게 오른다(최대 +8%)
+            const comboCrit = Math.min(0.08, Math.max(0, comboCount - 2) * 0.002);
+            const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + getCommonPassiveLv('cp3') * 0.01 + comboCrit);
             const isCrit = Math.random() < critChance;
-            const finalDmg = isCrit ? Math.round(dmg * 1.75) : dmg;
+            const finalDmg = isCrit ? Math.round(hitDmg * 1.75) : hitDmg;
             let hpDmg = finalDmg;
             if (en.shield > 0) {
                 const absorbed = Math.min(en.shield, finalDmg);
@@ -6384,7 +6410,9 @@
                 }
             }
             const willDie = en.hp - hpDmg <= 0;
+            const wasAlive = en.hp > 0;
             en.hp -= hpDmg;
+            if (isRealHit && wasAlive) addComboHit(); // v2.1 : 피격 없이 이어지는 콤보 +1 (막타 포함)
             en.flash = 0.16;
             // v1.9.2 : 속성검/속성 상태 피격 — 맞은 속성 색으로 잠깐 물들며 경직된다
             const tintColor = (opts && opts.tint) || (kind === 'hit' ? weaponFx().color : kind === 'chain' ? '#facc15' : null);
@@ -6407,6 +6435,11 @@
             }
 
             spawnParticles(en.x, en.y, isCrit ? '#fb923c' : '#fef08a', isCrit ? 14 : 8, 150, { groundY: en.y + 16, bounces: 2 });
+            // v2.1 : 콤보가 높을수록 검기·타격 파티클이 한 단계 화려해진다
+            if (isRealHit && comboCount >= 5) {
+                const cTier = comboTierStyle(comboCount);
+                spawnParticles(en.x, en.y - 4, cTier.spark, Math.min(7, 1 + Math.floor(comboCount / 7)), 135, { groundY: en.y + 16, bounces: 1 });
+            }
             addFloatingText(en.x, en.y - (en.isBoss ? 48 : 18), isCrit ? `💥 -${finalDmg}!` : `-${finalDmg}`, isCrit ? '#fb923c' : '#fde047');
             // v1.9 : 장비 적중 효과 (직접 타격에만, 화상·번개 틱에는 재발동하지 않음)
             if (kind === 'hit') onHitEquipEffects(en, finalDmg);
@@ -6665,7 +6698,7 @@
         function checkTentacleLashHit(en) {
             if (en.tentLashHit) return;
             if ((player.tentGrabTimer || 0) > 0) return; // 이미 감김·던짐 중
-            if (player.invuln > 0) return;              // 무적 중엔 빗나간 것으로 잠그지 않고 계속 검사
+            if (player.invuln > 0) { tryJustDodge(); return; } // v2.1 : 대시로 다리를 흘리면 저스트 회피
             const extArr = en.tentLashExt || [0, 0];
             const angles = en.tentLashAngles || [];
             for (let i = 0; i < angles.length; i++) {
@@ -7458,7 +7491,10 @@
         }
 
         function damagePlayer(amount, srcX = null, srcY = null) {
-            if (player.invuln > 0) return;
+            if (player.invuln > 0) {
+                tryJustDodge(); // v2.1 : 대시 무적으로 아슬아슬하게 흘리면 저스트 회피
+                return;
+            }
             const evadeChance = Math.min(0.50, player.stats.luk * 0.01);
             if (Math.random() < evadeChance) {
                 player.invuln = 0.45;
@@ -7483,6 +7519,7 @@
             hitStop = Math.max(hitStop, Math.min(0.085, 0.035 + (strengthFactor - 0.75) * 0.025));
 
             player.hp = Math.max(0, player.hp - amount);
+            resetCombo(); // v2.1 : 피격되면 콤보 0
             player.invuln = 0.65 + (hasEquip('plate_armor') ? 0.25 : 0); // 판금 갑옷 : 피격 무적 +0.25초
             hurtFlash = 0.75;
             screenShake = Math.max(screenShake, Math.min(18, 7 * strengthFactor));
@@ -7663,18 +7700,18 @@
                 if (rows.length === 5) {
                     const inner = HEAL_CROSS_SHAPES[0];
                     const iox = ox + p, ioy = oy + p;
-                    ctx.fillStyle = '#fda4af';
+                    ctx.fillStyle = c.core || '#fda4af';
                     for (let ry = 0; ry < 3; ry++) {
                         for (let rx = 0; rx < 3; rx++) {
                             if (inner[ry][rx] === '1') ctx.fillRect(iox + rx * p, ioy + ry * p, p, p);
                         }
                     }
                     if (Math.sin(c.phase * 2.3 + c.t * 30) > 0.25) {
-                        ctx.fillStyle = '#fff1f2';
+                        ctx.fillStyle = c.coreLight || '#fff1f2';
                         ctx.fillRect(iox + p, ioy + p, p, p);
                     }
                 } else {
-                    ctx.fillStyle = '#ffd1d8';
+                    ctx.fillStyle = c.coreLight || '#ffd1d8';
                     ctx.fillRect(ox + p, oy + p, p, p);
                 }
             }
@@ -7694,6 +7731,428 @@
                     life: 0.3 + Math.random() * 0.2,
                     maxLife: 0.5
                 });
+            }
+        }
+
+        // ==========================================
+        // v2.1 : KOF식 콤보 카운터 · 저스트 회피 · 먹물탄 베기 · 넉백 충돌
+        // ==========================================
+        function resetCombo() {
+            comboCount = 0;
+            comboTimer = 0;
+            comboPop = 1;
+            comboTierFlash = 99;
+        }
+
+        function comboGrade(n) {
+            if (n >= 30) return 'Crazy!!!';
+            if (n >= 20) return 'Incredible!!!!';
+            if (n >= 15) return 'Excellent!!!';
+            if (n >= 10) return 'Nice!!';
+            if (n >= 5) return 'good!';
+            return '';
+        }
+
+        function comboTierStyle(n) {
+            if (n >= 30) return { main: '#ffffff', glow: '#facc15', spark: '#fde047', ring: '#ffffff' };
+            if (n >= 20) return { main: '#ef4444', glow: '#fca5a5', spark: '#fb7185', ring: '#fecaca' };
+            if (n >= 15) return { main: '#f472b6', glow: '#f9a8d4', spark: '#f0abfc', ring: '#fbcfe8' };
+            if (n >= 10) return { main: '#fb923c', glow: '#fdba74', spark: '#f97316', ring: '#fed7aa' };
+            if (n >= 5) return { main: '#fde047', glow: '#fef08a', spark: '#facc15', ring: '#fef9c3' };
+            if (n >= 3) return { main: '#7dd3fc', glow: '#bae6fd', spark: '#38bdf8', ring: '#e0f2fe' };
+            return { main: '#e2e8f0', glow: '#94a3b8', spark: '#cbd5e1', ring: '#f1f5f9' };
+        }
+
+        function addComboHit() {
+            const prevGrade = comboGrade(comboCount);
+            comboCount++;
+            comboTimer = COMBO_HOLD_TIME;
+            comboPop = 0;
+            const nextGrade = comboGrade(comboCount);
+            if (nextGrade && nextGrade !== prevGrade) {
+                comboTierFlash = 0;
+                screenShake = Math.max(screenShake, 3.5);
+                playSound('magic');
+                triggerVibration(18);
+            }
+        }
+
+        function updateCombo(dt) {
+            if (comboCount > 0) {
+                comboTimer -= dt;
+                if (comboTimer <= 0) resetCombo();
+            }
+            comboPop = Math.min(1, comboPop + dt * 6);
+            comboTierFlash = Math.min(99, comboTierFlash + dt);
+        }
+
+        // 5x7 픽셀 숫자 — KOF처럼 팍 커졌다 튕기며 꽂힌다
+        const COMBO_PIXEL_DIGITS = {
+            '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+            '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+            '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+            '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+            '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+            '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+            '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+            '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+            '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+            '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100']
+        };
+
+        function drawComboPixelNumber(text, rightX, centerY, px, main, outline) {
+            const gap = px;
+            const cellW = 5 * px;
+            const totalW = text.length * cellW + (text.length - 1) * gap;
+            const top = centerY - 3.5 * px;
+            let dx = rightX - totalW;
+            // 검은 픽셀 외곽선
+            for (let o = 0; o < 8; o++) {
+                const ox = [2, 2, 0, -2, -2, -2, 0, 2][o];
+                const oy = [0, 2, 2, 2, 0, -2, -2, -2][o];
+                ctx.fillStyle = outline;
+                let cx = dx;
+                for (const ch of text) {
+                    const rows = COMBO_PIXEL_DIGITS[ch];
+                    if (rows) {
+                        for (let ry = 0; ry < 7; ry++) {
+                            for (let rx = 0; rx < 5; rx++) {
+                                if (rows[ry][rx] === '1') ctx.fillRect(cx + rx * px + ox, top + ry * px + oy, px, px);
+                            }
+                        }
+                    }
+                    cx += cellW + gap;
+                }
+            }
+            ctx.fillStyle = main;
+            let cx2 = dx;
+            for (const ch of text) {
+                const rows = COMBO_PIXEL_DIGITS[ch];
+                if (rows) {
+                    for (let ry = 0; ry < 7; ry++) {
+                        for (let rx = 0; rx < 5; rx++) {
+                            if (rows[ry][rx] === '1') ctx.fillRect(cx2 + rx * px, top + ry * px, px, px);
+                        }
+                    }
+                }
+                cx2 += cellW + gap;
+            }
+            return { left: dx, width: totalW, top, height: 7 * px };
+        }
+
+        function drawComboCounter() {
+            if (comboCount < 2 || isPaused) return;
+            const small = width < 768;
+            const rightX = width - (small ? 14 : 26);
+            const centerY = small ? Math.round(height * 0.30) : Math.round(Math.max(160, height * 0.27));
+            const tier = comboTierStyle(comboCount);
+            const grade = comboGrade(comboCount);
+            const now = performance.now() / 1000;
+            const popT = Math.min(1, comboPop);
+            const popScale = 1 + (1 - popT) * (1 - popT) * 0.55;
+            const shakeX = Math.sin(comboPop * 70) * 8 * (1 - popT);
+            const shakeY = Math.cos(comboPop * 55) * 4 * (1 - popT * 0.6);
+            const text = String(comboCount);
+            const px = small ? 5 : 7;
+            const numberW = text.length * 5 * px + (text.length - 1) * px;
+            const numberCenterX = rightX - numberW / 2;
+
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.imageSmoothingEnabled = false;
+
+            // 3콤보 이상 : 뒤편에 흐르는 가로 픽셀 잔상
+            if (comboCount >= 3) {
+                const pulse = 0.5 + 0.5 * Math.sin(now * 13);
+                ctx.globalAlpha = 0.16 + pulse * 0.09;
+                ctx.fillStyle = tier.glow;
+                const barW = Math.min(numberW + 46, width * 0.55);
+                for (let b = 0; b < 3; b++) {
+                    const h = b === 1 ? 4 : 2;
+                    const len = barW * (b === 1 ? 1 : 0.72);
+                    ctx.fillRect(Math.round(rightX - len), Math.round(centerY - 18 + b * 20), Math.round(len), h);
+                }
+            }
+
+            // 3콤보 이상 : 숫자 주변으로 계속 튀는 픽셀 스파크 링
+            if (comboCount >= 3) {
+                const sparkN = Math.min(24, 7 + comboCount);
+                for (let i = 0; i < sparkN; i++) {
+                    const h1 = dpHash01(i * 13.37 + comboCount * 5.11);
+                    const h2 = dpHash01(i * 7.77 + comboCount * 2.03);
+                    const cyc = 0.5 + h2 * 0.55;
+                    const t = (now / cyc + h1) % 1;
+                    const ang = h1 * Math.PI * 2 + t * 0.7;
+                    const rx = 22 + t * (46 + Math.min(40, comboCount * 1.2));
+                    const ry = 16 + t * (30 + Math.min(24, comboCount * 0.8));
+                    const sx = numberCenterX + Math.cos(ang) * rx;
+                    const sy = centerY + Math.sin(ang) * ry;
+                    ctx.globalAlpha = (1 - t) * 0.85;
+                    ctx.fillStyle = i % 4 === 0 ? '#ffffff' : tier.spark;
+                    const ss = i % 2 ? 2 : 3;
+                    ctx.fillRect(Math.round(sx), Math.round(sy), ss, ss);
+                }
+            }
+
+            // 타격 순간 터지는 링 (KOF 팝)
+            if (comboPop < 0.45) {
+                const rt = comboPop / 0.45;
+                ctx.globalAlpha = (1 - rt) * 0.9;
+                ctx.fillStyle = tier.ring;
+                const ringR = 24 + rt * 92;
+                for (let i = 0; i < 18; i++) {
+                    const a = (i / 18) * Math.PI * 2;
+                    ctx.fillRect(Math.round(numberCenterX + Math.cos(a) * ringR), Math.round(centerY + Math.sin(a) * ringR * 0.72), 3, 3);
+                }
+            }
+
+            // 등급이 바뀌는 순간의 강조 링
+            if (comboTierFlash < 0.7) {
+                const ft = comboTierFlash / 0.7;
+                ctx.globalAlpha = (1 - ft) * 0.9;
+                ctx.fillStyle = tier.ring;
+                const rr = 30 + ft * 140;
+                for (let i = 0; i < 26; i++) {
+                    const a = (i / 26) * Math.PI * 2;
+                    ctx.fillRect(Math.round(numberCenterX + Math.cos(a) * rr), Math.round(centerY + Math.sin(a) * rr * 0.7), i % 2 ? 4 : 3, i % 2 ? 4 : 3);
+                }
+                ctx.globalAlpha = (1 - ft) * 0.5;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(Math.round(numberCenterX - 70), Math.round(centerY - 1), 140, 2);
+            }
+
+            ctx.globalAlpha = 1;
+            ctx.translate(rightX + shakeX, centerY + shakeY);
+            ctx.scale(popScale, popScale);
+            // 숫자 광빔
+            ctx.shadowColor = tier.glow;
+            ctx.shadowBlur = comboCount >= 10 ? 18 : 11;
+            drawComboPixelNumber(text, 0, 0, px, tier.main, '#05070d');
+            ctx.shadowBlur = 0;
+
+            // 숫자 바로 아래 COMBO / 등급 문구
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'alphabetic';
+            ctx.font = `900 ${small ? 10 : 12}px "Noto Sans KR", sans-serif`;
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#05070d';
+            ctx.fillStyle = tier.glow;
+            const labelY = 3.5 * px + (small ? 12 : 15);
+            ctx.strokeText('COMBO', 0, labelY);
+            ctx.fillText('COMBO', 0, labelY);
+            if (grade) {
+                const gradeSize = small ? 13 : 17;
+                ctx.font = `900 italic ${gradeSize}px "Noto Sans KR", sans-serif`;
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#05070d';
+                ctx.fillStyle = tier.main;
+                const gy = labelY + gradeSize + 2;
+                ctx.strokeText(grade, 0, gy);
+                ctx.fillText(grade, 0, gy);
+                ctx.shadowColor = tier.glow;
+                ctx.shadowBlur = 10;
+                ctx.fillText(grade, 0, gy);
+                ctx.shadowBlur = 0;
+            }
+            ctx.restore();
+        }
+
+        function spawnJustDodgePlusBurst() {
+            const cols = ['#4ade80', '#22c55e', '#a3e635', '#38bdf8', '#60a5fa', '#a5f3fc'];
+            for (let i = 0; i < 16; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 12 + Math.random() * 26;
+                const big = i < 7 || Math.random() < 0.35;
+                healCrosses.push({
+                    x: player.x + Math.cos(ang) * rad,
+                    y: player.y - 18 + Math.sin(ang) * rad * 0.6,
+                    vx: Math.cos(ang) * 16,
+                    vy: -58 - Math.random() * 46,
+                    px: big ? 4 : 3,
+                    shape: HEAL_CROSS_SHAPES[big ? 1 : 0],
+                    delay: i * 0.035 + Math.random() * 0.04,
+                    t: 0,
+                    life: 0.6 + Math.random() * 0.34,
+                    color: cols[Math.floor(Math.random() * cols.length)],
+                    core: Math.random() < 0.5 ? '#bbf7d0' : '#bae6fd',
+                    coreLight: Math.random() < 0.5 ? '#dcfce7' : '#e0f2fe',
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+            for (let i = 0; i < 12; i++) {
+                emitSpark(player.x + (Math.random() - 0.5) * 26, player.y - 10 - Math.random() * 16,
+                    (Math.random() - 0.5) * 50, -70 - Math.random() * 70,
+                    Math.random() < 0.5 ? '#4ade80' : '#38bdf8', 0.4 + Math.random() * 0.2, 2);
+            }
+        }
+
+        // 대시 중 아슬아슬하게 공격을 흘리면 발동 — MP +10, 회피 소모 스태미너의 정확히 절반 회복
+        function tryJustDodge() {
+            if (!(player.justDodgeWindow > 0)) return false;
+            if ((player.justDodgeCd || 0) > 0) return false;
+            player.justDodgeWindow = 0;
+            player.justDodgeCd = 0.85;
+            const mpBefore = player.mp;
+            player.mp = Math.min(player.maxMp, player.mp + 10);
+            const mpGot = Math.round(player.mp - mpBefore);
+            const stCost = Math.round(player.lastDashStaminaCost || 30);
+            const stBefore = player.stamina;
+            player.stamina = Math.min(player.maxStamina, player.stamina + stCost * 0.5);
+            const stGot = Math.round(player.stamina - stBefore);
+            player.justDodgeBuffTimer = 1.5;
+            player.justDodgeFlash = 1;
+            player.invuln = Math.max(player.invuln || 0, 0.12);
+            spawnJustDodgePlusBurst();
+            addFloatingText(player.x, player.y - 64, 'JUST DODGE!', '#a7f3d0');
+            if (mpGot > 0) floatingTexts.push({ x: player.x + 28, y: player.y - 40, text: `MP +${mpGot}`, color: '#38bdf8', life: 0.8, maxLife: 0.8, vy: -44, size: 11 });
+            if (stGot > 0) floatingTexts.push({ x: player.x - 30, y: player.y - 40, text: `ST +${stGot}`, color: '#4ade80', life: 0.8, maxLife: 0.8, vy: -44, size: 11 });
+            hitStop = Math.max(hitStop, 0.035);
+            screenShake = Math.max(screenShake, 3);
+            playSound('magic');
+            triggerVibration(22);
+            updateHUD();
+            return true;
+        }
+
+        // ===== 먹물탄만 베어 터뜨리기 =====
+        function popInkProjectile(ep) {
+            const idx = enemyProjectiles.indexOf(ep);
+            if (idx < 0) return false;
+            enemyProjectiles.splice(idx, 1);
+            const cx = ep.x, cy = ep.y;
+            const cols = ['#0b1120', '#0e7490', '#22d3ee', '#164e63', '#1e1b4b', '#a5f3fc'];
+            for (let i = 0; i < 18; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 45 + Math.random() * 155;
+                particles.push({
+                    x: cx + (Math.random() - 0.5) * 10,
+                    y: cy + (Math.random() - 0.5) * 10,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp - 40,
+                    size: Math.random() < 0.4 ? 4 : (Math.random() < 0.75 ? 3 : 2),
+                    color: cols[i % cols.length],
+                    life: 0.28 + Math.random() * 0.3,
+                    maxLife: 0.58,
+                    isPixelShard: true,
+                    gravity: 300,
+                    groundY: cy + 16 + Math.random() * 12,
+                    bouncesLeft: 1,
+                    restitution: 0.35
+                });
+            }
+            for (let i = 0; i < 8; i++) {
+                const a = Math.random() * Math.PI * 2;
+                emitSpark(cx, cy, Math.cos(a) * 130, Math.sin(a) * 130 - 20, i % 3 === 0 ? '#a5f3fc' : '#0e7490', 0.16 + Math.random() * 0.14, i % 2 ? 3 : 4);
+            }
+            shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: '#22d3ee', life: 0.16, maxLife: 0.16 });
+            playSound('slash');
+            screenShake = Math.max(screenShake, 2);
+            return true;
+        }
+
+        function cutInkProjectilesInArc(ox, oy, range, centerAngle, arcWidth) {
+            if (!enemyProjectiles.length) return 0;
+            let popped = 0;
+            for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+                const ep = enemyProjectiles[i];
+                if (!ep.isInkShot) continue;
+                const dx = ep.x - ox, dy = ep.y - oy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > range + ep.radius) continue;
+                let diff = Math.atan2(dy, dx) - centerAngle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                if (arcWidth >= Math.PI * 1.9 || Math.abs(diff) <= arcWidth / 2) {
+                    if (popInkProjectile(ep)) popped++;
+                }
+            }
+            return popped;
+        }
+
+        function cutInkProjectilesInRect(ox, oy, angle, length, halfWidth) {
+            if (!enemyProjectiles.length) return 0;
+            let popped = 0;
+            const ux = Math.cos(angle), uy = Math.sin(angle);
+            for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+                const ep = enemyProjectiles[i];
+                if (!ep.isInkShot) continue;
+                const dx = ep.x - ox, dy = ep.y - oy;
+                const along = dx * ux + dy * uy;
+                const perp = Math.abs(-dx * uy + dy * ux);
+                if (along >= -8 - ep.radius && along <= length + ep.radius && perp <= halfWidth + ep.radius) {
+                    if (popInkProjectile(ep)) popped++;
+                }
+            }
+            return popped;
+        }
+
+        function cutInkProjectilesNear(x, y, r) {
+            if (!enemyProjectiles.length) return 0;
+            let popped = 0;
+            for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+                const ep = enemyProjectiles[i];
+                if (!ep.isInkShot) continue;
+                if (Math.hypot(ep.x - x, ep.y - y) <= r + ep.radius) {
+                    if (popInkProjectile(ep)) popped++;
+                }
+            }
+            return popped;
+        }
+
+        // ===== 강한 넉백 충돌 추가타 (일반몹 전용, 보스 제외) =====
+        function triggerKnockbackBurst(en, bx, by, dmg, kind) {
+            en.kbHitCd = 0.45;
+            const c1 = kind === 'boss' ? '#f43f5e' : '#fb923c';
+            const c2 = kind === 'boss' ? '#fb7185' : '#fde047';
+            spawnParticles(bx, by, c1, 16, 240, { groundY: en.y + 18, bounces: 2 });
+            spawnParticles(bx, by, c2, 10, 190, { groundY: en.y + 18, bounces: 2 });
+            spawnParticles(bx, by, '#ffffff', 6, 140, { groundY: en.y + 18, bounces: 1 });
+            shockwaves.push({ x: bx, y: by, r: 6, maxR: (en.radius || 16) * 2.2, color: kind === 'boss' ? '#fb7185' : '#fdba74', life: 0.22, maxLife: 0.22 });
+            damageEnemy(en, dmg, 0, bx, by, { kind: 'collision' });
+            addFloatingText(en.x, en.y - (en.radius || 16) - 16, kind === 'wall' ? '벽 충돌!' : '충돌!', '#fdba74');
+            screenShake = Math.max(screenShake, 5);
+            playSound('hit');
+            triggerVibration(18);
+            return en.hp <= 0;
+        }
+
+        function handleKnockbackCollision(en) {
+            if (!en || en.isBoss || en.hp <= 0) return;
+            if ((en.kbHitCd || 0) > 0) return;
+            const speed = Math.hypot(en.vx || 0, en.vy || 0);
+            if (speed < 210) return; // 강한 넉백만 (일반 베기는 제외)
+
+            // 투기장 벽
+            const M = 30;
+            let wallX = null, wallY = null, bounceVx = 0, bounceVy = 0;
+            if (en.x <= M) { en.x = M; wallX = en.x - 10; wallY = en.y; bounceVx = Math.abs(en.vx) * 0.42; }
+            else if (en.x >= WORLD_WIDTH - M) { en.x = WORLD_WIDTH - M; wallX = en.x + 10; wallY = en.y; bounceVx = -Math.abs(en.vx) * 0.42; }
+            else if (en.y <= M) { en.y = M; wallX = en.x; wallY = en.y - 10; bounceVy = Math.abs(en.vy) * 0.42; }
+            else if (en.y >= WORLD_HEIGHT - M) { en.y = WORLD_HEIGHT - M; wallX = en.x; wallY = en.y + 10; bounceVy = -Math.abs(en.vy) * 0.42; }
+            if (wallX !== null) {
+                const died = triggerKnockbackBurst(en, wallX, wallY, 12, 'wall');
+                if (!died) { en.vx = bounceVx; en.vy = bounceVy; }
+                return;
+            }
+
+            // 다른 일반몹 / 보스와 충돌
+            for (let j = 0; j < enemies.length; j++) {
+                const other = enemies[j];
+                if (!other || other === en || other.hp <= 0) continue;
+                const rr = (en.radius || 14) + (other.radius || 14) + 4;
+                if (Math.hypot(other.x - en.x, other.y - en.y) > rr) continue;
+                const ang = Math.atan2(en.y - other.y, en.x - other.x);
+                if (other.isBoss) {
+                    // 보스는 밀리지도, 추가 폭파 피해도 받지 않는다 — 부딪힌 일반몹만 터진다
+                    const died = triggerKnockbackBurst(en, en.x, en.y - 4, 18, 'boss');
+                    if (!died) { en.vx = Math.cos(ang) * speed * 0.45; en.vy = Math.sin(ang) * speed * 0.45; }
+                } else {
+                    other.kbHitCd = Math.max(other.kbHitCd || 0, 0.35);
+                    const died = triggerKnockbackBurst(en, en.x, en.y - 4, 15, 'monster');
+                    if (!died) { en.vx = Math.cos(ang) * speed * 0.35; en.vy = Math.sin(ang) * speed * 0.35; }
+                    if (other.hp > 0) { other.vx = -Math.cos(ang) * speed * 0.45; other.vy = -Math.sin(ang) * speed * 0.45; }
+                }
+                return;
             }
         }
 
@@ -7827,6 +8286,7 @@
             for (let i = waveSlashes.length - 1; i >= 0; i--) {
                 const w = waveSlashes[i];
                 w.x += w.vx * dt; w.y += w.vy * dt; w.life -= dt;
+                cutInkProjectilesNear(w.x, w.y, 26); // v2.1 : 파동검 검기로 먹물탄 베기
                 for (const en of enemies) {
                     if (w.hit.has(en)) continue;
                     if (Math.hypot(en.x - w.x, en.y - w.y) <= 26 + en.radius) {
@@ -7880,6 +8340,7 @@
                 slashEffects.push({ x: b.x, y: b.y, angle: 0, radius: b.radius, life: 0.28, maxLife: 0.28, color: '#c084fc', width: 16, fullCircle: true });
                 spawnParticles(b.x, b.y, '#a855f7', 26, 210);
                 spawnParticles(b.x, b.y, '#e9d5ff', 14, 150);
+                cutInkProjectilesNear(b.x, b.y, b.radius); // v2.1 : 공명 폭발로도 먹물탄 베기
                 for (const en of enemies.slice()) {
                     if (en.hp > 0 && Math.hypot(en.x - b.x, en.y - b.y) <= b.radius + en.radius) {
                         damageEnemy(en, b.dmg, 120, b.x, b.y, { kind: 'resonance' });
@@ -9254,6 +9715,12 @@
             if (player.snareTimer > 0) player.snareTimer = Math.max(0, player.snareTimer - dt);
             if (player.frostSlowTimer > 0) player.frostSlowTimer = Math.max(0, player.frostSlowTimer - dt);
             if (player.comboBuffTimer > 0) player.comboBuffTimer = Math.max(0, player.comboBuffTimer - dt);
+            // v2.1 : 저스트 회피 · 콤보 타이머
+            if (player.justDodgeWindow > 0) player.justDodgeWindow = Math.max(0, player.justDodgeWindow - dt);
+            if (player.justDodgeCd > 0) player.justDodgeCd = Math.max(0, player.justDodgeCd - dt);
+            if (player.justDodgeBuffTimer > 0) player.justDodgeBuffTimer = Math.max(0, player.justDodgeBuffTimer - dt);
+            if (player.justDodgeFlash > 0) player.justDodgeFlash = Math.max(0, player.justDodgeFlash - dt * 4);
+            updateCombo(dt);
             if (player.poisonTimer > 0) {
                 player.poisonTimer = Math.max(0, player.poisonTimer - dt);
                 player.poisonTickTimer -= dt;
@@ -9396,6 +9863,7 @@
                 p.y += p.vy * dt;
                 p.life -= dt;
                 spawnParticles(p.x, p.y, p.color, 1, 50);
+                cutInkProjectilesNear(p.x, p.y, p.radius); // v2.1 : 플레이어 투사체로도 먹물탄을 터뜨린다
                 for (let n = 0; n < 2; n++) {
                     emitSpark(p.x + (Math.random() - 0.5) * p.radius, p.y + (Math.random() - 0.5) * p.radius,
                               -p.vx * 0.08 + (Math.random() - 0.5) * 60, -p.vy * 0.08 + (Math.random() - 0.5) * 60,
@@ -9544,6 +10012,8 @@
                             } else {
                                 addFloatingText(player.x, player.y - 34, '🔥 용암 화상!', '#fb923c');
                             }
+                        } else {
+                            tryJustDodge(); // v2.1
                         }
                     }
                 }
@@ -9577,26 +10047,28 @@
                 ep.life -= dt;
 
                 if (Math.hypot(ep.x - player.x, ep.y - player.y) < ep.radius + 14) {
-                    if (ep.applyInk) {
-                        // v2.0 : 먹물 피격 — 약 2.5초 화면이 짙게 흐려진다
-                        triggerInkBlind(2.5);
-                        addFloatingText(player.x, player.y - 44, '먹물! 시야 흐림', '#a5f3fc');
-                    }
-                    if (ep.applyPoison) {
-                        player.poisonTimer = Math.max(player.poisonTimer, 4.0);
-                        player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
-                        addFloatingText(player.x, player.y - 38, '☠️ 중독!', '#a3e635');
-                    }
-                    if (ep.applyCurse) {
-                        player.curseTimer = Math.max(player.curseTimer, 4.5);
-                        addFloatingText(player.x, player.y - 38, '👻 저주! (공격력 -35%)', '#c4b5fd');
-                    }
-                    if (ep.applyBandageSnare && player.invuln <= 0) {
-                        addPlayerSnare(1.05);
-                        addFloatingText(player.x, player.y - 40, '🧻 붕대 속박! (이동 불가)', '#fde68a');
-                    }
                     if (player.invuln <= 0) {
+                        if (ep.applyInk) {
+                            // v2.0 : 먹물 피격 — 약 2.5초 화면이 짙게 흐려진다
+                            triggerInkBlind(2.5);
+                            addFloatingText(player.x, player.y - 44, '먹물! 시야 흐림', '#a5f3fc');
+                        }
+                        if (ep.applyPoison) {
+                            player.poisonTimer = Math.max(player.poisonTimer, 4.0);
+                            player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
+                            addFloatingText(player.x, player.y - 38, '☠️ 중독!', '#a3e635');
+                        }
+                        if (ep.applyCurse) {
+                            player.curseTimer = Math.max(player.curseTimer, 4.5);
+                            addFloatingText(player.x, player.y - 38, '👻 저주! (공격력 -35%)', '#c4b5fd');
+                        }
+                        if (ep.applyBandageSnare) {
+                            addPlayerSnare(1.05);
+                            addFloatingText(player.x, player.y - 40, '🧻 붕대 속박! (이동 불가)', '#fde68a');
+                        }
                         damagePlayer(ep.dmg, ep.x, ep.y);
+                    } else {
+                        tryJustDodge(); // v2.1 : 대시로 흘린 투사체는 저스트 회피
                     }
                     enemyProjectiles.splice(i, 1);
                     continue;
@@ -9626,6 +10098,8 @@
                     if (player.invuln <= 0) {
                         damagePlayer(fp.dmg, cx, cy);
                         fp.hitCooldown = 0.25;
+                    } else {
+                        tryJustDodge(); // v2.1
                     }
                 }
                 if (fp.life <= 0) firePillars.splice(i, 1);
@@ -10015,9 +10489,11 @@
                 if (en.staggerTimer > 0) en.staggerTimer = Math.max(0, en.staggerTimer - dt);
                 if (en.isElite && en.hp > 0) updateEliteTrait(en, dt);
 
+                if ((en.kbHitCd || 0) > 0) en.kbHitCd = Math.max(0, en.kbHitCd - dt);
                 if (Math.abs(en.vx || 0) > 1 || Math.abs(en.vy || 0) > 1) {
                     en.x += (en.vx || 0) * dt;
                     en.y += (en.vy || 0) * dt;
+                    handleKnockbackCollision(en); // v2.1 : 강한 넉백으로 벽·몹·보스에 충돌하면 추가타
                     const damp = Math.pow(0.015, dt);
                     en.vx = (en.vx || 0) * damp;
                     en.vy = (en.vy || 0) * damp;
@@ -10668,12 +11144,13 @@
                         // 360° 원형 픽셀 파도 링
                         en.tentTimer -= dt * rate;
                         const prog = 1 - Math.max(0, en.tentTimer / 0.62);
-                        en.tentWaveR = 30 + prog * 315;
+                        en.tentWaveR = 30 + prog * 260; // v2.1 : 파도 링 최대 345 → 290px로 소폭 축소(긴다리 사거리와 동일)
                         if (!en.tentWaveHit) {
                             const pd = Math.hypot(player.x - en.x, player.y - en.y);
                             if (Math.abs(pd - en.tentWaveR) <= 30) {
                                 en.tentWaveHit = true;
                                 if (player.invuln <= 0) damagePlayer(en.dmg, en.x, en.y);
+                                else tryJustDodge(); // v2.1
                             }
                         }
                         // v2.0.2 : 파도 앞머리 흰 포말 + 뒤따르는 물결 + 멀어질수록 잘게 바스라지는 물보라
@@ -10743,7 +11220,7 @@
                                     vx: Math.cos(sa) * 240,
                                     vy: Math.sin(sa) * 240,
                                     radius: 11,
-                                    dmg: Math.round(en.dmg * 0.7),
+                                    dmg: 10, // v2.1 : 먹물탄 데미지 20 → 10 하향 (시야 흐림은 유지)
                                     life: 1.9,
                                     color: '#0e7490',
                                     isInkShot: true,
@@ -10767,6 +11244,7 @@
                         if (en.tentSpinHitCd <= 0 && Math.hypot(player.x - en.x, player.y - en.y) <= 132) {
                             en.tentSpinHitCd = 0.42;
                             if (player.invuln <= 0) damagePlayer(en.dmg, en.x, en.y);
+                            else tryJustDodge(); // v2.1
                             screenShake = Math.max(screenShake, 8);
                         }
                         if (Math.random() < 0.8) {
@@ -11223,6 +11701,8 @@
                                 Math.random() < 0.55 ? '#fde047' : '#67e8f9', 0.16 + Math.random() * 0.14, Math.random() < 0.5 ? 3 : 2);
                         }
                         en.aneHitCd = Math.max(0, (en.aneHitCd || 0) - dt);
+                        // v2.1 : 대시 무적으로 감전을 흘리면 저스트 회피
+                        if (en.aneHitCd <= 0 && dist <= en.radius + 20 && player.invuln > 0 && !lureT && !confused && !feared) tryJustDodge();
                         if (en.aneHitCd <= 0 && dist <= en.radius + 20 && player.invuln <= 0 && !lureT && !confused && !feared) {
                             const hpBefore = player.hp;
                             damagePlayer(en.dmg, en.x, en.y);
@@ -11250,8 +11730,9 @@
                         }
                     }
                     // 방전 OFF 구간의 일반 접촉 피해 (감전 아님)
-                    if (en.anePhase === 'off' && !lureT && !confused && !feared && dist < en.radius + 16 && player.invuln <= 0) {
-                        damagePlayer(en.dmg, en.x, en.y);
+                    if (en.anePhase === 'off' && !lureT && !confused && !feared && dist < en.radius + 16) {
+                        if (player.invuln <= 0) damagePlayer(en.dmg, en.x, en.y);
+                        else tryJustDodge(); // v2.1
                     }
                 } else if (en.ranged) {
                     if (dist > 260) {
@@ -11501,17 +11982,19 @@
                 // v1.9 : 혼란·공포 상태의 일반 몹은 플레이어를 공격하지 않는다
                 // v1.9.4 : 보스는 접촉 피해 대신 전조 있는 근접 휘두르기로 플레이어를 공격한다
                 if (!lureT && !confused && !feared && !en.isBoss && !en.isAnemone && dist < en.radius + 16) {
-                    if (en.isSpider || en.isViper) {
-                        player.poisonTimer = Math.max(player.poisonTimer, 4.0);
-                        player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
-                    }
-                    if (en.isWraith) {
-                        player.curseTimer = Math.max(player.curseTimer, 4.5);
-                    }
                     if (player.invuln <= 0) {
+                        if (en.isSpider || en.isViper) {
+                            player.poisonTimer = Math.max(player.poisonTimer, 4.0);
+                            player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
+                        }
+                        if (en.isWraith) {
+                            player.curseTimer = Math.max(player.curseTimer, 4.5);
+                        }
                         damagePlayer(en.dmg, en.x, en.y);
                         if (en.isSpider || en.isViper) addFloatingText(player.x, player.y - 38, '☠️ 독 중독! (도트 피해)', '#a3e635');
                         if (en.isWraith) addFloatingText(player.x, player.y - 38, '👻 저주! (공격력 -35%)', '#c4b5fd');
+                    } else {
+                        tryJustDodge(); // v2.1 : 대시로 접촉 타격을 흘리면 저스트 회피
                     }
                 }
                 // v1.9 혼란 : 혼란에 빠진 몹이 다른 몹을 붙잡으면 서로 공격한다
@@ -13183,6 +13666,23 @@
                 ctx.fillStyle = `rgba(239, 68, 68, ${hurtFlash * 0.35})`;
                 ctx.fillRect(0, 0, width, height);
             }
+
+            // v2.1 : 저스트 회피 — 짧은 시안/흰색 섬광
+            if ((player.justDodgeFlash || 0) > 0) {
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                const jdA = Math.min(1, player.justDodgeFlash);
+                const jdG = ctx.createRadialGradient(width * 0.5, height * 0.5, Math.min(width, height) * 0.12, width * 0.5, height * 0.5, Math.max(width, height) * 0.62);
+                jdG.addColorStop(0, 'rgba(255,255,255,0)');
+                jdG.addColorStop(0.5, `rgba(165, 243, 252, ${jdA * 0.14})`);
+                jdG.addColorStop(1, `rgba(103, 232, 249, ${jdA * 0.34})`);
+                ctx.fillStyle = jdG;
+                ctx.fillRect(0, 0, width, height);
+                ctx.restore();
+            }
+
+            // v2.1 : 우측 KOF식 픽셀 콤보 카운터
+            drawComboCounter();
 
             ctx.restore();
         }
