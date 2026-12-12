@@ -7842,9 +7842,9 @@
 
         function drawComboCounter() {
             if (comboCount < 2 || isPaused) return;
-            const small = width < 768;
-            const rightX = width - (small ? 14 : 26);
-            const centerY = small ? Math.round(height * 0.30) : Math.round(Math.max(160, height * 0.27));
+            const small = width < 768 || height < 520; // 800x360 가로 폰도 모바일 크기로
+            const rightX = width - (small ? 20 : 30);
+            const centerY = small ? Math.round(height * 0.29) : Math.round(Math.max(170, height * 0.27));
             const tier = comboTierStyle(comboCount);
             const grade = comboGrade(comboCount);
             const now = performance.now() / 1000;
@@ -7853,7 +7853,7 @@
             const shakeX = Math.sin(comboPop * 70) * 8 * (1 - popT);
             const shakeY = Math.cos(comboPop * 55) * 4 * (1 - popT * 0.6);
             const text = String(comboCount);
-            const px = small ? 5 : 7;
+            const px = small ? 6 : 8;
             const numberW = text.length * 5 * px + (text.length - 1) * px;
             const numberCenterX = rightX - numberW / 2;
 
@@ -11132,7 +11132,7 @@
                             en.tentWaveSeed = Math.random() * 100;
                             screenShake = Math.max(screenShake, 15);
                             playSound('heavy');
-                            shockwaves.push({ x: lx, y: ly, r: 26, maxR: 330, color: '#22d3ee', life: 0.6, maxLife: 0.6 });
+                            shockwaves.push({ x: lx, y: ly, r: 26, maxR: 290, color: '#22d3ee', life: 0.6, maxLife: 0.6 }); // v2.1 : 파도 링과 같은 290px
                             shockwaves.push({ x: lx, y: ly, r: 14, maxR: 150, color: '#a5f3fc', life: 0.36, maxLife: 0.36 });
                             spawnParticles(lx, ly, '#38bdf8', 26, 250, { groundY: ly + 26, bounces: 1 });
                             spawnParticles(lx, ly, '#a5f3fc', 18, 190);
