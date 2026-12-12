@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.0.2';
-        const GAME_BUILD_NUMBER = '20261212.5';
+        const GAME_BUILD_VERSION = 'v2.0.3';
+        const GAME_BUILD_NUMBER = '20261212.6';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2373,7 +2373,14 @@
             '^': '#67e8f9', // 심해 발광 포인트
             '*': '#0e7490', // 갑오징어 중간 청록
             '!': '#a5f3fc', // 갑오징어 하이라이트
-            '~': '#1e1b4b'  // 짙은 먹물
+            '~': '#1e1b4b', // 짙은 먹물
+            // v2.0.3 머맨(물고기 인간) — 청록/비취 비늘
+            '=': '#14b8a6', // 머맨 몸통 청록 비늘
+            '+': '#0d9488', // 머맨 진한 청록 지느러미/그림자
+            '$': '#5eead4', // 머맨 밝은 비취 하이라이트
+            // v2.0.3 전기말미잘 — 보라 촉수 + 전류 포인트
+            '?': '#d8b4fe', // 말미잘 연보라 촉수
+            ':': '#7e22ce'  // 말미잘 진보라 몸통
         };
 
         const MERC_SPRITES = {
@@ -2681,6 +2688,35 @@
                 '...##@@@@@@##...',
                 '.....######.....',
                 '......####......',
+            ],
+            // v2.0.3 머맨(물고기 인간) — 삼지창을 든 청록/비취 물고기 인간
+            merman: [
+                '.........h..',
+                '.......h.h.h',
+                '.......hhhhh',
+                '.........h..',
+                '....+....h..',
+                '...+++===h..',
+                '..+$=$W$Wh..',
+                '..==$==$$h..',
+                '.+..=====h..',
+                '++..======..',
+                '.+..=$=$=h..',
+                '...==.==....',
+                '...++..++...'
+            ],
+            // v2.0.3 전기말미잘 — 너울거리는 보라 촉수 + 노란/시안 전류 포인트
+            electric_anemone: [
+                '..Y...Y..Y..',
+                '.^?...Y..Y..',
+                '.?^?..:?..:.',
+                '.??:???:???.',
+                '..?????::?..',
+                '.^:???:::?^.',
+                '..:::^^:::..',
+                '.:::YYYY:::.',
+                '..::::::::..',
+                '.::::::::::.'
             ]
         };
 
@@ -3050,7 +3086,32 @@
                 ctx.fillRect(Math.floor(px) - 2, Math.floor(py) - 2, 5, 5);
             };
 
-            if (lashStrike) {
+            const grabState = en.tentGrabState || 'none';
+            const grabActive = grabState === 'coil' || grabState === 'fling' || state === 'grab_hold' || state === 'grab_fling';
+            if (grabActive) {
+                // v2.0.3 : 플레이어를 감은 다리를 뻗은 채 유지 + 뒤쪽 반 바퀴 링
+                const legAng = (typeof en.tentGrabLeg === 'number') ? en.tentGrabLeg : (en.tentAngle || Math.PI * 0.5);
+                const distP = Math.hypot(player.x - cx, player.y - cy);
+                const legLen = grabState === 'coil' ? Math.min(LASH_REACH, Math.max(60, distP)) : 70;
+                drawLeg(legAng, legLen, 17, grabState === 'coil' ? 0.08 : 0.2, 0.6, -26);
+                if (grabState === 'coil') {
+                    const t2 = performance.now() / 1000;
+                    for (let ring = 0; ring < 3; ring++) {
+                        const ry = player.y - 26 + ring * 10;
+                        const rx = 15 + ring * 2 + Math.sin(t2 * 11 + ring * 1.7) * 1.8;
+                        const rot = t2 * 3.6 + ring * 2.2;
+                        for (let i = 0; i < 22; i++) {
+                            const a = (i / 22) * Math.PI * 2 + rot;
+                            if (Math.sin(a) >= -0.25) continue; // 앞쪽 반은 플레이어 위에 덧그린다
+                            ctx.fillStyle = i % 2 ? '#0f766e' : '#14b8a6';
+                            ctx.fillRect(Math.floor(player.x + Math.cos(a) * rx) - 2, Math.floor(ry + Math.sin(a) * rx * 0.42) - 2, 4, 4);
+                        }
+                    }
+                }
+                [-0.34, 0, 0.34].forEach((off, i) => {
+                    drawLeg(Math.PI * 0.5 + off, shortLen * 0.6, 10, 0.18, 3 + i);
+                });
+            } else if (lashStrike) {
                 const extArr = en.tentLashExt || [0, 0];
                 (en.tentLashAngles || []).forEach((la, i) => {
                     // v2.0.1 : 뻗는 사거리 430 → 290 (판정 REACH와 동일)
@@ -3083,6 +3144,32 @@
                     drawLeg(baseAngles[i], long ? longLen : shortLen, long ? 12 : 9, sway, i * 1.9);
                 }
             }
+        }
+
+        // v2.0.3 : 플레이어를 돌돌 감은 촉수 링의 앞쪽 반 — 플레이어 스프라이트 위에 덧그린다
+        function drawTentacleGrabOverlay() {
+            let owner = null;
+            for (const en of enemies) {
+                if (en.isTentacle && en.tentGrabState === 'coil') { owner = en; break; }
+            }
+            if (!owner) return;
+            const px = player.x, py = player.y;
+            const t = performance.now() / 1000;
+            const put = (x, y, s, c) => { ctx.fillStyle = c; ctx.fillRect(Math.floor(x - s / 2), Math.floor(y - s / 2), s, s); };
+            for (let ring = 0; ring < 3; ring++) {
+                const ry = py - 26 + ring * 10;
+                const rx = 15 + ring * 2 + Math.sin(t * 11 + ring * 1.7) * 1.8;
+                const rot = t * 3.6 + ring * 2.2;
+                for (let i = 0; i < 22; i++) {
+                    const a = (i / 22) * Math.PI * 2 + rot;
+                    if (Math.sin(a) < -0.25) continue; // 뒤쪽 반은 아래에서 이미 그렸다
+                    put(px + Math.cos(a) * rx, ry + Math.sin(a) * rx * 0.42, 4, i % 4 === 0 ? '#5eead4' : (i % 2 ? '#0f766e' : '#14b8a6'));
+                }
+                // 휘감긴 촉수 끝이 위로 꿈틀
+                put(px + Math.cos(rot * 0.5) * (rx + 5), ry - 9 + Math.sin(t * 9 + ring) * 3, 4, '#67e8f9');
+            }
+            // 버둥거리며 떨어지는 물방울
+            if (Math.random() < 0.55) put(px + (Math.random() - 0.5) * 34, py - 30 + Math.random() * 34, 3, '#a5f3fc');
         }
 
         // ==========================================
@@ -4820,6 +4907,8 @@
             { type: 'mummy',      name: '미라',          cat: 'normal', tag: '속박',              trait: '짧은 붕대 발사 · 속박(이동 불가) · 낮은 피해' },
             { type: 'viper',      name: '독사',          cat: 'normal', tag: '독침 / 중독',       trait: '기어다니며 독침 발사 · 중독 효과' },
             { type: 'gargoyle',   name: '가고일',        cat: 'normal', tag: '석상 / 불기둥',     trait: '비행 급습 · 입에서 일자 불기둥' },
+            { type: 'merman',     name: '머맨',          cat: 'normal', tag: '중견 / 도약',       trait: '삼지창 리프 어택 · 착지 정면 130° 물보라' },
+            { type: 'electric_anemone', name: '전기말미잘', cat: 'normal', tag: '감전 / 주기',     trait: '방전 ON/OFF 주기 · 방전 중 접촉 시 긴 경직·짧은 넉백' },
             { type: 'abyss_lord', name: '심연의 군주',   cat: 'boss',   tag: '보스 / 광역',       trait: '광역 폭발 & 무차별 낙뢰 · 궤도 구체 · 잡아 던지기' },
             { type: 'chimera',    name: '키메라',        cat: 'boss',   tag: '보스 / 기습',       trait: '원거리 급습 · 독 발사 · 180도 할퀴기' },
             { type: 'death_knight', name: '데스나이트',  cat: 'boss',   tag: '보스 / 돌진',       trait: '낫 투척·회귀(범위 예고) · 회전 돌진 · 블랙홀 인력' },
@@ -5274,7 +5363,7 @@
             const x = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x + Math.cos(angle) * dist));
             const y = Math.max(40, Math.min(WORLD_HEIGHT - 40, player.y + Math.sin(angle) * dist));
             spawnEnemy(type, x, y);
-            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
+            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
             addFloatingText(player.x, player.y - 45, `${names[type]} 소환!`, '#facc15');
             playSound('magic');
         }
@@ -5292,6 +5381,7 @@
             frostIceWaves = [];
             abyssThrowTrails = [];
             iceWalls = [];
+            player.tentGrabTimer = 0;
             addFloatingText(player.x, player.y - 45, '모든 적 제거됨', '#94a3b8');
         }
 
@@ -5583,7 +5673,7 @@
                 attackTimer: 0, attackCooldown: 0, invuln: 0,
                 dashTimer: 0, dashCooldown: 0, dashVx: 0, dashVy: 0, dashAttackWindow: 0,
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
-                hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0,
+                hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0, tentGrabTimer: 0,
                 poisonTimer: 0, poisonTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, comboBuffTimer: 0
             });
             // v1.8 : 소모품 수량·상인·버프 초기화 (장착 슬롯은 유지)
@@ -6342,6 +6432,8 @@
             mummy:      { hp: 85,  speed: 24, radius: 18, dmg: 5,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
             viper:      { hp: 78,  speed: 56, radius: 18, dmg: 11, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
             gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
+            merman:     { hp: 118, speed: 34, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
+            electric_anemone: { hp: 104, speed: 26, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
             abyss_lord:   { hp: 680, speed: 22, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true },
             chimera:      { hp: 820, speed: 26, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
             death_knight: { hp: 880, speed: 24, radius: 46, dmg: 28, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
@@ -6396,6 +6488,27 @@
                 isFrostQueen: !!stats.isFrostQueen,
                 isHydra: !!stats.isHydra,
                 isTentacle: !!stats.isTentacle,
+                isMerman: !!stats.isMerman,
+                isAnemone: !!stats.isAnemone,
+                merLeapCd: 1.2 + Math.random() * 1.4,
+                merLeapState: 'none',
+                merLeapTimer: 0,
+                merLeapT: 0,
+                merLeapH: 0,
+                merLeapAngle: 0,
+                merLeapStartX: 0,
+                merLeapStartY: 0,
+                merLeapTargetX: 0,
+                merLeapTargetY: 0,
+                anePhase: 'off',
+                aneTimer: 0.9 + Math.random() * 1.3,
+                aneWobble: Math.random() * Math.PI * 2,
+                aneHitCd: 0,
+                tentGrabState: 'none',
+                tentGrabTimer: 0,
+                tentGrabLeg: null,
+                tentGrabHoldX: 0,
+                tentGrabHoldY: 0,
                 tentPatternIdx: 0,
                 tentActionCd: 2.4,
                 tentState: 'idle',
@@ -6476,6 +6589,101 @@
             });
         }
 
+        // ===== v2.0.3 머맨 : 착지 정면 130° 부채꼴 물보라 =====
+        function mermanLandSplash(en) {
+            const ang = en.merLeapAngle || 0;
+            const HALF = (Math.PI * 130) / 180 / 2; // 정면 130° 부채꼴 (좌우 65°)
+            const RANGE = 96;
+            const lx = en.x, ly = en.y;
+            // 물보라 파편 — 부채꼴 안쪽으로만 튜다
+            for (let i = 0; i < 34; i++) {
+                const a = ang + (Math.random() - 0.5) * 2 * HALF;
+                const sp = 90 + Math.random() * 190;
+                const life = 0.28 + Math.random() * 0.3;
+                particles.push({
+                    x: lx + Math.cos(a) * 12,
+                    y: ly + Math.sin(a) * 10,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp * 0.7 - 40 - Math.random() * 45,
+                    size: 2 + Math.random() * 3,
+                    color: Math.random() < 0.4 ? '#ffffff' : (Math.random() < 0.6 ? '#e0f2fe' : '#67e8f9'),
+                    life, maxLife: life,
+                    drag: 0.08,
+                    shrink: true
+                });
+            }
+            // 부채꼴 끝 물마루 흰 거품
+            for (let i = 0; i < 15; i++) {
+                const a = ang + ((i / 14) - 0.5) * 2 * HALF;
+                const rr = RANGE * (0.55 + Math.random() * 0.45);
+                emitSpark(lx + Math.cos(a) * rr, ly + Math.sin(a) * rr * 0.8,
+                    Math.cos(a) * 26, Math.sin(a) * 26 - 22,
+                    i % 2 ? '#ffffff' : '#a5f3fc', 0.26 + Math.random() * 0.12, i % 3 === 0 ? 4 : 3);
+            }
+            shockwaves.push({ x: lx, y: ly, r: 10, maxR: RANGE, color: '#67e8f9', life: 0.3, maxLife: 0.3 });
+            spawnParticles(lx, ly + 6, '#0e7490', 10, 120, { groundY: ly + 16, bounces: 1 });
+            playSound('heavy');
+            screenShake = Math.max(screenShake, 5);
+            // 타격 판정 — 정면 130° 부채꼴 안에 있을 때만
+            const pdx = player.x - lx, pdy = player.y - ly;
+            const pd = Math.hypot(pdx, pdy);
+            if (pd <= RANGE + 12) {
+                let diff = Math.atan2(pdy, pdx) - ang;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                if (Math.abs(diff) <= HALF && player.invuln <= 0) {
+                    damagePlayer(en.dmg, lx, ly);
+                }
+            }
+        }
+
+        // ===== v2.0.3 텐타클 패턴1 : 감기(코일) → 붙잡기 → 내던지기 =====
+        function startTentacleGrab(en, legAngle) {
+            if ((player.tentGrabTimer || 0) > 0) return; // 이미 감김·던짐 중
+            // 심연의 군주 잡기와 상태가 겹치지 않게
+            const abyssBusy = enemies.some(e => e !== en && (e.abyssGrabState === 'hold' || e.abyssGrabState === 'reach'));
+            if (abyssBusy) return;
+            const hpBefore = player.hp;
+            damagePlayer(en.dmg, en.x, en.y); // 총 피해 29 유지 (감기는 순간 적용)
+            if (player.hp >= hpBefore) return; // 회피(MISS) — 촉수가 헛감긴다
+            const dxp = player.x - en.x, dyp = player.y - en.y;
+            const d = Math.max(1, Math.hypot(dxp, dyp));
+            const a = Math.atan2(dyp, dxp);
+            en.tentGrabState = 'coil';
+            en.tentGrabLeg = legAngle;
+            en.tentGrabTimer = 0.45;
+            en.tentGrabHoldX = en.x + Math.cos(a) * Math.min(d, 116);
+            en.tentGrabHoldY = en.y + Math.sin(a) * Math.min(d, 116);
+            en.tentState = 'grab_hold';
+            en.tentLashExt = [0, 0];
+            en.tentLashWhip = 0;
+            player.kbVx = 0;
+            player.kbVy = 0;
+            player.tentGrabTimer = 1.15;
+            player.invuln = Math.max(player.invuln || 0, 0.45);
+            player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, 0.45);
+            addFloatingText(player.x, player.y - 46, '🌀 촉수에 감김!', '#5eead4');
+            spawnParticles(player.x, player.y, '#2dd4bf', 8, 130);
+            screenShake = Math.max(screenShake, 9);
+            playSound('hit');
+        }
+        function releaseTentacleGrab(en) {
+            if (!en || (en.tentGrabState || 'none') === 'none') return;
+            const wasCoil = en.tentGrabState === 'coil';
+            en.tentGrabState = 'none';
+            en.tentGrabLeg = null;
+            if (en.tentState === 'grab_hold' || en.tentState === 'grab_fling') {
+                en.tentState = 'idle';
+                en.tentActionCd = 1.6;
+            }
+            player.tentGrabTimer = 0;
+            if (wasCoil) {
+                player.hitStaggerTimer = Math.min(player.hitStaggerTimer || 0, 0.1);
+                addFloatingText(player.x, player.y - 42, '풀려났다!', '#a5f3fc');
+                spawnParticles(player.x, player.y, '#a5f3fc', 10, 120);
+            }
+        }
+
         // 웨이브별 한 번에 등장하는 몬스터 수: 초반부터 무쌍감을 주고 후반에는 대군이 몰려온다.
         function getHordeWaveCount() {
             if (wave <= 5) return 18;
@@ -6502,6 +6710,8 @@
                 ['orc',        7, 12 * heavyBoost],
                 ['minotaur',  11, 8 * heavyBoost],
                 ['gargoyle',  11, 7 * heavyBoost],
+                ['merman',     8, 9 * heavyBoost],
+                ['electric_anemone', 9, 8 * heavyBoost],
                 ['fire_giant',14, 7 * heavyBoost]
             ];
             return defs.filter(d => w >= d[1]).map(d => ({ type: d[0], weight: d[2] }));
@@ -8983,6 +9193,7 @@
             if (player.cdZ > 0) player.cdZ = Math.max(0, player.cdZ - dt);
             if (player.cdX > 0) player.cdX = Math.max(0, player.cdX - dt);
             if (player.hitStaggerTimer > 0) player.hitStaggerTimer = Math.max(0, player.hitStaggerTimer - dt);
+            if ((player.tentGrabTimer || 0) > 0) player.tentGrabTimer = Math.max(0, player.tentGrabTimer - dt);
             if (Math.abs(player.kbVx || 0) > 1 || Math.abs(player.kbVy || 0) > 1) {
                 player.x += (player.kbVx || 0) * dt;
                 player.y += (player.kbVy || 0) * dt;
@@ -10275,7 +10486,63 @@
                     const T = en.tentState || 'idle';
                     const aimAng = dist > 1 ? Math.atan2(dy, dx) : en.tentAngle;
 
-                    if (T === 'lash_windup') {
+                    if (T === 'grab_hold' || T === 'grab_fling') {
+                        // v2.0.3 : 촉수에 돌돌 감아 붙잡은 뒤(0.45초) 바깥으로 내던진다
+                        en.tentGrabTimer = Math.max(0, (en.tentGrabTimer || 0) - dt);
+                        if (T === 'grab_hold') {
+                            const k = Math.min(1, dt * 12);
+                            player.x += (en.tentGrabHoldX - player.x) * k;
+                            player.y += (en.tentGrabHoldY - player.y) * k;
+                            const jx = Math.sin(performance.now() * 0.021) * 1.6;
+                            const jy = Math.cos(performance.now() * 0.026) * 1.6;
+                            player.x = Math.max(24, Math.min(WORLD_WIDTH - 24, player.x + jx));
+                            player.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, player.y + jy));
+                            player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, 0.12);
+                            player.invuln = Math.max(player.invuln || 0, 0.1);
+                            if (Math.random() < 0.5) {
+                                const a = Math.random() * Math.PI * 2;
+                                const rr = 20 + Math.random() * 8;
+                                emitSpark(player.x + Math.cos(a) * rr, player.y - 6 + Math.sin(a) * rr * 0.8,
+                                    Math.cos(a) * 40, Math.sin(a) * 40 - 20,
+                                    Math.random() < 0.5 ? '#2dd4bf' : '#a5f3fc', 0.18, 3);
+                            }
+                            if (en.tentGrabTimer <= 0) {
+                                // 바깥 방향으로 휙 내던진다
+                                const throwAng = Math.atan2(player.y - en.y, player.x - en.x);
+                                en.tentGrabState = 'fling';
+                                en.tentGrabTimer = 0.55;
+                                en.tentState = 'grab_fling';
+                                player.kbVx = Math.cos(throwAng) * 690;
+                                player.kbVy = Math.sin(throwAng) * 690;
+                                player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, 0.32);
+                                player.invuln = Math.max(player.invuln || 0, 1.05); // 착지까지 무적
+                                player.tentGrabTimer = Math.max(player.tentGrabTimer || 0, 1.0);
+                                shockwaves.push({ x: player.x, y: player.y + 8, r: 10, maxR: 86, color: '#5eead4', life: 0.26, maxLife: 0.26 });
+                                spawnParticles(player.x, player.y, '#2dd4bf', 16, 190);
+                                addFloatingText(player.x, player.y - 44, '휙! 내던져짐', '#a5f3fc');
+                                playSound('heavy');
+                                screenShake = Math.max(screenShake, 11);
+                            }
+                        } else {
+                            // 던져진 플레이어 비행 궤적에 물보라
+                            if (Math.random() < 0.55) spawnParticles(player.x, player.y + 4, Math.random() < 0.5 ? '#a5f3fc' : '#67e8f9', 1, 45);
+                            if (en.tentGrabTimer <= 0) {
+                                // 착지 — 물보라·먼지 파티클
+                                spawnParticles(player.x, player.y + 14, '#67e8f9', 20, 200, { groundY: player.y + 20, bounces: 1 });
+                                spawnParticles(player.x, player.y + 12, '#e0f2fe', 14, 160);
+                                spawnParticles(player.x, player.y + 14, '#cbd5e1', 10, 130);
+                                shockwaves.push({ x: player.x, y: player.y + 10, r: 8, maxR: 86, color: '#a5f3fc', life: 0.3, maxLife: 0.3 });
+                                addFloatingText(player.x, player.y - 36, '쿵!', '#94a3b8');
+                                playSound('heavy');
+                                screenShake = Math.max(screenShake, 6);
+                                en.tentGrabState = 'none';
+                                en.tentGrabLeg = null;
+                                en.tentState = 'idle';
+                                en.tentActionCd = 2.0;
+                                player.tentGrabTimer = 0;
+                            }
+                        }
+                    } else if (T === 'lash_windup') {
                         en.tentTimer -= dt * rate;
                         if (Math.random() < 0.5) {
                             en.tentLashAngles.forEach(la => {
@@ -10307,7 +10574,7 @@
                                 const along = relX * Math.cos(la) + relY * Math.sin(la);
                                 const perp = Math.abs(-relX * Math.sin(la) + relY * Math.cos(la));
                                 if (along > 14 && along < REACH && perp < HALF + 12) {
-                                    if (player.invuln <= 0) damagePlayer(en.dmg, en.x, en.y);
+                                    if (player.invuln <= 0) startTentacleGrab(en, la); // v2.0.3 : 맞으면 촉수가 돌돌 감아 던진다
                                     break;
                                 }
                             }
@@ -10552,7 +10819,7 @@
                             const handX = en.x + Math.cos(en.abyssGrabAngle) * en.abyssGrabReachDist;
                             const handY = en.y + Math.sin(en.abyssGrabAngle) * en.abyssGrabReachDist;
 
-                            if (!en.abyssGrabbedPlayer && player.invuln <= 0 && Math.hypot(player.x - handX, player.y - handY) <= 38) {
+                            if (!en.abyssGrabbedPlayer && player.invuln <= 0 && (player.tentGrabTimer || 0) <= 0 && Math.hypot(player.x - handX, player.y - handY) <= 38) {
                                 en.abyssGrabbedPlayer = true;
                                 en.abyssGrabState = 'hold';
                                 en.abyssGrabTimer = 0.45;
@@ -10821,6 +11088,127 @@
                             en.y += (dy / dist) * spd * dt;
                         }
                     }
+                } else if (en.isMerman) {
+                    // v2.0.3 머맨 : 중거리에서 짧은 예고 뒤 가벼운 리프 어택 → 착지 정면 130° 물보라
+                    const rate = en.slowTimer > 0 ? 0.55 : 1;
+                    if (en.merLeapState === 'leap') {
+                        en.merLeapTimer -= dt * rate;
+                        en.merLeapT = Math.min(1, 1 - Math.max(0, en.merLeapTimer) / 0.45);
+                        const lt = en.merLeapT;
+                        en.x = en.merLeapStartX + (en.merLeapTargetX - en.merLeapStartX) * lt;
+                        en.y = en.merLeapStartY + (en.merLeapTargetY - en.merLeapStartY) * lt;
+                        en.merLeapH = Math.sin(lt * Math.PI);
+                        if (Math.random() < 0.55) {
+                            spawnParticles(en.x, en.y, Math.random() < 0.5 ? '#67e8f9' : '#a5f3fc', 1, 60);
+                        }
+                        if (en.merLeapTimer <= 0) {
+                            en.merLeapState = 'none';
+                            en.merLeapH = 0;
+                            en.merLeapT = 0;
+                            mermanLandSplash(en);
+                        }
+                    } else {
+                        en.merLeapCd -= dt * rate;
+                        if (en.merLeapCd <= 0 && dist >= 80 && dist <= 180 && (Math.abs(dx) + Math.abs(dy)) > 2) {
+                            en.merLeapCd = 2.6 + Math.random() * 0.6; // 쿨타임 2.6~3.2초
+                            const leapAng = Math.atan2(dy, dx);
+                            const leapDist = Math.min(168, Math.max(64, dist));
+                            en.merLeapAngle = leapAng;
+                            en.merLeapStartX = en.x;
+                            en.merLeapStartY = en.y;
+                            en.merLeapTargetX = Math.max(34, Math.min(WORLD_WIDTH - 34, en.x + Math.cos(leapAng) * leapDist));
+                            en.merLeapTargetY = Math.max(34, Math.min(WORLD_HEIGHT - 34, en.y + Math.sin(leapAng) * leapDist));
+                            // 0.35초 점프 예고 (제자리 흰 점멸) — 방향은 전조 시점에 고정
+                            startEnemyWindup(en, 0.35, () => {
+                                if (en.hp <= 0) return;
+                                en.merLeapState = 'leap';
+                                en.merLeapTimer = 0.45;
+                                en.merLeapT = 0;
+                                en.merLeapH = 0;
+                                playSound('slash');
+                            });
+                        } else if (dist > 1) {
+                            en.x += (dx / dist) * spd * dt;
+                            en.y += (dy / dist) * spd * dt;
+                        }
+                    }
+                } else if (en.isAnemone) {
+                    // v2.0.3 전기말미잘 : 평소 너울너울 이동 → 0.4초 노란 예고 → 1.0초 방전(감전) → OFF
+                    const rate = en.slowTimer > 0 ? 0.55 : 1;
+                    en.aneWobble += dt * 3.2 * rate;
+                    en.aneTimer -= dt * rate;
+                    if (en.anePhase === 'off') {
+                        if (dist > 1) {
+                            en.x += (dx / dist) * spd * dt;
+                            en.y += (dy / dist) * spd * dt;
+                        }
+                        if (en.aneTimer <= 0) {
+                            en.anePhase = 'warn';
+                            en.aneTimer = 0.4;
+                            en.vx = 0;
+                            en.vy = 0;
+                            playSound('magic');
+                        }
+                    } else if (en.anePhase === 'warn') {
+                        // 0.4초 노란 전기 점멸 예고 — 그 자리에 서서 지직거릴 준비
+                        en.vx = 0;
+                        en.vy = 0;
+                        if (Math.random() < 0.55) {
+                            const tw = en.aneWobble;
+                            spawnParticles(en.x + Math.cos(tw) * 16, en.y - 14 - Math.random() * 10, Math.random() < 0.5 ? '#fde047' : '#facc15', 1, 45);
+                        }
+                        if (en.aneTimer <= 0) {
+                            en.anePhase = 'on';
+                            en.aneTimer = 1.0;
+                            en.aneHitCd = 0;
+                            en.teleTimer = 0;
+                            playSound('lightning');
+                            screenShake = Math.max(screenShake, 4);
+                            for (let i = 0; i < 10; i++) {
+                                const a = Math.random() * Math.PI * 2;
+                                emitSpark(en.x + Math.cos(a) * 20, en.y - 8 + Math.sin(a) * 12, Math.cos(a) * 70, Math.sin(a) * 70, i % 2 ? '#fde047' : '#67e8f9', 0.22, 3);
+                            }
+                        }
+                    } else {
+                        // 1.0초 방전 — 지직지직 전기 스파크, 닿으면 감전 긴 경직 + 짧은 넉백
+                        if (Math.random() < 0.85) {
+                            const a = Math.random() * Math.PI * 2;
+                            const rr = 12 + Math.random() * 16;
+                            emitSpark(en.x + Math.cos(a) * rr, en.y - 6 + Math.sin(a) * rr * 0.8,
+                                Math.cos(a) * 40 + (Math.random() - 0.5) * 40, -30 - Math.random() * 40,
+                                Math.random() < 0.55 ? '#fde047' : '#67e8f9', 0.16 + Math.random() * 0.14, Math.random() < 0.5 ? 3 : 2);
+                        }
+                        en.aneHitCd = Math.max(0, (en.aneHitCd || 0) - dt);
+                        if (en.aneHitCd <= 0 && dist <= en.radius + 20 && player.invuln <= 0 && !lureT && !confused && !feared) {
+                            const hpBefore = player.hp;
+                            damagePlayer(en.dmg, en.x, en.y);
+                            if (player.hp < hpBefore) {
+                                // 감전 : 긴 경직(0.55초, 판금 갑옷은 55% 단축) + 짧은 넉백
+                                const stag = 0.55 * (hasEquip('plate_armor') ? 0.45 : 1);
+                                player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, stag);
+                                const kbAng = Math.atan2(player.y - en.y, player.x - en.x);
+                                player.kbVx = Math.cos(kbAng) * 235;
+                                player.kbVy = Math.sin(kbAng) * 235;
+                                addFloatingText(player.x, player.y - 42, '⚡ 감전! 긴 경직', '#fde047');
+                                shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: en.radius + 34, color: '#fde047', life: 0.22, maxLife: 0.22 });
+                                for (let i = 0; i < 14; i++) {
+                                    const a = Math.random() * Math.PI * 2;
+                                    emitSpark(player.x, player.y - 6, Math.cos(a) * (60 + Math.random() * 90), Math.sin(a) * (60 + Math.random() * 90) - 20, i % 2 ? '#fde047' : '#67e8f9', 0.24, 3);
+                                }
+                                playSound('lightning');
+                                screenShake = Math.max(screenShake, 7);
+                            }
+                            en.aneHitCd = 0.55;
+                        }
+                        if (en.aneTimer <= 0) {
+                            en.anePhase = 'off';
+                            en.aneTimer = 1.4;
+                        }
+                    }
+                    // 방전 OFF 구간의 일반 접촉 피해 (감전 아님)
+                    if (en.anePhase === 'off' && !lureT && !confused && !feared && dist < en.radius + 16 && player.invuln <= 0) {
+                        damagePlayer(en.dmg, en.x, en.y);
+                    }
                 } else if (en.ranged) {
                     if (dist > 260) {
                         en.x += (dx / dist) * spd * dt;
@@ -11068,7 +11456,7 @@
                 // 허수아비에 유인된 동안은 플레이어 접촉 피해 없음 (dist는 유인 대상까지의 거리)
                 // v1.9 : 혼란·공포 상태의 일반 몹은 플레이어를 공격하지 않는다
                 // v1.9.4 : 보스는 접촉 피해 대신 전조 있는 근접 휘두르기로 플레이어를 공격한다
-                if (!lureT && !confused && !feared && !en.isBoss && dist < en.radius + 16) {
+                if (!lureT && !confused && !feared && !en.isBoss && !en.isAnemone && dist < en.radius + 16) {
                     if (en.isSpider || en.isViper) {
                         player.poisonTimer = Math.max(player.poisonTimer, 4.0);
                         player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
@@ -11097,7 +11485,7 @@
                 if (en.hp <= 0) {
                     en.vx = 0;
                     en.vy = 0;
-                    if (en.isTentacle) clearInkBlind(); // v2.0 : 먹물 보스 사망 시 화면 흐림 즉시 해제
+                    if (en.isTentacle) { clearInkBlind(); releaseTentacleGrab(en); } // v2.0 : 먹물 보스 사망 시 화면 흐림 즉시 해제 / v2.0.3 : 감김·던짐 상태 해제
                     const enSprite = ENEMY_SPRITES[en.type];
                     const enYOffset = (en.isHarpy || en.isGargoyle) ? Math.sin(en.wingPhase) * 4 - 5 : 0;
                     const bossCorpseId = en.isBoss ? ++bossCorpseSeq : undefined;
@@ -11901,10 +12289,13 @@
                 // v2.0 : 텐타클은 점프 중일 때 몸통이 떠오르고 작아진다
                 const tentJumpLift = en.isTentacle ? -(en.tentJumpH || 0) * 118 : 0;
                 const drawScale = en.isTentacle ? en.scale * (1 - 0.20 * (en.tentJumpH || 0)) : en.scale;
-                const yOffset = (en.isHarpy || en.isGargoyle)
+                const yOffset = ((en.isHarpy || en.isGargoyle)
                     ? Math.sin(en.wingPhase) * 4 - 5 + swoopArcLift
-                    : (en.isViper ? Math.cos(en.slitherPhase * 2) * 1.6 : 0) + tentJumpLift;
-                const slitherX = en.isViper ? Math.sin(en.slitherPhase) * 3.2 : 0;
+                    : (en.isViper ? Math.cos(en.slitherPhase * 2) * 1.6 : 0) + tentJumpLift)
+                    + (en.isMerman ? -(en.merLeapH || 0) * 42 : 0)
+                    + (en.isAnemone ? Math.sin(en.aneWobble || 0) * 2.5 : 0);
+                const slitherX = (en.isViper ? Math.sin(en.slitherPhase) * 3.2 : 0)
+                    + (en.isAnemone ? Math.sin((en.aneWobble || 0) * 0.7) * 2.2 : 0);
                 const staggerShakeX = (en.staggerTimer || 0) > 0
                     ? Math.sin(performance.now() * 0.085) * (en.isBoss ? 2.5 : 3.5)
                     : 0;
@@ -11954,6 +12345,53 @@
                 // v2.0 : 텐타클(거대 갑오징어) — 다리 5개·전조·회전·파도 연출
                 if (en.isTentacle) {
                     drawTentacleBossFx(en, en.x + staggerShakeX + slitherX, en.y + yOffset, drawScale);
+                }
+                // v2.0.3 : 전기말미잘 — 예고(노란 점멸) / 방전(지직지직 전기 스파크) 연출
+                if (en.isAnemone) {
+                    const nowMs = performance.now();
+                    if (en.anePhase === 'warn') {
+                        if (Math.floor(nowMs / 70) % 2 === 0) {
+                            ctx.save();
+                            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.ellipse(en.x, en.y + 10, en.radius + 9, (en.radius + 9) * 0.45, 0, 0, Math.PI * 2);
+                            ctx.stroke();
+                            ctx.fillStyle = '#fde047';
+                            for (let i = 0; i < 6; i++) {
+                                const a = (i / 6) * Math.PI * 2 + nowMs * 0.004;
+                                ctx.fillRect(Math.floor(en.x + Math.cos(a) * (en.radius + 6)) - 2, Math.floor(en.y - 6 + Math.sin(a) * (en.radius + 6) * 0.7) - 2, 4, 4);
+                            }
+                            ctx.restore();
+                        }
+                    } else if (en.anePhase === 'on') {
+                        const R = en.radius + 15;
+                        ctx.save();
+                        // 촉수 주변을 감싸는 지직지직 전기 픽셀
+                        for (let i = 0; i < 12; i++) {
+                            const n = dpHash01(i * 3.7 + Math.floor(nowMs / 55));
+                            const a = (i / 12) * Math.PI * 2 + Math.sin(nowMs * 0.01 + i) * 0.5;
+                            const rr = R * (0.55 + n * 0.55);
+                            ctx.fillStyle = n < 0.5 ? '#fde047' : (n < 0.85 ? '#67e8f9' : '#ffffff');
+                            const s = n > 0.7 ? 4 : 3;
+                            ctx.fillRect(Math.floor(en.x + Math.cos(a) * rr) - 1, Math.floor(en.y - 6 + Math.sin(a) * rr * 0.7) - 1, s, s);
+                        }
+                        // 위로 튀는 노란 전기 선
+                        ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+                        ctx.lineWidth = 2;
+                        for (let k = 0; k < 2; k++) {
+                            const seedN = Math.floor(nowMs / 60) + k * 17;
+                            const bx = en.x + (dpHash01(seedN) - 0.5) * R * 1.2;
+                            const by = en.y - 18;
+                            ctx.beginPath();
+                            ctx.moveTo(bx, by);
+                            for (let sIdx = 1; sIdx <= 3; sIdx++) {
+                                ctx.lineTo(bx + (dpHash01(seedN + sIdx) - 0.5) * 10, by - sIdx * 8);
+                            }
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                    }
                 }
 
                 if (en.isGargoyle && en.breathState === 'windup') {
@@ -12313,6 +12751,9 @@
                 ctx.fillRect(18, -1, 24, 2);
                 ctx.restore();
             }
+
+            // v2.0.3 : 텐타클에 감긴 동안 촉수 링 앞쪽 반을 플레이어 위에 덧그린다
+            drawTentacleGrabOverlay();
 
             // 검기: 도트 픽셀 호(arc)가 휘둘러지며 사라지는 이펙트
             slashEffects.forEach(s => {
