@@ -2961,6 +2961,19 @@
                     }
                 }
 
+                // (2b) 물마루 흰 테 — 파도 앞머리를 따라 흰 거품이 이어진다 (뜯긴 덩어리에서는 끊긴다)
+                for (let i = 0; i < segs; i++) {
+                    const a = (i / segs) * Math.PI * 2;
+                    const chunkN = dpHash01(Math.floor(i / chunk) * 2.3 + seed * 1.7);
+                    if (chunkN < holeN) continue;
+                    const n = dpHash01(i * 8.3 + seed * 2.1);
+                    if (n < 0.34) continue;
+                    const rr = r + 3 + Math.sin(a * 9 + seed * 2) * 1.5 + (n - 0.5) * (3 + breakup * 12);
+                    ctx.globalAlpha = (0.55 + n * 0.45) * (0.5 + lifeLeft * 0.5);
+                    ctx.fillStyle = n < 0.62 ? '#ffffff' : '#e0f2fe';
+                    put(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr, n > 0.8 ? 5 : 4);
+                }
+
                 // (3) 흰 포말 — 물마루에 겹겹이 일렁이는 거품. 멀어지면 덩어리째 뜯겨 성기게 남는다
                 const foamSegs = Math.round(segs * (0.95 - breakup * 0.3));
                 for (let i = 0; i < foamSegs; i++) {
@@ -2969,17 +2982,17 @@
                     const chunkN = dpHash01(Math.floor(i / chunk) * 5.1 + seed * 2.9);
                     if (chunkN < holeN * 0.8) continue;
                     const glint = 0.5 + 0.5 * Math.sin(a * 15 + seed * 4 + prog * 8);
-                    if (glint < 0.18 + breakup * 0.5) continue;
-                    if (n < breakup * (0.2 + 0.5 * dpHash01(i * 9.4 + seed))) continue;
+                    if (glint < 0.08 + breakup * 0.45) continue;
+                    if (n < breakup * (0.15 + 0.45 * dpHash01(i * 9.4 + seed))) continue;
                     const cos = Math.cos(a), sin = Math.sin(a);
                     const lump = Math.sin(a * 13 + seed * 6) * 2.5;
-                    const puffs = glint > 0.72 ? 3 : (glint > 0.45 ? 2 : 1);
+                    const puffs = glint > 0.7 ? 4 : (glint > 0.4 ? 3 : 2);
                     for (let q = 0; q < puffs; q++) {
                         const dq = dpHash01(i * (11.3 + q * 3.7) + seed * 5.1);
                         const rr = r + 6 + lump + q * 4 + (dq - 0.5) * (5 + breakup * 18);
                         ctx.globalAlpha = (0.5 + dq * 0.5) * (0.5 + lifeLeft * 0.5);
-                        ctx.fillStyle = dq < 0.5 ? '#ffffff' : '#e0f2fe';
-                        put(en.x + cos * rr, en.y + sin * rr, dq > 0.86 ? 6 : (dq > 0.5 ? 4 : 3));
+                        ctx.fillStyle = dq < 0.62 ? '#ffffff' : '#e0f2fe';
+                        put(en.x + cos * rr, en.y + sin * rr, dq > 0.88 ? 6 : (dq > 0.5 ? 5 : 4));
                     }
                 }
 
