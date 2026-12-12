@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.1.4';
-        const GAME_BUILD_NUMBER = '20261212.14';
+        const GAME_BUILD_VERSION = 'v2.1.5';
+        const GAME_BUILD_NUMBER = '20261212.15';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -6849,7 +6849,6 @@
         function checkTentacleLashHit(en) {
             if (en.tentLashHit) return;
             if ((player.tentGrabTimer || 0) > 0) return; // 이미 감김·던짐 중
-            if (player.invuln > 0) { tryJustDodge(); return; } // v2.1 : 대시로 다리를 흘리면 저스트 회피
             const extArr = en.tentLashExt || [0, 0];
             const angles = en.tentLashAngles || [];
             for (let i = 0; i < angles.length; i++) {
@@ -6861,6 +6860,10 @@
                     const rr = p.half + 16; // 다리 두께 절반 + 플레이어 몸통
                     const dx = player.x - p.x, dy = player.y - p.y;
                     if (dx * dx + dy * dy <= rr * rr) {
+                        // v2.1.5 : 저스트 회피는 실제 다리 곡선에 닿았을 때만 발동한다.
+                        // (기존엔 거리 판정보다 앞에서 무조건 발동해, 맵 반대편에 떨어져 있어도 대시 타이밍만 맞으면 떴다)
+                        // 닿아서 흘린 경우엔 en.tentLashHit을 잠그지 않아 다리를 스쳐 지나갈 때 다시 판정된다.
+                        if (player.invuln > 0) { tryJustDodge(); return; }
                         const before = en.tentGrabState || 'none';
                         startTentacleGrab(en, angles[i]); // v2.0.3 : 맞으면 촉수가 돌돌 감아 던진다
                         if ((en.tentGrabState || 'none') !== before) en.tentLashHit = true;
