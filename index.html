@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.1';
-        const GAME_BUILD_NUMBER = '20261212.10';
+        const GAME_BUILD_VERSION = 'v2.1.1';
+        const GAME_BUILD_NUMBER = '20261212.11';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2853,6 +2853,22 @@
         function startAttackTelegraph(en, dur) {
             if (!en) return;
             en.teleTimer = Math.max(en.teleTimer || 0, dur + 0.06);
+        }
+
+        // v2.1.1 : 보스 공격 패턴을 고정 순환 대신 무작위로 고른다.
+        // 바로 직전에 쓴 패턴(en.lastPattern)만 후보에서 빼서 같은 기술이 연속으로 도배되지 않게 한다.
+        // count : 이 보스가 가진 패턴 수(0 ~ count-1)
+        function pickBossPattern(en, count) {
+            const pool = [];
+            for (let i = 0; i < count; i++) pool.push(i);
+            if (pool.length === 0) return 0;
+            let candidates = pool.length > 1
+                ? pool.filter(p => p !== en.lastPattern)
+                : pool;
+            if (candidates.length === 0) candidates = pool;
+            const picked = candidates[Math.floor(Math.random() * candidates.length)];
+            en.lastPattern = picked;
+            return picked;
         }
 
         // ===== v2.0 : 텐타클(거대 갑오징어) 보스 전용 다리·전조·파도 렌더링 =====
@@ -6545,6 +6561,7 @@
                 tentGrabHoldX: 0,
                 tentGrabHoldY: 0,
                 tentPatternIdx: 0,
+                lastPattern: -1, // v2.1.1 : 직전에 쓴 공격 패턴(무작위 선택에서 연속 중복 방지)
                 tentActionCd: 2.4,
                 tentState: 'idle',
                 tentTimer: 0,
@@ -10717,8 +10734,8 @@
                         }
                         en.hydraActionCd -= dt * rate;
                         if (en.hydraActionCd <= 0 && dist < 580 && dx !== 0 && dy !== 0) {
-                            const pattern = en.hydraPatternIdx % 3;
-                            en.hydraPatternIdx++;
+                            // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
+                            const pattern = pickBossPattern(en, 3);
                             const ang = Math.atan2(dy, dx);
                             if (pattern === 0) {
                                 // 패턴 1: 머리 1~3개 뻗어 호 범위 공격
@@ -10759,8 +10776,8 @@
                         }
                         en.chimeraActionCd -= dt * rate;
                         if (en.chimeraActionCd <= 0 && dist < 560 && dx !== 0 && dy !== 0) {
-                            const pattern = en.chimeraPatternIdx % 3;
-                            en.chimeraPatternIdx++;
+                            // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
+                            const pattern = pickBossPattern(en, 3);
                             const ang = Math.atan2(dy, dx);
 
                             if (pattern === 0) {
@@ -10851,8 +10868,8 @@
                         }
                         en.dkActionCd -= dt * rate;
                         if (en.dkActionCd <= 0 && dist < 580 && dx !== 0 && dy !== 0) {
-                            const pattern = en.dkPatternIdx % 3;
-                            en.dkPatternIdx++;
+                            // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
+                            const pattern = pickBossPattern(en, 3);
                             const ang = Math.atan2(dy, dx);
 
                             if (pattern === 0) {
@@ -10918,8 +10935,8 @@
                     }
                     en.frostActionCd -= dt * rate;
                     if (en.frostActionCd <= 0 && dist < 640) {
-                        const patPair = en.frostPatternIdx % 3;
-                        en.frostPatternIdx++;
+                        // v2.1.1 : 2연타 조합([0,1]·[1,2]·[2,0])도 고정 순환 대신 무작위로 고르고, 직전 조합은 연속 제외
+                        const patPair = pickBossPattern(en, 3);
                         const activePats = patPair === 0 ? [0, 1] : (patPair === 1 ? [1, 2] : [2, 0]);
 
                         if (activePats.includes(0)) {
@@ -11003,7 +11020,7 @@
                         en.frostActionCd = 3.2;
                     }
                 } else if (en.isTentacle) {
-                    // v2.0 텐타클(거대 갑오징어) 보스 AI — 4패턴 순환
+                    // v2.0 텐타클(거대 갑오징어) 보스 AI — 4패턴 (v2.1.1 : 무작위 순서로 발동)
                     // 1) 8방향 중 무작위 2방향 긴 다리 뻗기  2) 점프 후 착지 + 360° 파도
                     // 3) 270° 먹물 발사(피격 시 화면 흐림)   4) 다리를 쭉 뻗고 360° 회전 전진
                     const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate();
@@ -11262,8 +11279,8 @@
                         }
                         en.tentActionCd -= dt * rate;
                         if (en.tentActionCd <= 0 && dist < 720 && (Math.abs(dx) + Math.abs(dy)) > 2) {
-                            const pattern = en.tentPatternIdx % 4;
-                            en.tentPatternIdx++;
+                            // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
+                            const pattern = pickBossPattern(en, 4);
                             if (pattern === 0) {
                                 // 패턴 1 : 8방향 중 2방향 긴 다리 뻗기 (0.45초 전조 — 흰 점멸 + 긴 다리 꿈틀)
                                 // v2.0.1 : 1방향은 플레이어와 가장 가까운 8방향(조준), 나머지 1방향은 남은 7방향 중 랜덤
@@ -11457,8 +11474,8 @@
                             // 스킬명 비표시
                             playSound('magic');
                         } else if (en.abyssActionCd <= 0 && dist < 520 && dx !== 0 && dy !== 0) {
-                            const pat = en.abyssPatternIdx % 3;
-                            en.abyssPatternIdx++;
+                            // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
+                            const pat = pickBossPattern(en, 3);
                             en.abyssActionCd = 3.2;
                             const cx = en.x;
                             const cy = en.y;
