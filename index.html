@@ -10327,10 +10327,15 @@
                             const pattern = en.tentPatternIdx % 4;
                             en.tentPatternIdx++;
                             if (pattern === 0) {
-                                // 패턴 1 : 8방향 중 무작위 2방향 긴 다리 뻗기 (0.45초 직선 예고선)
-                                const dirs = [0, 1, 2, 3, 4, 5, 6, 7];
-                                const picks = shuffleArray(dirs).slice(0, 2);
-                                en.tentLashAngles = picks.map(i => i * Math.PI / 4);
+                                // 패턴 1 : 8방향 중 2방향 긴 다리 뻗기 (0.45초 전조 — 흰 점멸 + 긴 다리 꿈틀)
+                                // v2.0.1 : 1방향은 플레이어와 가장 가까운 8방향(조준), 나머지 1방향은 남은 7방향 중 랜덤
+                                const STEP = Math.PI / 4;
+                                const toPx = player.x - en.x, toPy = player.y - en.y;
+                                const aimIdx = ((Math.round(Math.atan2(toPy, toPx) / STEP) % 8) + 8) % 8;
+                                const rest = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => i !== aimIdx);
+                                const randIdx = rest[Math.floor(Math.random() * rest.length)];
+                                en.tentLashAngles = [aimIdx, randIdx].map(i => i * STEP);
+                                en.tentLashAimIdx = aimIdx;
                                 en.tentLashExt = [0, 0];
                                 en.tentLashHit = false;
                                 en.tentState = 'lash_windup';
