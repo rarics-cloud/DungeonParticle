@@ -1851,8 +1851,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.0.5';
-        const GAME_BUILD_NUMBER = '20261212.8';
+        const GAME_BUILD_VERSION = 'v2.0.6';
+        const GAME_BUILD_NUMBER = '20261212.9';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -6639,6 +6639,53 @@
             }
         }
 
+        // ===== v2.0.6 텐타클 패턴1 : 뻗어 있는 다리 판정 =====
+        // 화면에 그려지는 다리(drawTentacleBossFx의 drawLeg)와 똑같은 곡선 위의 점들을 만든다.
+        // 물결치며 흔들리는 다리 모양 그대로 판정해야 "다리에 닿았는데 안 맞는다"가 없다.
+        function tentacleLashPoints(en, ang, length, swayAmt, seed) {
+            const pts = [];
+            if (length < 5) return pts;
+            const rootX = en.x;
+            const rootY = en.y + 30 * ((en.scale || 6.0) / 5.6) - 26; // drawLeg 뿌리(rootDy -26)와 동일
+            const wavePhase = (en.tentPhase || 0) * 1.5 + (en.tentLashWhip || 0);
+            const n = Math.max(6, Math.round(length / 9));
+            const step = length / n;
+            let px = rootX, py = rootY;
+            for (let s = 1; s <= n; s++) {
+                const t = s / n;
+                const a = ang + Math.sin(wavePhase + seed + t * 2.6) * swayAmt * (0.25 + t);
+                px += Math.cos(a) * step;
+                py += Math.sin(a) * step;
+                pts.push({ x: px, y: py, half: Math.max(4, Math.round(17 * (1 - t * 0.5))) * 0.5 });
+            }
+            return pts;
+        }
+        // 뻗어 있는 다리에 플레이어가 닿았는지 매 프레임 검사한다.
+        // 실제로 감겼을 때만 en.tentLashHit을 잠그므로, 처음 뻗는 순간을 피해도 계속 맞을 수 있다(패턴당 최대 1회 피격).
+        function checkTentacleLashHit(en) {
+            if (en.tentLashHit) return;
+            if ((player.tentGrabTimer || 0) > 0) return; // 이미 감김·던짐 중
+            if (player.invuln > 0) return;              // 무적 중엔 빗나간 것으로 잠그지 않고 계속 검사
+            const extArr = en.tentLashExt || [0, 0];
+            const angles = en.tentLashAngles || [];
+            for (let i = 0; i < angles.length; i++) {
+                const e = extArr[i] || 0;
+                if (e < 0.2) continue;
+                const pts = tentacleLashPoints(en, angles[i], LASH_REACH * e, 0.02 + 0.36 * e * e, i * 1.7);
+                for (let s = 0; s < pts.length; s++) {
+                    const p = pts[s];
+                    const rr = p.half + 16; // 다리 두께 절반 + 플레이어 몸통
+                    const dx = player.x - p.x, dy = player.y - p.y;
+                    if (dx * dx + dy * dy <= rr * rr) {
+                        const before = en.tentGrabState || 'none';
+                        startTentacleGrab(en, angles[i]); // v2.0.3 : 맞으면 촉수가 돌돌 감아 던진다
+                        if ((en.tentGrabState || 'none') !== before) en.tentLashHit = true;
+                        return; // 감겼으면 잠금 / 회피(MISS)·다른 잡기와 겹치면 다음 프레임에 다시
+                    }
+                }
+            }
+        }
+
         // ===== v2.0.3 텐타클 패턴1 : 감기(코일) → 붙잡기 → 내던지기 =====
         function startTentacleGrab(en, legAngle) {
             if ((player.tentGrabTimer || 0) > 0) return; // 이미 감김·던짐 중
@@ -6664,7 +6711,7 @@
             player.tentGrabTimer = 1.15;
             player.invuln = Math.max(player.invuln || 0, 0.45);
             player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, 0.45);
-            addFloatingText(player.x, player.y - 46, '🌀 촉수에 감김!', '#5eead4');
+            // v2.0.6 : 잡혔을 때 뜨던 '🌀 촉수에 감김!' 글자 제거
             spawnParticles(player.x, player.y, '#2dd4bf', 8, 130);
             screenShake = Math.max(screenShake, 9);
             playSound('hit');
@@ -10521,7 +10568,7 @@
                                 player.tentGrabTimer = Math.max(player.tentGrabTimer || 0, 1.0);
                                 shockwaves.push({ x: player.x, y: player.y + 8, r: 10, maxR: 86, color: '#5eead4', life: 0.26, maxLife: 0.26 });
                                 spawnParticles(player.x, player.y, '#2dd4bf', 16, 190);
-                                addFloatingText(player.x, player.y - 44, '휙! 내던져짐', '#a5f3fc');
+                                // v2.0.6 : 잡혀 던져질 때도 글자 없이 연출만
                                 playSound('heavy');
                                 screenShake = Math.max(screenShake, 11);
                             }
@@ -10568,19 +10615,8 @@
                         const ext = Math.min(1, prog / 0.22);
                         en.tentLashWhip = (en.tentLashWhip || 0) + dt * 24 * rate;
                         en.tentLashExt = [ext, ext];
-                        if (!en.tentLashHit && prog >= 0.28) {
-                            en.tentLashHit = true;
-                            const REACH = LASH_REACH, HALF = LASH_HALF;
-                            const relX = player.x - en.x, relY = player.y - en.y;
-                            for (const la of en.tentLashAngles) {
-                                const along = relX * Math.cos(la) + relY * Math.sin(la);
-                                const perp = Math.abs(-relX * Math.sin(la) + relY * Math.cos(la));
-                                if (along > 14 && along < REACH && perp < HALF + 12) {
-                                    if (player.invuln <= 0) startTentacleGrab(en, la); // v2.0.3 : 맞으면 촉수가 돌돌 감아 던진다
-                                    break;
-                                }
-                            }
-                        }
+                        // v2.0.6 : 단 한 프레임 판정 → 다리가 뻗어 나온 뒤(prog 0.18~) 매 프레임 판정
+                        if (prog >= 0.18) checkTentacleLashHit(en);
                         if (en.tentTimer <= 0) { en.tentState = 'lash_recover'; en.tentTimer = 0.5; }
                     } else if (T === 'lash_recover') {
                         // v2.0.1 : 바로 회수하지 않고, 절반은 끝까지 뻗은 채 물결치며 흔들고 나서 회수
@@ -10589,6 +10625,8 @@
                         const k = Math.max(0, en.tentTimer / 0.5);
                         const ext = k > 0.55 ? 1 : Math.max(0, k / 0.55);
                         en.tentLashExt = [ext, ext];
+                        // v2.0.6 : 아직 충분히 뻗어 있는 동안(ext 0.45~)은 물결치는 다리에 닿으면 피격
+                        if (ext >= 0.45) checkTentacleLashHit(en);
                         if (en.tentTimer <= 0) { en.tentState = 'idle'; en.tentLashExt = [0, 0]; en.tentLashWhip = 0; en.tentActionCd = 1.9; }
                     } else if (T === 'jump_rise') {
                         en.tentTimer -= dt * rate;
