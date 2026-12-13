@@ -3269,35 +3269,43 @@
             if (S === 'breath_windup' || S === 'breath_fire') {
                 const half = 65 * Math.PI / 180;
                 const prog = S === 'breath_fire' ? 1 : Math.max(0, Math.min(1, 1 - Math.max(0, en.skTimer) / 0.45));
-                const reach = S === 'breath_fire' ? (150 + 190 * Math.min(1, (1 - Math.max(0, en.skTimer) / 0.62) * 2.2)) : 120 + 210 * prog;
+                const reach = S === 'breath_fire'
+                    ? (150 + 190 * Math.min(1, (1 - Math.max(0, en.skTimer) / 0.62) * 2.2))
+                    : 120 + 210 * prog;
                 ctx.save();
                 ctx.translate(cx, cy - 14);
                 ctx.rotate(en.skAimAngle || 0);
-                ctx.globalAlpha = 0.42;
-                ctx.fillStyle = '#180603';
-                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 342, -half, half); ctx.closePath(); ctx.fill();
-                ctx.globalAlpha = S === 'breath_fire' ? 0.72 : 0.2 + prog * 0.3;
-                ctx.fillStyle = S === 'breath_fire' ? 'rgba(249,115,22,0.62)' : '#fde047';
-                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, reach, -half, half); ctx.closePath(); ctx.fill();
-                ctx.globalAlpha = 0.95;
+                // 바닥 위 위험 영역 — 옅은 어둠 + 밝은 테두리(바닥을 가리지 않는다)
+                ctx.globalAlpha = 0.22;
+                ctx.fillStyle = '#1a0703';
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, reach + 12, -half, half); ctx.closePath(); ctx.fill();
+                ctx.globalAlpha = S === 'breath_fire' ? 0.9 : 0.75;
                 ctx.strokeStyle = S === 'breath_fire' ? '#fff7ed' : '#fde047';
                 ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(0, 0, reach, -half, half); ctx.stroke();
                 for (let k = -1; k <= 1; k += 2) {
                     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(k * half) * reach, Math.sin(k * half) * reach); ctx.stroke();
                 }
                 if (S === 'breath_fire') {
-                    for (let i = 0; i < 30; i++) {
+                    // 이글이글 타오르는 불꽃 덩어리 — 픽셀 입자로 채운다
+                    for (let i = 0; i < 120; i++) {
                         const a = (Math.random() * 2 - 1) * half;
-                        const rr = 24 + Math.random() * reach;
-                        const w = 5 + Math.random() * 11;
-                        ctx.globalAlpha = 0.35 + Math.random() * 0.55;
+                        const t = Math.pow(Math.random(), 0.65);
+                        const rr = 24 + t * reach;
+                        const w = 5 + Math.random() * 13;
+                        ctx.globalAlpha = (0.32 + Math.random() * 0.5) * (1 - 0.5 * t);
                         ctx.fillStyle = FIRE[Math.floor(Math.random() * FIRE.length)];
-                        ctx.fillRect(Math.floor(Math.cos(a) * rr - w / 2), Math.floor(Math.sin(a) * rr * 0.9 - w / 2), w, w);
+                        ctx.fillRect(Math.floor(Math.cos(a) * rr - w / 2), Math.floor(Math.sin(a) * rr * 0.92 - w / 2), w, w);
                     }
-                    ctx.globalAlpha = 0.9;
+                    ctx.globalAlpha = 0.85;
                     ctx.fillStyle = '#fff7ed';
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, reach * 0.5, -half * 0.55, half * 0.55); ctx.closePath(); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 44 + Math.random() * 16, -half * 0.36, half * 0.36); ctx.closePath(); ctx.fill();
+                } else {
+                    ctx.globalAlpha = 0.10 + prog * 0.18;
+                    ctx.fillStyle = '#fde047';
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Math.max(10, reach * prog), -half, half); ctx.closePath(); ctx.fill();
                 }
+                ctx.globalAlpha = 1;
                 ctx.restore();
             }
 
@@ -16588,7 +16596,7 @@
                 slide: { vx: 0, vy: 0 },
                 current: { phase: 'idle', timer: 3.2, angle: 0 },
                 poisonTick: 0,
-                river: null, snow: null, crater: null,
+                river: null, snow: null, crater: null, craters: [],
                 fireballs: [], embers: [], snowballs: []
             };
             const startPt = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 150, 70);
@@ -16599,6 +16607,12 @@
                 if (Math.hypot(x - gatePt.x, y - gatePt.y) < 250) return false;          // 포탈 앞
                 if (Math.hypot(x - WORLD_WIDTH / 2, y - WORLD_HEIGHT / 2) < 170) return false; // 중앙
                 if (hz.river && Math.abs(y - hz.river.y) < hz.river.half + 34) return false;   // 강물
+                // v2.5.0 : 분화구 위에는 장판·함정을 겹쳐 놓지 않는다
+                if (hz.craters && hz.craters.length) {
+                    for (let i = 0; i < hz.craters.length; i++) {
+                        if (Math.hypot(x - hz.craters[i].x, y - hz.craters[i].y) < 190) return false;
+                    }
+                }
                 return true;
             };
             const freeSpot = (minGap) => {
@@ -16658,9 +16672,33 @@
                 // 큰 눈덩이 : 우르릉 + 화면 떨림 뒤 2~4개가 위에서 굴러 내려온다
                 hz.snow = { timer: 2.4 + rnd() * 1.3, warn: 0, cycle: 6.8 };
             } else if (st.id === 'fire') {
-                // 중앙 화산 분화구 : 주기적으로 불덩이가 사방으로 튀고 불씨 장판이 남는다
-                const cp = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT * 0.5, 140);
-                hz.crater = { x: cp.x, y: cp.y, r: 100, state: 'idle', timer: 2.0 + rnd() * 1.2, cycle: 7.6, flash: 0 };
+                // v2.5.0 : 분화구 다중 배치 + 시차 폭발 (일반 방 3개 · 보스방 2개)
+                // 출발점·게이트에서는 안전거리를 두고, 분화구끼리도 380px 이상 떨어뜨린다.
+                const craterCount = isBoss ? 2 : 3;
+                const craterCycle = 8.6;
+                hz.craters = [];
+                const craterSpots = [advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT * 0.5, 140)];
+                for (let k = 1; k < craterCount; k++) {
+                    for (let tries = 0; tries < 120; tries++) {
+                        const x = 150 + rnd() * (WORLD_WIDTH - 300);
+                        const y = 170 + rnd() * (WORLD_HEIGHT - 380);
+                        if (!advInRoom(x, y, 150)) continue;
+                        if (Math.hypot(x - startPt.x, y - startPt.y) < 340) continue;
+                        if (Math.hypot(x - gatePt.x, y - gatePt.y) < 300) continue;
+                        let ok = true;
+                        for (let i = 0; i < craterSpots.length; i++) {
+                            if (Math.hypot(craterSpots[i].x - x, craterSpots[i].y - y) < 380) { ok = false; break; }
+                        }
+                        if (!ok) continue;
+                        craterSpots.push({ x: x, y: y });
+                        break;
+                    }
+                }
+                const stagger = craterCycle / Math.max(1, craterSpots.length);
+                craterSpots.forEach((p, i) => {
+                    hz.craters.push({ x: p.x, y: p.y, r: 100, state: 'idle', timer: 1.6 + i * stagger + rnd() * 0.4, cycle: craterCycle, flash: 0, phase: i });
+                });
+                hz.crater = hz.craters[0];   // 이전 코드 호환용 참조
                 const nCrack = isBoss ? 1 : 3;
                 for (let i = 0; i < nCrack; i++) {
                     const z = addZone('lava', 74 + rnd() * 18, 210);
@@ -16719,7 +16757,8 @@
             if (advHaz.fireballs) advHaz.fireballs.length = 0;
             if (advHaz.embers) advHaz.embers.length = 0;
             if (advHaz.snow) { advHaz.snow.timer = 99999; advHaz.snow.warn = 0; }
-            if (advHaz.crater) { advHaz.crater.state = 'idle'; advHaz.crater.timer = 99999; }
+            if (advHaz.craters) advHaz.craters.forEach(cr => { cr.state = 'idle'; cr.timer = 99999; });
+            else if (advHaz.crater) { advHaz.crater.state = 'idle'; advHaz.crater.timer = 99999; }
             advEnvSpeedMult = 1;
             advPlayerOnIce = false;
         }
@@ -17066,36 +17105,43 @@
                 }
             }
 
-            // --- 화산 분화구 : 불덩이가 사방으로 튀고 불씨 장판이 남는다 ---
-            if (hz.crater) {
-                const cr = hz.crater;
-                if (cr.flash > 0) cr.flash = Math.max(0, cr.flash - dt);
-                if (cr.state === 'idle') {
-                    cr.timer -= dt;
-                    if (Math.random() < 0.4) spawnParticles(cr.x + (Math.random() - 0.5) * cr.r, cr.y - 4, Math.random() < 0.5 ? '#f97316' : '#fbbf24', 1, 40, { gravity: -60, groundY: cr.y - 50, bounces: 0 });
-                    if (cr.timer <= 0) {
-                        cr.state = 'warn'; cr.timer = 1.15; cr.flash = 1.15;
-                        screenShake = Math.max(screenShake, 6);
-                        try { playSound('rumble'); } catch (e) {}
-                    }
-                } else if (cr.state === 'warn') {
-                    cr.timer -= dt;
-                    if (Math.random() < 0.9) spawnParticles(cr.x + (Math.random() - 0.5) * cr.r * 1.3, cr.y - 6, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 90, { gravity: -80, groundY: cr.y - 80, bounces: 0 });
-                    if (cr.timer <= 0) {
-                        cr.state = 'idle'; cr.timer = cr.cycle + Math.random() * 2;
-                        const n = 6 + Math.floor(Math.random() * 3);
-                        for (let i = 0; i < n; i++) {
-                            const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
-                            const spd = 170 + Math.random() * 150;
-                            hz.fireballs.push({ x: cr.x, y: cr.y - 10, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.72, r: 15 + Math.random() * 5, life: 1.35, t: 0 });
+            // --- 화산 분화구 : 시차로 번갈아 폭발하며 불덩이가 사방으로 튀고 불씨 장판이 남는다 ---
+            if (hz.craters && hz.craters.length) {
+                hz.craters.forEach(cr => {
+                    if (cr.flash > 0) cr.flash = Math.max(0, cr.flash - dt);
+                    if (cr.state === 'idle') {
+                        cr.timer -= dt;
+                        if (Math.random() < 0.4) spawnParticles(cr.x + (Math.random() - 0.5) * cr.r, cr.y - 4, Math.random() < 0.5 ? '#f97316' : '#fbbf24', 1, 40, { gravity: -60, groundY: cr.y - 50, bounces: 0 });
+                        if (cr.timer <= 0) {
+                            cr.state = 'warn'; cr.timer = 1.15; cr.flash = 1.15; cr.rumbled = false;
+                            screenShake = Math.max(screenShake, 4);   // v2.5.0 : 과하지 않게 살짝
+                            try { playSound('rumble'); } catch (e) {}
                         }
-                        try { playSound('heavy'); } catch (e) {}
-                        screenShake = Math.max(screenShake, 12);
-                        spawnFlameParticles(cr.x, cr.y - 12, 60, 16);
-                        spawnParticles(cr.x, cr.y, '#fbbf24', 18, 250, { groundY: cr.y + 10, bounces: 2 });
-                        shockwaves.push({ x: cr.x, y: cr.y, r: 10, maxR: 190, color: '#f97316', life: 0.45, maxLife: 0.45 });
+                    } else if (cr.state === 'warn') {
+                        cr.timer -= dt;
+                        if (Math.random() < 0.9) spawnParticles(cr.x + (Math.random() - 0.5) * cr.r * 1.3, cr.y - 6, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 90, { gravity: -80, groundY: cr.y - 80, bounces: 0 });
+                        // 폭발 직전 한 번 더 짧게 우르르르 + 살짝 흔들림
+                        if (cr.timer <= 0.42 && !cr.rumbled) {
+                            cr.rumbled = true;
+                            try { playSound('rumble'); } catch (e) {}
+                            screenShake = Math.max(screenShake, 4.5);
+                        }
+                        if (cr.timer <= 0) {
+                            cr.state = 'idle'; cr.timer = cr.cycle + Math.random() * 0.9;
+                            const n = 6 + Math.floor(Math.random() * 3);
+                            for (let i = 0; i < n; i++) {
+                                const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+                                const spd = 170 + Math.random() * 150;
+                                hz.fireballs.push({ x: cr.x, y: cr.y - 10, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.72, r: 15 + Math.random() * 5, life: 1.35, t: 0 });
+                            }
+                            try { playSound('heavy'); } catch (e) {}
+                            screenShake = Math.max(screenShake, 12);
+                            spawnFlameParticles(cr.x, cr.y - 12, 60, 16);
+                            spawnParticles(cr.x, cr.y, '#fbbf24', 18, 250, { groundY: cr.y + 10, bounces: 2 });
+                            shockwaves.push({ x: cr.x, y: cr.y, r: 10, maxR: 190, color: '#f97316', life: 0.45, maxLife: 0.45 });
+                        }
                     }
-                }
+                });
                 for (let i = hz.fireballs.length - 1; i >= 0; i--) {
                     const fb = hz.fireballs[i];
                     fb.t += dt;
@@ -17114,7 +17160,7 @@
                     if (fb.life <= 0 || fb.y > WORLD_HEIGHT - 30 || !advInRoom(fb.x, fb.y, 0)) {
                         // 떨어진 자리에 작은 불씨/용암 장판 (3~4초)
                         const ep = advRoomPoint(fb.x, Math.min(fb.y, WORLD_HEIGHT - 40), 20);
-                        hz.embers.push({ x: ep.x, y: ep.y, r: 30 + Math.random() * 8, life: 3.2 + Math.random() * 0.8, maxLife: 4.0, tick: 0 });
+                        hz.embers.push({ x: ep.x, y: ep.y, r: 46 + Math.random() * 10, life: 3.2 + Math.random() * 0.8, maxLife: 4.0, tick: 0 });
                         spawnFlameParticles(ep.x, ep.y, 24, 8);
                         spawnParticles(ep.x, ep.y, '#f97316', 8, 150, { groundY: ep.y + 8, bounces: 1 });
                         hz.fireballs.splice(i, 1);
@@ -17774,33 +17820,38 @@
 
         // 화산 분화구 · 불덩이 · 불씨 장판
         function drawAdvVolcano(now) {
-            const cr = advHaz && advHaz.crater;
-            if (!cr) return;
-            const px = Math.floor(cr.x), py = Math.floor(cr.y), r = cr.r;
-            ctx.globalAlpha = 0.9;
-            ctx.fillStyle = '#1b0d07';
-            ctx.beginPath(); ctx.ellipse(px, py, r, r * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.globalAlpha = 1;
-            for (let i = 0; i < 64; i++) {
-                const a = (i / 64) * Math.PI * 2;
-                const q = dpHash(i, 3, 71);
-                ctx.fillStyle = q > 0.6 ? '#4a2a1a' : (q > 0.3 ? '#37200f' : '#26160b');
-                ctx.fillRect(Math.floor(px + Math.cos(a) * r) - 5, Math.floor(py + Math.sin(a) * r * ADV_HAZ_FLAT) - 5, 11, 10);
-                if (q > 0.85) { ctx.fillStyle = '#f97316'; ctx.fillRect(Math.floor(px + Math.cos(a) * r) - 2, Math.floor(py + Math.sin(a) * r * ADV_HAZ_FLAT) - 2, 4, 4); }
-            }
-            const pulse = 0.5 + 0.5 * Math.sin(now / 260);
-            const warn = cr.state === 'warn' ? Math.max(0, cr.timer / 1.15) : 0;
-            ctx.globalAlpha = 0.85;
-            ctx.fillStyle = '#7f1d1d';
-            ctx.beginPath(); ctx.ellipse(px, py, r * 0.72, r * 0.72 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = warn > 0 ? '#fb923c' : '#b91c1c';
-            ctx.beginPath(); ctx.ellipse(px, py, r * 0.58 + pulse * 3 + warn * 14, (r * 0.58 + pulse * 3 + warn * 14) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = warn > 0 ? '#fde047' : '#f97316';
-            ctx.beginPath(); ctx.ellipse(px, py, r * 0.34 + pulse * 2 + warn * 10, (r * 0.34 + pulse * 2 + warn * 10) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#fef9c3';
-            ctx.beginPath(); ctx.ellipse(px - 6, py - 4, r * 0.14 + pulse * 2, (r * 0.14 + pulse * 2) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.globalAlpha = 1;
-            if (Math.random() < 0.9) spawnFlameParticles(px + (Math.random() - 0.5) * r * 0.7, py - 6, 18, 1);
+            if (!advHaz) return;
+            const crs = (advHaz.craters && advHaz.craters.length) ? advHaz.craters : (advHaz.crater ? [advHaz.crater] : []);
+            crs.forEach(cr => {
+                const px = Math.floor(cr.x), py = Math.floor(cr.y), r = cr.r;
+                // 분화구 테두리 — 바닥과 확실히 구분되는 어두운 테 + 발광 링
+                ctx.globalAlpha = 0.9;
+                ctx.fillStyle = '#120704';
+                ctx.beginPath(); ctx.ellipse(px, py, r + 8, (r + 8) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#1b0d07';
+                ctx.beginPath(); ctx.ellipse(px, py, r, r * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
+                for (let i = 0; i < 64; i++) {
+                    const a = (i / 64) * Math.PI * 2;
+                    const q = dpHash(i, 3, 71);
+                    ctx.fillStyle = q > 0.6 ? '#4a2a1a' : (q > 0.3 ? '#37200f' : '#26160b');
+                    ctx.fillRect(Math.floor(px + Math.cos(a) * r) - 5, Math.floor(py + Math.sin(a) * r * ADV_HAZ_FLAT) - 5, 11, 10);
+                    if (q > 0.85) { ctx.fillStyle = '#f97316'; ctx.fillRect(Math.floor(px + Math.cos(a) * r) - 2, Math.floor(py + Math.sin(a) * r * ADV_HAZ_FLAT) - 2, 4, 4); }
+                }
+                const pulse = 0.5 + 0.5 * Math.sin(now / 260 + (cr.phase || 0));
+                const warn = cr.state === 'warn' ? Math.max(0, cr.timer / 1.15) : 0;
+                ctx.globalAlpha = 0.85;
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath(); ctx.ellipse(px, py, r * 0.72, r * 0.72 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = warn > 0 ? '#fb923c' : '#b91c1c';
+                ctx.beginPath(); ctx.ellipse(px, py, r * 0.58 + pulse * 3 + warn * 14, (r * 0.58 + pulse * 3 + warn * 14) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = warn > 0 ? '#fde047' : '#f97316';
+                ctx.beginPath(); ctx.ellipse(px, py, r * 0.34 + pulse * 2 + warn * 10, (r * 0.34 + pulse * 2 + warn * 10) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fef9c3';
+                ctx.beginPath(); ctx.ellipse(px - 6, py - 4, r * 0.14 + pulse * 2, (r * 0.14 + pulse * 2) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+                if (Math.random() < 0.9) spawnFlameParticles(px + (Math.random() - 0.5) * r * 0.7, py - 6, 18, 1);
+            });
             (advHaz.fireballs || []).forEach(fb => {
                 const cx = Math.floor(fb.x), cy = Math.floor(fb.y), fr = fb.r;
                 ctx.globalAlpha = 0.35; ctx.fillStyle = '#7f1d1d';
@@ -17818,6 +17869,14 @@
             (advHaz.embers || []).forEach(em => {
                 const k = Math.min(1, em.life / 0.6);
                 const rr = em.r;
+                // 어두운 테 + 밝은 테두리로 바닥 위에서 확실히 보이게
+                ctx.globalAlpha = 0.7 * k + 0.2;
+                ctx.strokeStyle = '#150404';
+                ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.ellipse(em.x, em.y, rr + 2, (rr + 2) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = '#ffd166';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(em.x, em.y, rr, rr * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.stroke();
                 ctx.globalAlpha = 0.55 * k + 0.2;
                 ctx.fillStyle = '#7f1d1d';
                 ctx.beginPath(); ctx.ellipse(em.x, em.y, rr, rr * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
