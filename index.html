@@ -18297,6 +18297,12 @@
                     const jy = Math.cos(now / 21 + tr.ph) * shake * 0.7;
                     ctx.save();
                     ctx.translate(jx, jy);
+                    // 어두운 바닥판 → 노란 예고 (용암판 위에서도 대비 유지)
+                    ctx.globalAlpha = 0.45;
+                    ctx.fillStyle = '#1b0d07';
+                    ctx.beginPath();
+                    ctx.ellipse(tr.x, tr.y, tr.r * 0.98, tr.r * 0.98 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2);
+                    ctx.fill();
                     ctx.globalAlpha = 0.2 + prog * 0.34;
                     ctx.fillStyle = '#facc15';
                     ctx.beginPath();
@@ -18328,15 +18334,27 @@
                 } else if (active) {
                     const top = 150 * env;
                     const seg = Math.max(2, Math.round(top / 10));
+                    // v2.6.0 : 용암판 위에서도 묻히지 않도록 어두운 심지 외곽을 먼저 깔고 불꽃을 덧그린다
+                    for (let i = 0; i < seg; i++) {
+                        const w = Math.max(4, 26 - i * 1.1);
+                        const yy = tr.y - (i + 1) * 10 + (1 - env) * 26;
+                        ctx.globalAlpha = 0.55;
+                        ctx.fillStyle = '#1b0d07';
+                        ctx.fillRect(Math.floor(tr.x - w / 2 - 3 + Math.sin(now / 70 + i) * 2), Math.floor(yy - 1), Math.round(w) + 6, 14);
+                    }
                     for (let i = 0; i < seg; i++) {
                         const w = Math.max(4, 26 - i * 1.1);
                         const yy = tr.y - (i + 1) * 10 + (1 - env) * 26;
                         ctx.globalAlpha = 0.95 - i * 0.045;
                         ctx.fillStyle = i < 3 ? '#fef9c3' : (i < 6 ? '#fde047' : (i < 11 ? '#fb923c' : '#dc2626'));
                         ctx.fillRect(Math.floor(tr.x - w / 2 + Math.sin(now / 70 + i) * 2), Math.floor(yy), Math.round(w), 12);
+                        // 불꽃 심지 (가운데 밝은 선)
+                        ctx.fillStyle = i < 6 ? '#fff7ed' : '#fde047';
+                        ctx.fillRect(Math.floor(tr.x - 2 + Math.sin(now / 70 + i) * 2), Math.floor(yy + 1), 4, 9);
                     }
                     ctx.globalAlpha = 1;
-                    dpPixelRing(tr.x, tr.y, tr.r * (0.88 + 0.14 * env), '#fdba74', 10, 6, 0.5);
+                    dpPixelRing(tr.x, tr.y, tr.r * (0.88 + 0.14 * env) + 3, '#1b0d07', 10, 7, 0.6);
+                    dpPixelRing(tr.x, tr.y, tr.r * (0.88 + 0.14 * env), '#fdba74', 10, 6, 0.6);
                     if (Math.random() < 0.5) spawnParticles(tr.x + (Math.random() - 0.5) * 30, tr.y, Math.random() < 0.5 ? '#fbbf24' : '#f97316', 1, 80, { gravity: -90, groundY: tr.y - 70, bounces: 0 });
                 } else {
                     if (tr.dynamic) {
