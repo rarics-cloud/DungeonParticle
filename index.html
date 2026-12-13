@@ -12482,7 +12482,7 @@
                             spawnParticles(en.x, en.y, Math.random() < 0.5 ? '#fbbf24' : '#b45309', 2, 95);
                         }
                     } else {
-                        if (dist > 75) {
+                        if (dist > 100) {
                             en.x += (dx / dist) * spd * dt;
                             en.y += (dy / dist) * spd * dt;
                         }
@@ -12490,7 +12490,7 @@
                         if (en.chimeraActionCd <= 0 && dist < 620) {
                             // 거리별 후보에서 뽑고, 직전 패턴만 연속으로는 쓰지 않는다
                             const pool = [];
-                            if (dist > 110) pool.push(0);      // 급습 — 멀리서 달려들 때만
+                            if (dist > 95) pool.push(0);       // 급습 — 달려들 거리가 있을 때
                             if (dist <= 210) pool.push(2);     // 할퀴기 — 사거리 안에서만
                             pool.push(1);                      // 독탄 — 거리 무관
                             let pattern = pool[Math.floor(Math.random() * pool.length)];
