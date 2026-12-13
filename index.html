@@ -6532,21 +6532,22 @@
 
         // ===== v1.6 도감 · 몬스터 추가 공용 데이터 =====
         const MONSTER_CODEX = [
-            { type: 'slime',      name: '슬라임',        cat: 'normal', tag: '약함 / 작음',       trait: '가장 약한 잡몹 · 느린 직선 추격' },
-            { type: 'goblin',     name: '고블린',        cat: 'normal', tag: '보통 / 빠름',       trait: '기본 근접 추격 · 빠른 발놀림' },
-            { type: 'mage',       name: '메이지',        cat: 'normal', tag: '원거리',           trait: '원거리 마법 탄 발사 · 체력 낮음' },
-            { type: 'orc',        name: '오크',          cat: 'normal', tag: '강함 / 높은 체력',  trait: '단단한 근접형 · 높은 체력과 피해' },
-            { type: 'fire_giant', name: '불꽃거인',      cat: 'normal', tag: '거대 / 포물선',     trait: '거대 체격 · 포물선 불덩이 투척' },
-            { type: 'harpy',      name: '하피',          cat: 'normal', tag: '비행 / 급습',       trait: '빠른 이동 · 중거리 급습 비행 공격' },
-            { type: 'spider',     name: '독거미',        cat: 'normal', tag: '독 / 도트 피해',    trait: '지속 독 도트 피해 · 오크 크기' },
-            { type: 'wraith',     name: '망령',          cat: 'normal', tag: '저주',              trait: '저주 부여 · 수 초간 공격력 감소' },
-            { type: 'banshee',    name: '밴시',          cat: 'normal', tag: '빠름 / 은신',        trait: '빠른 급습 · 투명해졌다가 가까워지면 드러남 · 접촉 시 오한 감속' },
-            { type: 'minotaur',   name: '미노타우루스',  cat: 'normal', tag: '도끼 / 부메랑',     trait: '부메랑 도끼 투척·회귀 · 복귀 전까지 이동 불가' },
-            { type: 'mummy',      name: '미라',          cat: 'normal', tag: '속박',              trait: '짧은 붕대 발사 · 속박(이동 불가) · 낮은 피해' },
-            { type: 'viper',      name: '독사',          cat: 'normal', tag: '독침 / 중독',       trait: '기어다니며 독침 발사 · 중독 효과' },
-            { type: 'gargoyle',   name: '가고일',        cat: 'normal', tag: '석상 / 불기둥',     trait: '비행 급습 · 입에서 일자 불기둥' },
-            { type: 'merman',     name: '머맨',          cat: 'normal', tag: '중견 / 도약',       trait: '삼지창 리프 어택 · 착지 정면 130° 물보라' },
-            { type: 'electric_anemone', name: '전기말미잘', cat: 'normal', tag: '감전 / 주기',     trait: '방전 ON/OFF 주기 · 방전 중 접촉 시 긴 경직·짧은 넉백' },
+            // v3.0.3 : 일반 몹 설명은 핵심 특성·컨셉 한 줄로 — 보스처럼 장문을 늘어놓지 않는다
+            { type: 'slime',      name: '슬라임',        cat: 'normal', tag: '약함 / 작음',       trait: '가장 약한 잡몹' },
+            { type: 'goblin',     name: '고블린',        cat: 'normal', tag: '보통 / 빠름',       trait: '빠른 근접 추격' },
+            { type: 'mage',       name: '메이지',        cat: 'normal', tag: '원거리',           trait: '원거리 마법탄, 물러서며 쏜다' },
+            { type: 'orc',        name: '오크',          cat: 'normal', tag: '강함 / 높은 체력',  trait: '단단하고 느린 근접형' },
+            { type: 'fire_giant', name: '불꽃거인',      cat: 'normal', tag: '거대 / 포물선',     trait: '포물선 불덩이 투척' },
+            { type: 'harpy',      name: '하피',          cat: 'normal', tag: '비행 / 급습',       trait: '빠른 비행 급습' },
+            { type: 'spider',     name: '독거미',        cat: 'normal', tag: '독 / 도트 피해',    trait: '물리면 독이 오른다' },
+            { type: 'wraith',     name: '망령',          cat: 'normal', tag: '저주',              trait: '저주로 공격력을 깎는다' },
+            { type: 'banshee',    name: '밴시',          cat: 'normal', tag: '빠름 / 은신',        trait: '투명하게 급습하다 가까우면 드러난다' },
+            { type: 'minotaur',   name: '미노타우루스',  cat: 'normal', tag: '도끼 / 부메랑',     trait: '부메랑 도끼를 던진다' },
+            { type: 'mummy',      name: '미라',          cat: 'normal', tag: '속박',              trait: '붕대를 쏘아 묶는다' },
+            { type: 'viper',      name: '독사',          cat: 'normal', tag: '독침 / 중독',       trait: '사행하며 독침을 쏜다' },
+            { type: 'gargoyle',   name: '가고일',        cat: 'normal', tag: '석상 / 불기둥',     trait: '입에서 일자 불기둥' },
+            { type: 'merman',     name: '머맨',          cat: 'normal', tag: '중견 / 도약',       trait: '도약 후 착지 물보라' },
+            { type: 'electric_anemone', name: '전기말미잘', cat: 'normal', tag: '감전 / 주기',     trait: '방전 주기, 닿으면 감전' },
             { type: 'abyss_lord', name: '심연의 군주',   cat: 'boss',   tag: '보스 / 광역',       trait: '심연의 심장에서 깨어난 광역의 화신. 낙뢰와 중력, 시야를 삼키는 어둠을 조심하라.' },
             { type: 'chimera',    name: '키메라',        cat: 'boss',   tag: '보스 / 기습',       trait: '사자·독사·독수리가 뒤엉킨 숲의 포식자. 기습과 중독을 조심하라.' },
             { type: 'death_knight', name: '데스나이트',  cat: 'boss',   tag: '보스 / 돌진',       trait: '망자의 군세를 이끄는 대낫의 기사. 돌진과 중력에 휘말리지 마라.' },
@@ -10026,17 +10027,25 @@
             return true;
         }
 
-        // ===== 먹물탄·독탄 베어 터뜨리기 =====
-        //   v3.0.3 : 키메라 독사 꼬리 독탄(ep.isPoisonShot)도 같은 판정을 타되, 초록 독 파티클로 터진다
+        // ===== 베어 터뜨릴 수 있는 적 탄 (먹물탄 · 키메라 독탄 · 일반몹 직선탄) =====
+        //   v3.0.3 : ep.isParryable 이 붙은 직선 투사체는 플레이어 베기·스킬·투사체에 닿으면 터진다.
+        //            파티클 색만 탄 종류에 맞춘다(독탄=초록, 먹물탄=청록, 그 외=탄 색).
         function popInkProjectile(ep) {
             const idx = enemyProjectiles.indexOf(ep);
             if (idx < 0) return false;
             enemyProjectiles.splice(idx, 1);
             const cx = ep.x, cy = ep.y;
             const venom = !!ep.isPoisonShot;
+            const ink = !!ep.isInkShot;
+            const tint = ep.color || '#fde047';
             const cols = venom
                 ? ['#365314', '#4d7c0f', '#a3e635', '#bef264', '#ecfccb', '#166534']
-                : ['#0b1120', '#0e7490', '#22d3ee', '#164e63', '#1e1b4b', '#a5f3fc'];
+                : ink
+                    ? ['#0b1120', '#0e7490', '#22d3ee', '#164e63', '#1e1b4b', '#a5f3fc']
+                    : [tint, tint, '#ffffff', '#e2e8f0', tint, '#ffffff'];
+            const sparkA = venom ? '#ecfccb' : (ink ? '#a5f3fc' : '#ffffff');
+            const sparkB = venom ? '#65a30d' : (ink ? '#0e7490' : tint);
+            const ringCol = venom ? '#a3e635' : (ink ? '#22d3ee' : tint);
             for (let i = 0; i < 18; i++) {
                 const a = Math.random() * Math.PI * 2;
                 const sp = 45 + Math.random() * 155;
@@ -10059,10 +10068,10 @@
             for (let i = 0; i < 8; i++) {
                 const a = Math.random() * Math.PI * 2;
                 emitSpark(cx, cy, Math.cos(a) * 130, Math.sin(a) * 130 - 20,
-                    venom ? (i % 3 === 0 ? '#ecfccb' : '#65a30d') : (i % 3 === 0 ? '#a5f3fc' : '#0e7490'),
+                    i % 3 === 0 ? sparkA : sparkB,
                     0.16 + Math.random() * 0.14, i % 2 ? 3 : 4);
             }
-            shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: venom ? '#a3e635' : '#22d3ee', life: 0.16, maxLife: 0.16 });
+            shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: ringCol, life: 0.16, maxLife: 0.16 });
             playSound('parry'); // v2.1.2 : 먹물탄 베어 터뜨리기 전용 효과음
             screenShake = Math.max(screenShake, 2);
             return true;
@@ -14526,7 +14535,8 @@
                         enemyProjectiles.push({
                             x: en.x, y: en.y,
                             vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240,
-                            radius: 7, dmg: en.dmg, life: 2.2, color: '#c084fc'
+                            radius: 7, dmg: en.dmg, life: 2.2, color: '#c084fc',
+                            isParryable: true // v3.0.3 : 메이지 마법탄 — 일자로 날아와 베어 터뜨릴 수 있다
                         });
                     }
                 } else if (en.isMinotaur) {
@@ -14654,7 +14664,8 @@
                             dmg: Math.round(en.dmg * 0.7),
                             life: 2.2,
                             color: '#a78bfa',
-                            applyCurse: true
+                            applyCurse: true,
+                            isParryable: true // v3.0.3 : 망령 저주탄도 직선탄 — 베어 터뜨리기
                         });
                             playSound('magic');
                     }
@@ -14693,6 +14704,7 @@
                             life: 1.75,
                             color: '#a3e635',
                             isPoisonStinger: true,
+                            isParryable: true, // v3.0.3 : 독사 독침도 베어 터뜨리기
                             angle: ang,
                             applyPoison: true
                         });
@@ -14802,6 +14814,7 @@
                             life: 0.52, // 짧게 날아감 (~138px)
                             color: '#e7dcc2',
                             isBandage: true,
+                            isParryable: true, // v3.0.3 : 미라 붕대 직선탄도 베어 터뜨리기
                             angle: ang,
                             applyBandageSnare: true
                         });
