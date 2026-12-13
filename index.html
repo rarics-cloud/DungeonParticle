@@ -19916,8 +19916,8 @@
             ctx.restore();
         }
 
-        // v2.9.0 : 조류 파동 — 텐타클 360° 파도(v2.0.2) 스타일의 다층 청록·하늘 파도 덩어리 +
-        //          흰 포말 테두리 + 뒤로 바스라지며 튀는 물보라. 절반 구역을 한쪽 끝→반대편으로 쓸고 지나간다.
+        // v2.9.0 : 조류 파동 — 텐타클 360° 파도(v2.0.2) 스타일. 굽이치는 다층 청록·하늘 파도 덩어리 +
+        //          선명한 흰 포말 테두리 + 뒤로 바스라지며 튀는 물보라 픽셀이 절반 구역을 쓸고 지나간다.
         function drawSeaCurrentWave(now, cur) {
             const W = width, H = height;
             if (!(W > 1 && H > 1)) return;
@@ -19934,9 +19934,9 @@
             const spanAlong = horiz ? zw : zh;
             const spanPerp = horiz ? zh : zw;
             const cx = zx + zw / 2, cy = zy + zh / 2;
-            const dFront = -(spanAlong / 2 + 130) + p * (spanAlong + 260);
-            const q = Math.max(0, Math.min(1, cur.waveT / (dur * 1.55)));
-            const breakup = Math.max(0, Math.min(1, (q - 0.30) / 0.7));
+            const dFront = -(spanAlong / 2 + 150) + p * (spanAlong + 300);
+            const q = Math.max(0, Math.min(1, cur.waveT / (dur * 1.6)));
+            const breakup = Math.max(0, Math.min(1, (q - 0.32) / 0.68));
             const seed = cur.waveSeed || 0;
             const lifeLeft = Math.max(0, 1 - q);
             ctx.save();
@@ -19944,98 +19944,118 @@
             ctx.beginPath();
             ctx.rect(zx - 2, zy - 2, zw + 4, zh + 4);
             ctx.clip();
-            const segs = Math.max(28, Math.round(spanPerp / 9));
-            const put = (px, py, s) => ctx.fillRect(Math.floor(px - s / 2), Math.floor(py - s / 2), s, s);
-            const crestAt = (sp) => dFront + Math.sin(sp / 52 + now / 150 + seed) * 13
-                + Math.sin(sp / 19 - now / 230 + seed * 2.1) * 4.5;
+            const step = 12;
             const at = (d, sp) => [cx + ux * d + vx * sp, cy + uy * d + vy * sp];
-            // (1) 뒤따르는 잔물결 두 줄 — 파도 뒤를 청록 물결이 따라간다
-            for (let band = 0; band < 2; band++) {
-                for (let i = 0; i < segs; i++) {
-                    const sp = (i / (segs - 1) - 0.5) * spanPerp;
-                    const n = dpHash01(i * 3.1 + seed * 2.3 + band * 7.7);
-                    if (dpHash01(i * 1.7 + seed + band * 3.3) < breakup * 0.85) continue;
-                    const d = crestAt(sp) - (44 + band * 26) + (n - 0.5) * (6 + breakup * 18);
-                    const pt = at(d, sp);
-                    ctx.globalAlpha = (0.2 + n * 0.32) * (0.45 + lifeLeft * 0.55);
-                    ctx.fillStyle = n < 0.4 ? '#0e7490' : (n < 0.75 ? '#0284c7' : '#22d3ee');
-                    put(pt[0], pt[1], n > 0.8 ? 5 : 4);
-                }
-            }
-            // (2) 파도 몸통 — 앞머리 뒤로 두꺼운 5겹 물벽. 덩어리째 뜯기며 부서진다
-            const rows = [
-                [-30, 7, '#0c7b96', '#1190ac'],
-                [-21, 7, '#0e7490', '#0284c7'],
-                [-13, 7, '#0ea5e9', '#0284c7'],
-                [-6, 6, '#38bdf8', '#0ea5e9'],
-                [1, 6, '#7dd3fc', '#38bdf8']
+            const crestAt = (sp) => dFront + Math.sin(sp / 52 + now / 150 + seed) * 14
+                + Math.sin(sp / 19 - now / 230 + seed * 2.1) * 5;
+            const trailAt = (sp, k) => crestAt(sp) - 26 - k * 34 + Math.sin(sp / 70 + now / 260 + k) * 8;
+
+            // (1) 파도 몸통 — 두꺼운 물벽 3겹 (뒤 짙은 바다색 → 앞 밝은 시안)
+            const walls = [
+                { th: 128, col: 'rgba(12, 123, 150, 0.34)' },
+                { th: 88, col: 'rgba(17, 144, 172, 0.42)' },
+                { th: 48, col: 'rgba(34, 211, 238, 0.46)' }
             ];
-            const chunk = 7;
-            const holeN = 0.6 * breakup;
+            for (let wi = 0; wi < walls.length; wi++) {
+                const wl = walls[wi];
+                ctx.fillStyle = wl.col;
+                ctx.beginPath();
+                for (let s = 0; s <= spanPerp + step; s += step) {
+                    const sp = s - spanPerp / 2;
+                    const pt = at(crestAt(sp) - wi * 8, sp);
+                    if (s === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+                }
+                for (let s = spanPerp + step; s >= 0; s -= step) {
+                    const sp = s - spanPerp / 2;
+                    const d = crestAt(sp) - wi * 8 - wl.th + Math.sin(sp / 64 + now / 300 + wi) * 16;
+                    const pt = at(d, sp);
+                    ctx.lineTo(pt[0], pt[1]);
+                }
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // (2) 픽셀 파도 벽 — 앞머리를 따라 4겹 청록·하늘 도트 (덩어리째 뜯기며 부서진다)
+            const segs = Math.max(30, Math.round(spanPerp / 8));
+            const put = (px2, py2, s2) => ctx.fillRect(Math.floor(px2 - s2 / 2), Math.floor(py2 - s2 / 2), s2, s2);
+            const rows = [
+                [-34, 8, '#0c7b96', '#1190ac'],
+                [-22, 8, '#0e7490', '#0284c7'],
+                [-11, 7, '#0ea5e9', '#0284c7'],
+                [-2, 6, '#38bdf8', '#0ea5e9']
+            ];
+            const chunk = 6;
+            const holeN = 0.62 * breakup;
             for (let i = 0; i < segs; i++) {
                 const sp = (i / (segs - 1) - 0.5) * spanPerp;
                 const n = dpHash01(i * 2.9 + seed * 1.3);
-                const chunkN = dpHash01(Math.floor(i / chunk) * 2.3 + seed * 1.7);
-                if (chunkN < holeN) continue;
+                if (dpHash01(Math.floor(i / chunk) * 2.3 + seed * 1.7) < holeN) continue;
                 if (breakup > 0.35 && dpHash01(i * 5.7 + seed * 0.7) < (breakup - 0.35) * 0.45) continue;
-                const fray = (n - 0.5) * (2 + breakup * 20);
-                const swell = 1 + Math.sin(sp / 40 + seed * 3 + now / 260) * 0.35 * (1 - breakup * 0.5);
-                const bandAlpha = (0.55 + n * 0.45) * (0.4 + lifeLeft * 0.6);
+                const fray = (n - 0.5) * (2 + breakup * 18);
+                const swell = 1 + Math.sin(sp / 42 + seed * 3 + now / 260) * 0.3 * (1 - breakup * 0.5);
                 const base = crestAt(sp);
                 for (let k = 0; k < rows.length; k++) {
-                    if (breakup > 0.08 && dpHash01(Math.floor(i / chunk) * (3.7 + k * 1.3) + seed * 4.4 + k) < holeN * (0.25 + k * 0.1)) continue;
+                    if (breakup > 0.08 && dpHash01(Math.floor(i / chunk) * (3.7 + k * 1.3) + seed * 4.4 + k) < holeN * (0.22 + k * 0.1)) continue;
                     const row = rows[k];
-                    const d = base + (row[0] + fray) * swell;
-                    const pt = at(d, sp);
-                    ctx.globalAlpha = bandAlpha;
+                    const pt = at(base + (row[0] + fray) * swell, sp);
+                    ctx.globalAlpha = (0.5 + n * 0.45) * (0.4 + lifeLeft * 0.6);
                     ctx.fillStyle = n < 0.45 ? row[2] : row[3];
                     put(pt[0], pt[1], row[1]);
                 }
             }
-            // (2b) 물마루 흰 테 — 앞머리를 따라 이어지는 거품 (뜯긴 덩어리에서는 끊긴다)
+
+            // (3) 물마루 흰 테 — 앞머리를 따라 이어지는 거품 (뜯긴 덩어리에서는 끊긴다)
             for (let i = 0; i < segs; i++) {
                 const sp = (i / (segs - 1) - 0.5) * spanPerp;
-                const chunkN = dpHash01(Math.floor(i / chunk) * 2.3 + seed * 1.7);
-                if (chunkN < holeN) continue;
+                if (dpHash01(Math.floor(i / chunk) * 2.3 + seed * 1.7) < holeN) continue;
                 const n = dpHash01(i * 8.3 + seed * 2.1);
-                if (n < 0.3) continue;
-                const d = crestAt(sp) + 3 + (n - 0.5) * (3 + breakup * 10);
+                if (n < 0.25) continue;
+                const d = crestAt(sp) + 2 + (n - 0.5) * (4 + breakup * 12);
                 const pt = at(d, sp);
-                ctx.globalAlpha = (0.6 + n * 0.4) * (0.5 + lifeLeft * 0.5);
-                ctx.fillStyle = n < 0.62 ? '#ffffff' : '#e0f2fe';
-                put(pt[0], pt[1], n > 0.8 ? 6 : 4);
+                ctx.globalAlpha = (0.65 + n * 0.35) * (0.5 + lifeLeft * 0.5);
+                ctx.fillStyle = n < 0.6 ? '#ffffff' : '#e0f2fe';
+                put(pt[0], pt[1], n > 0.82 ? 7 : (n > 0.5 ? 5 : 4));
             }
-            // (3) 흰 포말 덩어리 — 물마루에 겹겹이 부풀어 오르는 거품
+
+            // (4) 흰 포말 덩어리 — 물마루에 겹겹이 부풀어 오르는 거품 + 뒤따르는 잔물결
             for (let i = 0; i < segs; i++) {
                 const sp = (i / (segs - 1) - 0.5) * spanPerp;
                 const n = dpHash01(i * 6.1 + seed * 3.3);
-                const chunkN = dpHash01(Math.floor(i / chunk) * 5.1 + seed * 2.9);
-                if (chunkN < holeN * 0.8) continue;
+                if (dpHash01(Math.floor(i / chunk) * 5.1 + seed * 2.9) < holeN * 0.8) continue;
                 const glint = 0.5 + 0.5 * Math.sin(sp / 34 + seed * 4 + q * 8 + now / 130);
-                if (glint < 0.12 + breakup * 0.4) continue;
-                if (n < breakup * (0.12 + 0.4 * dpHash01(i * 9.4 + seed))) continue;
-                const puffs = glint > 0.7 ? 4 : (glint > 0.4 ? 3 : 2);
+                if (glint < 0.1 + breakup * 0.4) continue;
+                const puffs = glint > 0.7 ? 5 : (glint > 0.4 ? 4 : 2);
                 for (let k = 0; k < puffs; k++) {
                     const dq = dpHash01(i * (11.3 + k * 3.7) + seed * 5.1);
-                    const d = crestAt(sp) + 6 + k * 5 + (dq - 0.5) * (5 + breakup * 16);
-                    const sp2 = sp + (dq - 0.5) * 10;
-                    const pt = at(d, sp2);
+                    const d = crestAt(sp) + 8 + k * 6 + (dq - 0.5) * (6 + breakup * 18);
+                    const pt = at(d, sp + (dq - 0.5) * 12);
                     ctx.globalAlpha = (0.45 + dq * 0.5) * (0.45 + lifeLeft * 0.55);
-                    ctx.fillStyle = dq < 0.68 ? '#ffffff' : '#e0f2fe';
-                    put(pt[0], pt[1], dq > 0.88 ? 6 : (dq > 0.5 ? 5 : 4));
+                    ctx.fillStyle = dq < 0.7 ? '#ffffff' : '#e0f2fe';
+                    put(pt[0], pt[1], dq > 0.88 ? 7 : (dq > 0.5 ? 6 : 4));
+                }
+                // 뒤따르는 잔물결 두 줄
+                for (let k = 1; k <= 2; k++) {
+                    if (dpHash01(i * 1.7 + seed + k * 3.3) < breakup * 0.8) continue;
+                    const pt = at(trailAt(sp, k), sp);
+                    ctx.globalAlpha = (0.18 + n * 0.3) * (0.45 + lifeLeft * 0.55);
+                    ctx.fillStyle = n < 0.4 ? '#0e7490' : (n < 0.75 ? '#0284c7' : '#22d3ee');
+                    put(pt[0], pt[1], n > 0.8 ? 6 : 5);
                 }
             }
-            // (4) 뒤로 바스라지며 튀는 물보라 — 파도 뒤·앞으로 흩어지는 파편
-            const bits = Math.round(segs * 1.1 * (0.25 + breakup));
+
+            // (5) 뒤로 바스라지며 튀는 물보라 — 파도 뒤·앞으로 흩어지는 파편
+            const bits = Math.round(segs * 1.3 * (0.3 + breakup));
             for (let i = 0; i < bits; i++) {
                 const n = dpHash01(i * 17.3 + seed * 6.1);
                 const sp = (dpHash01(i * 13.7 + seed * 7.9) - 0.5) * spanPerp;
-                const back = dpHash01(i * 21.1 + seed * 3.7);      // 0=앞, 1=뒤
-                const d = crestAt(sp) + (back < 0.35 ? 14 + back * 60 : -(10 + back * 60)) + (n - 0.5) * 16;
-                const pt = at(d, sp + (n - 0.5) * 26);
-                ctx.globalAlpha = (0.2 + n * 0.45) * (1 - breakup * 0.3);
+                const back = dpHash01(i * 21.1 + seed * 3.7);
+                const d = back < 0.3
+                    ? crestAt(sp) + 18 + back * 90
+                    : crestAt(sp) - (40 + (back - 0.3) * 120);
+                const pt = at(d + (n - 0.5) * 18, sp + (n - 0.5) * 30);
+                ctx.globalAlpha = (0.2 + n * 0.5) * (1 - breakup * 0.25);
                 ctx.fillStyle = n < 0.44 ? '#ffffff' : (n < 0.76 ? '#e0f2fe' : '#7dd3fc');
-                put(pt[0], pt[1], n > 0.78 ? 4 : 3);
+                put(pt[0], pt[1], n > 0.78 ? 5 : 3);
             }
             ctx.globalAlpha = 1;
             ctx.restore();
