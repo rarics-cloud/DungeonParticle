@@ -12724,9 +12724,16 @@
             // v1.9 : 빛나는 장비 상자 (빛기둥 + 오라)
             drawTreasureChests();
 
-            ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+            // v2.3.0 : 모험·보스러시는 픽셀 외벽에 맞춘 어두운 테두리, 그 외 모드는 기존 붉은 경계 유지
+            if (gameMode === 'adventure' || gameMode === 'boss_rush') {
+                ctx.strokeStyle = '#07090d';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(3, 3, WORLD_WIDTH - 6, WORLD_HEIGHT - 6);
+            } else {
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+            }
 
             for (let i = 0; i < floorPixelRemains.length; i++) {
                 const fp = floorPixelRemains[i];
@@ -14950,43 +14957,43 @@
             const specs = {
                 frost: {
                     seed: 11, dot: DP_DOT, tile: DP_TILE, slab: 60,
-                    base: ['#1b3247', '#1e3a52', '#193044', '#22405e'], grout: '#0f2233', hi: '#2c5478', lo: '#12283b',
+                    base: ['#1b3247', '#1e3a52', '#193044', '#22405e'], grout: '#16293c', hi: '#2a4d6d', lo: '#152b3e',
                     detail: 'ice', spark: ['#e0f2fe', '#7dd3fc', '#bae6fd'], rise: 5,
                     wall: { a: '#081826', b: '#132c3d', c: '#1d4358', d: '#0a1d2b' }
                 },
                 fire: {
                     seed: 23, dot: DP_DOT, tile: DP_TILE, slab: 60,
-                    base: ['#3a2016', '#43261a', '#342018', '#4a2b1c'], grout: '#1e0f09', hi: '#63381f', lo: '#22120c',
+                    base: ['#3a2016', '#43261a', '#342018', '#4a2b1c'], grout: '#2a1610', hi: '#57341f', lo: '#2a1810',
                     detail: 'crack', spark: ['#fdba74', '#fbbf24', '#f97316'], rise: 26,
                     wall: { a: '#1a0c07', b: '#35201a', c: '#4f2e20', d: '#120805' }
                 },
                 crypt: {
                     seed: 37, dot: DP_DOT, tile: DP_TILE, slab: 48,
-                    base: ['#2a2540', '#2f2947', '#262138', '#332d4d'], grout: '#171325', hi: '#463f63', lo: '#1c1830',
+                    base: ['#2a2540', '#2f2947', '#262138', '#332d4d'], grout: '#1e1930', hi: '#3d3757', lo: '#221d36',
                     detail: 'bone', spark: ['#c4b5fd', '#a78bfa', '#ddd6fe'], rise: 4,
                     wall: { a: '#120e1c', b: '#292343', c: '#3b3460', d: '#0c0914' }
                 },
                 swamp: {
                     seed: 41, dot: DP_DOT, tile: DP_TILE, slab: 60,
-                    base: ['#1b3a28', '#1f402c', '#183524', '#234734'], grout: '#0d2116', hi: '#2f5f3f', lo: '#102a1b',
+                    base: ['#1b3a28', '#1f402c', '#183524', '#234734'], grout: '#122a1c', hi: '#28543a', lo: '#152c1e',
                     detail: 'moss', spark: ['#bef264', '#86efac', '#d9f99d'], rise: 9,
                     wall: { a: '#08180f', b: '#163023', c: '#20452f', d: '#061209' }
                 },
                 abyss: {
                     seed: 53, dot: DP_DOT, tile: DP_TILE, slab: 60,
-                    base: ['#33205a', '#382464', '#2e1d52', '#3d2669'], grout: '#1a0f2e', hi: '#523385', lo: '#20143a',
+                    base: ['#33205a', '#382464', '#2e1d52', '#3d2669'], grout: '#241640', hi: '#472d75', lo: '#281a44',
                     detail: 'void', spark: ['#e9d5ff', '#c084fc', '#a5f3fc'], rise: 18,
                     wall: { a: '#100a1d', b: '#2a1a46', c: '#3d2669', d: '#0a0614' }
                 },
                 heart: {
                     seed: 67, dot: DP_DOT, tile: DP_TILE, slab: 48,
-                    base: ['#11405f', '#144a6b', '#0f3a56', '#175274'], grout: '#082334', hi: '#1d6f96', lo: '#0a2c42',
+                    base: ['#11405f', '#144a6b', '#0f3a56', '#175274'], grout: '#0c2b3f', hi: '#1a6389', lo: '#0e3349',
                     detail: 'shell', spark: ['#a5f3fc', '#7dd3fc', '#67e8f9'], rise: 22,
                     wall: { a: '#071828', b: '#10405c', c: '#1a6382', d: '#04121e' }
                 },
                 arena: {
                     seed: 79, dot: DP_DOT, tile: DP_ARENA_TILE, slab: 40,
-                    base: ['#3b2e21', '#413324', '#35291d', '#483828'], grout: '#1d1610', hi: '#5c4a30', lo: '#241a12',
+                    base: ['#3b2e21', '#413324', '#35291d', '#483828'], grout: '#241a12', hi: '#54432c', lo: '#2b2016',
                     detail: 'sand', spark: ['#fbbf24', '#fdba74', '#fde047'], rise: 30,
                     wall: { a: '#171310', b: '#332a23', c: '#4a3d31', d: '#100c0a' }
                 }
@@ -15018,22 +15025,20 @@
                 }
             }
 
-            // 돌판 이음새(슬래브) + 위/아래 픽셀 베벨
+            // 돌판 이음새(슬래브) — 줄마다 일부 이음새를 생략해 직선 격자로 보이지 않게 한다
             for (let y = 0; y < H; y += slab) {
                 const row = y / slab;
                 const off = (row % 2) ? slab / 2 : 0;
+                g.fillStyle = spec.grout;
+                g.fillRect(0, y, W, dot);
                 for (let x = -slab; x < W + slab; x += slab) {
                     const sx = x + off;
+                    if (dpHash(sx, y, spec.seed + 2) < 0.24) continue;
                     g.fillStyle = spec.grout;
                     g.fillRect(sx, y, dot, slab);
-                    g.fillRect(0, y, W, dot);
                     g.fillStyle = spec.hi;
-                    for (let k = 2; k < slab - 2; k += dot * 2) {
-                        if (dpHash(sx + k, y, spec.seed + 5) < 0.55) g.fillRect(sx + k, y + dot, dot, dot);
-                    }
-                    g.fillStyle = spec.lo;
-                    for (let k = 2; k < slab - 2; k += dot * 2) {
-                        if (dpHash(sx + k, y + slab, spec.seed + 9) < 0.45) g.fillRect(sx + k, y + slab - dot * 2, dot, dot);
+                    for (let k = 0; k < slab - dot; k += dot * 2) {
+                        if (dpHash(sx + k, y, spec.seed + 5) < 0.32) g.fillRect(sx + k, y + dot, dot, dot);
                     }
                 }
             }
@@ -15042,8 +15047,8 @@
             for (let y = 0; y < H; y += dot) {
                 for (let x = 0; x < W; x += dot) {
                     const r = dpHash(x, y, spec.seed + 3);
-                    if (r > 0.93) { g.fillStyle = spec.hi; g.fillRect(x, y, dot, dot); }
-                    else if (r < 0.07) { g.fillStyle = spec.lo; g.fillRect(x, y, dot, dot); }
+                    if (r > 0.965) { g.fillStyle = spec.hi; g.fillRect(x, y, dot, dot); }
+                    else if (r < 0.035) { g.fillStyle = spec.lo; g.fillRect(x, y, dot, dot); }
                 }
             }
 
@@ -15187,11 +15192,11 @@
             }
 
             // 바닥-외벽 경계 그림자 (도트)
-            ctx.fillStyle = 'rgba(0,0,0,0.42)';
-            ctx.fillRect(inner, inner, fx1 - fx0, 4);
-            ctx.fillRect(inner, inner, 4, fy1 - fy0);
-            ctx.fillRect(inner, fy1 - 4, fx1 - fx0, 4);
-            ctx.fillRect(fx1 - 4, inner, 4, fy1 - fy0);
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.fillRect(inner, inner, fx1 - fx0, 8);
+            ctx.fillRect(inner, inner, 8, fy1 - fy0);
+            ctx.fillRect(inner, fy1 - 8, fx1 - fx0, 8);
+            ctx.fillRect(fx1 - 8, inner, 8, fy1 - fy0);
             // 외벽 안쪽 하이라이트 도트
             ctx.fillStyle = spec.wall.c;
             for (let x = Math.floor(fx0 / 8) * 8; x < fx1; x += 8) {
@@ -15341,14 +15346,14 @@
         }
 
         function advHazZonePalette(kind) {
-            if (kind === 'ice') return { body: ['#2b5a80', '#356a92', '#22496a', '#3f7fa6'], rim: ['#69a8cb', '#1b3f5c'], glint: '#e6f7ff' };
-            if (kind === 'poison') return { body: ['#2a1a3d', '#3b1d52', '#4c1d95', '#5b21b6'], rim: ['#7c3aed', '#22103c'], glint: '#d8b4fe' };
-            return { body: ['#3a0d06', '#5b1206', '#7f1d1d', '#b91c1c'], rim: ['#ea580c', '#1c0503'], glint: '#fde047' };
+            if (kind === 'ice') return { body: ['#2b5a80', '#2f6089', '#22496a', '#356a92'], rim: ['#4a86ab', '#12293c'], glint: '#e6f7ff' };
+            if (kind === 'poison') return { body: ['#2a1a3d', '#3b1d52', '#4c1d95', '#5b21b6'], rim: ['#6d28d9', '#1c0f33'], glint: '#d8b4fe' };
+            return { body: ['#3a0d06', '#5b1206', '#7f1d1d', '#b91c1c'], rim: ['#c2410c', '#180403'], glint: '#fde047' };
         }
 
         // 장판 1회 베이킹 (매 프레임 수백 rect를 그리지 않기 위해)
         function advHazBakeZone(z) {
-            const cell = 8;
+            const cell = 6;
             const size = Math.ceil((z.r * 2 + 20) / cell) * cell;
             const cv = document.createElement('canvas');
             cv.width = size; cv.height = size;
@@ -15362,17 +15367,33 @@
                     const dx = x + cell / 2 - cxp;
                     const dy = (y + cell / 2 - cyp) / ADV_HAZ_FLAT;
                     const d = Math.hypot(dx, dy);
-                    const edge = z.r + (dpHash(x, y, z.seed) - 0.5) * 18;
+                    const edge = z.r + (dpHash(x, y, z.seed) - 0.5) * 10;
                     if (d > edge) continue;
                     const norm = d / z.r;
                     const r = dpHash(x + 3, y + 5, z.seed + 1);
-                    if (norm > 0.84) {
-                        g.fillStyle = r > 0.5 ? pal.rim[0] : pal.rim[1];
+                    if (norm > 0.92) {
+                        g.fillStyle = pal.rim[1];
+                    } else if (norm > 0.82) {
+                        g.fillStyle = r > 0.45 ? pal.rim[0] : pal.rim[1];
                     } else {
                         g.fillStyle = pal.body[Math.min(pal.body.length - 1, Math.floor(r * pal.body.length))];
                     }
                     g.fillRect(x, y, cell, cell);
-                    if (r > 0.9 && norm < 0.8) { g.fillStyle = pal.glint; g.fillRect(x + 2, y + 2, 4, 4); }
+                    if (r > 0.93 && norm < 0.75) { g.fillStyle = pal.glint; g.fillRect(x + 1, y + 1, 4, 4); }
+                }
+            }
+            // 얼음 결정 금 간 자국
+            if (z.kind === 'ice') {
+                g.strokeStyle = 'rgba(230,247,255,0.5)';
+                g.lineWidth = 2;
+                for (let i = 0; i < 6; i++) {
+                    const a0 = dpHash(i, 7, z.seed) * Math.PI * 2;
+                    const r0 = z.r * (0.12 + 0.28 * dpHash(i, 8, z.seed));
+                    const r1 = z.r * (0.55 + 0.4 * dpHash(i, 9, z.seed));
+                    g.beginPath();
+                    g.moveTo(cxp + Math.cos(a0) * r0, cyp + Math.sin(a0) * r0 * ADV_HAZ_FLAT);
+                    g.lineTo(cxp + Math.cos(a0) * r1, cyp + Math.sin(a0) * r1 * ADV_HAZ_FLAT);
+                    g.stroke();
                 }
             }
             return cv;
@@ -15775,24 +15796,27 @@
                     if (Math.random() < 0.4) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y + (Math.random() - 0.5) * tr.r * 0.6, '#e0f2fe', 1, 30, { gravity: 40, groundY: tr.y + 8, bounces: 0 });
                 } else if (active) {
                     const k = Math.max(0, tr.timer) / tr.act;
-                    const h = 46 * Math.min(1, (1 - k) * 3 + 0.3);
-                    for (let i = 0; i < 5; i++) {
-                        const ang = (i / 5) * Math.PI * 2 + tr.ph;
-                        const ix = Math.floor(tr.x + Math.cos(ang) * tr.r * 0.42);
-                        const iy = Math.floor(tr.y + Math.sin(ang) * tr.r * 0.42 * ADV_HAZ_FLAT);
-                        ctx.fillStyle = '#9ad7f0';
-                        ctx.fillRect(ix - 2, iy - h, 4, h);
-                        ctx.fillStyle = '#e6f7ff';
-                        ctx.fillRect(ix - 1, iy - h, 2, h * 0.6);
-                        ctx.fillStyle = '#4a87a8';
-                        ctx.fillRect(ix - 4, iy - 4, 8, 4);
+                    const h = 62 * Math.min(1, (1 - k) * 3 + 0.3);
+                    const shards = [[0, 1], [-0.62, 0.78], [0.62, 0.78], [-0.95, 0.55], [0.95, 0.55]];
+                    for (let i = 0; i < shards.length; i++) {
+                        const ox = shards[i][0] * tr.r * 0.72;
+                        const oy = shards[i][1] * tr.r * 0.5 * ADV_HAZ_FLAT;
+                        const ix = Math.floor(tr.x + ox), iy = Math.floor(tr.y + oy);
+                        const hh = h * (0.62 + 0.38 * (1 - Math.abs(shards[i][0])));
+                        const w = i === 0 ? 12 : 8;
+                        // 바닥 균열
+                        ctx.fillStyle = '#1b3f5c';
+                        ctx.fillRect(ix - w, iy - 4, w * 2, 6);
+                        // 얼음 기둥
+                        ctx.fillStyle = '#7fc4e6';
+                        ctx.fillRect(ix - w / 2, iy - hh, w, hh);
+                        ctx.fillStyle = '#dff3ff';
+                        ctx.fillRect(ix - w / 2 + 1, iy - hh, Math.max(2, w - 5), hh * 0.55);
+                        // 뾰족한 끝
+                        ctx.fillStyle = '#f2fbff';
+                        ctx.fillRect(ix - 1, iy - hh - 6, 2, 8);
+                        ctx.fillRect(ix - 2, iy - hh, 4, 4);
                     }
-                    const cx = Math.floor(tr.x), cy = Math.floor(tr.y);
-                    ctx.fillStyle = '#e6f7ff';
-                    ctx.fillRect(cx - 2, cy - h - 6, 4, h);
-                    ctx.fillStyle = '#bae6fd';
-                    ctx.fillRect(cx - 6, cy - h * 0.7, 4, h * 0.7);
-                    ctx.fillRect(cx + 2, cy - h * 0.8, 4, h * 0.8);
                 } else {
                     dpPixelRing(tr.x, tr.y, tr.r * 0.5, '#2b5a80', 14, 4, 0.28);
                 }
@@ -16108,10 +16132,22 @@
                 if (p.x < camera.x - 60 || p.x > camera.x + viewW + 60 || p.y < camera.y - 80 || p.y > camera.y + viewH + 60) continue;
                 const px = Math.floor(p.x), py = Math.floor(p.y);
                 if (p.kind === 'flat') {
-                    const w = Math.round(46 * p.s), h = Math.round(18 * p.s);
-                    const glow = 0.55 + Math.sin(now / 520 + p.ph) * 0.25;
-                    ctx.globalAlpha = 0.85; ctx.fillStyle = pal.flat[1]; ctx.fillRect(px - w / 2, py - h / 2, w, h);
-                    ctx.globalAlpha = glow; ctx.fillStyle = pal.flat[0]; ctx.fillRect(px - w / 2 + 6, py - h / 2 + 4, w - 12, Math.max(4, h - 10));
+                    // v2.3.0 : 단색 사각형 → 도트 눈더미/흙 패치
+                    const w = Math.round(46 * p.s), h = Math.round(22 * p.s);
+                    const cols = [pal.flat[0], pal.flat[1], pal.flat[1]];
+                    for (let yy = -h / 2; yy < h / 2; yy += 6) {
+                        for (let xx = -w / 2; xx < w / 2; xx += 6) {
+                            const nx = xx / (w / 2), ny = yy / (h / 2);
+                            if (nx * nx + ny * ny * 1.7 > 1) continue;
+                            const r = dpHash(px + xx, py + yy, 31);
+                            if (r < 0.22) continue;
+                            ctx.fillStyle = cols[r > 0.74 ? 0 : (r > 0.45 ? 1 : 2)];
+                            ctx.fillRect(Math.floor(px + xx), Math.floor(py + yy), 6, 6);
+                        }
+                    }
+                    ctx.globalAlpha = 0.25 + 0.35 * Math.max(0, Math.sin(now / 520 + p.ph));
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Math.floor(px) - 2, Math.floor(py) - 2, 4, 4);
                     ctx.globalAlpha = 1;
                 } else if (p.kind === 'spark') {
                     const cyc = ((now / 1400 + p.ph) % 1);
