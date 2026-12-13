@@ -2013,8 +2013,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.5.3';
-        const GAME_BUILD_NUMBER = '20261213.9';
+        const GAME_BUILD_VERSION = 'v2.5.4';
+        const GAME_BUILD_NUMBER = '20261213.10';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2410,8 +2410,9 @@
                     osc.start(now);
                     osc.stop(now + 0.23);
                 } else if (type === 'levelup') {
-                    // v2.5.3 : 레벨업 — 경쾌한 띠-리-링! 상승 칩튠 아르페지오 (C6 E6 G6 C7)
-                    //   짧은 간격으로 도-미-솔-도 올라가고 마지막 음만 길게 남겨 '띠리리링~'으로 들리게 한다.
+                    // v2.5.4 : 레벨업 — 전투 타격음에 묻히지 않는 밝고 맑은 '띠-리-리링!'
+                    //   C6→E6→G6→C7 상승 칩튠 아르페지오. 볼륨을 2배 이상 올리고 2·3·4배 배음을
+                    //   겹쳐 타격음보다 높은 대역에서 또렷하게 꿰뚫도록 보강했다.
                     const t = performance.now();
                     if (t - lastLevelUpSfxAt < 260) return;
                     lastLevelUpSfxAt = t;
@@ -2421,12 +2422,14 @@
                         const at = now + i * 0.062;
                         const f = lvNotes[i];
                         const isLast = i === lvNotes.length - 1;
-                        sfxOsc('triangle', f, f, at, isLast ? 0.32 : 0.15, 0.115);       // 종소리 몸통
-                        sfxOsc('square', f * 2, f * 2, at, isLast ? 0.18 : 0.07, 0.030); // 칩튠 반짝임
-                        sfxOsc('sine', f * 3, f * 3, at + 0.004, 0.08, 0.024);           // 배음 틴
+                        sfxOsc('triangle', f, f, at, isLast ? 0.46 : 0.17, 0.34);        // 종소리 몸통
+                        sfxOsc('square', f * 2, f * 2, at, isLast ? 0.22 : 0.06, 0.14);  // 칩튠 반짝임
+                        sfxOsc('sine', f * 3, f * 3, at + 0.004, 0.05, 0.18);            // 3배음 틴
+                        sfxOsc('sine', f * 4, f * 4, at + 0.008, 0.04, 0.09);            // 4배음 — 전투 중에도 나는 밝기
                     }
-                    sfxNoise(now, 0.09, 0.04, 'highpass', 6200);                          // 시작 '칙' 공기
-                    sfxOsc('sine', 2093, 2093, now + 0.23, 0.46, 0.045);                  // 링~ 남는 여운
+                    sfxNoise(now, 0.10, 0.10, 'highpass', 6200);                          // 시작 '칙' 공기
+                    sfxOsc('triangle', 2093, 2093, now + 0.235, 0.62, 0.38);              // 링~ 남는 여운
+                    sfxOsc('sine', 4186, 4186, now + 0.24, 0.50, 0.10);                   // 반짝이는 잔향
                     return;
                 } else if (type === 'lightning') {
                     osc.type = 'sawtooth';
@@ -13266,6 +13269,7 @@
                             //   HP/MP/스태미너 회복은 위 while 문에서 끝났고, 여기서는 띠리링! + 레벨업 burst 파티클만.
                             //   미사용 포인트는 캐릭터 머리 위 픽셀 'LEVEL UP!' 배지로 계속 알린다.
                             playSound('levelup');
+                            spawnLevelUpBeam(player.x, player.y);   // v2.5.4 : 하늘에서 흰 빛기둥
                             spawnParticles(player.x, player.y, '#facc15', 22, 180);
                             spawnParticles(player.x, player.y, '#ffffff', 12, 140);
                             spawnParticles(player.x, player.y, '#fde68a', 10, 110);
@@ -13467,8 +13471,11 @@
             updateCooldownUI();
         }
 
-        // ===== v2.5.3 : 캐릭터 머리 위 픽셀 'LEVEL UP!' 배지 =====
-        // 5x7 도트 글리프로 그린 진짜 픽셀 글자. 미사용 스텟/스킬 포인트가 있는 동안만 떠 있다.
+        // ===== v2.5.4 : 파티클이 모여 만든 'LEVEL UP!' =====
+        // 5x7 도트 글리프의 픽셀 하나하나를 '빛 입자'로 취급한다. 레벨업 순간 입자들이
+        // 사방에서 날아와 글자 자리에 모이고, 그 뒤로는 제자리에서 미세하게 떨리며
+        // 금색·크림·흰색 사이를 오가며 반짝인다. 미사용 포인트가 있으면 계속 떠 있고,
+        // 포인트를 다 쓰면 즉시 사라진다.
         const LEVELUP_GLYPH_W = 5;
         const LEVELUP_GLYPH_H = 7;
         const LEVELUP_GLYPHS = {
@@ -13481,21 +13488,22 @@
             ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000']
         };
         const LEVELUP_BADGE_TEXT = 'LEVEL UP!';
-        const LEVELUP_BADGE_SCALE = 3;
-        let levelUpBadgeCache = null;
+        const LEVELUP_BADGE_SCALE = 4;      // 글리프 1픽셀 = 4월드 px (입자 사이 간격이 보이는 크기)
+        const LEVELUP_DOT_CORE = 2;         // 입자 하나의 밝은 심지 크기 — 4px 칸 안에서 '점'으로 읽힌다
+        const LEVELUP_DOT_COLORS = ['#ffffff', '#fffbeb', '#fef9c3', '#fde047', '#fbbf24'];
+        const LEVELUP_BADGE_COLS = LEVELUP_BADGE_TEXT.length * (LEVELUP_GLYPH_W + 1) - 1;
+        const LEVELUP_BADGE_W = LEVELUP_BADGE_COLS + 2;   // 글리프 px 단위 폭
+        const LEVELUP_BADGE_H = LEVELUP_GLYPH_H + 2;
+        let levelUpBadgeDots = null;
         let levelUpBadgeSparks = [];
         let levelUpBadgeNextSparkAt = 0;
+        let levelUpBadgeFormAt = 0;
+        let levelUpBadgeFormKey = '';
+        let levelUpBadgeWasActive = false;
 
-        function getLevelUpBadgeCache() {
-            if (levelUpBadgeCache) return levelUpBadgeCache;
-            const gap = 1;
-            const cols = LEVELUP_BADGE_TEXT.length * (LEVELUP_GLYPH_W + gap) - gap;
-            const w = cols + 2;
-            const h = LEVELUP_GLYPH_H + 2;
-            const cv = document.createElement('canvas');
-            cv.width = w;
-            cv.height = h;
-            const c2 = cv.getContext('2d');
+        // 글리프를 '빛 입자 좌표 목록'으로 펼친다. 입자마다 반짝임 위상·속도·색을 다르게 준다.
+        function getLevelUpBadgeDots() {
+            if (levelUpBadgeDots) return levelUpBadgeDots;
             const dots = [];
             let ox = 1;
             for (const ch of LEVELUP_BADGE_TEXT) {
@@ -13503,25 +13511,25 @@
                 if (g) {
                     for (let r = 0; r < LEVELUP_GLYPH_H; r++) {
                         for (let c = 0; c < LEVELUP_GLYPH_W; c++) {
-                            if (g[r][c] === '1') dots.push([ox + c, 1 + r]);
+                            if (g[r][c] !== '1') continue;
+                            dots.push({
+                                tx: ox + c,
+                                ty: 1 + r,
+                                phase: Math.random() * Math.PI * 2,          // 깜박임 위상
+                                wSpeed: 0.004 + Math.random() * 0.007,       // 숨쉬는 속도
+                                wPhase: Math.random() * Math.PI * 2,
+                                hue: Math.random(),                          // 금색~흰색 시작색
+                                jx: Math.random() < 0.5 ? 0 : 1,              // 칸 안에서 1px 어긋남
+                                jy: Math.random() < 0.5 ? 0 : 1,
+                                fx: 0, fy: 0, delay: 0, fdur: 1              // 모여들 때 출발점·도착 시각
+                            });
                         }
                     }
                 }
-                ox += LEVELUP_GLYPH_W + gap;
+                ox += LEVELUP_GLYPH_W + 1;
             }
-            // 1) 어두운 도트 외곽선으로 어떤 바닥 위에서도 읽히게
-            c2.fillStyle = '#4a2404';
-            dots.forEach(d => c2.fillRect(d[0] - 1, d[1] - 1, 3, 3));
-            // 2) 본체: 윗줄은 밝은 크림색, 아랫줄로 갈수록 금색
-            dots.forEach(d => {
-                c2.fillStyle = d[1] <= 3 ? '#fffbeb' : (d[1] <= 5 ? '#fde047' : '#f59e0b');
-                c2.fillRect(d[0], d[1], 1, 1);
-            });
-            // 3) 바닥 그림자 한 줄
-            c2.fillStyle = 'rgba(120, 53, 15, 0.55)';
-            dots.forEach(d => c2.fillRect(d[0], d[1] + 1, 1, 1));
-            levelUpBadgeCache = { canvas: cv, dots, w, h };
-            return levelUpBadgeCache;
+            levelUpBadgeDots = dots;
+            return dots;
         }
 
         // 모험·호드에서 미사용 포인트가 남아 있는 동안만 배지를 띄운다.
@@ -13537,53 +13545,222 @@
             if (!isLevelUpBadgeActive()) {
                 if (levelUpBadgeSparks.length) levelUpBadgeSparks.length = 0;
                 levelUpBadgeNextSparkAt = 0;
+                levelUpBadgeWasActive = false;
                 return;
             }
-            const cache = getLevelUpBadgeCache();
+            const dots = getLevelUpBadgeDots();
             const S = LEVELUP_BADGE_SCALE;
+            const bw = LEVELUP_BADGE_W * S;
+            const bh = LEVELUP_BADGE_H * S;
             const bob = Math.sin(now * 0.0035) * 2;                 // 둥실둥실 떠 있는 느낌
-            const blink = 0.82 + 0.18 * Math.sin(now * 0.011);      // 깜박깜박
-            const bw = cache.w * S;
-            const bh = cache.h * S;
             const bx = Math.round(player.x) - Math.floor(bw / 2);
-            const by = Math.round(player.y + bob) - 50;
+            const by = Math.round(player.y + bob) - 62;
+
+            // 레벨이 오르면 입자들이 다시 사방에서 날아와 글자를 이룬다
+            const formKey = 'lv' + player.lv;
+            if (!levelUpBadgeWasActive || formKey !== levelUpBadgeFormKey) {
+                levelUpBadgeWasActive = true;
+                levelUpBadgeFormKey = formKey;
+                levelUpBadgeFormAt = now;
+                for (const d of dots) {
+                    const a = Math.random() * Math.PI * 2;
+                    const dist = 38 + Math.random() * 92;
+                    d.fx = Math.cos(a) * dist;
+                    d.fy = Math.sin(a) * dist * 0.72 - 20;
+                    d.delay = Math.random() * 150;
+                    d.fdur = 170 + Math.random() * 210;
+                }
+            }
+            const forming = now - levelUpBadgeFormAt < 480;
 
             ctx.save();
             ctx.imageSmoothingEnabled = false;
-            ctx.globalAlpha = blink;
-            ctx.drawImage(cache.canvas, 0, 0, cache.w, cache.h, bx, by, bw, bh);
+
+            // 은은한 뒤광 — 어떤 바닥 위에서도 글자 윤곽이 떠 보이게
+            const gapX = bx + bw / 2, gapY = by + bh / 2;
+            const halo = ctx.createRadialGradient(gapX, gapY, 6, gapX, gapY, bw * 0.55);
+            halo.addColorStop(0, 'rgba(253, 224, 71, 0.15)');
+            halo.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.fillStyle = halo;
+            ctx.fillRect(bx - bw * 0.2, by - bh * 0.8, bw * 1.4, bh * 2.6);
+
+            for (let i = 0; i < dots.length; i++) {
+                const d = dots[i];
+                // 모여드는 중이면 출발점 → 제자리로 (easeOutCubic)
+                const et = now - levelUpBadgeFormAt - d.delay;
+                let e = 1;
+                if (et < d.fdur) {
+                    if (et <= 0) continue;
+                    const k = et / d.fdur;
+                    e = 1 - Math.pow(1 - k, 3);
+                }
+                // 제자리에서 살짝 떠는 입자 (빛 알갱이가 살아 있는 느낌)
+                const wobX = e >= 1 ? Math.sin(now * d.wSpeed + d.wPhase) * 0.7 : 0;
+                const wobY = e >= 1 ? Math.cos(now * d.wSpeed * 1.37 + d.wPhase) * 0.7 : 0;
+                const px = Math.round(bx + d.tx * S + d.fx * (1 - e) + wobX);
+                const py = Math.round(by + d.ty * S + d.fy * (1 - e) + wobY);
+
+                // 금색·크림·흰색 사이를 천천히 오가는 색
+                const ci = Math.floor(d.hue * LEVELUP_DOT_COLORS.length + Math.sin(now * 0.0025 + d.phase) * 1.35);
+                const color = LEVELUP_DOT_COLORS[((ci % LEVELUP_DOT_COLORS.length) + LEVELUP_DOT_COLORS.length) % LEVELUP_DOT_COLORS.length];
+                const twinkle = 0.68 + 0.32 * Math.sin(now * 0.012 + d.phase);
+
+                ctx.globalAlpha = (0.18 + 0.82 * e) * (0.70 + 0.30 * twinkle);
+                // 어두운 바탕점 — 흩어진 점들이어도 글자 형태가 잡히게
+                ctx.fillStyle = 'rgba(58, 30, 6, 0.62)';
+                ctx.fillRect(px - 1, py - 1, S + 1, S + 1);
+                // 빛 입자 본체
+                ctx.fillStyle = color;
+                ctx.fillRect(px + d.jx, py + d.jy, LEVELUP_DOT_CORE + 1, LEVELUP_DOT_CORE + 1);
+                // 하얀 심지
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(px + d.jx, py + d.jy, 1, 1);
+                // 밝게 터지는 순간엔 십자 반짝임
+                if (e >= 1 && twinkle > 0.95) {
+                    ctx.globalAlpha *= 0.8;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(px - 2, py + Math.floor(S / 2), 3, 1);
+                    ctx.fillRect(px + S, py + Math.floor(S / 2), 3, 1);
+                    ctx.fillRect(px + Math.floor(S / 2), py - 2, 1, 3);
+                    ctx.fillRect(px + Math.floor(S / 2), py + S, 1, 3);
+                }
+            }
             ctx.restore();
 
-            // 반짝이 픽셀 파티클: 글자 위에서 금색·흰색으로 톡톡 튄다
+            // 글자 위에서 떠오르는 반짝이 입자 — 모여드는 동안엔 더 자주 튄다
             if (now >= levelUpBadgeNextSparkAt) {
-                levelUpBadgeNextSparkAt = now + 90 + Math.random() * 80;
-                const d = cache.dots[Math.floor(Math.random() * cache.dots.length)];
+                levelUpBadgeNextSparkAt = now + (forming ? 35 + Math.random() * 50 : 90 + Math.random() * 85);
+                const d = dots[Math.floor(Math.random() * dots.length)];
                 if (d) {
+                    const et = now - levelUpBadgeFormAt - d.delay;
+                    let e = 1;
+                    if (et < d.fdur) e = et <= 0 ? 0 : 1 - Math.pow(1 - et / d.fdur, 3);
                     levelUpBadgeSparks.push({
-                        x: bx + d[0] * S + Math.random() * S,
-                        y: by + d[1] * S,
-                        vx: (Math.random() - 0.5) * 34,
-                        vy: -26 - Math.random() * 34,
+                        x: bx + d.tx * S + d.fx * (1 - e) + Math.random() * S,
+                        y: by + d.ty * S + d.fy * (1 - e),
+                        vx: (Math.random() - 0.5) * 40,
+                        vy: -30 - Math.random() * 46,
                         born: now,
-                        dur: 420 + Math.random() * 220,
-                        size: Math.random() < 0.4 ? 3 : 2,
-                        color: Math.random() < 0.5 ? '#ffffff' : '#fde047'
+                        dur: 400 + Math.random() * 300,
+                        size: Math.random() < 0.35 ? 3 : 2,
+                        color: Math.random() < 0.45 ? '#ffffff' : (Math.random() < 0.5 ? '#fde047' : '#fef9c3')
                     });
-                    if (levelUpBadgeSparks.length > 18) levelUpBadgeSparks.shift();
+                    if (levelUpBadgeSparks.length > 26) levelUpBadgeSparks.shift();
                 }
             }
             for (let i = levelUpBadgeSparks.length - 1; i >= 0; i--) {
                 const s = levelUpBadgeSparks[i];
                 const t = (now - s.born) / s.dur;
                 if (t >= 1) { levelUpBadgeSparks.splice(i, 1); continue; }
-                const e = t * s.dur / 1000;
-                const px = s.x + s.vx * e;
-                const py = s.y + s.vy * e + 42 * e * e;
+                const el = t * s.dur / 1000;
+                const sx = s.x + s.vx * el;
+                const sy = s.y + s.vy * el + 42 * el * el;
                 ctx.save();
-                ctx.globalAlpha = Math.max(0, 1 - t) * (0.75 + 0.25 * Math.sin(now * 0.03 + i));
+                ctx.globalAlpha = Math.max(0, 1 - t) * (0.72 + 0.28 * Math.sin(now * 0.03 + i));
                 ctx.fillStyle = s.color;
-                ctx.fillRect(Math.round(px), Math.round(py), s.size, s.size);
+                ctx.fillRect(Math.round(sx), Math.round(sy), s.size, s.size);
                 ctx.restore();
+            }
+        }
+
+        // ===== v2.5.4 : 레벨업 흰 빛기둥 (하늘 → 캐릭터) =====
+        // 레벨업 순간(약 0.62초) 하늘에서 캐릭터 머리 위로 수직으로 쫙 내려오는
+        // 흰색·연금색 픽셀 광선. 착지하는 순간 발밑으로 빛 파동이 퍼지고
+        // 빛줄기 입자가 위에서 아래로 계속 흘러내린다.
+        const LEVELUP_BEAM_HEIGHT = 660;
+        const LEVELUP_BEAM_DUR = 620;
+        let levelUpBeams = [];
+
+        function spawnLevelUpBeam(x, y) {
+            levelUpBeams.push({
+                x: Math.round(x),
+                y: Math.round(y),
+                born: performance.now(),
+                seed: Math.random() * 1000,
+                impacted: false
+            });
+            if (levelUpBeams.length > 4) levelUpBeams.shift();
+        }
+
+        function drawLevelUpBeams() {
+            if (!levelUpBeams.length) return;
+            const now = performance.now();
+            for (let bi = levelUpBeams.length - 1; bi >= 0; bi--) {
+                const b = levelUpBeams[bi];
+                const life = (now - b.born) / LEVELUP_BEAM_DUR;
+                if (life >= 1) { levelUpBeams.splice(bi, 1); continue; }
+                // ① 하늘에서 하강(0~0.24) ② 캐릭터 위 유지(0.24~0.62) ③ 위로 옅어지며 사라짐
+                const fall = Math.min(1, Math.pow(Math.min(1, life / 0.24), 0.72));
+                const fade = life < 0.62 ? 1 : Math.max(0, Math.pow(1 - (life - 0.62) / 0.38, 1.4));
+                const alpha = (0.55 + 0.45 * fall) * fade;
+                const headY = b.y - LEVELUP_BEAM_HEIGHT * (1 - fall);
+                const topY = b.y - LEVELUP_BEAM_HEIGHT * 1.5;
+                const span = Math.max(1, headY - topY);
+
+                ctx.save();
+                ctx.imageSmoothingEnabled = false;
+
+                // 1) 빛기둥 몸통 — 위로 갈수록 옅어지는 세로 그라데이션
+                const vg = ctx.createLinearGradient(0, topY, 0, b.y + 6);
+                vg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                vg.addColorStop(0.45, `rgba(255, 251, 235, ${0.07 * alpha})`);
+                vg.addColorStop(0.86, `rgba(255, 253, 224, ${0.17 * alpha})`);
+                vg.addColorStop(1, `rgba(255, 255, 255, ${0.30 * alpha})`);
+                ctx.fillStyle = vg;
+                ctx.fillRect(b.x - 30, topY, 60, headY - topY + 6);
+                ctx.fillRect(b.x - 15, topY, 30, headY - topY + 6);
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.30 * alpha})`;
+                ctx.fillRect(b.x - 6, topY, 12, headY - topY + 6);
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.52 * alpha})`;
+                ctx.fillRect(b.x - 2, topY, 4, headY - topY + 6);
+
+                // 2) 빛줄기 입자 — 기둥 안을 아래로 빠르게 흘러내리는 픽셀 줄기
+                for (let k = 0; k < 26; k++) {
+                    const h1 = fxHash(k, b.seed);
+                    const h2 = fxHash(k + 31, b.seed);
+                    const h3 = fxHash(k + 67, b.seed + 3);
+                    const speed = 640 + h2 * 900;
+                    const travel = (now - b.born) * speed / 1000 + h3 * span;
+                    const py = topY + (travel % span);
+                    if (py > headY) continue;
+                    const px = b.x + (h1 - 0.5) * 30;
+                    const flick = fxHash(k + Math.floor(now / 70), b.seed);
+                    if (flick < 0.16) continue;
+                    ctx.globalAlpha = alpha * (0.30 + 0.70 * flick);
+                    ctx.fillStyle = h1 < 0.55 ? '#ffffff' : (h1 < 0.85 ? '#fef9c3' : '#fde68a');
+                    ctx.fillRect(Math.floor(px), Math.floor(py), h1 < 0.3 ? 3 : 2, h1 < 0.35 ? 11 : 6);
+                }
+
+                // 3) 착지 뒤 — 발밑 빛 웅덩이와 캐릭터를 스치는 빛
+                if (fall >= 1) {
+                    ctx.globalAlpha = 1;
+                    const pool = ctx.createRadialGradient(b.x, b.y + 10, 2, b.x, b.y + 10, 78);
+                    pool.addColorStop(0, `rgba(255, 255, 255, ${0.40 * fade})`);
+                    pool.addColorStop(0.45, `rgba(254, 240, 138, ${0.18 * fade})`);
+                    pool.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                    ctx.fillStyle = pool;
+                    ctx.beginPath();
+                    ctx.ellipse(b.x, b.y + 10, 78, 30, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    const body = ctx.createRadialGradient(b.x, b.y - 8, 4, b.x, b.y - 8, 54);
+                    body.addColorStop(0, `rgba(255, 255, 255, ${0.18 * fade})`);
+                    body.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = body;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y - 8, 54, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // 착지하는 순간 한 번만: 픽셀 빛 파동 + 튀는 빛 알갱이
+                if (!b.impacted && fall >= 1) {
+                    b.impacted = true;
+                    shockwaves.push({ x: b.x, y: b.y + 14, r: 10, maxR: 108, color: '#ffffff', life: 0.36, maxLife: 0.36 });
+                    shockwaves.push({ x: b.x, y: b.y + 14, r: 6, maxR: 68, color: '#fef9c3', life: 0.26, maxLife: 0.26 });
+                    spawnParticles(b.x, b.y + 6, '#ffffff', 16, 150, { groundY: b.y + 24, gravity: 320 });
+                    spawnParticles(b.x, b.y + 6, '#fef08a', 12, 120, { groundY: b.y + 24, gravity: 320 });
+                    spawnParticles(b.x, b.y + 6, '#fde047', 8, 90, { groundY: b.y + 24, gravity: 320 });
+                }
             }
         }
 
@@ -14577,7 +14754,10 @@
                 ctx.restore();
             }
 
-            // v2.5.3 : 머리 위 픽셀 LEVEL UP! 배지 (모험·호드 논스톱 레벨업)
+            // v2.5.4 : 레벨업 흰 빛기둥 (하늘 → 캐릭터 위로 쫙 내려온다)
+            drawLevelUpBeams();
+
+            // v2.5.4 : 머리 위 파티클 LEVEL UP! 배지 (모험·호드 논스톱 레벨업)
             if (hordeDeathTimer === null) drawLevelUpBadge();
 
             // v2.0.3 : 텐타클에 감긴 동안 촉수 링 앞쪽 반을 플레이어 위에 덧그린다
