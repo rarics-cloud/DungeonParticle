@@ -22344,8 +22344,16 @@
                     continue;
                 }
                 const riseK = tb.rise > 0 ? 1 - Math.max(0, Math.min(1, tb.rise)) : 1;
-                const hh = Math.round(66 * riseK), bodyW = 34;
+                const hh = Math.round(78 * riseK), bodyW = 38;
                 const top = py + 14 - hh;
+                // v2.10.0 : 비석 위로 새어 나오는 보랏빛 기둥 — 멀리서도 '부술 수 있는 것'으로 읽힌다
+                ctx.globalAlpha = 0.10 + 0.05 * Math.sin(now / 420 + tb.ph);
+                const beam = ctx.createLinearGradient(px, top - 130, px, py + 14);
+                beam.addColorStop(0, 'rgba(168,85,247,0)');
+                beam.addColorStop(1, 'rgba(168,85,247,0.85)');
+                ctx.fillStyle = beam;
+                ctx.fillRect(px - 13, top - 130, 26, hh + 144);
+                ctx.globalAlpha = 1;
                 // 돌기둥 본체
                 for (let yy = top; yy < py + 14; yy += 6) {
                     for (let xx = px - bodyW / 2; xx < px + bodyW / 2; xx += 6) {
@@ -22388,12 +22396,12 @@
                 // 체력 바 + 이름표 — 소환 비석임을 바로 알 수 있게
                 if (tb.hp > 0) {
                     ctx.save();
-                    ctx.fillStyle = 'rgba(11,9,16,0.82)';
-                    ctx.fillRect(px - 38, top - 34, 76, 14);
+                    ctx.fillStyle = 'rgba(11,9,16,0.86)';
+                    ctx.fillRect(px - 44, top - 42, 88, 17);
                     ctx.fillStyle = tb.boss ? '#c084fc' : '#c4b5fd';
-                    ctx.font = 'bold 9px "Noto Sans KR", sans-serif';
+                    ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(tb.boss ? '소환 비석 · 재생' : '소환 비석', px, top - 23);
+                    ctx.fillText(tb.boss ? '소환 비석 · 재생' : '소환 비석', px, top - 30);
                     ctx.restore();
                 }
                 if (tb.hp < tb.maxHp) {
