@@ -18702,8 +18702,9 @@
                     const inZone = player.x >= z.x && player.x <= z.x + z.w && player.y >= z.y && player.y <= z.y + z.h;
                     cur.playerInZone = inZone;
                     if (inZone && player.dashTimer <= 0 && !player.bubbled) {
-                        player.x += Math.cos(cur.angle) * 118 * dt;
-                        player.y += Math.sin(cur.angle) * 118 * dt;
+                        // v2.9.1 : 118 → 245px/s — 플레이어 기본 이속(220)보다 강해서 구역 안에 있으면 확실히 휩쓸려 간다
+                        player.x += Math.cos(cur.angle) * 245 * dt;
+                        player.y += Math.sin(cur.angle) * 245 * dt;
                     }
                     if (inZone && Math.random() < 0.6) {
                         spawnParticles(player.x - Math.cos(cur.angle) * 26 + (Math.random() - 0.5) * 24,
