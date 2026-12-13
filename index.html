@@ -3354,37 +3354,38 @@
                 //          방향 전조는 본체 기 모으기 발광(스프라이트 점멸·입가 불티)이 맡는다.
                 if (S === 'breath_fire') {
                     // v2.6.0 : 훨씬 진하고 두꺼운 다층 화염 스트림 — 빨강 외곽 → 주황 → 노랑 → 흰 심지
-                    for (let i = 0; i < 240; i++) {
+                    for (let i = 0; i < 320; i++) {
                         const a = (Math.random() * 2 - 1) * half;
-                        const t = Math.pow(Math.random(), 0.5);
-                        const rr = 16 + t * reach;
-                        const w = 5 + Math.random() * 14 * (1 - 0.3 * t);
-                        ctx.globalAlpha = (0.55 + Math.random() * 0.42) * (1 - 0.28 * t);
-                        ctx.fillStyle = t < 0.22 ? (Math.random() < 0.5 ? '#b91c1c' : '#dc2626')
-                            : (t < 0.55 ? (Math.random() < 0.5 ? '#ea580c' : '#f97316')
+                        const t = Math.pow(Math.random(), 0.45);
+                        const rr = 14 + t * reach;
+                        const w = 7 + Math.random() * 17 * (1 - 0.25 * t);
+                        ctx.globalAlpha = 0.72 + Math.random() * 0.28;
+                        ctx.fillStyle = t < 0.35 ? (Math.random() < 0.55 ? '#b91c1c' : '#dc2626')
+                            : (t < 0.7 ? (Math.random() < 0.55 ? '#ea580c' : '#f97316')
                             : (Math.random() < 0.6 ? '#fbbf24' : '#fde047'));
                         ctx.fillRect(Math.floor(Math.cos(a) * rr - w / 2), Math.floor(Math.sin(a) * rr * 0.92 - w / 2), Math.round(w), Math.round(w));
                     }
                     // 굵은 불줄기 3겹 — 입에서 뻗어나가는 두꺼운 띠
-                    for (let i = 0; i < 34; i++) {
-                        const a = (Math.random() * 2 - 1) * half * 0.72;
-                        const spread = 6 + Math.random() * 16;
-                        const len = 24 + Math.random() * reach * 0.92;
+                    for (let i = 0; i < 52; i++) {
+                        const a = (Math.random() * 2 - 1) * half * 0.78;
+                        const spread = 9 + Math.random() * 24;
+                        const len = 24 + Math.random() * reach * 0.95;
                         const layer = i % 4;
-                        ctx.globalAlpha = 0.6 + Math.random() * 0.3;
+                        ctx.globalAlpha = 0.78 + Math.random() * 0.22;
                         ctx.fillStyle = layer === 0 ? '#7f1d1d' : (layer === 1 ? '#ea580c' : (layer === 2 ? '#fbbf24' : '#fef3c7'));
-                        for (let d = 20; d < len; d += 9) {
-                            const taper = Math.max(0.3, 1 - d / (reach * 1.15));
-                            const ww = Math.max(3, spread * taper * (layer === 3 ? 0.45 : 0.8));
+                        for (let d = 18; d < len; d += 8) {
+                            const taper = Math.max(0.35, 1 - d / (reach * 1.2));
+                            const ww = Math.max(4, spread * taper * (layer === 3 ? 0.42 : 0.95));
                             ctx.fillRect(Math.floor(Math.cos(a) * d - ww / 2), Math.floor(Math.sin(a) * d * 0.92 - ww / 2), Math.round(ww), Math.round(ww));
                         }
                     }
-                    // 입 앞 흰 심지 — 꽉 찬 코어
-                    ctx.globalAlpha = 0.92;
+                    // 입 앞 심지 — 너무 하얗게 덮지 않도록 작고 진한 불심
+                    ctx.globalAlpha = 0.72;
+                    ctx.fillStyle = '#fde68a';
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 30 + Math.random() * 8, -half * 0.36, half * 0.36); ctx.closePath(); ctx.fill();
+                    ctx.globalAlpha = 0.85;
                     ctx.fillStyle = '#fff7ed';
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 46 + Math.random() * 16, -half * 0.4, half * 0.4); ctx.closePath(); ctx.fill();
-                    ctx.fillStyle = '#fef3c7';
-                    ctx.beginPath(); ctx.arc(0, 0, 30 + Math.random() * 10, -half * 0.3, half * 0.3); ctx.closePath(); ctx.fill();
+                    ctx.beginPath(); ctx.arc(0, 0, 18 + Math.random() * 5, -half * 0.26, half * 0.26); ctx.closePath(); ctx.fill();
                     // 불티가 사방으로 — 파티클 질감 강화
                     const aim = en.skAimAngle || 0;
                     for (let i = 0; i < 3; i++) {
