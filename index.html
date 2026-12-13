@@ -18586,12 +18586,13 @@
         }
         // v2.9.0 : 중간 저지대 웅덩이 — 림에서 안쪽으로 들어간 깊이(px). 0 이하면 웅덩이 밖.
         // 베이킹(10px 격자)과 플레이어 판정이 같은 식을 써서 보이는 물 경계 = 느려지는 곳이 된다.
-        function advTidePoolFieldAt(x, y) {
+        function advTidePoolFieldAt(x, y, poolsArg) {
             const td = advHaz && advHaz.tide;
-            if (!td || !td.pools || !td.pools.length) return 0;
+            const pools = poolsArg || (td ? td.pools : null);
+            if (!pools || !pools.length) return 0;
             let best = 0;
-            for (let i = 0; i < td.pools.length; i++) {
-                const p = td.pools[i];
+            for (let i = 0; i < pools.length; i++) {
+                const p = pools[i];
                 const dx = x - p.x, dy = (y - p.y) / 0.72;   // 땅에 눌린 타원형 물웅덩이
                 const d = Math.hypot(dx, dy);
                 if (d < 0.001 || d >= p.r * 1.25) continue;
@@ -18628,7 +18629,7 @@
                         inside[i] = 1;
                         data[i] = Math.max(0, Math.min(30000, Math.round(Math.min(wx - 24, wy - 24, WORLD_WIDTH - 24 - wx, WORLD_HEIGHT - 24 - wy))));
                     }
-                    if (tide.pools && tide.pools.length) pool[i] = Math.min(30000, Math.round(advTidePoolFieldAt(wx, wy)));
+                    if (tide.pools && tide.pools.length) pool[i] = Math.min(30000, Math.round(advTidePoolFieldAt(wx, wy, tide.pools)));
                 }
             }
             tide.field = { cell: cell, cols: cols, rows: rows, data: data, inside: inside, pool: pool };
@@ -19952,9 +19953,9 @@
 
             // (1) 파도 몸통 — 두꺼운 물벽 3겹 (뒤 짙은 바다색 → 앞 밝은 시안)
             const walls = [
-                { th: 128, col: 'rgba(12, 123, 150, 0.34)' },
-                { th: 88, col: 'rgba(17, 144, 172, 0.42)' },
-                { th: 48, col: 'rgba(34, 211, 238, 0.46)' }
+                { th: 150, col: 'rgba(12, 123, 150, 0.42)' },
+                { th: 100, col: 'rgba(17, 144, 172, 0.50)' },
+                { th: 58, col: 'rgba(34, 211, 238, 0.52)' }
             ];
             for (let wi = 0; wi < walls.length; wi++) {
                 const wl = walls[wi];
@@ -19979,10 +19980,13 @@
             const segs = Math.max(30, Math.round(spanPerp / 8));
             const put = (px2, py2, s2) => ctx.fillRect(Math.floor(px2 - s2 / 2), Math.floor(py2 - s2 / 2), s2, s2);
             const rows = [
-                [-34, 8, '#0c7b96', '#1190ac'],
-                [-22, 8, '#0e7490', '#0284c7'],
-                [-11, 7, '#0ea5e9', '#0284c7'],
-                [-2, 6, '#38bdf8', '#0ea5e9']
+                [-56, 9, '#0c7b96', '#1190ac'],
+                [-46, 9, '#0e7490', '#1190ac'],
+                [-36, 9, '#0e7490', '#0284c7'],
+                [-26, 8, '#0284c7', '#0ea5e9'],
+                [-16, 8, '#0ea5e9', '#38bdf8'],
+                [-7, 7, '#38bdf8', '#7dd3fc'],
+                [-1, 7, '#7dd3fc', '#38bdf8']
             ];
             const chunk = 6;
             const holeN = 0.62 * breakup;
