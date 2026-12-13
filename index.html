@@ -3348,12 +3348,8 @@
                 }
             }
 
-            // ---- 5) 손에 든 삼지창 ----
-            const holdForward = (S === 'slash_windup' || S === 'slash_strike' || S === 'breath_windup' || S === 'breath_fire');
-            const ang = holdForward ? (en.skAimAngle || 0) + Math.PI / 2 : side * 0.35;
-            const hx = cx + (holdForward ? Math.cos(en.skAimAngle || 0) * 26 : side * 40);
-            const hy = cy + (holdForward ? Math.sin(en.skAimAngle || 0) * 26 + 4 : 10);
-            if (!sp) drawTrident(hx, hy, ang, 1);
+            // 삼지창은 스프라이트가 이미 손에 들고 있다(중복 방지).
+            // 던진 삼지창(위 4번)만 별도로 그린다.
         }
 
         // ===== v2.0 : 텐타클(거대 갑오징어) 보스 전용 다리·전조·파도 렌더링 =====
