@@ -2030,8 +2030,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.0.2';
-        const GAME_BUILD_NUMBER = '20261213.19';
+        const GAME_BUILD_VERSION = 'v3.0.3';
+        const GAME_BUILD_NUMBER = '20261213.20';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3617,61 +3617,74 @@
             ctx.restore();
         }
 
-        // ===== v3.0.2 : 키메라 독사 꼬리 후방 채찍 그리기 =====
-        //   전조 : 등 뒤로 감겼던 꼬리가 치켜올라 초록 꿈틀 + 초록 독방울이 모인다.
-        //   채찍 : 뒤쪽 부채꼴을 빠르게 쓸고 지나가는 초록 궤적.
+        // ===== v3.0.3 : 키메라 독사 꼬리 후방 채찍 그리기 =====
+        //   위치 : 등 위가 아니라 몸통 뒤쪽(엉덩이 밑동)에서 꼬리가 뻗어 나온다.
+        //   모션 : 마디마다 Math.sin 곡선으로 휘적이는 S자 — 전조에는 뒤에서 꿈틀 치켜들고,
+        //          채찍에는 그 S자를 유지한 채 뒤쪽 부채꼴을 좌→우로 훑는다.
         function drawChimeraTailWhipFx(en, cx, cy, scale, vis) {
             const W = en.chimeraTailWhip;
             if (!W) return;
             const t = vis ? vis.t : performance.now() / 1000;
-            const K = scale / 4.6;
+            const K = Math.max(0.72, Math.min(1.6, scale / 3.8));
+            const body = en.radius || 46;
             const rear = (en.chimeraFacing || 0) + Math.PI;
             const windup = W.phase === 'windup';
             const prog = windup ? Math.max(0, Math.min(1, 1 - W.t / 0.34)) : Math.max(0, Math.min(1, 1 - W.t / 0.24));
-            const whip = windup ? 0 : prog;
-            // 꼬리 마디 위치 계산 — 전조에는 등 위로 치켜들고, 채찍에는 뒤쪽 부채꼴을 쓸 듯 휜다
-            const N = 9;
-            const pts = [];
-            for (let i = 1; i <= N; i++) {
-                const f = i / N;
-                let ang = rear;
-                if (windup) ang += Math.sin(t * 18 + i * 0.8) * 0.05 * prog;
-                else ang += (f - 0.5) * Math.PI * 0.84 * (1 - whip) * ((i % 2) ? 1 : 0.85);
-                const dist = (10 + f * 62) * K * 2.0;
-                let bx = Math.cos(ang) * dist;
-                let by = Math.sin(ang) * dist * 0.62;
-                if (windup) by -= (f * f) * 52 * prog;     // 등 위로 치켜들기
-                else by -= (1 - whip) * f * 30;
-                pts.push({ x: bx, y: by, f });
-            }
+            const N = 12;
+            // 밑동 : 화면상 몸통 뒤 가장자리보다 살짝 아래 — "등에서 솟은" 느낌 제거
+            const hubX = Math.cos(rear) * body * 0.58 * K;
+            const hubY = Math.sin(rear) * body * 0.26 * K + body * 0.36 * K;
+            const LEN = (windup ? 108 : 140) * K;
+            const tailPts = (swing, phase, lift, amp) => {
+                const dir = rear + swing;
+                const ux = Math.cos(dir), uy = Math.sin(dir) * 0.62;
+                const sx = -Math.sin(rear), sy = Math.cos(rear) * 0.62;
+                const out = [];
+                for (let i = 1; i <= N; i++) {
+                    const f = i / N;
+                    // 여러 마디가 이어지는 사인 물결 — 한 몸이 S자로 휘적이는 느낌
+                    const wave = Math.sin(f * Math.PI * 2.35 - phase) * amp * (0.16 + 0.84 * f);
+                    out.push({
+                        x: hubX + ux * f * LEN + sx * wave,
+                        y: hubY + uy * f * LEN + sy * wave - lift * Math.pow(f, 1.5),
+                        f
+                    });
+                }
+                return out;
+            };
+            // 채찍은 부채꼴을 좌→우로 훑는다 (전조에는 뒤에서 천천히 꿈틀)
+            const swing = windup ? Math.sin(t * 7.5) * 0.12 : (0.5 - prog) * Math.PI * 0.62;
+            const phase = windup ? t * 6.6 : t * 18;
+            const amp = (windup ? 13 : 21) * K;
+            const lift = windup ? (16 + 18 * prog) * K + Math.sin(t * 9) * 4 : (1 - prog) * 10 * K;
+            const pts = tailPts(swing, phase, lift, amp);
             ctx.save();
             ctx.translate(cx, cy);
             if (!windup) {
-                // 채찍 궤적 — 뒤쪽 부채꼴을 쓸고 지나가는 초록 잔상
-                ctx.globalAlpha = 0.42 * (1 - whip * 0.55);
-                ctx.strokeStyle = '#a3e635';
-                ctx.lineWidth = 8;
-                ctx.beginPath();
-                ctx.arc(0, 4, (en.radius || 46) + 56, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
-                ctx.stroke();
-                ctx.globalAlpha = 0.85 * (1 - whip * 0.6);
-                ctx.strokeStyle = '#ecfccb';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.arc(0, 4, (en.radius || 46) + 56, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
-                ctx.stroke();
+                // 잔상 — 조금 전 스윙 각도의 꼬리를 옅게 겹쳐 궤적을 만든다 (뻣뻣한 아크선 대신)
+                for (let g = 1; g <= 2; g++) {
+                    const gp = Math.max(0, prog - g * 0.12);
+                    const ghost = tailPts((0.5 - gp) * Math.PI * 0.62, t * 18 - g * 1.1, 0, 20 * K);
+                    ctx.globalAlpha = 0.22 / g;
+                    ctx.fillStyle = '#a3e635';
+                    ghost.forEach(p2 => {
+                        const sz = Math.max(2, (7 - p2.f * 2.6) * K * 1.5);
+                        ctx.fillRect(Math.floor(p2.x - sz / 2), Math.floor(p2.y - sz / 2), Math.ceil(sz), Math.ceil(sz));
+                    });
+                }
             } else {
-                // 전조 — 꼬리 둘레에 번지는 초록 독기
+                // 전조 — 꼬리 밑동 뒤쪽에 번지는 초록 독기
+                const mid = pts[Math.floor(N * 0.55)];
                 ctx.globalAlpha = (0.10 + 0.18 * prog) * (0.7 + 0.3 * Math.sin(t * 9));
                 ctx.fillStyle = '#65a30d';
                 ctx.beginPath();
-                ctx.ellipse(pts[N - 1].x * 0.6, pts[N - 1].y * 0.6 + 6, 54 + prog * 18, 34 + prog * 10, 0, 0, Math.PI * 2);
+                ctx.ellipse(mid.x * 0.85, mid.y * 0.85 + 4, 48 + prog * 18, 28 + prog * 10, 0, 0, Math.PI * 2);
                 ctx.fill();
             }
             // 꼬리 — 어두운 테두리 위에 밝은 비늘을 얹어 어두운 바닥에서도 또렷하게
             for (let i = 0; i < N; i++) {
                 const p = pts[i];
-                const sz = Math.max(3, (7 - p.f * 2.6) * K * 1.55);
+                const sz = Math.max(2.5, (6.4 - p.f * 2.4) * K * 1.5);
                 ctx.globalAlpha = 0.55;
                 ctx.fillStyle = '#1a2e05';
                 ctx.fillRect(Math.floor(p.x - sz / 2) - 1, Math.floor(p.y - sz / 2) - 1, Math.ceil(sz) + 2, Math.ceil(sz) + 2);
@@ -3690,7 +3703,7 @@
             if (windup) {
                 for (let k = 0; k < 7; k++) {
                     const a2 = t * 8 + k * 0.9;
-                    const rr = (30 - prog * 20) * (0.45 + 0.55 * ((k % 3) / 2));
+                    const rr = (26 - prog * 16) * (0.45 + 0.55 * ((k % 3) / 2));
                     ctx.globalAlpha = 0.5 + 0.45 * prog;
                     ctx.fillStyle = k % 2 ? '#a3e635' : '#ecfccb';
                     ctx.fillRect(Math.floor(tip.x + Math.cos(a2) * rr), Math.floor(tip.y + Math.sin(a2) * rr * 0.8), 3, 3);
@@ -5503,11 +5516,12 @@
                         continue;
                     }
                     if (modeSelectActive) {
-                        const axX = gp.axes?.[0] || 0;
-                        if (just(14) || (axX < -0.6 && performance.now() - gpMenuNavAt > 220)) {
+                        // v3.0.3 : 패드 위·아래(12/13, axes[1])도 좌우와 같이 항목 이동
+                        const axX = gp.axes?.[0] || 0, axY = gp.axes?.[1] || 0;
+                        if (just(14) || just(12) || (axX < -0.6 && performance.now() - gpMenuNavAt > 220) || (axY < -0.6 && performance.now() - gpMenuNavAt > 220)) {
                             gpMenuNavAt = performance.now();
                             moveModeSelection(-1);
-                        } else if (just(15) || (axX > 0.6 && performance.now() - gpMenuNavAt > 220)) {
+                        } else if (just(15) || just(13) || (axX > 0.6 && performance.now() - gpMenuNavAt > 220) || (axY > 0.6 && performance.now() - gpMenuNavAt > 220)) {
                             gpMenuNavAt = performance.now();
                             moveModeSelection(1);
                         } else if (just(0) || just(9)) {
@@ -5532,9 +5546,16 @@
                         continue;
                     }
                     if (bossDifficultyActive) {
-                        if (just(14)) moveBossDifficulty(-1);
-                        else if (just(15)) moveBossDifficulty(1);
-                        else if (just(1)) closeBossDifficultyToModeSelect();
+                        // v3.0.3 : 보스 러시 난이도 창도 위·아래(12/13, axes[1])로 이동
+                        const axX2 = gp.axes?.[0] || 0, axY2 = gp.axes?.[1] || 0;
+                        const navOk2 = performance.now() - gpMenuNavAt > 220;
+                        if (just(14) || just(12) || (axX2 < -0.6 && navOk2) || (axY2 < -0.6 && navOk2)) {
+                            gpMenuNavAt = performance.now();
+                            moveBossDifficulty(-1);
+                        } else if (just(15) || just(13) || (axX2 > 0.6 && navOk2) || (axY2 > 0.6 && navOk2)) {
+                            gpMenuNavAt = performance.now();
+                            moveBossDifficulty(1);
+                        } else if (just(1)) closeBossDifficultyToModeSelect();
                         else if (just(0) || just(9)) confirmBossDifficulty();
                         continue;
                     }
@@ -8497,31 +8518,34 @@
                 }
                 return;
             }
-            // fire — 0.28~0.32초 간격으로 3발씩, 쏠 때마다 플레이어 쪽 조준을 살짝 갱신
+            // fire — 0.34~0.39초 간격으로 5발 부채꼴 × 3연사 = 총 15발 (v3.0.3)
+            //   쏠 때마다 플레이어 쪽 조준을 살짝 갱신하고, 부채꼴 사이로 빠져나가거나 베어 터뜨릴 수 있게 간격을 둔다
             P.cd -= dt * rate;
             if (P.cd > 0) return;
             const aim = Math.atan2(player.y - en.y, player.x - en.x);
             const dir = (player && en.x > player.x) ? -1 : 1;
             const ox = en.x - dir * 12;
             const oy = en.y - 18;
-            [-0.22, 0, 0.22].forEach(offset => {
+            [-0.34, -0.17, 0, 0.17, 0.34].forEach(offset => {
                 const a = aim + offset;
                 enemyProjectiles.push({
                     x: ox + Math.cos(a) * 26,
                     y: oy + Math.sin(a) * 26,
                     vx: Math.cos(a) * 300,
                     vy: Math.sin(a) * 300,
-                    radius: 8,
-                    dmg: Math.round(en.dmg * 0.58),
+                    radius: 7.5,
+                    dmg: Math.round(en.dmg * 0.45),
                     life: 2.4,
                     color: '#a3e635',
-                    applyPoison: true
+                    applyPoison: true,
+                    isPoisonShot: true,   // v3.0.3 : 화면에 초록 독탄으로 그리고
+                    isParryable: true     //          플레이어 공격에 닿으면 베어 터뜨린다(먹물탄과 같은 판정)
                 });
             });
             spawnParticles(ox, oy, '#bef264', 10, 150);
             playSound('magic');
             P.shots++;
-            P.cd = 0.28 + Math.random() * 0.04;
+            P.cd = 0.34 + Math.random() * 0.05;
             if (P.shots >= 3) en.chimeraPoison = null;
         }
 
@@ -8533,13 +8557,13 @@
             if (!W) return;
             W.t -= dt * rate;
             if (W.phase === 'windup') {
-                // 전조 : 꼬리가 등 뒤로 몸에 감겼다가 치켜올라 초록 독방울을 모은다
+                // 전조 : 엉덩이 밑동에서 뻗은 꼬리가 뒤에서 꿈틀 치켜올라 초록 독방울을 모은다 (v3.0.3 : 밑동 위치 보정)
                 if (Math.random() < 0.75) {
                     const rear = (en.chimeraFacing || 0) + Math.PI;
                     const a = rear + (Math.random() - 0.5) * 1.0;
-                    const rr = 42 + Math.random() * 44;
-                    emitSpark(en.x + Math.cos(a) * rr * 0.7, en.y - 22 + Math.sin(a) * rr * 0.35,
-                        -Math.cos(a) * 42, -Math.sin(a) * 30 - 26,
+                    const rr = 40 + Math.random() * 52;
+                    emitSpark(en.x + Math.cos(a) * rr * 0.78, en.y + 10 + Math.sin(a) * rr * 0.34,
+                        -Math.cos(a) * 42, -Math.sin(a) * 28 - 30,
                         Math.random() < 0.5 ? '#a3e635' : '#bef264', 0.26 + Math.random() * 0.16, 3);
                 }
                 if (W.t <= 0) {
@@ -10002,13 +10026,17 @@
             return true;
         }
 
-        // ===== 먹물탄만 베어 터뜨리기 =====
+        // ===== 먹물탄·독탄 베어 터뜨리기 =====
+        //   v3.0.3 : 키메라 독사 꼬리 독탄(ep.isPoisonShot)도 같은 판정을 타되, 초록 독 파티클로 터진다
         function popInkProjectile(ep) {
             const idx = enemyProjectiles.indexOf(ep);
             if (idx < 0) return false;
             enemyProjectiles.splice(idx, 1);
             const cx = ep.x, cy = ep.y;
-            const cols = ['#0b1120', '#0e7490', '#22d3ee', '#164e63', '#1e1b4b', '#a5f3fc'];
+            const venom = !!ep.isPoisonShot;
+            const cols = venom
+                ? ['#365314', '#4d7c0f', '#a3e635', '#bef264', '#ecfccb', '#166534']
+                : ['#0b1120', '#0e7490', '#22d3ee', '#164e63', '#1e1b4b', '#a5f3fc'];
             for (let i = 0; i < 18; i++) {
                 const a = Math.random() * Math.PI * 2;
                 const sp = 45 + Math.random() * 155;
@@ -10030,9 +10058,11 @@
             }
             for (let i = 0; i < 8; i++) {
                 const a = Math.random() * Math.PI * 2;
-                emitSpark(cx, cy, Math.cos(a) * 130, Math.sin(a) * 130 - 20, i % 3 === 0 ? '#a5f3fc' : '#0e7490', 0.16 + Math.random() * 0.14, i % 2 ? 3 : 4);
+                emitSpark(cx, cy, Math.cos(a) * 130, Math.sin(a) * 130 - 20,
+                    venom ? (i % 3 === 0 ? '#ecfccb' : '#65a30d') : (i % 3 === 0 ? '#a5f3fc' : '#0e7490'),
+                    0.16 + Math.random() * 0.14, i % 2 ? 3 : 4);
             }
-            shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: '#22d3ee', life: 0.16, maxLife: 0.16 });
+            shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: venom ? '#a3e635' : '#22d3ee', life: 0.16, maxLife: 0.16 });
             playSound('parry'); // v2.1.2 : 먹물탄 베어 터뜨리기 전용 효과음
             screenShake = Math.max(screenShake, 2);
             return true;
@@ -10043,7 +10073,7 @@
             let popped = 0;
             for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
                 const ep = enemyProjectiles[i];
-                if (!ep.isInkShot) continue;
+                if (!ep.isInkShot && !ep.isParryable) continue;
                 const dx = ep.x - ox, dy = ep.y - oy;
                 const dist = Math.hypot(dx, dy);
                 if (dist > range + ep.radius) continue;
@@ -10063,7 +10093,7 @@
             const ux = Math.cos(angle), uy = Math.sin(angle);
             for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
                 const ep = enemyProjectiles[i];
-                if (!ep.isInkShot) continue;
+                if (!ep.isInkShot && !ep.isParryable) continue;
                 const dx = ep.x - ox, dy = ep.y - oy;
                 const along = dx * ux + dy * uy;
                 const perp = Math.abs(-dx * uy + dy * ux);
@@ -10079,7 +10109,7 @@
             let popped = 0;
             for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
                 const ep = enemyProjectiles[i];
-                if (!ep.isInkShot) continue;
+                if (!ep.isInkShot && !ep.isParryable) continue;
                 if (Math.hypot(ep.x - x, ep.y - y) <= r + ep.radius) {
                     if (popInkProjectile(ep)) popped++;
                 }
@@ -12906,8 +12936,10 @@
                         if (!en.chimeraTailWhip && en.chimeraActionCd <= 0 && dist < 620) {
                             // 거리별 후보에서 뽑고, 직전 패턴만 연속으로는 쓰지 않는다
                             const pool = [];
-                            if (dist > 95) pool.push(0);       // 급습 — 달려들 거리가 있을 때
-                            if (dist <= 210) pool.push(2);     // 할퀴기 — 사거리 안에서만
+                            // v3.0.3 : 급습은 제대로 달려들 거리(220px 초과)에서만 — 근거리·나무 근처 제자리 번쩍 방지
+                            if (dist > 220) pool.push(0);
+                            // v3.0.3 : 할퀴기는 실제 타격 범위(152px)에 맞춰 185px까지만
+                            if (dist <= 185) pool.push(2);
                             pool.push(1);                      // 독탄 — 거리 무관
                             let pattern = pool[Math.floor(Math.random() * pool.length)];
                             if (pattern === en.lastPattern && pool.length > 1) {
@@ -12930,7 +12962,7 @@
                                     playSound('slash');
                                 });
                             } else if (pattern === 1) {
-                                // 패턴 2: 독사 꼬리 전조(0.45s) → 3발 부채꼴 × 3연사 = 총 9발 (중독 도트)
+                                // 패턴 2: 독사 꼬리 전조(0.45s) → 5발 부채꼴 × 3연사 = 총 15발 (중독 도트, 베어 터뜨리기 가능)
                                 en.chimeraActionCd = 3.4;
                                 en.chimeraPoison = { phase: 'telegraph', t: 0.45, shots: 0, cd: 0 };
                                 startAttackTelegraph(en, 0.45);
@@ -16919,6 +16951,29 @@
                     ctx.fillRect(px + 3, py + 2, 2, 2);
                     ctx.fillStyle = '#0e7490';
                     ctx.fillRect(px - Math.floor(ep.radius) - 4, py - 1, 3, 2);
+                    ctx.restore();
+                } else if (ep.isPoisonShot) {
+                    // v3.0.3 : 키메라 독탄 — 진녹 테두리에 라임 핵, 아래로 떨어지는 독방울. 베어 터뜨릴 수 있는 탄임을 티나게
+                    const vx = Math.floor(ep.x), vy = Math.floor(ep.y);
+                    const vwob = Math.sin(performance.now() / 110 + ep.x * 0.7) * 1.5;
+                    ctx.save();
+                    ctx.fillStyle = '#365314';
+                    ctx.beginPath();
+                    ctx.ellipse(vx, vy, ep.radius + 2.5, ep.radius + 1 + vwob, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#65a30d';
+                    ctx.beginPath();
+                    ctx.arc(vx, vy, ep.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#a3e635';
+                    ctx.beginPath();
+                    ctx.arc(vx - 1, vy - 1, ep.radius * 0.55, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ecfccb';
+                    ctx.fillRect(vx - 2, vy - 3, 3, 3);
+                    ctx.fillStyle = '#4d7c0f';
+                    ctx.fillRect(vx - Math.floor(ep.radius) - 3, vy - 1, 3, 2);
+                    ctx.fillRect(vx + Math.floor(ep.radius), vy + 2, 2, 2);
                     ctx.restore();
                 } else if (ep.isPoisonStinger) {
                     ctx.save();
