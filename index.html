@@ -18335,7 +18335,7 @@
         //  4) 물고기떼 : 예고 뒤 한쪽에서 반대쪽으로 13마리가 가로지르며 밀침 + 소피해.
         //     보스방에서는 더 자주 나타난다.
         // =====================================================================
-        const ADV_SEA_WATER_COL = ['#0e7f99', '#1293ad', '#1aa8bf'];
+        const ADV_SEA_WATER_COL = ['#0b7590', '#0f8aa6', '#17a2bb'];
 
         // 방 경계까지의 거리(px) — 물이 차오르는 밴드 판정
         function advTideDistAt(x, y) {
@@ -18693,7 +18693,7 @@
                     if (d > edge) continue;
                     const bucket = d < td.depth * 0.34 ? 0 : (d < td.depth * 0.67 ? 1 : 2);
                     if (bucket !== lastBucket) {
-                        ctx.globalAlpha = [0.46, 0.36, 0.26][bucket];
+                        ctx.globalAlpha = [0.40, 0.31, 0.22][bucket];
                         ctx.fillStyle = ADV_SEA_WATER_COL[bucket];
                         lastBucket = bucket;
                     }
@@ -19683,32 +19683,39 @@
                 const k = Math.min(1, em.life / 0.6);           // 꺼질 때 옅어진다
                 const rr = em.r;
                 const CELL = 6;
-                const R = Math.ceil(rr / CELL);
+                const R = Math.ceil(rr * 1.2 / CELL);
                 const boil = Math.floor(now / 120);
                 const seed = Math.round(rr);
                 for (let gy = -R; gy <= R; gy++) {
                     for (let gx = -R; gx <= R; gx++) {
                         const nx = gx * CELL, ny = gy * CELL * ADV_HAZ_FLAT;
-                        const d = Math.hypot(nx, ny) / rr;
-                        if (d > 1.02) continue;
+                        const a = Math.atan2(ny, nx);
+                        // 불규칙한 덩어리 실루엣 — 동그란 원이 아니라 물결처럼 일그러진 불씨 더미
+                        const rad = rr * (1 + 0.20 * Math.sin(a * 3 + seed * 0.7) + 0.12 * Math.sin(a * 5 - seed * 1.3) + 0.07 * Math.sin(a * 9 + 2.1));
+                        const d = Math.hypot(nx, ny) / rad;
+                        if (d > 1.05) continue;
                         const q = dpHash(gx, gy, seed + 7);
                         // 외곽은 점점 성기게 — 딱딱한 원형 경계 없이 바닥에 흩어진다
-                        if (d > 0.66) {
-                            const keep = (1.02 - d) / 0.36;
+                        if (d > 0.60) {
+                            const keep = (1.05 - d) / 0.45;
                             if (q > keep) continue;
                         }
+                        // 색은 반경 + 픽셀 노이즈로 섞는다 — 동심원이 아니라 얼룩진 잿더미
                         const cq = dpHash(gx + boil, gy - boil, seed + 13);
+                        const heat = (1 - Math.min(1, d)) * 0.72 + cq * 0.46;
                         let col;
-                        if (d < 0.30) col = cq > 0.72 ? '#fef3c7' : (cq > 0.34 ? '#fde047' : '#fbbf24');
-                        else if (d < 0.56) col = cq > 0.66 ? '#fbbf24' : (cq > 0.3 ? '#f97316' : '#ea580c');
-                        else if (d < 0.80) col = cq > 0.62 ? '#c2410c' : (cq > 0.28 ? '#b91c1c' : '#7f1d1d');
-                        else col = cq > 0.66 ? '#3f3f46' : (cq > 0.3 ? '#27272a' : '#4a2a1a');   // 검은 잿빛
-                        ctx.globalAlpha = (0.5 + 0.5 * k) * (d > 0.8 ? 0.85 : 1);
+                        if (heat > 1.00) col = '#fef3c7';
+                        else if (heat > 0.82) col = '#fde047';
+                        else if (heat > 0.64) col = '#fbbf24';
+                        else if (heat > 0.46) col = '#f97316';
+                        else if (heat > 0.30) col = '#c2410c';
+                        else if (heat > 0.17) col = '#7f1d1d';
+                        else col = cq > 0.5 ? '#3f3f46' : '#27272a';   // 검은 잿빛
+                        ctx.globalAlpha = (0.5 + 0.5 * k) * (d > 0.78 ? 0.85 : 1);
                         ctx.fillStyle = col;
                         ctx.fillRect(Math.floor(em.x + nx), Math.floor(em.y + ny), CELL, CELL);
-                        // 불씨 사이로 비치는 밝은 심지
-                        if (d < 0.5 && cq > 0.88) {
-                            ctx.fillStyle = '#fef3c7';
+                        if (heat > 1.02) {
+                            ctx.fillStyle = '#ffffff';
                             ctx.fillRect(Math.floor(em.x + nx) + 2, Math.floor(em.y + ny) + 2, 2, 2);
                         }
                     }
