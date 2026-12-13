@@ -13537,6 +13537,20 @@
             return Math.max(3, Math.min(LEVELUP_BADGE_SCALE_MAX, Math.round(3.2 / getCameraZoom())));
         }
 
+        // 어두운 바탕 실루엣은 한 번 구워 두고 drawImage 1회로 그린다 (프레임당 fillRect 절약)
+        const levelUpBadgeShadowCache = {};
+        function getLevelUpBadgeShadow(S) {
+            if (levelUpBadgeShadowCache[S]) return levelUpBadgeShadowCache[S];
+            const cv = document.createElement('canvas');
+            cv.width = LEVELUP_BADGE_W * S + 1;
+            cv.height = LEVELUP_BADGE_H * S + 1;
+            const c2 = cv.getContext('2d');
+            c2.fillStyle = 'rgba(48, 24, 4, 0.76)';
+            for (const d of getLevelUpBadgeDots()) c2.fillRect(d.tx * S, d.ty * S, S + 1, S + 1);
+            levelUpBadgeShadowCache[S] = cv;
+            return cv;
+        }
+
         // 모험·호드에서 미사용 포인트가 남아 있는 동안만 배지를 띄운다.
         // (판 시작 직후 Lv.1 기본 SP 1개는 '레벨업'이 아니므로 배지를 띄우지 않는다)
         function isLevelUpBadgeActive() {
@@ -13590,6 +13604,9 @@
             ctx.fillStyle = halo;
             ctx.fillRect(bx - bw * 0.2, by - bh * 0.8, bw * 1.4, bh * 2.6);
 
+            // 글자 형태를 잡아 주는 어두운 바탕점 (한 번 구운 캔버스)
+            ctx.drawImage(getLevelUpBadgeShadow(S), bx, by);
+
             for (let i = 0; i < dots.length; i++) {
                 const d = dots[i];
                 // 모여드는 중이면 출발점 → 제자리로 (easeOutCubic)
@@ -13612,9 +13629,6 @@
                 const twinkle = 0.68 + 0.32 * Math.sin(now * 0.012 + d.phase);
 
                 ctx.globalAlpha = (0.22 + 0.78 * e) * (0.84 + 0.16 * twinkle);
-                // 어두운 바탕점 — 흩어진 점들이어도 글자 형태가 잡히게 (빛기둥 위에서도 읽히게)
-                ctx.fillStyle = 'rgba(48, 24, 4, 0.72)';
-                ctx.fillRect(px - 1, py - 1, S + 1, S + 1);
                 // 빛 입자 본체
                 ctx.fillStyle = color;
                 ctx.fillRect(px + d.jx, py + d.jy, core, core);
