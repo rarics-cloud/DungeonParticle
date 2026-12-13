@@ -13481,7 +13481,7 @@
             ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000']
         };
         const LEVELUP_BADGE_TEXT = 'LEVEL UP!';
-        const LEVELUP_BADGE_SCALE = 2;
+        const LEVELUP_BADGE_SCALE = 3;
         let levelUpBadgeCache = null;
         let levelUpBadgeSparks = [];
         let levelUpBadgeNextSparkAt = 0;
@@ -13514,7 +13514,7 @@
             dots.forEach(d => c2.fillRect(d[0] - 1, d[1] - 1, 3, 3));
             // 2) 본체: 윗줄은 밝은 크림색, 아랫줄로 갈수록 금색
             dots.forEach(d => {
-                c2.fillStyle = d[1] <= 3 ? '#fef08a' : (d[1] <= 5 ? '#facc15' : '#f59e0b');
+                c2.fillStyle = d[1] <= 3 ? '#fffbeb' : (d[1] <= 5 ? '#fde047' : '#f59e0b');
                 c2.fillRect(d[0], d[1], 1, 1);
             });
             // 3) 바닥 그림자 한 줄
@@ -13542,11 +13542,11 @@
             const cache = getLevelUpBadgeCache();
             const S = LEVELUP_BADGE_SCALE;
             const bob = Math.sin(now * 0.0035) * 2;                 // 둥실둥실 떠 있는 느낌
-            const blink = 0.74 + 0.26 * Math.sin(now * 0.011);      // 깜박깜박
+            const blink = 0.82 + 0.18 * Math.sin(now * 0.011);      // 깜박깜박
             const bw = cache.w * S;
             const bh = cache.h * S;
             const bx = Math.round(player.x) - Math.floor(bw / 2);
-            const by = Math.round(player.y + bob) - 40;
+            const by = Math.round(player.y + bob) - 50;
 
             ctx.save();
             ctx.imageSmoothingEnabled = false;
