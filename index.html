@@ -18595,7 +18595,7 @@
                 const p = pools[i];
                 const dx = x - p.x, dy = (y - p.y) / 0.72;   // 땅에 눌린 타원형 물웅덩이
                 const d = Math.hypot(dx, dy);
-                if (d < 0.001 || d >= p.r * 1.25) continue;
+                if (d >= p.r * 1.25) continue;
                 const ang = Math.atan2(dy, dx);
                 const rr = p.r * (1 + Math.sin(ang * 3 + p.ph) * 0.13 + Math.sin(ang * 5 - p.ph * 1.7) * 0.07);
                 if (d < rr) best = Math.max(best, rr - d);
