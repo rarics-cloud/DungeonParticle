@@ -18335,7 +18335,7 @@
         //  4) 물고기떼 : 예고 뒤 한쪽에서 반대쪽으로 13마리가 가로지르며 밀침 + 소피해.
         //     보스방에서는 더 자주 나타난다.
         // =====================================================================
-        const ADV_SEA_WATER_COL = ['#0b3b4d', '#0f4a60', '#125a72'];
+        const ADV_SEA_WATER_COL = ['#0e7f99', '#1293ad', '#1aa8bf'];
 
         // 방 경계까지의 거리(px) — 물이 차오르는 밴드 판정
         function advTideDistAt(x, y) {
@@ -18693,14 +18693,14 @@
                     if (d > edge) continue;
                     const bucket = d < td.depth * 0.34 ? 0 : (d < td.depth * 0.67 ? 1 : 2);
                     if (bucket !== lastBucket) {
-                        ctx.globalAlpha = [0.44, 0.31, 0.20][bucket];
+                        ctx.globalAlpha = [0.46, 0.36, 0.26][bucket];
                         ctx.fillStyle = ADV_SEA_WATER_COL[bucket];
                         lastBucket = bucket;
                     }
                     ctx.fillRect(cx * cell, ry * cell, cell, cell);
                 }
             }
-            // 파도 경계 거품선
+            // 파도 경계 거품선 — 밝은 시안 점선이 물결을 따라 흔들린다
             for (let ry = ry0; ry <= ry1; ry++) {
                 for (let cx = cx0; cx <= cx1; cx++) {
                     const i = ry * f.cols + cx;
@@ -18709,10 +18709,25 @@
                     const edge = advTideEdgeAt(wx, td.depth, hz.t);
                     const d = f.data[i];
                     if (d > edge || d <= edge - 12) continue;
-                    ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(cx * 0.8 + now / 240));
-                    ctx.fillStyle = Math.sin(cx * 0.6 + now / 300) > 0 ? '#a5f3fc' : '#67e8f9';
-                    ctx.fillRect(cx * cell, ry * cell, cell, 3);
+                    ctx.globalAlpha = 0.55 + 0.35 * Math.abs(Math.sin(cx * 0.8 + now / 240));
+                    ctx.fillStyle = Math.sin(cx * 0.6 + now / 300) > 0 ? '#e0f2fe' : '#a5f3fc';
+                    ctx.fillRect(cx * cell, ry * cell, cell, 4);
                 }
+            }
+            // 수면 반짝임
+            for (let k = 0; k < 40; k++) {
+                const cx = (k * 37) % (f.cols - 1);
+                const ry = (k * 53) % (f.rows - 1);
+                const i = ry * f.cols + cx;
+                if (!f.inside[i]) continue;
+                const wx = cx * cell + cell / 2;
+                const edge = advTideEdgeAt(wx, td.depth, hz.t);
+                if (f.data[i] > edge - 6) continue;
+                const tw = Math.sin(now / 420 + k * 1.7);
+                if (tw < 0.55) continue;
+                ctx.globalAlpha = (tw - 0.55) * 0.9;
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(cx * cell + 2, ry * cell + 2, 4, 3);
             }
             ctx.globalAlpha = 1;
         }
