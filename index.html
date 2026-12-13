@@ -2088,7 +2088,7 @@
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
         const GAME_BUILD_VERSION = 'v3.0.5';
-        const GAME_BUILD_NUMBER = '20261214.2';
+        const GAME_BUILD_NUMBER = '20261214.3';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -8012,6 +8012,25 @@
         function equipWeaponKey() { return eqKey('weapon') || 'basic_sword'; }
         function weaponFx() { return WEAPON_FX[equipWeaponKey()] || WEAPON_FX.basic_sword; }
 
+        // ===== v3.0.5 : 레이피어 찌르기 3연타 =====
+        //   한 방에 1.5배를 꽂던 것을 0.5배 × 3연타(총합 1.5배 동일)로 쪼갠다.
+        //   시차 0 / 55 / 110ms — 1·2타는 넉백 0이라 적이 밀리지 않고, 3타에만 기존 넉백이 들어간다.
+        function rapierThrustCombo(x, y, angle, length, hitLen, halfWidth, baseDmg, finalKnockback, color) {
+            const hitDmg = Math.max(1, Math.round(baseDmg * 0.5));
+            const delays = [0, 55, 110];
+            const last = delays.length - 1;
+            delays.forEach((delay, i) => {
+                const fire = () => {
+                    if (player.hp <= 0) return;
+                    spawnThrustEffect(x, y, angle, length * (0.92 + i * 0.05), color, i > 0);
+                    hitEnemiesInRect(x, y, angle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0);
+                    if (i === last) screenShake = Math.max(screenShake, 3);
+                };
+                if (delay > 0) setTimeout(fire, delay);
+                else fire();
+            });
+        }
+
         function performBasicAttack() {
             if (isPaused || player.attackCooldown > 0) return;
             if (player.bubbled) return;   // v2.8.0 : 물방울 속에서는 휘두를 수 없다
@@ -8068,12 +8087,11 @@
                 if (weaponKey === 'rapier') {
                     // v1.9.2 : 레이피어 회피 공격 = 긴 직선 관통 찌르기 (피해 1.5배)
                     // v3.0.5 : 휘두름(부채꼴 slashEffects)을 완전히 걷어냈다 — 대시 공격도 순수 직선 다중 침 찌르기만 남긴다.
-                    const thrustDmg = Math.round(dmg * 1.5);
-                    spawnThrustEffect(player.x, player.y, player.swingAngle, 132, '#34d399');
+                    //          피해는 0.5배 × 3연타(총 1.5배), 1·2타는 넉백 0이라 밀리지 않고 3타까지 그 자리에서 맞는다.
+                    rapierThrustCombo(player.x, player.y, player.swingAngle, 132, 128, 18, dmg, 250, '#34d399');
                     shockwaves.push({ x: startX, y: startY, r: 8, maxR: 58, color: '#34d399', life: 0.2, maxLife: 0.2 });
                     spawnParticles(player.x + Math.cos(player.swingAngle) * 58, player.y + Math.sin(player.swingAngle) * 58, '#34d399', 16, 210);
                     spawnParticles(player.x + Math.cos(player.swingAngle) * 108, player.y + Math.sin(player.swingAngle) * 108, '#d1fae5', 10, 150);
-                    hitEnemiesInRect(player.x, player.y, player.swingAngle, 128, 18, thrustDmg, 250);
                 } else if (weaponKey === 'greatsword') {
                     // v1.9.2 : 광전사 대검 회피 공격 = 360도 원형 베기
                     dmg = Math.round(dmg * 1.25);
@@ -8106,13 +8124,11 @@
                     hitEnemiesInArc(player.x, player.y, 98, player.swingAngle, Math.PI * 0.85, dmg, 260);
                 }
             } else if (weaponKey === 'rapier') {
-                // 레이피어 : 앞으로 길게 찌르기 (길이 +55%, 폭 좁게, 피해 1.5배, 뒷줄까지 직선 관통)
-                const thrustDmg = Math.round(dmg * 1.5);
-                spawnThrustEffect(player.x, player.y, player.swingAngle, 116, fx.color);
+                // 레이피어 : 앞으로 길게 찌르기 (길이 +55%, 폭 좁게, 뒷줄까지 직선 관통)
+                // v3.0.5 : 0.5배 × 3연타(총 1.5배). 1·2타 넉백 0 → 3타에만 기존 넉백(140)이 들어간다.
+                rapierThrustCombo(player.x, player.y, player.swingAngle, 116, 110, 17, dmg, 140, fx.color);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 40, player.y + Math.sin(player.swingAngle) * 40, fx.color, 12, 190);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 96, player.y + Math.sin(player.swingAngle) * 96, fx.glow, 8, 120);
-                hitEnemiesInRect(player.x, player.y, player.swingAngle, 110, 17, thrustDmg, 140);
-                screenShake = Math.max(screenShake, 3);
             } else if (weaponKey === 'greatsword') {
                 // 광전사 대검 : 360도 원형 베기 (범위 +15%)
                 slashEffects.push({
@@ -10639,10 +10655,10 @@
         // v3.0.5 : 사무라이 쇼다운 '샤를로트'식 다중 침 찌르기 — 각도·길이가 미세하게 어긋난 가느다란 침/창 4갈래가
         //          한꺼번에 겹쳐 뻗는다. 갈래마다 흰색(#ffffff) 코어 + 끝이 뾰족한 바늘 팁, 민트빛 잔상,
         //          시작점에는 작은 충격 링이 같이 터진다.
-        function spawnThrustEffect(x, y, angle, length, color) {
+        function spawnThrustEffect(x, y, angle, length, color, light) {
             const cMain = color || '#34d399';
             const cGlow = cMain === '#34d399' ? '#d1fae5' : '#ffffff';
-            const n = 4;
+            const n = light ? 3 : 4;
             const spikes = [];
             for (let i = 0; i < n; i++) {
                 const f = n > 1 ? (i / (n - 1)) - 0.5 : 0;            // -0.5 ~ 0.5
@@ -10653,11 +10669,12 @@
                 });
             }
             thrustEffects.push({ x, y: y - 6, angle, length, color: cMain, spikes, life: 0.24, maxLife: 0.24 });
-            // 시작점 충격 링 — 찌르기가 터지는 자리에서 작게 번진다
-            shockwaves.push({ x, y: y - 6, r: 5, maxR: 30, color: cGlow, life: 0.16, maxLife: 0.16 });
+            // 시작점 충격 링 — 찌르기가 터지는 자리에서 작게 번진다 (연타 2·3타는 생략)
+            if (!light) shockwaves.push({ x, y: y - 6, r: 5, maxR: 30, color: cGlow, life: 0.16, maxLife: 0.16 });
             const tipX = x + Math.cos(angle) * length;
             const tipY = y - 6 + Math.sin(angle) * length;
-            for (let i = 0; i < 9; i++) {
+            const puffs = light ? 4 : 9;
+            for (let i = 0; i < puffs; i++) {
                 particles.push({
                     x: tipX + (Math.random() - 0.5) * 10,
                     y: tipY + (Math.random() - 0.5) * 10,
@@ -10670,7 +10687,8 @@
                 });
             }
             // 침 갈래가 지나간 자리에 민트 잔상이 잠깐 남는다
-            for (let i = 0; i < 6; i++) {
+            const trails = light ? 3 : 6;
+            for (let i = 0; i < trails; i++) {
                 const f = 0.3 + Math.random() * 0.65;
                 particles.push({
                     x: x + Math.cos(angle + (Math.random() - 0.5) * 0.14) * length * f,
@@ -17031,8 +17049,10 @@
                 const heldWeapon = equipWeaponKey();
                 if (heldWeapon === 'rapier') {
                     // v3.0.5 : 레이피어는 옆으로 휘두르지 않는다 — 조준 방향 그대로 앞으로 '푹' 내뻗는 직선 찌르기 모션
-                    const rp = player.attackTimer > 0 ? Math.max(0, Math.min(1, 1 - player.attackTimer / 0.22)) : 0;
-                    const ext = player.attackTimer > 0 ? Math.sin(Math.min(1, rp * 1.5) * Math.PI * 0.5) : 0;
+                    // 0ms / 55ms / 110ms 세 번 꽂는 3연타에 맞춰 칼도 세 번 앞으로 튀어나간다
+                    const ms = Math.max(0, (0.22 - player.attackTimer) * 1000);
+                    const jabPulse = (t0) => Math.max(0, 1 - Math.abs(ms - t0) / 46);
+                    const ext = player.attackTimer > 0 ? Math.max(0, Math.min(1, jabPulse(0) + jabPulse(55) + jabPulse(110))) : 0;
                     const grip = 6 + 12 * ext;               // 손이 앞으로 나가는 거리
                     const reach = 26 + 46 * ext;             // 칼날이 앞으로 뻗는 길이
                     const rfx = weaponFx();
