@@ -17063,7 +17063,7 @@
             swamp:  { melee: ['spider', 'spider', 'spider', 'slime'], ranged: ['viper', 'viper', 'mage'], fill: 'slime' },
             frost:  { melee: ['harpy', 'harpy', 'gargoyle', 'wraith'], ranged: ['mage', 'mage', 'wraith'], fill: 'goblin' },
             fire:   { melee: ['fire_giant', 'orc', 'orc', 'goblin'], ranged: ['mage', 'goblin'], fill: 'goblin' },
-            crypt:  { melee: ['wraith', 'wraith', 'mummy', 'mummy', 'banshee', 'banshee', 'spider'], ranged: ['wraith', 'banshee', 'banshee'], fill: 'mummy' },
+            crypt:  { melee: ['wraith', 'wraith', 'mummy', 'mummy', 'banshee', 'banshee', 'spider'], ranged: ['wraith', 'wraith'], fill: 'mummy' },
             heart:  { melee: ['merman', 'merman', 'merman', 'electric_anemone'], ranged: ['electric_anemone', 'mage', 'electric_anemone'], fill: 'slime' },
             abyss:  { melee: ['minotaur', 'gargoyle', 'wraith', 'wraith'], ranged: ['mage', 'mage', 'wraith'], fill: 'goblin' }
         };
@@ -19203,14 +19203,14 @@
                 }
             } else if (st.id === 'crypt') {
                 // v2.10.0 : 묘지 대개편 — 벽 창/길로틴 · 영혼불 · 소환 비석 · 좌우 왕복 큰 낫
-                for (let i = 0; i < (isBoss ? 1 : 2); i++) {
+                for (let i = 0; i < (isBoss ? 1 : 1); i++) {
                     addTrap('bone', { tele: 0.6, act: 0.45, r: 54, dmg: isBoss ? 7 : 9, cooldown: 1.9, delay: 0.4 + i * 0.9, gap: 250 });
                 }
                 // 1) 벽에서 튀어나오는 창 / 가로지르는 길로틴
                 hz.lances = advCryptPlaceLances(hz, isBoss);
                 // 2) 떠다니는 영혼불 — 닿으면 조작 방향이 잠시 뒤집힌다
                 hz.soulfires = [];
-                const nSoul = isBoss ? 2 : 3;
+                const nSoul = isBoss ? 2 : 2;
                 for (let i = 0; i < nSoul; i++) {
                     const p = freeSpot(210);
                     if (!p) continue;
