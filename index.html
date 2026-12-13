@@ -15674,8 +15674,8 @@
                     cur.phase = 'push'; cur.timer = 1.4;
                 } else if (cur.phase === 'push') {
                     if (player.dashTimer <= 0) {
-                        player.x += Math.cos(cur.angle) * 128 * dt;
-                        player.y += Math.sin(cur.angle) * 128 * dt;
+                        player.x += Math.cos(cur.angle) * 100 * dt;
+                        player.y += Math.sin(cur.angle) * 100 * dt;
                     }
                     if (cur.timer <= 0) { cur.phase = 'idle'; cur.timer = 4.8; }
                 }
@@ -16181,9 +16181,12 @@
                         ctx.fillStyle = c[1]; ctx.fillRect(px - 7 * s, py - 20 * s, 14 * s, 16 * s);
                         ctx.fillStyle = c[2]; ctx.fillRect(px - 3 * s, py - 32 * s, 6 * s, 14 * s); ctx.fillRect(px - 5 * s, py - 18 * s, 3 * s, 10 * s);
                     } else if (pal.shape === 'tomb') {
-                        ctx.fillStyle = c[0]; ctx.fillRect(px - 14 * s, py - 10 * s, 28 * s, 24 * s);
-                        ctx.fillStyle = c[1]; ctx.fillRect(px - 11 * s, py - 14 * s, 22 * s, 6 * s); ctx.fillRect(px - 11 * s, py - 8 * s, 22 * s, 20 * s);
-                        ctx.fillStyle = c[2]; ctx.fillRect(px - 2 * s, py - 6 * s, 4 * s, 14 * s); ctx.fillRect(px - 6 * s, py - 2 * s, 12 * s, 4 * s);
+                        // v2.3.0 : 도트 비석 — '+' 기호처럼 보이지 않게 세로로 세운다
+                        ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(px - 15 * s, py + 12 * s, 30 * s, 6);
+                        ctx.fillStyle = c[0]; ctx.fillRect(px - 10 * s, py - 22 * s, 20 * s, 34 * s);
+                        ctx.fillStyle = c[1]; ctx.fillRect(px - 8 * s, py - 26 * s, 16 * s, 6 * s);
+                        ctx.fillStyle = c[2]; ctx.fillRect(px - 2 * s, py - 18 * s, 4 * s, 12 * s); ctx.fillRect(px - 5 * s, py - 14 * s, 10 * s, 4 * s);
+                        ctx.fillStyle = c[0]; ctx.fillRect(px - 8 * s, py - 2 * s, 16 * s, 2 * s);
                     } else if (pal.shape === 'reed') {
                         for (let k = -1; k <= 1; k++) {
                             const sway = Math.sin(now / 700 + p.ph + k) * 2;
