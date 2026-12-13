@@ -19063,10 +19063,13 @@
                     const bx = Math.floor(fx), by = Math.floor(fy);
                     // 줄마다 밝기를 살짝 달리해 4줄이 뭉개지지 않고 대열로 읽히게 한다
                     const rowTone = sl.row === 0 ? 0 : (sl.row === 1 ? 1 : (sl.row === 2 ? 2 : 1));
-                    ctx.globalAlpha = 0.95;
-                    ctx.fillStyle = rowTone === 0 ? '#155e75' : (rowTone === 1 ? '#0e7490' : '#0891b2');
+                    ctx.globalAlpha = 0.98;
+                    // v2.9.0 : 어두운 바다 바닥에서도 물고기가 묻히지 않게 밝은 시안 톤 + 검은 테두리
+                    ctx.fillStyle = '#06202a';
+                    ctx.fillRect(bx - 7, by - 4, 14, 8);
+                    ctx.fillStyle = rowTone === 0 ? '#0e7490' : (rowTone === 1 ? '#0891b2' : '#22d3ee');
                     ctx.fillRect(bx - 6, by - 3, 12, 6);
-                    ctx.fillStyle = '#a5f3fc';
+                    ctx.fillStyle = '#e0f2fe';
                     ctx.fillRect(bx - 4, by + 1, 8, 2);
                     const tw = Math.sin(now / 90 + k * 1.7) * 2;
                     ctx.fillStyle = '#0e7490';
