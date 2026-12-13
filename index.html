@@ -1994,8 +1994,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.5.1';
-        const GAME_BUILD_NUMBER = '20261213.7';
+        const GAME_BUILD_VERSION = 'v2.5.2';
+        const GAME_BUILD_NUMBER = '20261213.8';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3309,33 +3309,8 @@
                 ctx.save();
                 ctx.translate(cx, cy - 14);
                 ctx.rotate(en.skAimAngle || 0);
-                // 바닥 위 위험 영역 — 옅은 어둠 + 밝은 테두리(바닥을 가리지 않는다)
-                // 어두운 바닥 + 화염 그라데이션으로 '불기둥 부채꼴'처럼 보이게
-                ctx.globalAlpha = 0.18;
-                ctx.fillStyle = '#1a0703';
-                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, reach + 12, -half, half); ctx.closePath(); ctx.fill();
-                ctx.globalAlpha = 1;
-                if (S === 'breath_fire') {
-                    const grd = ctx.createRadialGradient(0, 0, 12, 0, 0, reach);
-                    grd.addColorStop(0, 'rgba(255, 236, 190, 0.55)');
-                    grd.addColorStop(0.35, 'rgba(251, 146, 60, 0.34)');
-                    grd.addColorStop(1, 'rgba(249, 115, 22, 0.05)');
-                    ctx.fillStyle = grd;
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, reach, -half, half); ctx.closePath(); ctx.fill();
-                } else {
-                    ctx.globalAlpha = 0.10 + prog * 0.18;
-                    ctx.fillStyle = '#fde047';
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Math.max(10, reach * prog), -half, half); ctx.closePath(); ctx.fill();
-                    ctx.globalAlpha = 1;
-                }
-                // 테두리 — 과하게 밝지 않게 불꽃색으로만
-                ctx.globalAlpha = S === 'breath_fire' ? 0.6 : 0.7;
-                ctx.strokeStyle = S === 'breath_fire' ? '#fb923c' : '#fde047';
-                ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(0, 0, reach, -half, half); ctx.stroke();
-                for (let k = -1; k <= 1; k += 2) {
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(k * half) * reach, Math.sin(k * half) * reach); ctx.stroke();
-                }
+                // v2.5.2 : 바닥 부채꼴·테두리 범위 표시를 제거해 브레스 화염 파티클이 가려지지 않게 한다.
+                //          방향 전조는 본체 기 모으기 발광(스프라이트 점멸·입가 불티)이 맡는다.
                 if (S === 'breath_fire') {
                     // 이글이글 타오르는 불꽃 덩어리 — 픽셀 입자로 채운다
                     for (let i = 0; i < 150; i++) {
@@ -3400,18 +3375,18 @@
             // ---- 4) 삼지창 투척 & 돌진 ----
             const sp = en.skSpear;
             if (sp) {
-                // 던지기 전후 예고선
+                // 던지기 전후 예고선 — v2.5.2 : 화염 파티클을 가리지 않게 은은하게
                 ctx.save();
-                ctx.globalAlpha = 0.45 + 0.3 * Math.sin(now / 90);
+                ctx.globalAlpha = 0.16 + 0.12 * Math.sin(now / 90);
                 ctx.strokeStyle = sp.phase === 'planted' ? '#fff7ed' : '#f97316';
                 ctx.lineWidth = 3;
                 ctx.setLineDash([10, 8]);
                 ctx.beginPath(); ctx.moveTo(en.x, en.y); ctx.lineTo(sp.tx, sp.ty); ctx.stroke();
                 ctx.setLineDash([]);
                 ctx.globalAlpha = 1;
-                // 꽂힌 지점 착지 표식
-                dpPixelRing(sp.tx, sp.ty, 46, '#f97316', 12, 5, 0.75);
-                dpPixelRing(sp.tx, sp.ty, 30, '#fff7ed', 16, 3, 0.45);
+                // 꽂힌 지점 착지 표식 — v2.5.2 : alpha를 낮춰 은은하게
+                dpPixelRing(sp.tx, sp.ty, 46, '#f97316', 12, 5, 0.32);
+                dpPixelRing(sp.tx, sp.ty, 30, '#fff7ed', 16, 3, 0.18);
                 ctx.restore();
                 if (sp.phase === 'fly') {
                     // v2.5.1 : 포물선으로 높이 뜬 게 보이도록 바닥에 그림자를 드리우고,
@@ -7145,7 +7120,7 @@
             chimera:      { hp: 820, speed: 56, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
             death_knight: { hp: 880, speed: 35, radius: 46, dmg: 28, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
             frost_queen:  { hp: 850, speed: 48, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
-            hydra:        { hp: 960, speed: 40, radius: 54, dmg: 27, scale: 6.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
+            hydra:        { hp: 960, speed: 40, radius: 60, dmg: 27, scale: 7.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
             tentacle:     { hp: 1080, speed: 25, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
             // v2.5.0 : 샐러맨더킹 — 7보스 중 최상위 이동속도(62) · 불꽃 삼지창 4패턴 · 화상
             salamander_king: { hp: 940, speed: 62, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true }
@@ -13950,7 +13925,7 @@
                 ctx.fillStyle = 'rgba(0,0,0,0.45)';
                 // v2.5.1 : 샐러맨더킹은 몸집에 맞줘 그림자 위치를 잠고, 도약 중에는 그림자가 작아진다
                 const salaShadowK = en.isSalamanderKing ? 1 - 0.42 * (en.skJumpH || 0) : 1;
-                const shadowOff = en.isSalamanderKing ? Math.round(en.scale * 8.1) : (en.isBoss ? 34 : 14);
+                const shadowOff = en.isSalamanderKing ? Math.round(en.scale * 8.1) : (en.isHydra ? Math.round(en.scale * 6) : (en.isBoss ? 34 : 14));
                 ctx.beginPath();
                 ctx.ellipse(en.x, en.y + shadowOff, en.radius * salaShadowK, en.radius * 0.4 * salaShadowK, 0, 0, Math.PI * 2);
                 ctx.fill();
@@ -13991,7 +13966,7 @@
                     ctx.lineWidth = 2;
                     ctx.setLineDash([5, 4]);
                     ctx.beginPath();
-                    ctx.ellipse(en.x, en.y + (en.isSalamanderKing ? Math.round(en.scale * 8.1) : (en.isBoss ? 34 : 14)), (en.radius || 16) + 14, ((en.radius || 16) + 14) * 0.4, 0, 0, Math.PI * 2);
+                    ctx.ellipse(en.x, en.y + (en.isSalamanderKing ? Math.round(en.scale * 8.1) : (en.isHydra ? Math.round(en.scale * 6) : (en.isBoss ? 34 : 14))), (en.radius || 16) + 14, ((en.radius || 16) + 14) * 0.4, 0, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.setLineDash([]);
                     ctx.restore();
@@ -14093,7 +14068,7 @@
 
                 if (en.isBoss) {
                     const barW = 76;
-                    const barY = en.y - (en.isSalamanderKing ? (Math.round(en.scale * 13.5) + Math.round((en.skJumpH || 0) * 96)) : 48);
+                    const barY = en.y - (en.isSalamanderKing ? (Math.round(en.scale * 13.5) + Math.round((en.skJumpH || 0) * 96)) : (en.isHydra ? Math.round(en.scale * 8.6) : 48));
                     ctx.fillStyle = '#0f172a';
                     ctx.fillRect(en.x - barW / 2, barY, barW, 7);
                     ctx.fillStyle = '#f43f5e';
@@ -14104,10 +14079,12 @@
                     if (en.type === 'hydra') {
                     // 히드라 3개 머리 개별 모션 렌더링 (연보라 + 하늘색)
                     const baseAngles = [-0.48, 0, 0.48];
+                    // v2.5.2 : 몸집 확대(6.1 → 7.4)에 맞춰 머리·목 위치와 크기도 같은 비율로 키운다
+                    const HK = en.scale / 6.1;
                     const baseOffsets = [
-                        { x: -22, y: -22 },
-                        { x: 0,   y: -28 },
-                        { x: 22,  y: -22 }
+                        { x: -22 * HK, y: -22 * HK },
+                        { x: 0,        y: -28 * HK },
+                        { x: 22 * HK,  y: -22 * HK }
                     ];
                     // 패턴 1 호(부채꼴) 전조 표시
                     if (en.hydraState === 'stretch_windup') {
@@ -14157,36 +14134,36 @@
                         } else if (en.hydraState === 'dash1' || en.hydraState === 'dash2') {
                             targetAng = en.hydraDashAngle + baseAngles[h] * 0.2;
                         }
-                        const reachDist = 18 + ext;
+                        const reachDist = (18 + ext) * HK;
                         const hx = bx + swayX + Math.cos(targetAng) * reachDist;
                         const hy = by + swayY + Math.sin(targetAng) * reachDist;
 
                         // 목 (픽셀 세그먼트)
-                        const segs = Math.max(4, Math.floor(reachDist / 12));
+                        const segs = Math.max(4, Math.floor(reachDist / (12 * HK)));
                         for (let s = 1; s <= segs; s++) {
                             const st = s / segs;
                             const sx = bx + (hx - bx) * st;
                             const sy = by + (hy - by) * st;
                             ctx.fillStyle = en.flash > 0 ? '#ffffff' : (s % 2 === 0 ? '#7dd3fc' : '#a855f7');
-                            ctx.fillRect(Math.floor(sx - 6), Math.floor(sy - 6), 12, 12);
+                            ctx.fillRect(Math.floor(sx - 6 * HK), Math.floor(sy - 6 * HK), Math.round(12 * HK), Math.round(12 * HK));
                         }
                         // 머리
                         ctx.save();
                         ctx.translate(Math.floor(hx), Math.floor(hy));
                         ctx.rotate(targetAng);
                         ctx.fillStyle = en.flash > 0 ? '#ffffff' : '#d8b4fe';
-                        ctx.fillRect(-10, -9, 20, 18);
+                        ctx.fillRect(Math.round(-10 * HK), Math.round(-9 * HK), Math.round(20 * HK), Math.round(18 * HK));
                         ctx.fillStyle = en.flash > 0 ? '#ffffff' : '#38bdf8';
-                        ctx.fillRect(-6, -11, 10, 4);
-                        ctx.fillRect(-6, 7, 10, 4);
+                        ctx.fillRect(Math.round(-6 * HK), Math.round(-11 * HK), Math.round(10 * HK), Math.max(3, Math.round(4 * HK)));
+                        ctx.fillRect(Math.round(-6 * HK), Math.round(7 * HK), Math.round(10 * HK), Math.max(3, Math.round(4 * HK)));
                         // 눈
                         ctx.fillStyle = '#ef4444';
-                        ctx.fillRect(2, -6, 4, 4);
-                        ctx.fillRect(2, 2, 4, 4);
+                        ctx.fillRect(Math.round(2 * HK), Math.round(-6 * HK), Math.max(3, Math.round(4 * HK)), Math.max(3, Math.round(4 * HK)));
+                        ctx.fillRect(Math.round(2 * HK), Math.round(2 * HK), Math.max(3, Math.round(4 * HK)), Math.max(3, Math.round(4 * HK)));
                         // 입(포물선 독뱉기/뻗기 시 열림)
                         if (en.hydraState === 'spit_windup' || ext > 20) {
                             ctx.fillStyle = '#9333ea';
-                            ctx.fillRect(8, -4, 6, 8);
+                            ctx.fillRect(Math.round(8 * HK), Math.round(-4 * HK), Math.round(6 * HK), Math.round(8 * HK));
                         }
                         ctx.restore();
                     }
@@ -14470,25 +14447,25 @@
                 const isSala = !!fb.isSalamanderFire;
                 ctx.save();
                 if (isSala) {
-                    // v2.5.0 : 샐러맨더 불덩이 낙하지점 — 화산 바닥에서도 보이게 어두운 테 + 흰 발광 링
-                    ctx.strokeStyle = 'rgba(10, 5, 4, 0.85)';
-                    ctx.lineWidth = 7;
+                    // v2.5.2 : 낙하 예측 범위는 화염 연출을 가리지 않도록 은은하게(alpha 대폭 낮춤)
+                    ctx.strokeStyle = 'rgba(10, 5, 4, 0.26)';
+                    ctx.lineWidth = 5;
                     ctx.beginPath();
                     ctx.arc(fb.targetX, fb.targetY, fb.blastRadius + 3, 0, Math.PI * 2);
                     ctx.stroke();
-                    ctx.strokeStyle = 'rgba(255, 247, 237, 0.9)';
-                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = 'rgba(255, 247, 237, 0.34)';
+                    ctx.lineWidth = 2;
                     ctx.beginPath();
                     ctx.arc(fb.targetX, fb.targetY, fb.blastRadius, 0, Math.PI * 2);
                     ctx.stroke();
-                    ctx.fillStyle = 'rgba(255, 224, 102, 0.30)';
+                    ctx.fillStyle = 'rgba(255, 224, 102, 0.10)';
                     ctx.beginPath();
                     ctx.arc(fb.targetX, fb.targetY, fb.blastRadius * t, 0, Math.PI * 2);
                     ctx.fill();
                     // 중앙 조준점
-                    ctx.fillStyle = 'rgba(255, 247, 237, 0.95)';
-                    ctx.fillRect(Math.floor(fb.targetX) - 1, Math.floor(fb.targetY) - 8, 3, 16);
-                    ctx.fillRect(Math.floor(fb.targetX) - 8, Math.floor(fb.targetY) - 1, 16, 3);
+                    ctx.fillStyle = 'rgba(255, 247, 237, 0.45)';
+                    ctx.fillRect(Math.floor(fb.targetX) - 1, Math.floor(fb.targetY) - 6, 3, 12);
+                    ctx.fillRect(Math.floor(fb.targetX) - 6, Math.floor(fb.targetY) - 1, 12, 3);
                 } else {
                     ctx.strokeStyle = isPoison ? 'rgba(168, 85, 247, 0.65)' : 'rgba(251, 146, 60, 0.55)';
                     ctx.lineWidth = 2;
@@ -16172,7 +16149,7 @@
                     base: ['#2b333d', '#323b46', '#242b34', '#3a4551'], grout: '#1c232b', hi: '#46525f', lo: '#1b2129',
                     patch: ['#3d4650', '#4a545f', '#2f3841', '#5a6672'],
                     detail: 'ice', spark: ['#e0f2fe', '#7dd3fc', '#bae6fd'], rise: 5,
-                    wall: { a: '#081826', b: '#132c3d', c: '#1d4358', d: '#0a1d2b' }
+                    wall: { a: '#08202f', b: '#2c6d8c', c: '#bfe9ff', d: '#0b2b3c' }
                 },
                 fire: {
                     seed: 23, dot: DP_DOT, tile: DP_TILE, slab: 60,
@@ -16364,7 +16341,64 @@
         }
 
         // 도트 벽돌 외벽 타일
+        // v2.5.2 : 설산 외벽 — 어두운 흙벽돌 대신 반짝이는 얼음/빙벽 도트 타일
+        function dpBuildIceWallTile() {
+            const cv = document.createElement('canvas');
+            cv.width = 96; cv.height = 96;
+            const g = cv.getContext('2d');
+            if (!g) return cv;
+            g.imageSmoothingEnabled = false;
+            const P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+            // 깊은 얼음 바탕
+            P(0, 0, 96, 96, '#08202f');
+            const body = ['#2c6d8c', '#35799a', '#3f86a8', '#4a95b6'];
+            const dark = ['#0b2b3c', '#0f3448', '#133b50'];
+            const hi = ['#bfe9ff', '#d9f5ff', '#a6dcf4'];
+            // 큰 얼음 판 — 계단진 윤곽과 빛 받는 위면
+            for (let row = 0; row < 4; row++) {
+                const off = (row % 2) ? -16 : 0;
+                for (let col = -1; col < 4; col++) {
+                    const bx = col * 32 + off + 2, by = row * 24 + 2;
+                    const bw = 29, bh = 21;
+                    const r = dpHash(row, col, 173);
+                    P(bx, by, bw, bh, body[Math.floor(r * body.length)]);
+                    P(bx, by, bw, 4, hi[Math.floor(r * hi.length)]);          // 빛 받는 위면
+                    P(bx, by, 4, bh, '#5fa8c8');                               // 왼쪽 결
+                    P(bx, by + bh - 3, bw, 3, dark[Math.floor(r * dark.length)]);
+                    P(bx + bw - 3, by, 3, bh, '#17465e');
+                    // 불규칙한 도트 깨짐
+                    if (r > 0.55) {
+                        const sx = bx + 6 + Math.floor(dpHash(row, col, 191) * 12);
+                        P(sx, by + 6, 4, 4, '#8fd2ee');
+                        P(sx + 4, by + 10, 4, 4, '#17465e');
+                        P(sx - 4, by + 14, 4, 4, '#c9eeff');
+                    }
+                    // 반짝임
+                    if (dpHash(row, col, 211) > 0.7) {
+                        P(bx + 8, by + 6, 4, 4, '#ffffff');
+                        P(bx + 4, by + 10, 4, 4, '#dff7ff');
+                    }
+                    // 사선 균열
+                    if (dpHash(row, col, 233) > 0.58) {
+                        P(bx + 14, by + 2, 4, 8, '#0d3042');
+                        P(bx + 18, by + 10, 4, 6, '#0d3042');
+                        P(bx + 22, by + 16, 4, 6, '#0d3042');
+                    }
+                }
+            }
+            // 위에서 흘러내린 빙판 기둥
+            for (let i = 0; i < 5; i++) {
+                const x = Math.floor(dpHash(i, 3, 257) * 88);
+                const hgt = 18 + Math.floor(dpHash(i, 7, 263) * 46);
+                P(x, 0, 4, hgt, '#8ed6f2');
+                P(x, 0, 2, hgt, '#dcf6ff');
+                P(x + 2, hgt, 2, 4, '#4a95b6');
+            }
+            return cv;
+        }
+
         function dpBuildWallTile(kind) {
+            if (kind === 'frost') return dpBuildIceWallTile();
             const w = dpTileSpec(kind).wall;
             const cv = document.createElement('canvas');
             cv.width = 96; cv.height = 96;
@@ -16598,6 +16632,19 @@
             return Math.hypot(x1 - x2, (y1 - y2) / ADV_HAZ_FLAT);
         }
 
+        // v2.5.2 : 일자 함정(서리 가시 라인) — 원형 반경 대신 직선 구간과의 거리로 판정한다
+        function advTrapGroundDist(tr, x, y) {
+            if (!tr.line) return advEllipseDist(x, y, tr.x, tr.y);
+            const gy = y / ADV_HAZ_FLAT, hy = tr.y / ADV_HAZ_FLAT;
+            const ca = Math.cos(tr.angle || 0), sa = Math.sin(tr.angle || 0);
+            const hx = ca * (tr.len || 0) * 0.5, hyy = sa * (tr.len || 0) * 0.5;
+            const ax = tr.x - hx, ay = hy - hyy, bx = tr.x + hx, by = hy + hyy;
+            const vx = bx - ax, vy = by - ay;
+            const wx = x - ax, wy = gy - ay;
+            const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (vx * vx + vy * vy || 1)));
+            return Math.hypot(x - (ax + vx * t), gy - (ay + vy * t));
+        }
+
         function dpPixelRing(x, y, r, color, step, size, alpha, flatten) {
             const fy = flatten === undefined ? ADV_HAZ_FLAT : flatten;
             const n = Math.max(10, Math.ceil((Math.PI * 2 * r) / (step || 10)));
@@ -16734,6 +16781,34 @@
             advPlayerOnIce = false;
         }
 
+        // v2.5.2 : 화산 불기둥 자리 고르기 — 발동할 때마다 맵의 새 자리로 옮긴다.
+        // 출발점·게이트 바로 위는 제외하고, 절반은 플레이어 주변 고리에 놓아 예고를 보고 피할 수 있게 한다.
+        function advPlaceFirePillar(hz, tr, first) {
+            if (!hz || !tr) return;
+            const sx = (hz.startPt ? hz.startPt.x : WORLD_WIDTH / 2);
+            const sy = (hz.startPt ? hz.startPt.y : WORLD_HEIGHT - 150);
+            const gx = (hz.gatePt ? hz.gatePt.x : WORLD_WIDTH / 2);
+            const gy = (hz.gatePt ? hz.gatePt.y : 160);
+            for (let k = 0; k < 60; k++) {
+                let x, y;
+                if (!first && k < 34 && Math.random() < 0.6) {
+                    const a = Math.random() * Math.PI * 2;
+                    const rr = 130 + Math.random() * 300;
+                    x = player.x + Math.cos(a) * rr;
+                    y = player.y + Math.sin(a) * rr * 0.82;
+                } else {
+                    x = 150 + Math.random() * (WORLD_WIDTH - 300);
+                    y = 180 + Math.random() * (WORLD_HEIGHT - 360);
+                }
+                if (!advInRoom(x, y, 96)) continue;
+                if (Math.hypot(x - sx, y - sy) < 250) continue;
+                if (Math.hypot(x - gx, y - gy) < 220) continue;
+                if (hz.bossSpot && Math.hypot(x - hz.bossSpot.x, y - hz.bossSpot.y) < 220) continue;
+                tr.x = x; tr.y = y; tr.ph = Math.random() * 6.28;
+                return;
+            }
+        }
+
         function advHazInit(st, roomIdx) {
             const room = st.rooms[roomIdx];
             const isBoss = !!room.bosses;
@@ -16749,6 +16824,7 @@
             };
             const startPt = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 150, 70);
             const gatePt = (advRun && advRun.gate) ? advRun.gate : advRoomPoint(WORLD_WIDTH / 2, 160, 70);
+            hz.startPt = startPt; hz.gatePt = gatePt;
             const safeSpot = (x, y) => {
                 if (!advInRoom(x, y, 70)) return false;
                 if (Math.hypot(x - startPt.x, y - startPt.y) < 300) return false;        // 출발점
@@ -16817,7 +16893,21 @@
                 // v2.4.0 : 빙판 범위 대폭 확대 — 방의 넓은 영역을 덮는다
                 for (let i = 0; i < (isBoss ? 2 : 4); i++) addZone('ice', (isBoss ? 210 : 232) + rnd() * 58, 320);
                 for (let i = 0; i < (isBoss ? 1 : 3); i++) {
-                    addTrap('spike', { cycle: (isBoss ? 4.8 : 3.5) + i * 0.45, tele: 0.8, act: 0.5, r: isBoss ? 50 : 62, dmg: isBoss ? 7 : 8, slow: 1.5, delay: 0.9 + i * 1.1 });
+                    // v2.5.2 : 서리 가시 — 원형 범위가 아닌 일자(직선) 얼음 가시 라인
+                    const tr = addTrap('spike', {
+                        cycle: (isBoss ? 4.8 : 3.5) + i * 0.45, tele: 0.8, act: 0.5,
+                        r: isBoss ? 22 : 24, dmg: isBoss ? 7 : 8, slow: 1.5, delay: 0.9 + i * 1.1,
+                        line: true, len: (isBoss ? 150 : 180) + rnd() * 60
+                    });
+                    if (!tr) continue;
+                    // 라인 양끝이 방 안에 들어오는 각도만 고른다
+                    let ang = rnd() * Math.PI;
+                    for (let k = 0; k < 12; k++) {
+                        const a = rnd() * Math.PI;
+                        const ex = Math.cos(a) * tr.len * 0.5, ey = Math.sin(a) * tr.len * 0.5;
+                        if (advInRoom(tr.x + ex, tr.y + ey, 34) && advInRoom(tr.x - ex, tr.y - ey, 34)) { ang = a; break; }
+                    }
+                    tr.angle = ang;
                 }
                 // 큰 눈덩이 : 우르릉 + 화면 떨림 뒤 2~4개가 위에서 굴러 내려온다
                 hz.snow = { timer: 2.4 + rnd() * 1.3, warn: 0, cycle: 6.8 };
@@ -16854,13 +16944,19 @@
                 hz.crater = hz.craters[0];   // 이전 코드 호환용 참조
                 const nCrack = isBoss ? 1 : 3;
                 for (let i = 0; i < nCrack; i++) {
-                    const z = addZone('lava', 74 + rnd() * 18, 210);
-                    if (!z) continue;
-                    hz.traps.push({
-                        kind: 'pillar', x: z.x, y: z.y, state: 'idle', timer: 1.2 + i * 0.9, hitDone: false,
-                        cycle: (isBoss ? 4.9 : 3.9) + i * 0.4, tele: 0.85, act: 0.55,
-                        r: isBoss ? 52 : 66, dmg: isBoss ? 8 : 10, ph: i * 1.7
-                    });
+                    addZone('lava', 74 + rnd() * 18, 210);   // 바닥 용암 틈 (연출용)
+                }
+                // v2.5.2 : 고정 위치 불기둥 → 발동할 때마다 맵 랜덤 위치로 옮겨가는 동적 기믹
+                const nPillar = isBoss ? 2 : 3;
+                for (let i = 0; i < nPillar; i++) {
+                    const tr = {
+                        kind: 'pillar', x: startPt.x, y: startPt.y, state: 'idle', timer: 1.2 + i * 0.9, hitDone: false,
+                        cycle: (isBoss ? 4.6 : 3.8) + i * 0.35, tele: 0.85, act: 0.55,
+                        r: isBoss ? 56 : 68, dmg: isBoss ? 8 : 10, ph: i * 1.7,
+                        dynamic: true
+                    };
+                    hz.traps.push(tr);
+                    advPlaceFirePillar(hz, tr, true);
                 }
             } else if (st.id === 'crypt') {
                 for (let i = 0; i < (isBoss ? 1 : 3); i++) {
@@ -16993,7 +17089,7 @@
             // --- 순간 함정 ---
             for (let i = 0; i < hz.traps.length; i++) {
                 const tr = hz.traps[i];
-                const d = advEllipseDist(px, py, tr.x, tr.y);
+                const d = advTrapGroundDist(tr, px, py);
 
                 if (tr.kind === 'bone') {
                     if (tr.state === 'idle') {
@@ -17112,9 +17208,14 @@
                 // 주기형 (spike · pillar · rift · tentacle)
                 if (tr.state === 'idle') {
                     tr.timer -= dt;
-                    if (tr.timer <= 0) { tr.state = 'telegraph'; tr.timer = tr.tele; }
+                    if (tr.timer <= 0) {
+                        if (tr.dynamic) { tr.tele = 0.75 + Math.random() * 0.2; tr.timer = tr.tele; }
+                        tr.state = 'telegraph';
+                        if (tr.dynamic) { try { playSound('rumble'); } catch (e) {} screenShake = Math.max(screenShake, 2.5); }
+                    }
                 } else if (tr.state === 'telegraph') {
                     tr.timer -= dt;
+                    if (tr.dynamic && Math.random() < 0.22) screenShake = Math.max(screenShake, 2);
                     if (tr.kind === 'rift' && d < tr.r * 2.4 && player.dashTimer <= 0) {
                         const ang = Math.atan2(tr.y - py, tr.x - px);
                         const pull = 46 * dt * (1 - Math.min(1, d / (tr.r * 2.4)));
@@ -17131,7 +17232,10 @@
                         }
                     }
                     tr.timer -= dt;
-                    if (tr.timer <= 0) { tr.state = 'idle'; tr.timer = tr.cycle; }
+                    if (tr.timer <= 0) {
+                        tr.state = 'idle'; tr.timer = tr.cycle;
+                        if (tr.dynamic) advPlaceFirePillar(hz, tr, false);
+                    }
                 }
             }
 
@@ -17180,6 +17284,18 @@
                 for (let i = 0; i < enemies.length; i++) {
                     const en = enemies[i];
                     if (en._iceLX === undefined) { en._iceLX = en.x; en._iceLY = en.y; }
+                    // v2.5.2 : 나는 몹(하피·가고일)과 급습·도약 등 공중 이동 중에는 빙판 미끄럼을 받지 않는다
+                    const enAirborne = !!(en.isHarpy || en.isGargoyle)
+                        || (en.swoopTimer || 0) > 0
+                        || (en.merLeapState === 'leap')
+                        || (en.skJumpH || 0) > 0.02
+                        || (en.tentJumpH || 0) > 0.02
+                        || (en.merLeapH || 0) > 0.02;
+                    if (enAirborne) {
+                        en._iceVx = 0; en._iceVy = 0;
+                        en._iceLX = en.x; en._iceLY = en.y;
+                        continue;
+                    }
                     let eOnIce = false;
                     for (let k = 0; k < hz.zones.length; k++) {
                         const z = hz.zones[k];
@@ -17218,7 +17334,7 @@
                         for (let i = 0; i < n; i++) {
                             const bx = 120 + Math.random() * (WORLD_WIDTH - 240);
                             const p = advRoomPoint(bx, 70, 30);
-                            hz.snowballs.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 60, vy: 430 + Math.random() * 190, r: 28 + Math.random() * 8, rot: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random()), hitCd: 0, life: 6 });
+                            hz.snowballs.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 60, vy: 430 + Math.random() * 190, r: 28 + Math.random() * 8, rot: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random()), hitCd: 0, life: 6, t: 0, lift: 0, liftV: 0, seed: Math.random() * 6.28 });
                         }
                         screenShake = Math.max(screenShake, 5);
                         try { playSound('heavy'); } catch (e) {}
@@ -17235,9 +17351,29 @@
                 for (let i = hz.snowballs.length - 1; i >= 0; i--) {
                     const sb = hz.snowballs[i];
                     sb.life -= dt;
-                    sb.rot += sb.spin * dt;
-                    sb.x += sb.vx * dt;
-                    sb.y += sb.vy * dt;
+                    sb.t = (sb.t || 0) + dt;
+                    // v2.5.2 : 덜컹덜컹 — 짧은 스텝 주기로 속도가 맥동하고 툭 튀어 오르며 굴러내려온다
+                    const STEP = 0.30 + ((sb.seed || 0) % 0.08);
+                    const prevStep = Math.floor((sb.t - dt) / STEP);
+                    const step = Math.floor(sb.t / STEP);
+                    const inStep = (sb.t - step * STEP) / STEP;
+                    if (step !== prevStep) {
+                        sb.liftV = 88 + Math.random() * 36;
+                        sb.vy += 52 + Math.random() * 26;
+                        sb.vx += (Math.random() - 0.5) * 52;
+                        sb.rot += (Math.random() - 0.5) * 0.42;
+                        // 착지 순간 눈먼지가 툭 튄다
+                        spawnParticles(sb.x, sb.y + sb.r * 0.55, Math.random() < 0.5 ? '#f8fafc' : '#e0f2fe', 3, 90, { gravity: 150, groundY: sb.y + sb.r, bounces: 1 });
+                    }
+                    if ((sb.liftV || 0) !== 0 || (sb.lift || 0) > 0) {
+                        sb.lift = (sb.lift || 0) + sb.liftV * dt;
+                        sb.liftV -= 780 * dt;
+                        if (sb.lift <= 0) { sb.lift = 0; sb.liftV = 0; }
+                    }
+                    const pulse = 0.55 + 0.75 * Math.pow(inStep, 0.5);   // 스텝 사이 감속 → 툭 튀며 가속
+                    sb.rot += sb.spin * dt * pulse;
+                    sb.x += sb.vx * dt * pulse + Math.sin(sb.t * 19 + (sb.seed || 0)) * 26 * dt;
+                    sb.y += sb.vy * dt * pulse;
                     sb.vy += 70 * dt;
                     if (sb.hitCd > 0) sb.hitCd -= dt;
                     if (Math.random() < 0.55) spawnParticles(sb.x + (Math.random() - 0.5) * sb.r, sb.y + sb.r * 0.5, Math.random() < 0.5 ? '#f8fafc' : '#bae6fd', 1, 40, { gravity: 120, groundY: sb.y + sb.r, bounces: 0 });
@@ -17515,8 +17651,32 @@
 
             if (tr.kind === 'pillar') {
                 if (tele) {
-                    advTeleRing(tr, prog, '#fde047', '#fb923c');
-                    // 예고 불티 기둥 — 점멸하며 위로 솟는 불씨 라인
+                    // v2.5.2 : 바닥이 노랗게 부르르 떨리는 예고 — 원형 범위선 대신 떨리는 노란 바닥
+                    const shake = 0.8 + prog * 2.4;
+                    const jx = Math.sin(now / 26 + tr.ph) * shake;
+                    const jy = Math.cos(now / 21 + tr.ph) * shake * 0.7;
+                    ctx.save();
+                    ctx.translate(jx, jy);
+                    ctx.globalAlpha = 0.14 + prog * 0.26;
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.ellipse(tr.x, tr.y, tr.r * (0.8 + prog * 0.25), tr.r * (0.8 + prog * 0.25) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                    // 노란 픽셀이 위아래로 부르르 — 발동 직전일수록 촘촘하고 밝다
+                    const nPix = 34;
+                    for (let i = 0; i < nPix; i++) {
+                        const a = (i / nPix) * Math.PI * 2 + tr.ph;
+                        const rr = tr.r * (0.22 + 0.72 * dpHash(i, Math.floor(now / 60), tr.ph * 13));
+                        const bx = tr.x + Math.cos(a) * rr;
+                        const by = tr.y + Math.sin(a) * rr * ADV_HAZ_FLAT;
+                        const jit = Math.sin(now / 38 + i * 1.7) * (1 + prog * 2.2);
+                        ctx.globalAlpha = 0.3 + 0.6 * prog;
+                        ctx.fillStyle = i % 3 === 0 ? '#fef9c3' : (i % 3 === 1 ? '#fde047' : '#f59e0b');
+                        ctx.fillRect(Math.floor(bx + jit), Math.floor(by + jit * 0.5), 5, 4);
+                    }
+                    ctx.globalAlpha = 1;
+                    // 예고 불티 기둥 — 위로 솟는 불씨
                     const flick = (Math.floor(now / 90) % 2) === 0;
                     for (let i = 0; i < 9; i++) {
                         ctx.globalAlpha = (0.22 + prog * 0.5) * (1 - i / 10);
@@ -17524,6 +17684,7 @@
                         ctx.fillRect(Math.floor(tr.x) - 3 + Math.sin(now / 90 + i) * 2, Math.floor(tr.y - 8 - i * 9), 6, 9);
                     }
                     ctx.globalAlpha = 1;
+                    ctx.restore();
                 } else if (active) {
                     const top = 150 * env;
                     const seg = Math.max(2, Math.round(top / 10));
@@ -17538,17 +17699,80 @@
                     dpPixelRing(tr.x, tr.y, tr.r * (0.88 + 0.14 * env), '#fdba74', 10, 6, 0.5);
                     if (Math.random() < 0.5) spawnParticles(tr.x + (Math.random() - 0.5) * 30, tr.y, Math.random() < 0.5 ? '#fbbf24' : '#f97316', 1, 80, { gravity: -90, groundY: tr.y - 70, bounces: 0 });
                 } else {
-                    ctx.globalAlpha = 0.4 + 0.2 * Math.sin(now / 300 + tr.ph);
-                    ctx.fillStyle = '#7f1d1d';
-                    ctx.fillRect(Math.floor(tr.x) - 8, Math.floor(tr.y) - 2, 16, 4);
-                    ctx.fillStyle = '#f59e0b';
-                    ctx.fillRect(Math.floor(tr.x) - 2, Math.floor(tr.y) - 2, 4, 4);
-                    ctx.globalAlpha = 1;
+                    if (tr.dynamic) {
+                        // 대기 : 자리를 옮긴 불기둥은 미리 표시하지 않는다 (이따금 불씨만)
+                        if (Math.random() < 0.08) spawnParticles(tr.x + (Math.random() - 0.5) * 24, tr.y, '#f59e0b', 1, 26, { gravity: -40, groundY: tr.y - 20, bounces: 0 });
+                    } else {
+                        ctx.globalAlpha = 0.4 + 0.2 * Math.sin(now / 300 + tr.ph);
+                        ctx.fillStyle = '#7f1d1d';
+                        ctx.fillRect(Math.floor(tr.x) - 8, Math.floor(tr.y) - 2, 16, 4);
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.fillRect(Math.floor(tr.x) - 2, Math.floor(tr.y) - 2, 4, 4);
+                        ctx.globalAlpha = 1;
+                    }
                 }
                 return;
             }
 
             if (tr.kind === 'spike') {
+                // v2.5.2 : 서리 가시 — 동그란 원형 범위 대신 길게 뻗은 일자(직선) 얼음 가시 라인
+                if (tr.line) {
+                    const ca = Math.cos(tr.angle || 0), sa = Math.sin(tr.angle || 0) * ADV_HAZ_FLAT;
+                    const half = (tr.len || 0) * 0.5;
+                    if (tele) {
+                        // 전조 : 가운데에서 양끝으로 뻗는 서리 균열 + 일자 서리 빛
+                        const grow = Math.max(0.14, prog);
+                        const ext = half * grow;
+                        ctx.globalAlpha = 0.5;
+                        ctx.fillStyle = '#0b2433';
+                        for (let s = -ext; s <= ext; s += 7) {
+                            const wob = Math.sin(s * 0.33 + tr.ph) * 2;
+                            ctx.fillRect(Math.floor(tr.x + ca * s - sa * wob), Math.floor(tr.y + sa * s + ca * wob), 5, 4);
+                        }
+                        for (let s = -ext; s <= ext; s += 5) {
+                            const wob = Math.sin(s * 0.45 + now / 90 + tr.ph) * 2.4;
+                            ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(now / 130 + s * 0.13));
+                            ctx.fillStyle = Math.random() < 0.45 ? '#dff6ff' : '#7fd4f5';
+                            ctx.fillRect(Math.floor(tr.x + ca * s - sa * wob), Math.floor(tr.y + sa * s + ca * wob), 3, 3);
+                        }
+                        ctx.globalAlpha = 1;
+                        if (Math.random() < 0.5) {
+                            const s = (Math.random() - 0.5) * tr.len;
+                            spawnParticles(tr.x + ca * s, tr.y + sa * s, '#e0f2fe', 1, 30, { gravity: 40, groundY: tr.y + 8, bounces: 0 });
+                        }
+                    } else if (active) {
+                        // 발동 : 일자로 솟는 얼음 가시 줄 — 가운데가 가장 높다
+                        const h = 66 * env;
+                        let si = 0;
+                        for (let s = -half + 9; s <= half - 9; s += 13, si++) {
+                            const k = 1 - Math.abs(s) / (half + 10);
+                            const hh = h * (0.5 + 0.5 * k);
+                            const ix = Math.floor(tr.x + ca * s), iy = Math.floor(tr.y + sa * s);
+                            const w = si % 2 === 0 ? 10 : 7;
+                            ctx.fillStyle = '#1b3f5c';
+                            ctx.fillRect(ix - w, iy - 4, w * 2, 6);
+                            ctx.fillStyle = '#7fc4e6';
+                            ctx.fillRect(ix - w / 2, iy - hh, w, hh);
+                            ctx.fillStyle = '#dff3ff';
+                            ctx.fillRect(ix - w / 2 + 1, iy - hh, Math.max(2, w - 4), hh * 0.55);
+                            ctx.fillStyle = '#f2fbff';
+                            ctx.fillRect(ix - 1, iy - hh - 5, 2, 6);
+                        }
+                    } else {
+                        // 대기 : 함정 본체(얼음 파편 봉오리)만 — 범위선은 그리지 않는다
+                        ctx.globalAlpha = 0.9;
+                        ctx.fillStyle = '#1b3f5c';
+                        ctx.fillRect(Math.floor(tr.x) - 11, Math.floor(tr.y) - 2, 22, 4);
+                        ctx.fillStyle = '#7fc4e6';
+                        ctx.fillRect(Math.floor(tr.x) - 6, Math.floor(tr.y) - 10, 5, 9);
+                        ctx.fillRect(Math.floor(tr.x) + 1, Math.floor(tr.y) - 7, 4, 6);
+                        ctx.fillStyle = '#dff3ff';
+                        ctx.fillRect(Math.floor(tr.x) - 5, Math.floor(tr.y) - 10, 2, 4);
+                        ctx.fillRect(Math.floor(tr.x) + 2, Math.floor(tr.y) - 7, 2, 3);
+                        ctx.globalAlpha = 1;
+                    }
+                    return;
+                }
                 if (tele) {
                     advTeleRing(tr, prog, '#e0f2fe', '#38bdf8');
                     if (Math.random() < 0.45) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y + (Math.random() - 0.5) * tr.r * 0.6, '#e0f2fe', 1, 30, { gravity: 40, groundY: tr.y + 8, bounces: 0 });
@@ -17572,7 +17796,16 @@
                         ctx.fillRect(ix - 2, iy - hh, 4, 4);
                     }
                 } else {
-                    dpPixelRing(tr.x, tr.y, tr.r * 0.5, '#2b5a80', 14, 4, 0.28);
+                    // v2.5.2 : 대기 중 범위선 제거 — 작은 얼음 봉오리 본체만 남긴다
+                    ctx.globalAlpha = 0.9;
+                    ctx.fillStyle = '#1b3f5c';
+                    ctx.fillRect(Math.floor(tr.x) - 10, Math.floor(tr.y) - 2, 20, 4);
+                    ctx.fillStyle = '#7fc4e6';
+                    ctx.fillRect(Math.floor(tr.x) - 5, Math.floor(tr.y) - 9, 5, 8);
+                    ctx.fillRect(Math.floor(tr.x) + 1, Math.floor(tr.y) - 7, 4, 6);
+                    ctx.fillStyle = '#dff3ff';
+                    ctx.fillRect(Math.floor(tr.x) - 4, Math.floor(tr.y) - 9, 2, 4);
+                    ctx.globalAlpha = 1;
                 }
                 return;
             }
@@ -17729,7 +17962,7 @@
                 ctx.fillStyle = blink ? '#fef9c3' : '#facc15';
                 ctx.fillRect(Math.floor(tr.x) - 3, Math.floor(tr.y) - 32, 6, 6);
                 if (tr.state === 'telegraph') {
-                    advTeleRing(tr, prog, fast ? '#fde047' : '#facc15', '#4d7c0f');
+                    // v2.5.2 : 노란 원형 범위선 제거 — 독꽃 본체 점멸·'!' 표시만 남긴다
                     ctx.globalAlpha = blink ? 0.55 : 0.15;
                     ctx.fillStyle = '#fde047';
                     ctx.fillRect(Math.floor(tr.x) - 13, Math.floor(tr.y) - 42, 26, 26);
@@ -17752,6 +17985,15 @@
             }
 
             if (tr.kind === 'mist') {
+                if (tr.state === 'idle') {
+                    // v2.5.2 : 대기 중에는 이끼 덩어리 본체만 — 범위선 없음
+                    ctx.globalAlpha = 0.62;
+                    ctx.fillStyle = '#2f4a22'; ctx.fillRect(Math.floor(tr.x) - 10, Math.floor(tr.y) - 5, 20, 7);
+                    ctx.fillStyle = '#4d7c0f'; ctx.fillRect(Math.floor(tr.x) - 6, Math.floor(tr.y) - 9, 13, 5);
+                    ctx.fillStyle = '#bef264'; ctx.fillRect(Math.floor(tr.x) - 2, Math.floor(tr.y) - 10, 3, 3);
+                    ctx.globalAlpha = 1;
+                    return;
+                }
                 if (tele) {
                     advTeleRing(tr, prog, '#bef264', '#4d7c0f');
                     for (let i = 0; i < 5; i++) {
@@ -17947,10 +18189,13 @@
         function drawAdvSnowballs(now) {
             if (!advHaz || !advHaz.snowballs) return;
             advHaz.snowballs.forEach(sb => {
-                const px = Math.floor(sb.x), py = Math.floor(sb.y);
+                const lift = sb.lift || 0;
+                const px = Math.floor(sb.x), py = Math.floor(sb.y - lift);
                 const r = sb.r;
-                ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
-                ctx.beginPath(); ctx.ellipse(px, py + r * 0.62, r * 0.95, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+                // 바닥 그림자 — 튀어 오를수록 작고 흐려진다
+                const sk = Math.max(0.55, 1 - lift / 26);
+                ctx.globalAlpha = 0.3 * sk; ctx.fillStyle = '#000';
+                ctx.beginPath(); ctx.ellipse(Math.floor(sb.x), Math.floor(sb.y + r * 0.62), r * 0.95 * sk, r * 0.32 * sk, 0, 0, Math.PI * 2); ctx.fill();
                 ctx.globalAlpha = 1;
                 const ca = Math.cos(sb.rot), sa = Math.sin(sb.rot);
                 for (let yy = -r; yy <= r; yy += 6) {
@@ -18112,7 +18357,9 @@
             for (let i = 0; i < hz.traps.length; i++) {
                 const tr = hz.traps[i];
                 if (!vis(tr.x, tr.y, tr.r + 160)) continue;
-                advTrapFloorMark(tr.x, tr.y, tr.r * 0.92, advTrapHue(tr.kind), tr.state, tr.ph, now);
+                // v2.5.2 : 대기(idle) 중에는 범위선을 미리 깔지 않는다 — 함정 본체만 보인다
+                //          독꽃은 예고·발동 중에도 노란 범위선을 그리지 않는다(본체 점멸만)
+                if (tr.state !== 'idle' && tr.kind !== 'flower' && !tr.line) advTrapFloorMark(tr.x, tr.y, tr.r * 0.92, advTrapHue(tr.kind), tr.state, tr.ph, now);
                 drawAdvTrap(tr, now);
             }
             // 석상 · 저주 파동
