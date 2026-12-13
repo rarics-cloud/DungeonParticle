@@ -19849,7 +19849,8 @@
                 //    15초 무한 재생성을 없애고 '데스나이트 반피(50%) 때 딱 1번'만 다시 솟는다
                 hz.tombs = [];
                 if (isBoss) {
-                    const p = advRoomPoint(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.52, 86);
+                    // v3.0.4 : 이전 두 기둥 중 하나만 남기고 보스 몸·HP 바와 겹치지 않는 왼쪽 자리에 둔다
+                    const p = advRoomPoint(WORLD_WIDTH * 0.30, WORLD_HEIGHT * 0.52, 86);
                     hz.tombs.push({
                         x: p.x, y: p.y, hp: 130, maxHp: 130, disabled: 0, respawn: 0,
                         spawnTimer: 2.4, cycle: 4.4, boss: true,
