@@ -15839,11 +15839,11 @@
                     addTrap('spike', { cycle: (isBoss ? 4.8 : 3.5) + i * 0.45, tele: 0.8, act: 0.5, r: isBoss ? 50 : 62, dmg: isBoss ? 7 : 8, slow: 1.5, delay: 0.9 + i * 1.1 });
                 }
                 // 큰 눈덩이 : 우르릉 + 화면 떨림 뒤 2~4개가 위에서 굴러 내려온다
-                hz.snow = { timer: 4.6 + rnd() * 2.2, warn: 0, cycle: 7.2 };
+                hz.snow = { timer: 2.4 + rnd() * 1.3, warn: 0, cycle: 6.8 };
             } else if (st.id === 'fire') {
                 // 중앙 화산 분화구 : 주기적으로 불덩이가 사방으로 튀고 불씨 장판이 남는다
                 const cp = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT * 0.5, 140);
-                hz.crater = { x: cp.x, y: cp.y, r: 86, state: 'idle', timer: 4.0 + rnd() * 1.8, cycle: 8.4, flash: 0 };
+                hz.crater = { x: cp.x, y: cp.y, r: 100, state: 'idle', timer: 2.0 + rnd() * 1.2, cycle: 7.6, flash: 0 };
                 const nCrack = isBoss ? 1 : 3;
                 for (let i = 0; i < nCrack; i++) {
                     const z = addZone('lava', 74 + rnd() * 18, 210);
