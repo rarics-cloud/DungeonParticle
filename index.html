@@ -1994,8 +1994,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.5.0';
-        const GAME_BUILD_NUMBER = '20261213.6';
+        const GAME_BUILD_VERSION = 'v2.5.1';
+        const GAME_BUILD_NUMBER = '20261213.7';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3193,6 +3193,37 @@
             return picked;
         }
 
+        // ===== v2.5.1 : 샐러맨더킹 착지·삼지창 박힘 공용 충격 연출 =====
+        // 땅이 패이는 흙·돌 파편 + 불꽃 파편 + 충격파를 한 번에 터트린다.
+        function salamanderImpact(x, y, power) {
+            const P = Math.max(0.6, power || 1);
+            const DIRT = ['#8a5a2c', '#6b4220', '#a97a44', '#4a4038', '#5b5b63', '#7c6a52'];
+            const FIRE = ['#f97316', '#fb923c', '#fde047', '#fff7ed', '#dc2626'];
+            shockwaves.push({ x, y, r: 14, maxR: 104 * P, color: '#fb923c', life: 0.3 + 0.1 * P, maxLife: 0.3 + 0.1 * P });
+            shockwaves.push({ x, y, r: 6, maxR: 66 * P, color: '#fff7ed', life: 0.2, maxLife: 0.2 });
+            // 흘덩이·돌조각 — 중력으로 떨어져 바닥에 튄다
+            spawnParticles(x, y + 4, DIRT[0], Math.round(10 * P), 160 * P, { groundY: y + 10, bounces: 1, gravity: 470 });
+            spawnParticles(x, y + 2, DIRT[3], Math.round(6 * P), 120 * P, { groundY: y + 10, bounces: 1, gravity: 430 });
+            // 사방으로 튀는 흙·돌·불꽃 파편
+            for (let i = 0; i < Math.round(24 * P); i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = (70 + Math.random() * 220) * P;
+                const isFire = Math.random() < 0.36;
+                emitSpark(x + Math.cos(a) * 10, y + Math.sin(a) * 5,
+                    Math.cos(a) * sp, Math.sin(a) * sp * 0.5 - (110 + Math.random() * 120) * P,
+                    isFire ? FIRE[(Math.random() * FIRE.length) | 0] : DIRT[(Math.random() * DIRT.length) | 0],
+                    0.3 + Math.random() * 0.4, Math.random() < 0.4 ? 4 : 3);
+            }
+            // 땅에서 솟는 불꽃
+            spawnFlameParticles(x, y - 4, 20 * P, Math.round(14 * P));
+            // 패인 자리에서 피어오르는 흙먼지
+            for (let i = 0; i < Math.round(7 * P); i++) {
+                const a = Math.random() * Math.PI * 2;
+                spawnParticles(x + Math.cos(a) * 18 * P, y + Math.sin(a) * 10 * P, '#6b4220', 1, 55, { groundY: y + 10, bounces: 0, gravity: 80 });
+            }
+            screenShake = Math.max(screenShake, 7 * P);
+        }
+
         // ===== v2.5.0 : 샐러맨더킹 전용 연출 — 불꽃 하체·삼지창·패턴 전조 =====
         // 파티클 못지않게 '화끈한' 인상을 주도록 하체 불꽃과 삼지창 궤적을 캔버스에 직접 그린다.
         function drawSalamanderKingFx(en, cx, cy, bodyScale) {
@@ -3202,13 +3233,15 @@
             const px = Math.floor(cx), py = Math.floor(cy);
             const ph = en.skFlamePhase || 0;
             const FIRE = ['#dc2626', '#f97316', '#fb923c', '#facc15', '#fff7ed'];
+            // v2.5.1 : 몸집을 6.2 → 4.7로 줄였으므로 불꽃 하체·삼지창 크기·오프셋도 같은 비율로 맞춘다
+            const K = Math.max(0.55, (bodyScale || 4.7) / 6.2);
 
             // ---- 삼지창 그리기 헬퍼 (자루 + 세 갈래 창날) ----
             const drawTrident = (tx, ty, ang, sc) => {
                 ctx.save();
                 ctx.translate(tx, ty);
                 ctx.rotate(ang);
-                const L = 112 * (sc || 1);
+                const L = 112 * (sc || 1) * K;
                 // 자루
                 for (let d = -L * 0.42; d < L * 0.54; d += 8) {
                     ctx.fillStyle = (Math.floor(d / 8) % 2 === 0) ? '#8a5a2c' : '#6b4220';
@@ -3237,19 +3270,20 @@
             // ---- 1) 이글이글 타오르는 하체 불꽃 ----
             ctx.save();
             ctx.globalAlpha = 0.32;
-            const grd = ctx.createRadialGradient(px, py + 32, 6, px, py + 32, 66);
+            const flameBaseY = py + 34 * K;
+            const grd = ctx.createRadialGradient(px, flameBaseY - 2, 6, px, flameBaseY - 2, 66 * K);
             grd.addColorStop(0, 'rgba(253,186,116,0.9)');
             grd.addColorStop(1, 'rgba(249,115,22,0)');
             ctx.fillStyle = grd;
-            ctx.beginPath(); ctx.ellipse(px, py + 34, 60, 26, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(px, flameBaseY, 60 * K, 26 * K, 0, 0, Math.PI * 2); ctx.fill();
             ctx.globalAlpha = 1;
             for (let i = 0; i < 9; i++) {
                 const a = ph * 0.55 + i * 0.72;
-                const ox = Math.sin(a) * (14 + (i % 3) * 8);
-                const hgt = 20 + 12 * (0.5 + 0.5 * Math.sin(ph * 1.7 + i * 1.3)) + (i % 2) * 6;
-                const baseY = py + 34 + Math.cos(a * 0.8) * 5;
+                const ox = Math.sin(a) * (14 + (i % 3) * 8) * K;
+                const hgt = (20 + 12 * (0.5 + 0.5 * Math.sin(ph * 1.7 + i * 1.3)) + (i % 2) * 6) * K;
+                const baseY = flameBaseY + Math.cos(a * 0.8) * 5 * K;
                 for (let k = 0; k < 4; k++) {
-                    const w = Math.max(3, 12 - k * 2);
+                    const w = Math.max(3, (12 - k * 2) * K);
                     ctx.fillStyle = k === 0 ? '#dc2626' : (k === 1 ? '#f97316' : (k === 2 ? '#facc15' : '#fff7ed'));
                     ctx.globalAlpha = 0.5 + 0.35 * (k / 3);
                     ctx.fillRect(Math.floor(px + ox - w / 2 + Math.sin(ph * 2 + i + k) * 2), Math.floor(baseY - (k / 4) * hgt), w, 5);
@@ -3260,7 +3294,7 @@
                 const t = ((now * 0.0011 + i * 0.19 + (en.skPhase || 0)) % 1);
                 ctx.globalAlpha = 0.85 * (1 - t);
                 ctx.fillStyle = FIRE[i % FIRE.length];
-                ctx.fillRect(Math.floor(px + Math.sin(i * 2.1 + ph) * 26), Math.floor(py + 36 - t * 76), t > 0.6 ? 3 : 4, t > 0.6 ? 3 : 4);
+                ctx.fillRect(Math.floor(px + Math.sin(i * 2.1 + ph) * 26 * K), Math.floor(flameBaseY + 2 - t * 76 * K), t > 0.6 ? 3 : 4, t > 0.6 ? 3 : 4);
             }
             ctx.globalAlpha = 1;
             ctx.restore();
@@ -3332,23 +3366,34 @@
                 ctx.restore();
             }
 
-            // ---- 3) 3연타 160도 전진 베기 전조 ----
-            if (S === 'slash_windup' || S === 'slash_strike') {
+            // ---- 3) 3연타 160도 전진 베기 ----
+            // v2.5.1 : 바닥에 깔리던 각도·부채꼴 가이드 표시를 없앴다(사용자 지시).
+            //          대신 휘두르는 160° 호를 따라 불꽃이 화끈하게 튀는 궤적을 그린다.
+            if (S === 'slash_strike') {
                 const half = 160 * Math.PI / 360;
-                const prog = S === 'slash_strike' ? 1 : Math.max(0, Math.min(1, 1 - Math.max(0, en.skTimer) / 0.3));
+                const sweep = Math.min(1, 1 - Math.max(0, en.skTimer) / 0.22);
+                const fromA = en.skAimAngle - half;
+                const headA = fromA + half * 2 * sweep;
                 ctx.save();
-                ctx.translate(cx, cy + 6);
-                ctx.rotate(en.skAimAngle || 0);
-                ctx.globalAlpha = 0.28 + prog * 0.3;
-                ctx.fillStyle = '#180603';
-                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 158, -half, half); ctx.closePath(); ctx.fill();
-                ctx.globalAlpha = 0.9;
-                ctx.strokeStyle = '#fde047';
-                ctx.lineWidth = 2.5;
-                ctx.beginPath(); ctx.arc(0, 0, 152, -half, half); ctx.stroke();
-                for (let k = -1; k <= 1; k += 2) {
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(k * half) * 152, Math.sin(k * half) * 152); ctx.stroke();
+                ctx.translate(cx, cy + 6 * K);
+                // 지나간 호를 따라 남는 불꽃 잔상 — 매끈한 선이 아니라 불덩이 띠로 보이게
+                for (let i = 0; i < 54; i++) {
+                    const a = fromA + (headA - fromA) * Math.random();
+                    const rr = (92 + Math.random() * 62) * (0.82 + 0.18 * K);
+                    const lift = Math.random() * 30 * K;
+                    const w = 3 + Math.random() * 6;
+                    ctx.globalAlpha = 0.30 + Math.random() * 0.55;
+                    ctx.fillStyle = FIRE[(Math.random() * FIRE.length) | 0];
+                    ctx.fillRect(Math.floor(Math.cos(a) * rr - w / 2), Math.floor(Math.sin(a) * rr * 0.86 - lift - w / 2), w, w);
                 }
+                // 창날 끝의 흰 심지
+                ctx.globalAlpha = 0.95;
+                ctx.fillStyle = '#fff7ed';
+                for (let j = 0; j < 10; j++) {
+                    const rr = (98 + j * 6) * (0.82 + 0.18 * K);
+                    ctx.fillRect(Math.floor(Math.cos(headA) * rr) - 2, Math.floor(Math.sin(headA) * rr * 0.86) - 2, 5, 5);
+                }
+                ctx.globalAlpha = 1;
                 ctx.restore();
             }
 
@@ -3369,15 +3414,33 @@
                 dpPixelRing(sp.tx, sp.ty, 30, '#fff7ed', 16, 3, 0.45);
                 ctx.restore();
                 if (sp.phase === 'fly') {
-                    drawTrident(sp.x, sp.y, sp.spin, 0.9);
+                    // v2.5.1 : 포물선으로 높이 뜬 게 보이도록 바닥에 그림자를 드리우고,
+                    //          착지 직전 창날이 땅을 향해 정렬된 각도로 그린다
+                    const gt = Math.min(1, sp.t || 0);
+                    const gx = sp.startX + (sp.tx - sp.startX) * gt;
+                    const gy = sp.startY + (sp.ty - sp.startY) * gt;
+                    const hgt = Math.sin(gt * Math.PI);
+                    ctx.save();
+                    ctx.globalAlpha = 0.32 * (1 - hgt * 0.5);
+                    ctx.fillStyle = '#000';
+                    ctx.beginPath(); ctx.ellipse(gx, gy, 20 * (1 - hgt * 0.3), 8 * (1 - hgt * 0.3), 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = 1;
+                    drawTrident(sp.x, sp.y, (sp.drawAng !== undefined ? sp.drawAng : (sp.spinAng || 0)), 1.12);
+                    if (Math.random() < 0.85) emitSpark(sp.x, sp.y, (Math.random() - 0.5) * 50, 20 + Math.random() * 50, FIRE[(Math.random() * FIRE.length) | 0], 0.2 + Math.random() * 0.2, 3);
+                    ctx.restore();
                 } else {
-                    // 땅에 꽂힌 삼지창 + 불티
+                    // v2.5.1 : 손잡이가 아니라 세 갈래 창날이 바닥에 박힌 각도로 세운다
                     ctx.save();
                     ctx.globalAlpha = 0.4;
                     ctx.fillStyle = '#000';
-                    ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 4, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 5, 22 * K, 9 * K, 0, 0, Math.PI * 2); ctx.fill();
                     ctx.globalAlpha = 1;
-                    drawTrident(sp.x, sp.y + 16, 0, 1);
+                    const TL = 112 * K;
+                    const pAng = (sp.plantAng !== undefined ? sp.plantAng : Math.PI);
+                    const tipLY = -TL * 0.42 - 44;
+                    drawTrident(sp.x - (-tipLY * Math.sin(pAng)), sp.y + 7 - (tipLY * Math.cos(pAng)), pAng, 1);
+                    // 박힌 자리에서 솟는 흙·불티
+                    if (Math.random() < 0.5) emitSpark(sp.x + (Math.random() - 0.5) * 20, sp.y, (Math.random() - 0.5) * 40, -20 - Math.random() * 40, Math.random() < 0.5 ? '#a97a44' : '#fb923c', 0.2 + Math.random() * 0.2, 3);
                     ctx.restore();
                 }
             }
@@ -3387,8 +3450,8 @@
                 const A = en.skAimAngle || 0;
                 const holdForward = (S === 'slash_windup' || S === 'slash_strike' || S === 'breath_windup' || S === 'breath_fire');
                 const ang = holdForward ? A + Math.PI / 2 : side * 0.5;
-                const hx = cx + (holdForward ? Math.cos(A) * 34 : side * 44);
-                const hy = cy + (holdForward ? Math.sin(A) * 34 + 2 : 8);
+                const hx = cx + (holdForward ? Math.cos(A) * 34 * K : side * 44 * K);
+                const hy = cy + (holdForward ? Math.sin(A) * 34 * K + 2 : 8 * K);
                 drawTrident(hx, hy, ang, 1);
             }
         }
@@ -7085,7 +7148,7 @@
             hydra:        { hp: 960, speed: 40, radius: 54, dmg: 27, scale: 6.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
             tentacle:     { hp: 1080, speed: 25, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
             // v2.5.0 : 샐러맨더킹 — 7보스 중 최상위 이동속도(62) · 불꽃 삼지창 4패턴 · 화상
-            salamander_king: { hp: 940, speed: 62, radius: 44, dmg: 27, scale: 6.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true }
+            salamander_king: { hp: 940, speed: 62, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true }
         };
 
         function spawnEnemy(type, x, y) {
@@ -7139,7 +7202,10 @@
                 isAnemone: !!stats.isAnemone,
                 isSalamanderKing: !!stats.isSalamanderKing,
                 // v2.5.0 : 샐러맨더킹 4패턴 상태 머신
+                // v2.5.1 : 삼지창으로 도약하는 포물선 이동용 상태
                 skState: 'idle',
+                skJump: null,
+                skJumpH: 0,
                 skTimer: 0,
                 skActionCd: 1.5 + Math.random() * 0.9,
                 skAimAngle: 0,
@@ -11721,8 +11787,13 @@
                             spawnParticles(en.x + (en.x > player.x ? 34 : -34), en.y - 24, Math.random() < 0.5 ? '#fde047' : '#fb923c', 1, 45);
                         }
                         if (en.skTimer <= 0) {
-                            const ftx = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x));
-                            const fty = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y));
+                            // v2.5.1 : 더 멀리·더 높게 콱 던진다. 손잡이가 아니라 창날이 박히도록
+                            //          착지 각도(plantAng)를 미리 정해 두고, 날아오는 동안 그 각도로 정렬한다
+                            const tAng = (Math.abs(dx) + Math.abs(dy) > 2) ? Math.atan2(dy, dx) : (en.skAimAngle || 0);
+                            const tDist = Math.max(300, Math.min(600, dist + 190));
+                            const ftx = Math.max(56, Math.min(WORLD_WIDTH - 56, en.x + Math.cos(tAng) * tDist));
+                            const fty = Math.max(56, Math.min(WORLD_HEIGHT - 56, en.y + Math.sin(tAng) * tDist));
+                            const flyDist = Math.hypot(ftx - en.x, fty - en.y);
                             en.skSpear = {
                                 startX: en.x,
                                 startY: en.y - 30,
@@ -11731,11 +11802,16 @@
                                 tx: ftx,
                                 ty: fty,
                                 t: 0,
-                                dur: 0.55,
+                                dur: 0.5 + flyDist / 1500,
+                                arc: 130 + Math.min(80, flyDist * 0.16),
                                 phase: 'fly',
                                 plantTimer: 0,
-                                spin: 0
+                                spin: 0,
+                                spinAng: Math.random() * Math.PI * 2,
+                                drawAng: 0,
+                                plantAng: Math.PI + (Math.random() - 0.5) * 0.34
                             };
+                            en.skAimAngle = tAng;
                             en.skState = 'spear_fly';
                             playSound('slash');
                             screenShake = Math.max(screenShake, 5);
@@ -11746,20 +11822,23 @@
                         if (sp) {
                             if (sp.phase === 'fly') {
                                 sp.t += dt * rate / sp.dur;
-                                sp.spin += dt * 26;
+                                sp.spinAng = (sp.spinAng + dt * rate * 17) % (Math.PI * 2);
                                 const t = Math.min(1, sp.t);
                                 sp.x = sp.startX + (sp.tx - sp.startX) * t;
-                                sp.y = sp.startY + (sp.ty - sp.startY) * t - Math.sin(t * Math.PI) * 120;
+                                sp.y = sp.startY + (sp.ty - sp.startY) * t - Math.sin(t * Math.PI) * (sp.arc || 210);
+                                // 착지 직전 창날이 바닥을 향해 정렬된다
+                                const settle = Math.max(0, Math.min(1, (t - 0.55) / 0.45));
+                                sp.drawAng = sp.spinAng * (1 - settle) + sp.plantAng * settle;
                                 if (Math.random() < 0.9) spawnParticles(sp.x, sp.y, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 55);
                                 if (sp.t >= 1) {
                                     sp.phase = 'planted';
                                     sp.plantTimer = 0.22;
                                     sp.x = sp.tx;
                                     sp.y = sp.ty;
-                                    shockwaves.push({ x: sp.tx, y: sp.ty, r: 10, maxR: 82, color: '#fb923c', life: 0.3, maxLife: 0.3 });
-                                    spawnParticles(sp.tx, sp.ty, '#f97316', 18, 170);
+                                    sp.drawAng = sp.plantAng;
+                                    // v2.5.1 : 창날이 박히는 순간 땅이 패이며 흙·돌·불꽃 파편이 사방으로 튄다
+                                    salamanderImpact(sp.tx, sp.ty, 1.0);
                                     playSound('heavy');
-                                    screenShake = Math.max(screenShake, 6);
                                 }
                             } else {
                                 sp.plantTimer -= dt * rate;
@@ -11780,33 +11859,61 @@
                     } else if (S === 'dash_windup') {
                         en.vx = 0; en.vy = 0;
                         en.skTimer -= dt * rate;
+                        // 도약 직전 발밑에 불티가 모인다
+                        if (Math.random() < 0.8) spawnParticles(en.x, en.y + 26, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 60);
                         if (en.skTimer <= 0) {
+                            // v2.5.1 : 삼지창이 꽂힌 지점으로 포물선 도약 — 짧고 빠르게 훅 날아온다
+                            const sp0 = en.skSpear;
+                            const jx = sp0 ? sp0.tx : en.x + Math.cos(en.skAimAngle) * 340;
+                            const jy = sp0 ? sp0.ty : en.y + Math.sin(en.skAimAngle) * 340;
+                            const jd = Math.hypot(jx - en.x, jy - en.y);
                             en.skState = 'dash';
-                            en.skTimer = 0.5;
+                            en.skJump = { sx: en.x, sy: en.y, tx: jx, ty: jy, dur: 0.28 + Math.min(0.07, jd / 5000), t: 0 };
+                            en.skJumpH = 0;
+                            en.skTimer = en.skJump.dur;
                             en.skDashHit = false;
                             playSound('slash');
                         }
                     } else if (S === 'dash') {
+                        // v2.5.1 : 바닥을 스르륵 미끄러지지 않고 부웅 떴다가 안착한다
                         en.skTimer -= dt * rate;
-                        const dspd = 620;
-                        en.x = Math.max(46, Math.min(WORLD_WIDTH - 46, en.x + Math.cos(en.skAimAngle) * dspd * dt * rate));
-                        en.y = Math.max(46, Math.min(WORLD_HEIGHT - 46, en.y + Math.sin(en.skAimAngle) * dspd * dt * rate));
-                        if (Math.random() < 0.9) spawnParticles(en.x, en.y + 8, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 70);
-                        en.skDashHitCd = Math.max(0, (en.skDashHitCd || 0) - dt);
-                        if (!en.skDashHit && en.skDashHitCd <= 0 && Math.hypot(player.x - en.x, player.y - en.y) <= en.radius + 34) {
-                            en.skDashHit = true;
-                            en.skDashHitCd = 0.5;
-                            const hpBefore = player.hp;
-                            damagePlayer(Math.max(1, Math.round(en.dmg * 1.05)), en.x, en.y);
-                            if (player.hp < hpBefore) applyPlayerBurn(3.5);
-                            else tryJustDodge();
-                            screenShake = Math.max(screenShake, 9);
+                        const j = en.skJump;
+                        if (j) {
+                            j.t = Math.min(1, 1 - Math.max(0, en.skTimer) / j.dur);
+                            en.x = j.sx + (j.tx - j.sx) * j.t;
+                            en.y = j.sy + (j.ty - j.sy) * j.t;
+                            en.skJumpH = Math.sin(j.t * Math.PI);
+                            if (Math.random() < 0.9) spawnParticles(en.x, en.y + 22, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 70);
                         }
                         if (en.skTimer <= 0) {
+                            if (j) {
+                                en.x = Math.max(46, Math.min(WORLD_WIDTH - 46, j.tx));
+                                en.y = Math.max(46, Math.min(WORLD_HEIGHT - 46, j.ty));
+                            }
+                            en.skJumpH = 0;
+                            en.skJump = null;
+                            en.skState = 'dash_land';
+                            en.skTimer = 0.24;
+                            // v2.5.1 : 안착 순간 충격파 + 불꽃·돌 파편
+                            salamanderImpact(en.x, en.y + 6, 1.4);
+                            playSound('heavy');
+                            screenShake = Math.max(screenShake, 13);
+                            if (Math.hypot(player.x - en.x, player.y - en.y) <= en.radius + 96) {
+                                const hpBefore = player.hp;
+                                damagePlayer(Math.max(1, Math.round(en.dmg * 1.05)), en.x, en.y);
+                                if (player.hp < hpBefore) applyPlayerBurn(3.5);
+                                else tryJustDodge();
+                            }
+                        }
+                    } else if (S === 'dash_land') {
+                        en.vx = 0; en.vy = 0;
+                        en.skTimer -= dt * rate;
+                        if (Math.random() < 0.6) spawnParticles(en.x, en.y + 18, Math.random() < 0.5 ? '#8a5a2c' : '#fb923c', 1, 50);
+                        if (en.skTimer <= 0) {
                             en.skState = 'idle';
-                            en.skActionCd = 2.2;
+                            en.skActionCd = 2.1;
                             en.skSpear = null;
-                            flameBurst(en.x, en.y, 14, 180);
+                            en.skJumpH = 0;
                         }
                     } else if (S === 'slash_windup') {
                         en.vx = 0; en.vy = 0;
@@ -11841,13 +11948,28 @@
                                 arcHalf: 160 * Math.PI / 360
                             });
                             shockwaves.push({ x: en.x, y: en.y, r: 20, maxR: 152, color: '#f97316', life: 0.26, maxLife: 0.26 });
-                            for (let f = 0; f < 14; f++) {
+                            for (let f = 0; f < 30; f++) {
                                 const a = en.skAimAngle + (Math.random() - 0.5) * (160 * Math.PI / 180);
-                                const rr = 60 + Math.random() * 92;
-                                spawnParticles(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr * 0.8, FIRE_COLS[f % FIRE_COLS.length], 1, 90);
+                                const rr = 70 + Math.random() * 84;
+                                spawnParticles(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr * 0.8, FIRE_COLS[f % FIRE_COLS.length], 1, 120);
+                                if (f % 2 === 0) spawnFlameParticles(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr * 0.8, 12, 2);
                             }
                             skHitPlayer(160, 80 * Math.PI / 180, 0.95, 3.5);
                             screenShake = Math.max(screenShake, 7);
+                        }
+                        // v2.5.1 : 휘두르는 160° 호를 따라 불꽃 파티클이 화끈하게 튀는 궤적
+                        {
+                            const sweep = Math.min(1, 1 - Math.max(0, en.skTimer) / 0.22);
+                            const halfA = 80 * Math.PI / 180;
+                            const headA = en.skAimAngle - halfA + halfA * 2 * sweep;
+                            for (let n = 0; n < 6; n++) {
+                                const aa = headA + (Math.random() - 0.5) * 0.24;
+                                const rr = 100 + Math.random() * 52;
+                                const bx = en.x + Math.cos(aa) * rr;
+                                const by = en.y + Math.sin(aa) * rr * 0.8;
+                                spawnFlameParticles(bx, by, 11, 1);
+                                if (Math.random() < 0.7) emitSpark(bx, by, Math.cos(aa) * (60 + Math.random() * 110), Math.sin(aa) * (60 + Math.random() * 110) - 45, FIRE_COLS[n % FIRE_COLS.length], 0.22 + Math.random() * 0.22, Math.random() < 0.4 ? 4 : 3);
+                            }
                         }
                         if (en.skTimer <= 0) {
                             en.skSlashCount++;
@@ -13826,9 +13948,11 @@
             }
             enemies.forEach(en => {
                 ctx.fillStyle = 'rgba(0,0,0,0.45)';
-                const shadowOff = en.isSalamanderKing ? 50 : (en.isBoss ? 34 : 14);
+                // v2.5.1 : 샐러맨더킹은 몸집에 맞줘 그림자 위치를 잠고, 도약 중에는 그림자가 작아진다
+                const salaShadowK = en.isSalamanderKing ? 1 - 0.42 * (en.skJumpH || 0) : 1;
+                const shadowOff = en.isSalamanderKing ? Math.round(en.scale * 8.1) : (en.isBoss ? 34 : 14);
                 ctx.beginPath();
-                ctx.ellipse(en.x, en.y + shadowOff, en.radius, en.radius * 0.4, 0, 0, Math.PI * 2);
+                ctx.ellipse(en.x, en.y + shadowOff, en.radius * salaShadowK, en.radius * 0.4 * salaShadowK, 0, 0, Math.PI * 2);
                 ctx.fill();
 
                 const sprite = en.type === 'hydra'
@@ -13842,6 +13966,7 @@
                     ? Math.sin(en.wingPhase) * 4 - 5 + swoopArcLift
                     : (en.isViper ? Math.cos(en.slitherPhase * 2) * 1.6 : 0) + tentJumpLift)
                     + (en.isMerman ? -(en.merLeapH || 0) * 64 : 0)
+                    + (en.isSalamanderKing ? -(en.skJumpH || 0) * 96 : 0)
                     + (en.isAnemone ? Math.sin(en.aneWobble || 0) * 2.5 : 0);
                 const slitherX = (en.isViper ? Math.sin(en.slitherPhase) * 3.2 : 0)
                     + (en.isAnemone ? Math.sin((en.aneWobble || 0) * 0.7) * 2.2 : 0);
@@ -13866,7 +13991,7 @@
                     ctx.lineWidth = 2;
                     ctx.setLineDash([5, 4]);
                     ctx.beginPath();
-                    ctx.ellipse(en.x, en.y + (en.isSalamanderKing ? 50 : (en.isBoss ? 34 : 14)), (en.radius || 16) + 14, ((en.radius || 16) + 14) * 0.4, 0, 0, Math.PI * 2);
+                    ctx.ellipse(en.x, en.y + (en.isSalamanderKing ? Math.round(en.scale * 8.1) : (en.isBoss ? 34 : 14)), (en.radius || 16) + 14, ((en.radius || 16) + 14) * 0.4, 0, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.setLineDash([]);
                     ctx.restore();
@@ -13968,7 +14093,7 @@
 
                 if (en.isBoss) {
                     const barW = 76;
-                    const barY = en.y - (en.isSalamanderKing ? 84 : 48);
+                    const barY = en.y - (en.isSalamanderKing ? Math.round(en.scale * 13.5) : 48);
                     ctx.fillStyle = '#0f172a';
                     ctx.fillRect(en.x - barW / 2, barY, barW, 7);
                     ctx.fillStyle = '#f43f5e';
