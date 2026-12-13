@@ -818,6 +818,25 @@
         .codex-tab { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
         .lobby-hero-canvas { width: 24px; height: 30px; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 
+        /* v2.5.3 : 미사용 스텟·스킬 포인트 알림 — 버튼 모서리에 깜박이는 노란 도트 */
+        @keyframes hudPointPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.0); }
+            50% { box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.55); }
+        }
+        @keyframes hudPointBlink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+        .hud-point-alert { position: relative; animation: hudPointPulse 1.2s ease-in-out infinite; }
+        .hud-point-alert::after {
+            content: '';
+            position: absolute;
+            top: -3px; right: -3px;
+            width: 8px; height: 8px;
+            background: #fde047;
+            border: 1px solid #78350f;
+            box-shadow: 0 0 5px #facc15;
+            animation: hudPointBlink 0.9s steps(2, end) infinite;
+            pointer-events: none;
+        }
+
         @keyframes dpDustDrift {
             from { background-position: 0 0, 41px 67px, 97px 37px; }
             to   { background-position: 0 -137px, 41px -124px, 97px -214px; }
@@ -1994,8 +2013,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.5.2';
-        const GAME_BUILD_NUMBER = '20261213.8';
+        const GAME_BUILD_VERSION = 'v2.5.3';
+        const GAME_BUILD_NUMBER = '20261213.9';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2281,7 +2300,7 @@
         // v2.1.2 : 전투 전용 효과음 5종 (parry · justDodge · combo · crit · skill)
         //   한 번의 호출로 오실레이터·노이즈·필터를 겹쳐 짧게 울리고 버린다.
         // ==========================================
-        let lastParrySfxAt = -1e9, lastJustDodgeSfxAt = -1e9, lastComboSfxAt = -1e9, lastCritSfxAt = -1e9, lastSkillSfxAt = -1e9;
+        let lastParrySfxAt = -1e9, lastJustDodgeSfxAt = -1e9, lastComboSfxAt = -1e9, lastCritSfxAt = -1e9, lastSkillSfxAt = -1e9, lastLevelUpSfxAt = -1e9;
         let sfxNoiseBuf = null;
 
         // 짧은 노이즈(찰칵·쓩·쾅)용 공용 버퍼 — 매번 만들지 않고 한 번만 만들어 재사용
@@ -2390,6 +2409,25 @@
                     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
                     osc.start(now);
                     osc.stop(now + 0.23);
+                } else if (type === 'levelup') {
+                    // v2.5.3 : 레벨업 — 경쾌한 띠-리-링! 상승 칩튠 아르페지오 (C6 E6 G6 C7)
+                    //   짧은 간격으로 도-미-솔-도 올라가고 마지막 음만 길게 남겨 '띠리리링~'으로 들리게 한다.
+                    const t = performance.now();
+                    if (t - lastLevelUpSfxAt < 260) return;
+                    lastLevelUpSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    const lvNotes = [1046.50, 1318.51, 1567.98, 2093.00]; // C6 E6 G6 C7
+                    for (let i = 0; i < lvNotes.length; i++) {
+                        const at = now + i * 0.062;
+                        const f = lvNotes[i];
+                        const isLast = i === lvNotes.length - 1;
+                        sfxOsc('triangle', f, f, at, isLast ? 0.32 : 0.15, 0.115);       // 종소리 몸통
+                        sfxOsc('square', f * 2, f * 2, at, isLast ? 0.18 : 0.07, 0.030); // 칩튠 반짝임
+                        sfxOsc('sine', f * 3, f * 3, at + 0.004, 0.08, 0.024);           // 배음 틴
+                    }
+                    sfxNoise(now, 0.09, 0.04, 'highpass', 6200);                          // 시작 '칙' 공기
+                    sfxOsc('sine', 2093, 2093, now + 0.23, 0.46, 0.045);                  // 링~ 남는 여운
+                    return;
                 } else if (type === 'lightning') {
                     osc.type = 'sawtooth';
                     osc.frequency.setValueAtTime(880, now);
@@ -13204,7 +13242,8 @@
                         foodDrops.push({ x: en.x, y: en.y, healPercent, life: 45, bob: Math.random()*Math.PI*2 });
                         lastFoodDropAt = now;
                     }
-                    // 보스러시 모드에서는 보스/몬스터 처치 경험치를 주지 않고 층 클리어 보상으로만 레벨업한다.
+                    // v2.5.3 : 보스 러시는 몹·보스 처치 경험치 0 고정 (오직 층 클리어 보상 grantBossRushLevels 로만 레벨업)
+                    //   player.exp 를 올리는 경로는 이 한 곳뿐이므로, 기존 가드를 그대로 유지하면 경험치가 오르지 않는다.
                     if (gameMode !== 'boss_rush' && player.lv < 50) {
                         // 대량 웨이브에서도 40웨이브 전후에 레벨 50에 도달하도록 처치당 경험치를 조정.
                         player.exp += gameMode === 'horde' ? (en.isBoss ? 45 : ((en.isRush || en.isMinion) ? 2.4 : 5.7)) : (en.isBoss ? 120 : 20);
@@ -13222,12 +13261,23 @@
                         gainedLevels++;
                     }
                     if (gainedLevels > 0) {
-                        playSound('magic');
-                        addFloatingText(player.x, player.y - 50, `LEVEL UP! x${gainedLevels}`, '#facc15');
-                        // 튜토리얼에서는 레벨업해도 스텟/스킬창을 띄우지 않는다
-                        if (gameMode === 'horde' || gameMode === 'boss_rush' || gameMode === 'adventure') {
-                            pendingLevelUpCount += gainedLevels - 1;
-                            startLevelUpSequence();
+                        if (gameMode === 'adventure' || gameMode === 'horde') {
+                            // v2.5.3 : 논스톱 레벨업 — 전투를 멈추지도, 스텟/스킬 창을 강제로 열지도 않는다.
+                            //   HP/MP/스태미너 회복은 위 while 문에서 끝났고, 여기서는 띠리링! + 레벨업 burst 파티클만.
+                            //   미사용 포인트는 캐릭터 머리 위 픽셀 'LEVEL UP!' 배지로 계속 알린다.
+                            playSound('levelup');
+                            spawnParticles(player.x, player.y, '#facc15', 22, 180);
+                            spawnParticles(player.x, player.y, '#ffffff', 12, 140);
+                            spawnParticles(player.x, player.y, '#fde68a', 10, 110);
+                            addFloatingText(player.x, player.y - 78, `Lv.${player.lv}`, '#fde047');
+                        } else {
+                            // 보스 러시(층 클리어 보상)와 튜토리얼은 기존 동작 유지
+                            playSound('magic');
+                            addFloatingText(player.x, player.y - 50, `LEVEL UP! x${gainedLevels}`, '#facc15');
+                            if (gameMode === 'boss_rush') {
+                                pendingLevelUpCount += gainedLevels - 1;
+                                startLevelUpSequence();
+                            }
                         }
                     }
                     updateHUD();
@@ -13415,6 +13465,126 @@
             updateHealCrosses(dt);
 
             updateCooldownUI();
+        }
+
+        // ===== v2.5.3 : 캐릭터 머리 위 픽셀 'LEVEL UP!' 배지 =====
+        // 5x7 도트 글리프로 그린 진짜 픽셀 글자. 미사용 스텟/스킬 포인트가 있는 동안만 떠 있다.
+        const LEVELUP_GLYPH_W = 5;
+        const LEVELUP_GLYPH_H = 7;
+        const LEVELUP_GLYPHS = {
+            L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+            E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+            V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+            U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+            P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+            '!': ['00100', '00100', '00100', '00100', '00100', '00000', '00100'],
+            ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000']
+        };
+        const LEVELUP_BADGE_TEXT = 'LEVEL UP!';
+        const LEVELUP_BADGE_SCALE = 2;
+        let levelUpBadgeCache = null;
+        let levelUpBadgeSparks = [];
+        let levelUpBadgeNextSparkAt = 0;
+
+        function getLevelUpBadgeCache() {
+            if (levelUpBadgeCache) return levelUpBadgeCache;
+            const gap = 1;
+            const cols = LEVELUP_BADGE_TEXT.length * (LEVELUP_GLYPH_W + gap) - gap;
+            const w = cols + 2;
+            const h = LEVELUP_GLYPH_H + 2;
+            const cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            const c2 = cv.getContext('2d');
+            const dots = [];
+            let ox = 1;
+            for (const ch of LEVELUP_BADGE_TEXT) {
+                const g = LEVELUP_GLYPHS[ch];
+                if (g) {
+                    for (let r = 0; r < LEVELUP_GLYPH_H; r++) {
+                        for (let c = 0; c < LEVELUP_GLYPH_W; c++) {
+                            if (g[r][c] === '1') dots.push([ox + c, 1 + r]);
+                        }
+                    }
+                }
+                ox += LEVELUP_GLYPH_W + gap;
+            }
+            // 1) 어두운 도트 외곽선으로 어떤 바닥 위에서도 읽히게
+            c2.fillStyle = '#4a2404';
+            dots.forEach(d => c2.fillRect(d[0] - 1, d[1] - 1, 3, 3));
+            // 2) 본체: 윗줄은 밝은 크림색, 아랫줄로 갈수록 금색
+            dots.forEach(d => {
+                c2.fillStyle = d[1] <= 3 ? '#fef08a' : (d[1] <= 5 ? '#facc15' : '#f59e0b');
+                c2.fillRect(d[0], d[1], 1, 1);
+            });
+            // 3) 바닥 그림자 한 줄
+            c2.fillStyle = 'rgba(120, 53, 15, 0.55)';
+            dots.forEach(d => c2.fillRect(d[0], d[1] + 1, 1, 1));
+            levelUpBadgeCache = { canvas: cv, dots, w, h };
+            return levelUpBadgeCache;
+        }
+
+        // 모험·호드에서 미사용 포인트가 남아 있는 동안만 배지를 띄운다.
+        // (판 시작 직후 Lv.1 기본 SP 1개는 '레벨업'이 아니므로 배지를 띄우지 않는다)
+        function isLevelUpBadgeActive() {
+            return (gameMode === 'adventure' || gameMode === 'horde')
+                && player.lv > 1
+                && (player.statPoints > 0 || player.sp > 0);
+        }
+
+        function drawLevelUpBadge() {
+            const now = performance.now();
+            if (!isLevelUpBadgeActive()) {
+                if (levelUpBadgeSparks.length) levelUpBadgeSparks.length = 0;
+                levelUpBadgeNextSparkAt = 0;
+                return;
+            }
+            const cache = getLevelUpBadgeCache();
+            const S = LEVELUP_BADGE_SCALE;
+            const bob = Math.sin(now * 0.0035) * 2;                 // 둥실둥실 떠 있는 느낌
+            const blink = 0.74 + 0.26 * Math.sin(now * 0.011);      // 깜박깜박
+            const bw = cache.w * S;
+            const bh = cache.h * S;
+            const bx = Math.round(player.x) - Math.floor(bw / 2);
+            const by = Math.round(player.y + bob) - 40;
+
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.globalAlpha = blink;
+            ctx.drawImage(cache.canvas, 0, 0, cache.w, cache.h, bx, by, bw, bh);
+            ctx.restore();
+
+            // 반짝이 픽셀 파티클: 글자 위에서 금색·흰색으로 톡톡 튄다
+            if (now >= levelUpBadgeNextSparkAt) {
+                levelUpBadgeNextSparkAt = now + 90 + Math.random() * 80;
+                const d = cache.dots[Math.floor(Math.random() * cache.dots.length)];
+                if (d) {
+                    levelUpBadgeSparks.push({
+                        x: bx + d[0] * S + Math.random() * S,
+                        y: by + d[1] * S,
+                        vx: (Math.random() - 0.5) * 34,
+                        vy: -26 - Math.random() * 34,
+                        born: now,
+                        dur: 420 + Math.random() * 220,
+                        size: Math.random() < 0.4 ? 3 : 2,
+                        color: Math.random() < 0.5 ? '#ffffff' : '#fde047'
+                    });
+                    if (levelUpBadgeSparks.length > 18) levelUpBadgeSparks.shift();
+                }
+            }
+            for (let i = levelUpBadgeSparks.length - 1; i >= 0; i--) {
+                const s = levelUpBadgeSparks[i];
+                const t = (now - s.born) / s.dur;
+                if (t >= 1) { levelUpBadgeSparks.splice(i, 1); continue; }
+                const e = t * s.dur / 1000;
+                const px = s.x + s.vx * e;
+                const py = s.y + s.vy * e + 42 * e * e;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, 1 - t) * (0.75 + 0.25 * Math.sin(now * 0.03 + i));
+                ctx.fillStyle = s.color;
+                ctx.fillRect(Math.round(px), Math.round(py), s.size, s.size);
+                ctx.restore();
+            }
         }
 
         function draw() {
@@ -14407,6 +14577,9 @@
                 ctx.restore();
             }
 
+            // v2.5.3 : 머리 위 픽셀 LEVEL UP! 배지 (모험·호드 논스톱 레벨업)
+            if (hordeDeathTimer === null) drawLevelUpBadge();
+
             // v2.0.3 : 텐타클에 감긴 동안 촉수 링 앞쪽 반을 플레이어 위에 덧그린다
             drawTentacleGrabOverlay();
 
@@ -14879,6 +15052,12 @@
             const goldEl = document.getElementById('inventory-gold'); if (goldEl) goldEl.textContent = gold.toLocaleString('ko-KR');
             document.getElementById('sp-badge').textContent = `SP ${player.sp}`;
             document.getElementById('stat-badge').textContent = player.statPoints;
+            // v2.5.3 : 모험·호드에서 미사용 포인트가 있으면 스텟/스킬 버튼에 알림 도트
+            const pointAlert = gameMode === 'adventure' || gameMode === 'horde';
+            const statBtn = document.getElementById('btn-stat-modal');
+            if (statBtn) statBtn.classList.toggle('hud-point-alert', pointAlert && player.statPoints > 0);
+            const skillBtn = document.getElementById('btn-skill-tree');
+            if (skillBtn) skillBtn.classList.toggle('hud-point-alert', pointAlert && player.sp > 0);
         }
 
         function updateCooldownUI() {
