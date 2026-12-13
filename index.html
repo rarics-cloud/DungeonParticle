@@ -2030,8 +2030,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.10.0';
-        const GAME_BUILD_NUMBER = '20261213.17';
+        const GAME_BUILD_VERSION = 'v3.0.1';
+        const GAME_BUILD_NUMBER = '20261213.18';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3978,7 +3978,69 @@
                 spawnParticles(en.x, en.y - 10, '#67e8f9', 10, 150);
                 shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 120, color: '#c084fc', life: 0.34, maxLife: 0.34 });
                 try { playSound('magic'); } catch (e) {}
+                // v3.0.1 : 착지 직후 0.28초 뒤 양팔 잡기 · 연속 추적 낙뢰 · 궤도 구체 중 하나가 바로 이어진다
+                en.abyssFollowPattern = Math.floor(Math.random() * 3);
+                en.abyssFollowTimer = 0.28;
             });
+        }
+
+        // v3.0.1 : 공허 순간이동 직후 즉각 후속 공격 연계
+        function abyssFollowUpAttack(en) {
+            if (!en || en.hp <= 0) return;
+            const dx = player.x - en.x, dy = player.y - en.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const pat = Math.max(0, Math.min(2, en.abyssFollowPattern | 0));
+            en.abyssFollowPattern = -1;
+            en.abyssFollowTimer = 0;
+            en.abyssActionCd = Math.max(en.abyssActionCd || 0, 2.8);
+            if (pat === 0) {
+                // 양팔 잡기 — 전조 동안 파고들어 사거리 안에서 덮친다
+                en.abyssGrabCd = 6.2;
+                en.abyssGrabState = 'windup';
+                en.abyssGrabTimer = 0.34;
+                startAttackTelegraph(en, 0.34);
+                en.abyssGrabAngle = Math.atan2(dy, dx);
+                en.abyssGrabReachDist = 0;
+                en.abyssGrabAimDist = Math.max(70, Math.min(ABYSS_GRAB_REACH, dist + 10));
+                en.abyssGrabbedPlayer = false;
+                en.abyssFollowGrab = true;
+                try { playSound('magic'); } catch (e) {}
+            } else if (pat === 1) {
+                // 연속 추적 낙뢰 — 지금 자리에서 떨어지고 0.35·0.7초 뒤 이동한 자리를 따라온다
+                en.abyssCastTimer = 0.9;
+                const lx = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x));
+                const ly = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y));
+                hazardZones.push({ type: 'lightning', x: lx, y: ly, radius: 46, timer: 0.62, maxTimer: 0.62, dmg: 20 });
+                spawnParticles(lx, ly, '#c084fc', 10, 130);
+                en.abyssChain = en.abyssChain || [];
+                en.abyssChain.push({ delay: 0.35, dmg: 18 }, { delay: 0.7, dmg: 18 });
+                try { playSound('lightning'); } catch (e) {}
+            } else {
+                // 궤도 구체 — 제자리 0.3초 전조 뒤 원형 장판 + 궤도 돌진
+                const cx = en.x, cy = en.y, zoneRadius = 180;
+                const orbitAngle = Math.atan2(dy, dx);
+                const orbitDir = Math.random() < 0.5 ? 1 : -1;
+                en.abyssOrbitWindup = true;
+                startEnemyWindup(en, 0.3, () => {
+                    en.abyssOrbitWindup = false;
+                    if (en.hp <= 0) return;
+                    hazardZones.push({ type: 'aoe', x: cx, y: cy, radius: zoneRadius, timer: 1.45, maxTimer: 1.45, dmg: 28 });
+                    shockwaves.push({ x: cx, y: cy, r: 14, maxR: zoneRadius, color: '#a855f7', life: 0.38, maxLife: 0.38 });
+                    en.abyssOrbitTimer = 1.45;
+                    en.abyssOrbitPhase = 'out';
+                    en.abyssOrbitCenterX = cx;
+                    en.abyssOrbitCenterY = cy;
+                    en.abyssOrbitRadius = zoneRadius - 32;
+                    en.abyssOrbitAngle = orbitAngle;
+                    en.abyssOrbitDir = orbitDir;
+                    en.abyssOrbitHitCd = 0;
+                    for (let k = 0; k < 14; k++) {
+                        const pa = (Math.PI * 2 * k) / 14;
+                        spawnParticles(cx + Math.cos(pa) * (zoneRadius - 32), cy + Math.sin(pa) * (zoneRadius - 32), k % 2 === 0 ? '#c084fc' : '#f43f5e', 2, 85);
+                    }
+                    playSound('heavy');
+                });
+            }
         }
 
         // 두 손의 월드 좌표 — 뻗는 거리(reach)와 좌우 벌어짐을 함께 돌려준다
@@ -8258,6 +8320,10 @@
                 abyssGrabbedPlayer: false,
                 abyssThrowVx: 0,
                 abyssThrowVy: 0,
+                // v3.0.1 : 순간이동 직후 후속 공격 연계 타이머
+                abyssFollowTimer: 0,
+                abyssFollowPattern: -1,
+                abyssFollowGrab: false,
                 aoeCd: 3.5,
                 lightningCd: 2.2,
                 flash: 0,
@@ -13699,10 +13765,28 @@
                         en.vy = 0;
                         if (en.abyssGrabState === 'windup') {
                             en.abyssGrabTimer -= dt * rate;
+                            // v3.0.1 : 순간이동 연계 잡기는 전조 동안 파고들어 사거리 안에서 덮친다
+                            if (en.abyssFollowGrab) {
+                                const fdx = player.x - en.x, fdy = player.y - en.y;
+                                const fd = Math.hypot(fdx, fdy) || 1;
+                                if (fd > 104) {
+                                    const step = Math.min(fd - 104, 820 * dt);
+                                    en.x += (fdx / fd) * step;
+                                    en.y += (fdy / fd) * step;
+                                    if (Math.random() < 0.5) spawnParticles(en.x, en.y + 10, '#7c3aed', 1, 90);
+                                }
+                            }
                             if (en.abyssGrabTimer <= 0) {
                                 en.abyssGrabState = 'reach';
                                 en.abyssGrabTimer = 0.25;
                                 en.abyssGrabReachDist = 16;
+                                if (en.abyssFollowGrab) {
+                                    const adx = player.x - en.x, ady = player.y - en.y;
+                                    const ad = Math.hypot(adx, ady) || 1;
+                                    en.abyssGrabAngle = Math.atan2(ady, adx);
+                                    en.abyssGrabAimDist = Math.max(70, Math.min(ABYSS_GRAB_REACH, ad + 10));
+                                    en.abyssFollowGrab = false;
+                                }
                                 playSound('slash');
                             }
                         } else if (en.abyssGrabState === 'reach') {
@@ -13837,6 +13921,12 @@
                             shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 130, color: '#c084fc', life: 0.3, maxLife: 0.3 });
                             spawnParticles(en.x, en.y, '#c084fc', 16, 160);
                         }
+                    } else if ((en.abyssFollowTimer || 0) > 0) {
+                        // v3.0.1 : 순간이동 직후 0.28초 — 제자리에서 응축한 뒤 후속 공격이 바로 이어진다
+                        en.abyssFollowTimer = Math.max(0, en.abyssFollowTimer - dt * rate);
+                        en.vx = 0; en.vy = 0;
+                        if (Math.random() < 0.6) spawnParticles(en.x + (Math.random() - 0.5) * 40, en.y - 10 + (Math.random() - 0.5) * 34, Math.random() < 0.5 ? '#c084fc' : '#67e8f9', 1, 60);
+                        if (en.abyssFollowTimer <= 0) abyssFollowUpAttack(en);
                     } else {
                         if (dist > 70) {
                             en.x += (dx / dist) * spd * dt;
@@ -14241,17 +14331,26 @@
                             en.bsState = 'lunge';
                             en.bsTimer = 0.55;
                             en.bsSlowCd = 0;
+                            // v3.0.1 : 사라지는 순간 자리에 옅은 회색 안개만 남긴다
+                            spawnParticles(en.x, en.y - 8, '#57534e', 9, 46, { gravity: -14, groundY: en.y + 10, bounces: 0 });
+                            spawnParticles(en.x, en.y - 12, '#94a3b8', 6, 38, { gravity: -10, groundY: en.y + 10, bounces: 0 });
+                            shockwaves.push({ x: en.x, y: en.y - 6, r: 6, maxR: 40, color: '#64748b', life: 0.26, maxLife: 0.26 });
                             playSound('slash');
                         }
                     } else if (en.bsState === 'lunge') {
-                        // 반투명 급습 — 전조 때 고정한 방향으로 빠르게 파고든다
+                        // v3.0.1 : 급습 중에는 완전히 투명(alpha 0) — 사라진 채로 파고들고, 가까워지면 드러난다
                         en.bsTimer -= dt * rate;
                         const lungeSpd = 430;
                         en.x += Math.cos(en.bsAngle) * lungeSpd * dt * rate;
                         en.y += Math.sin(en.bsAngle) * lungeSpd * dt * rate;
-                        if (Math.random() < 0.65) spawnParticles(en.x + (Math.random() - 0.5) * 20, en.y - 8 + (Math.random() - 0.5) * 22, Math.random() < 0.5 ? '#d6d3d1' : '#57534e', 1, 45, { gravity: -16, groundY: en.y + 10, bounces: 0 });
                         if (dist < en.radius + 20 && en.bsSlowCd <= 0) { en.bsSlowCd = 2.6; applyBansheeChill(); }
-                        if (en.bsTimer <= 0) { en.bsState = 'idle'; en.bsCd = 2.1 + Math.random() * 1.3; }
+                        if (en.bsTimer <= 0) {
+                            en.bsState = 'idle';
+                            en.bsCd = 2.1 + Math.random() * 1.3;
+                            if (en.bsAlpha > 0.12) {
+                                spawnParticles(en.x, en.y - 8, '#57534e', 5, 34, { gravity: -12, groundY: en.y + 10, bounces: 0 });
+                            }
+                        }
                     } else {
                         if (dist > 1) {
                             en.x += (dx / dist) * spd * dt;
@@ -14268,8 +14367,10 @@
                     // 거리 기반 반투명 — 화면에서 서서히 드러난다
                     const prox = Math.max(0, Math.min(1, 1 - dist / 420));
                     let bsA = 0.16 + 0.79 * prox;
-                    if (en.bsState === 'lunge') bsA = 0.12 + 0.18 * prox;
-                    else if (en.bsState === 'windup') bsA = Math.min(0.62, bsA + 0.16);
+                    if (en.bsState === 'lunge') {
+                        // v3.0.1 : 급습 중엔 alpha 0(완전 투명) → dist < 190px부터 0 → 0.95로 서서히 드러난다
+                        bsA = 0.95 * Math.max(0, Math.min(1, (190 - dist) / 190));
+                    } else if (en.bsState === 'windup') bsA = Math.min(0.62, bsA + 0.16);
                     en.bsAlpha = bsA;
                 } else if (en.isWraith) {
                     if (dist > 1) {
@@ -15736,6 +15837,8 @@
             enemies.forEach(en => {
                 // v2.9.1 : 보스 5종은 숨쉬기·걸음 바운스·그림자 호흡을 매 프레임 계산
                 const bossVis = (en.isBoss && BOSS_LIFE_TYPES[en.type]) ? computeBossLifeAnim(en) : null;
+                // v3.0.1 : 급습으로 완전히 사라진 밴시는 그림자도 남기지 않는다
+                const bansheeHidden = en.isBanshee && (en.bsAlpha === undefined ? 0.7 : en.bsAlpha) < 0.10;
                 ctx.fillStyle = 'rgba(0,0,0,0.45)';
                 // v2.5.1 : 샐러맨더킹은 몸집에 맞줘 그림자 위치를 잠고, 도약 중에는 그림자가 작아진다
                 const salaShadowK = en.isSalamanderKing ? 1 - 0.42 * (en.skJumpH || 0) : 1;
@@ -15743,7 +15846,7 @@
                 const shadowOff = en.isSalamanderKing ? Math.round(en.scale * 8.1) : (en.isHydra ? Math.round(en.scale * 6.2) : (en.isBoss ? 34 : 14));
                 ctx.beginPath();
                 ctx.ellipse(en.x, en.y + shadowOff, en.radius * salaShadowK * bossShadowK, en.radius * 0.4 * salaShadowK * bossShadowK, 0, 0, Math.PI * 2);
-                ctx.fill();
+                if (!bansheeHidden) ctx.fill();
 
                 const sprite = en.type === 'hydra'
                     ? ENEMY_SPRITES.hydra_body
@@ -15781,16 +15884,18 @@
                     if (en.isBanshee) {
                         const nowMs = performance.now();
                         const ba = en.bsAlpha === undefined ? 0.7 : en.bsAlpha;
-                        ctx.globalAlpha = Math.min(0.42, ba * 0.55);
-                        ctx.fillStyle = '#57534e';
-                        for (let k = 0; k < 6; k++) {
-                            const sway = Math.sin(nowMs / 320 + en.bsHair + k * 0.8) * 5;
-                            const hx = bossX + (k - 2.5) * 5 * drawScale * 0.42 + sway;
-                            const hy = bossY - 6 + Math.abs(k - 2.5) * 3 + (k % 2) * 8;
-                            ctx.fillRect(Math.floor(hx), Math.floor(hy), 3, 7 + (k % 3) * 3);
+                        if (ba > 0.02) {
+                            ctx.globalAlpha = Math.max(0, Math.min(0.42, ba * 0.55));
+                            ctx.fillStyle = '#57534e';
+                            for (let k = 0; k < 6; k++) {
+                                const sway = Math.sin(nowMs / 320 + en.bsHair + k * 0.8) * 5;
+                                const hx = bossX + (k - 2.5) * 5 * drawScale * 0.42 + sway;
+                                const hy = bossY - 6 + Math.abs(k - 2.5) * 3 + (k % 2) * 8;
+                                ctx.fillRect(Math.floor(hx), Math.floor(hy), 3, 7 + (k % 3) * 3);
+                            }
+                            ctx.globalAlpha = ba;
+                            drawPixelSprite(sprite, bossX, bossY, drawScale, en.x > player.x, en.flash > 0 || teleBlink);
                         }
-                        ctx.globalAlpha = ba;
-                        drawPixelSprite(sprite, bossX, bossY, drawScale, en.x > player.x, en.flash > 0 || teleBlink);
                         ctx.globalAlpha = 1;
                     } else {
                         drawPixelSprite(sprite, bossX, bossY, drawScale, en.x > player.x, en.flash > 0 || teleBlink);
@@ -17524,10 +17629,10 @@
                     add(cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f);
                 }
             } else if (kind === 'cross') {
-                // v2.10.0 : 묘지 일반방 '넓은 십자형' — 통로(팔) 폭을 방 크기의 약 58%로 크게 잡아
-                //           좁은 통로에서 다굴당하지 않게 한다. 네 모서리는 묘실 벽에 가려진 어두운 골방.
+                // v3.0.1 : 십자 팔 폭 58% → 43% 슬림화 — 한눈에 '+' 모양으로 읽히면서
+                //          다굴당하지 않을 만큼의 통로 폭은 남긴다. 네 모서리는 묘실 벽에 가려진 어두운 골방.
                 const m = 34;
-                const aX1 = w * 0.21, aX2 = w * 0.79, aY1 = h * 0.21, aY2 = h * 0.79;
+                const aX1 = w * 0.285, aX2 = w * 0.715, aY1 = h * 0.285, aY2 = h * 0.715;
                 add(aX1, m); add(aX2, m); add(aX2, aY1); add(w - m, aY1); add(w - m, aY2);
                 add(aX2, aY2); add(aX2, h - m); add(aX1, h - m); add(aX1, aY2); add(m, aY2);
                 add(m, aY1); add(aX1, aY1);
@@ -18979,14 +19084,17 @@
         function advCryptPlaceLances(hz, isBoss) {
             const out = [];
             const want = isBoss ? 4 : 3;
-            for (let k = 0; k < 40 && out.length < want; k++) {
+            // v3.0.1 : 방 긴 축(1800px)을 가로지르지 않는다 — 짧은 벽 간 구간에만 배치
+            const MAX_WALL_GAP = 820;
+            for (let k = 0; k < 60 && out.length < want; k++) {
                 const axis = Math.random() < 0.5 ? 'h' : 'v';
                 const coord = axis === 'h'
                     ? WORLD_HEIGHT * (0.18 + Math.random() * 0.64)
                     : WORLD_WIDTH * (0.18 + Math.random() * 0.64);
-                const spans = advCryptLaneSpans(axis, coord, 24);
+                const spans = advCryptLaneSpans(axis, coord, 24).filter(sp => (sp[1] - sp[0]) >= 170 && (sp[1] - sp[0]) <= MAX_WALL_GAP);
                 for (let s = 0; s < spans.length && out.length < want; s++) {
                     const sp = spans[s];
+                    const spanLen = sp[1] - sp[0];
                     const mid = (sp[0] + sp[1]) / 2;
                     const p0 = advCryptLanePoint({ axis: axis, fixed: coord }, sp[0]);
                     const p1 = advCryptLanePoint({ axis: axis, fixed: coord }, sp[1]);
@@ -19003,11 +19111,17 @@
                     const bossQuiet = hz.bossSpot && advCryptPointSegDist(hz.bossSpot.x, hz.bossSpot.y, p0.x, p0.y, p1.x, p1.y) < 150;
                     if (bossQuiet) continue;
                     const style = Math.random() < 0.55 ? 'spear' : 'guillotine';
+                    // 창은 벽에서 짧게만(150~340px) 뻗어 통로를 막지 않는다 — 박힘 구간에도 접촉 피격
+                    const fromStart = Math.random() < 0.5;
+                    const len = Math.max(150, Math.min(340, Math.round(spanLen * (0.34 + Math.random() * 0.20))));
                     out.push({
                         axis: axis, fixed: coord, a: sp[0], b: sp[1], style: style,
+                        baseT: fromStart ? sp[0] : sp[1], sign: fromStart ? 1 : -1,
+                        len: Math.min(len, spanLen - 40),
                         state: 'idle', timer: 0.8 + Math.random() * 2.4,
-                        cycle: 3.6 + Math.random() * 1.9, tele: 0.5 + Math.random() * 0.22,
-                        hitDone: false, dir: Math.random() < 0.5 ? 1 : -1, prog: 0, dmg: isBoss ? 9 : 10
+                        cycle: 4.0 + Math.random() * 2.2,
+                        tele: 0.85 + Math.random() * 0.15,   // v3.0.1 : 0.85~1.0초 넉넉한 전조
+                        hitCd: 0, dir: fromStart ? 1 : -1, prog: 0, anim: 0, elapsed: 0, dmg: isBoss ? 9 : 10
                     });
                 }
             }
@@ -19339,9 +19453,10 @@
         function advCryptGimmickUpdate(dt, hz, px, py) {
             const now = performance.now();
 
-            // 1) 벽 창 · 길로틴 — 짧은 전조 후 벽에서 튀어나오거나 레인을 가로지른다
+            // 1) 벽 창 · 길로틴 — 짧은 벽 간 구간에서만, 0.85~1.0초 전조 뒤
             for (let i = 0; i < hz.lances.length; i++) {
                 const ln = hz.lances[i];
+                if (ln.hitCd > 0) ln.hitCd = Math.max(0, ln.hitCd - dt);
                 if (ln.state === 'idle') {
                     ln.timer -= dt;
                     if (ln.timer <= 0) {
@@ -19357,37 +19472,54 @@
                     }
                     if (ln.timer <= 0) {
                         ln.state = 'active';
-                        ln.timer = ln.style === 'guillotine' ? 0.62 : 0.32;
-                        ln.hitDone = false;
+                        ln.elapsed = 0;
                         ln.prog = 0;
                         ln.anim = 0;
+                        ln.hitCd = 0;
                         try { playSound('slash'); } catch (e) {}
                         screenShake = Math.max(screenShake, 3.5);
                     }
                 } else if (ln.state === 'active') {
-                    ln.timer -= dt;
-                    ln.anim = Math.min(1, (ln.anim || 0) + dt / (ln.style === 'guillotine' ? 0.55 : 0.10));
-                    if (ln.style === 'guillotine') ln.prog = Math.min(1, (ln.prog || 0) + dt / 0.55);
+                    ln.elapsed += dt;
                     const perp = ln.axis === 'h' ? Math.abs(py - ln.fixed) / ADV_HAZ_FLAT : Math.abs(px - ln.fixed) / ADV_HAZ_FLAT;
                     const along = ln.axis === 'h' ? px : py;
-                    let hit = false;
-                    if (perp < 24) {
-                        if (ln.style === 'guillotine') {
-                            const bp = ln.a + (ln.b - ln.a) * (ln.dir > 0 ? ln.prog : 1 - ln.prog);
-                            hit = Math.abs(along - bp) < 44;
-                        } else {
-                            hit = along > ln.a - 10 && along < ln.b + 10;
+                    if (ln.style === 'guillotine') {
+                        // v3.0.1 : 0.85초에 걸쳐 천천히 레인을 가로지른다 — 보고 피할 수 있는 속도
+                        ln.prog = Math.min(1, ln.elapsed / 0.85);
+                        const bp = ln.a + (ln.b - ln.a) * (ln.dir > 0 ? ln.prog : 1 - ln.prog);
+                        if (perp < 30 && Math.abs(along - bp) < 44 && ln.hitCd <= 0) {
+                            ln.hitCd = 0.6;
+                            const at = advCryptLanePoint(ln, bp);
+                            advHazDamage(ln.dmg, at.x, at.y);
+                            screenShake = Math.max(screenShake, 5);
                         }
+                        if (ln.elapsed >= 1.05) { ln.state = 'cool'; ln.timer = 0.45; }
+                    } else {
+                        // v3.0.1 : 푸욱! 박힘(hold 접촉 피격) → 슥 빠짐 → 다시 푸욱! 리듬
+                        const OUT1 = 0.16, HOLD1 = 0.55, IN1 = 0.20, OUT2 = 0.13, HOLD2 = 0.36, IN2 = 0.20;
+                        const T1 = OUT1, T2 = T1 + HOLD1, T3 = T2 + IN1, T4 = T3 + OUT2, T5 = T4 + HOLD2, T6 = T5 + IN2;
+                        let bodyLen = 0, live = false;
+                        if (ln.elapsed < T1) { bodyLen = ln.len * (ln.elapsed / OUT1); live = true; }
+                        else if (ln.elapsed < T2) { bodyLen = ln.len; live = true; }
+                        else if (ln.elapsed < T3) { bodyLen = ln.len * (1 - (ln.elapsed - T2) / IN1); }
+                        else if (ln.elapsed < T4) { bodyLen = ln.len * ((ln.elapsed - T3) / OUT2); live = true; }
+                        else if (ln.elapsed < T5) { bodyLen = ln.len; live = true; }
+                        else if (ln.elapsed < T6) { bodyLen = ln.len * (1 - (ln.elapsed - T5) / IN2); }
+                        ln.anim = Math.max(0, Math.min(1, bodyLen / Math.max(1, ln.len)));
+                        if (live && bodyLen > 20 && perp < 24 && ln.hitCd <= 0) {
+                            const t0 = ln.baseT, t1 = ln.baseT + ln.sign * bodyLen;
+                            const lo = Math.min(t0, t1), hi = Math.max(t0, t1);
+                            if (along > lo - 8 && along < hi + 8) {
+                                ln.hitCd = 0.6;
+                                const at = advCryptLanePoint(ln, Math.max(lo, Math.min(hi, along)));
+                                advHazDamage(ln.dmg, at.x, at.y);
+                            }
+                        }
+                        if (ln.elapsed >= T6) { ln.state = 'cool'; ln.timer = 0.55; }
                     }
-                    if (!ln.hitDone && hit) {
-                        ln.hitDone = true;
-                        const at = advCryptLanePoint(ln, Math.max(ln.a, Math.min(ln.b, along)));
-                        advHazDamage(ln.dmg, at.x, at.y);
-                    }
-                    if (ln.timer <= 0) { ln.state = 'cool'; ln.timer = 0.5; }
                 } else {
                     ln.timer -= dt;
-                    if (ln.timer <= 0) { ln.state = 'idle'; ln.timer = ln.cycle; ln.dir *= -1; }
+                    if (ln.timer <= 0) { ln.state = 'idle'; ln.timer = ln.cycle; ln.dir *= -1; ln.anim = 0; ln.hitCd = 0; }
                 }
             }
 
@@ -19505,10 +19637,26 @@
                     if (Math.random() < 0.5) spawnParticles(p.x, p.y + 8, Math.random() < 0.5 ? '#94a3b8' : '#e2e8f0', 1, 46, { gravity: 70, groundY: p.y + 16, bounces: 0 });
                     if (sc.pos < sc.a - 24 || sc.pos > sc.b + 24) {
                         sc.pos = Math.max(sc.a, Math.min(sc.b, sc.pos));
+                        // v3.0.1 : 레인 끝 벽에 박힌 채 잠깐 머문다 (박혀 있는 동안에도 접촉 피격)
+                        sc.state = 'hold';
+                        sc.timer = 0.45;
+                        spawnParticles(p.x, p.y, '#cbd5e1', 12, 140, { groundY: p.y + 10, bounces: 2 });
+                    }
+                } else if (sc.state === 'hold') {
+                    sc.timer -= dt;
+                    const hp2 = advCryptLanePoint(sc, sc.pos);
+                    const perp2 = sc.axis === 'h' ? Math.abs(py - sc.fixed) / ADV_HAZ_FLAT : Math.abs(px - sc.fixed) / ADV_HAZ_FLAT;
+                    const along2 = sc.axis === 'h' ? px : py;
+                    if (perp2 < 34 && Math.abs(along2 - sc.pos) < 50 && sc.hitCd <= 0) {
+                        sc.hitCd = 0.9;
+                        advHazDamage(sc.dmg, hp2.x, hp2.y);
+                        screenShake = Math.max(screenShake, 6);
+                        spawnParticles(hp2.x, hp2.y, '#e2e8f0', 8, 130, { groundY: hp2.y + 10, bounces: 1 });
+                    }
+                    if (sc.timer <= 0) {
                         sc.state = 'idle';
                         sc.timer = 2.4 + Math.random() * 1.8;
                         sc.dir *= -1;
-                        spawnParticles(p.x, p.y, '#cbd5e1', 12, 140, { groundY: p.y + 10, bounces: 2 });
                     }
                 }
             }
@@ -22440,19 +22588,29 @@
                 const ln = hz.lances[i];
                 const A = advCryptLanePoint(ln, ln.a), B = advCryptLanePoint(ln, ln.b);
                 const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-                const half = Math.max(Math.abs(B.x - A.x), Math.abs(B.y - A.y)) / 2 + 60;
+                const half = Math.max(Math.abs(B.x - A.x), Math.abs(B.y - A.y)) / 2 + 70;
                 if (!onScreen(mx, my, half)) continue;
                 const ux = ln.axis === 'h' ? 1 : 0, uy = ln.axis === 'h' ? 0 : 1;
                 const horiz = ln.axis === 'h';
                 const nx = horiz ? 0 : 1, ny = horiz ? 1 : 0;
+                const baseP = advCryptLanePoint(ln, ln.baseT);
                 if (ln.state === 'idle') {
                     // 벽 틈(발사구)만 보인다
                     ctx.fillStyle = '#0d0c12';
-                    ctx.fillRect(Math.floor(A.x - (horiz ? 2 : 9)), Math.floor(A.y - (horiz ? 9 : 2)), horiz ? 12 : 18, horiz ? 18 : 12);
+                    if (ln.style === 'spear') {
+                        ctx.fillRect(Math.floor(baseP.x - 9), Math.floor(baseP.y - 9), 18, 18);
+                        ctx.fillStyle = 'rgba(203,213,225,0.40)';
+                        ctx.fillRect(Math.floor(baseP.x - 3), Math.floor(baseP.y - 3), 6, 6);
+                    } else {
+                        ctx.globalAlpha = 0.28;
+                        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.moveTo(A.x, A.y - 26); ctx.lineTo(B.x, B.y - 26); ctx.stroke();
+                        ctx.globalAlpha = 1;
+                    }
                     continue;
                 }
                 if (ln.state === 'tele') {
-                    const k = 1 - Math.max(0, ln.timer) / ln.tele;
+                    const k = 1 - Math.max(0, ln.timer) / (ln.tele || 0.9);
                     ctx.globalAlpha = 0.22 + 0.45 * k;
                     ctx.fillStyle = '#f43f5e';
                     for (let t = ln.a; t <= ln.b; t += 30) {
@@ -22460,7 +22618,7 @@
                         ctx.fillRect(Math.floor(p.x - (horiz ? 4 : 2)), Math.floor(p.y - (horiz ? 2 : 4)), horiz ? 8 : 4, horiz ? 4 : 8);
                     }
                     ctx.globalAlpha = 1;
-                    dpPixelRing(A.x + ux * 8, A.y + uy * 8, 16, '#f43f5e', 7, 3, 0.3 + 0.5 * k, 0.7);
+                    dpPixelRing(baseP.x + ux * 8, baseP.y + uy * 8, 16, '#f43f5e', 7, 3, 0.3 + 0.5 * k, 0.7);
                     continue;
                 }
                 if (ln.style === 'guillotine') {
@@ -22494,15 +22652,18 @@
                     ctx.fillRect(Math.floor(p.x - (horiz ? 26 : 3)), Math.floor(p.y - (horiz ? 3 : 26)), horiz ? 52 : 6, horiz ? 6 : 52);
                     ctx.globalAlpha = 1;
                 } else {
-                    // 창 — 벽에서 반대편으로 길게 뻗은 큰 픽셀 창
+                    // 창 — 벽 구멍에서 짧게 뻗었다가 박힌 채 머문다
                     const anim = ln.anim === undefined ? 1 : ln.anim;
-                    const tipT = ln.dir > 0 ? ln.a + (ln.b - ln.a) * anim : ln.b - (ln.b - ln.a) * anim;
-                    const fromT = ln.dir > 0 ? ln.a : ln.b;
-                    const tip = advCryptLanePoint(ln, tipT), base = advCryptLanePoint(ln, fromT);
-                    const segLen = Math.abs(tipT - fromT);
+                    const tipT = ln.baseT + ln.sign * ln.len * anim;
+                    const tip = advCryptLanePoint(ln, tipT);
+                    const segLen = Math.abs(tipT - ln.baseT);
+                    if (segLen < 2) continue;
+                    // 발사구의 어두운 틈
+                    ctx.fillStyle = '#0d0c12';
+                    ctx.fillRect(Math.floor(baseP.x - (horiz ? 7 : 9)), Math.floor(baseP.y - (horiz ? 9 : 7)), horiz ? 14 : 18, horiz ? 18 : 14);
                     // 자루
                     for (let t = 0; t <= segLen; t += 6) {
-                        const p = advCryptLanePoint(ln, fromT + Math.sign(tipT - fromT) * t);
+                        const p = advCryptLanePoint(ln, ln.baseT + ln.sign * t);
                         ctx.fillStyle = '#10131a';
                         ctx.fillRect(Math.floor(p.x - (horiz ? 0 : 6)), Math.floor(p.y - (horiz ? 6 : 0)), horiz ? 6 : 12, horiz ? 12 : 6);
                         ctx.fillStyle = '#8b97a8';
@@ -22512,7 +22673,7 @@
                     // 날 — 창끝 삼각 픽셀
                     ctx.save();
                     ctx.translate(Math.floor(tip.x), Math.floor(tip.y));
-                    ctx.rotate(horiz ? (Math.sign(tipT - fromT) > 0 ? 0 : Math.PI) : (Math.sign(tipT - fromT) > 0 ? Math.PI / 2 : -Math.PI / 2));
+                    ctx.rotate(horiz ? (ln.sign > 0 ? 0 : Math.PI) : (ln.sign > 0 ? Math.PI / 2 : -Math.PI / 2));
                     ctx.fillStyle = '#1f2430';
                     ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(30, 0); ctx.lineTo(0, 16); ctx.closePath(); ctx.fill();
                     ctx.fillStyle = '#dbe4ee';
@@ -22524,8 +22685,8 @@
                     ctx.globalAlpha = 1;
                     ctx.restore();
                     // 벽 충격 먼지
-                    if (ln.anim < 1 && Math.random() < 0.6) {
-                        spawnParticles(A.x + ux * 10, A.y + uy * 10, '#a8a1c4', 1, 40, { gravity: 80, groundY: A.y + 14, bounces: 1 });
+                    if (anim < 1 && anim > 0.02 && Math.random() < 0.6) {
+                        spawnParticles(baseP.x + ux * 10 * ln.sign, baseP.y + uy * 10 * ln.sign, '#a8a1c4', 1, 40, { gravity: 80, groundY: baseP.y + 14, bounces: 1 });
                     }
                 }
             }
@@ -22534,13 +22695,44 @@
             for (let i = 0; i < hz.scythes.length; i++) {
                 const sc = hz.scythes[i];
                 const p = advCryptLanePoint(sc, sc.pos);
-                if (!onScreen(p.x, p.y, 130)) continue;
-                // 바닥 예고선
-                if (sc.state === 'warn' || sc.state === 'sweep') {
-                    const A = advCryptLanePoint(sc, sc.a), B = advCryptLanePoint(sc, sc.b);
-                    ctx.globalAlpha = sc.state === 'warn' ? 0.25 + 0.35 * (1 - Math.max(0, sc.warn) / 0.85) : 0.22;
+                if (!onScreen(p.x, p.y, 160)) continue;
+                const horiz = sc.axis === 'h';
+                const A = advCryptLanePoint(sc, sc.a), B = advCryptLanePoint(sc, sc.b);
+                // v3.0.1 : 낫이 지나갈 바닥 경로에 짙은 철제 홈 트랙을 미리 깔아 길을 보여 준다
+                {
+                    const x1 = Math.floor(Math.min(A.x, B.x)), x2 = Math.floor(Math.max(A.x, B.x));
+                    const y1 = Math.floor(Math.min(A.y, B.y)), y2 = Math.floor(Math.max(A.y, B.y));
+                    if (horiz) {
+                        ctx.fillStyle = 'rgba(10,8,15,0.62)';
+                        ctx.fillRect(x1, Math.floor(A.y - 11), x2 - x1, 22);
+                        ctx.fillStyle = 'rgba(0,0,0,0.72)';
+                        ctx.fillRect(x1, Math.floor(A.y - 3), x2 - x1, 6);
+                        ctx.fillStyle = 'rgba(203,213,225,0.26)';
+                        ctx.fillRect(x1, Math.floor(A.y - 11), x2 - x1, 2);
+                        ctx.fillRect(x1, Math.floor(A.y + 9), x2 - x1, 2);
+                        for (let t = x1 + 26; t < x2; t += 66) {
+                            ctx.fillStyle = 'rgba(148,163,184,0.30)';
+                            ctx.fillRect(t, Math.floor(A.y - 2), 3, 4);
+                        }
+                    } else {
+                        ctx.fillStyle = 'rgba(10,8,15,0.62)';
+                        ctx.fillRect(Math.floor(A.x - 11), y1, 22, y2 - y1);
+                        ctx.fillStyle = 'rgba(0,0,0,0.72)';
+                        ctx.fillRect(Math.floor(A.x - 3), y1, 6, y2 - y1);
+                        ctx.fillStyle = 'rgba(203,213,225,0.26)';
+                        ctx.fillRect(Math.floor(A.x - 11), y1, 2, y2 - y1);
+                        ctx.fillRect(Math.floor(A.x + 9), y1, 2, y2 - y1);
+                        for (let t = y1 + 26; t < y2; t += 66) {
+                            ctx.fillStyle = 'rgba(148,163,184,0.30)';
+                            ctx.fillRect(Math.floor(A.x - 2), t, 4, 3);
+                        }
+                    }
+                }
+                // 경고·지나가는 동안 트랙 위로 붉은 빛
+                if (sc.state === 'warn' || sc.state === 'sweep' || sc.state === 'hold') {
+                    ctx.globalAlpha = sc.state === 'warn' ? 0.18 + 0.34 * (1 - Math.max(0, sc.warn) / 0.85) : 0.20;
                     ctx.fillStyle = '#f43f5e';
-                    if (sc.axis === 'h') ctx.fillRect(Math.floor(A.x), Math.floor(A.y - 2), Math.floor(B.x - A.x), 4);
+                    if (horiz) ctx.fillRect(Math.floor(A.x), Math.floor(A.y - 2), Math.floor(B.x - A.x), 4);
                     else ctx.fillRect(Math.floor(A.x - 2), Math.floor(A.y), 4, Math.floor(B.y - A.y));
                     ctx.globalAlpha = 1;
                 }
@@ -22548,18 +22740,43 @@
                 ctx.globalAlpha = 0.32; ctx.fillStyle = '#000';
                 ctx.beginPath(); ctx.ellipse(p.x, p.y + 20, 30, 9, 0, 0, Math.PI * 2); ctx.fill();
                 ctx.globalAlpha = 1;
-                // 거대 낫 — 자루 + 초승달 날
+                // v3.0.1 : 칼날 잔상(붉은·보라) — 움직이는 동안 진하게
+                const sweeping = sc.state === 'sweep';
+                const ghostCols = ['#f43f5e', '#c026d3', '#7c3aed'];
+                for (let g = 3; g >= 1; g--) {
+                    const back = g * 15 * (sc.dir || 1);
+                    const gx = p.x - (horiz ? back : 0);
+                    const gy = p.y - (horiz ? 0 : back);
+                    ctx.save();
+                    ctx.translate(Math.floor(gx), Math.floor(gy));
+                    ctx.rotate(sc.rot - g * 0.22 * (sc.dir || 1));
+                    ctx.globalAlpha = sweeping ? 0.30 - g * 0.07 : 0.08;
+                    ctx.strokeStyle = ghostCols[g - 1]; ctx.lineWidth = 9;
+                    ctx.beginPath(); ctx.arc(0, 0, 62, -1.55, 0.55); ctx.stroke();
+                    ctx.restore();
+                }
+                ctx.globalAlpha = 1;
+                // 거대 낫 — 밝은 은백색 날
                 ctx.save();
                 ctx.translate(Math.floor(p.x), Math.floor(p.y));
                 ctx.rotate(sc.rot);
-                ctx.strokeStyle = 'rgba(244,63,94,0.35)'; ctx.lineWidth = 12;
-                ctx.beginPath(); ctx.arc(0, 0, 58, -1.5, 0.6); ctx.stroke();
-                ctx.fillStyle = '#3f3f46'; ctx.fillRect(-62, -4, 124, 8);
-                ctx.fillStyle = '#f43f5e'; ctx.fillRect(-64, -7, 12, 14);
-                ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 10;
+                // 자루
+                ctx.fillStyle = '#2a2230'; ctx.fillRect(-62, -4, 124, 8);
+                ctx.fillStyle = '#6b5a7a'; ctx.fillRect(-62, -2, 124, 2);
+                ctx.fillStyle = '#f43f5e'; ctx.fillRect(-66, -7, 12, 14);
+                // 날 — 어두운 테 + 밝은 은백색 날 + 흰 하이라이트
+                ctx.strokeStyle = '#141020'; ctx.lineWidth = 15;
                 ctx.beginPath(); ctx.arc(0, 0, 62, -1.55, 0.55); ctx.stroke();
-                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-                ctx.beginPath(); ctx.arc(0, 0, 66, -1.5, 0.45); ctx.stroke();
+                ctx.strokeStyle = '#e8eef8'; ctx.lineWidth = 10;
+                ctx.beginPath(); ctx.arc(0, 0, 62, -1.55, 0.55); ctx.stroke();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(0, 0, 68, -1.48, 0.42); ctx.stroke();
+                // 붉은/보라 칼날 잔상 (날 안쪽)
+                ctx.globalAlpha = 0.55; ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(0, 0, 56, -1.35, 0.45); ctx.stroke();
+                ctx.globalAlpha = 0.40; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(0, 0, 52, -1.22, 0.36); ctx.stroke();
+                ctx.globalAlpha = 1;
                 ctx.restore();
                 if (sc.state === 'warn') {
                     ctx.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(now / 90));
