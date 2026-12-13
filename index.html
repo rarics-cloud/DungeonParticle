@@ -2030,8 +2030,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.9.1';
-        const GAME_BUILD_NUMBER = '20261213.15';
+        const GAME_BUILD_VERSION = 'v2.9.2';
+        const GAME_BUILD_NUMBER = '20261213.16';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2687,6 +2687,9 @@
             'r': '#dc2626', // 데스나이트 붉은 투구 장식/눈빛
             'c': '#991b1b', // 데스나이트 진홍 망토
             'h': '#cbd5e1', // 데스나이트 낫 날/뼈 장식
+            '{': '#232833', // v2.9.2 데스나이트 철갑 중간톤
+            '}': '#9aa5b4', // v2.9.2 데스나이트 마모된 은및 테두리
+            ';': '#cfc7b6', // v2.9.2 데스나이트 뼈 장식
             'M': '#6d4c3d', // 미노타우루스 갈색 털/몸통
             't': '#4a3228', // 미노타우루스 어두운 갈색 털
             'a': '#f8fafc', // 미노타우루스 상아/뿔
@@ -2915,26 +2918,26 @@
             '..mmmm..mmmm..mmmm..',
             ],
             death_knight: [
-            '...........hhhhhhhAh',
-            '........hhhAAAAAAAAh',
-            '......hhAAAAAAAAAAAh',
-            '....hhhhAAAAAAA..hAh',
-            '.....NNNNNNNNNN...Ah',
-            '....NhhhhhhhhhhN..Ah',
-            '.....NNNNNNNNNN...Ah',
-            '.hh..NXXNhhNXXN.hhAh',
-            'hAAA.NNNNNNNNNAAAhAh',
-            'hAAAANWWNWWNWAAAAAAh',
-            'hAAAAAANNNNNNAAAAAAh',
-            '.AAAAAAA.NNAAAAAAAAh',
-            'cAAAAAAArrAAAAAAAcAh',
-            'ccAAAAAArrAAAAAAccAh',
-            'cccAAAAAAAAAAAAcccAh',
-            'cccAAAAAAAAAAAAcccAh',
-            'ccAAAAAACAAAAAAAccAh',
-            'ccAAAANNNNNNAAAAccAh',
-            'ccAAANN..NNNAAAcc.Ah',
-            'hhhAAA......AAAhhhAh',
+            '.hh..............hh.',
+            '.hh{............{hh.',
+            '...}}....;;....}}...',
+            '...}}....;;....}}...',
+            '....}}AAAAAAAA}}....',
+            '....}}AAhhhhAA}}....',
+            '....}}NrNNNNrN}}....',
+            '....AA{{{hh{{{AA....',
+            '.....{{}}NN}}{{.....',
+            '..h}}AANNNNNNAA}}h..',
+            '..}}{{hhNNNNhh{{}}..',
+            '..}}{{AANNNNAA{{}}..',
+            '..}}{{AAa;;aAA{{}}..',
+            '...{{AANN;;NNAA{{...',
+            '...AAA}}};;}}}AAA...',
+            '...{{NNN}}}}NNN{{...',
+            '....AAANNN{{NNNA....',
+            '....AAANNN{{NNNA....',
+            '....}}}{{{}}{{{}....',
+            '.....hhhNNNNhhh.....',
             ],
             minotaur: [
                 '.a..........a.',
@@ -3116,11 +3119,10 @@
                 '..((()((([[(((((()..',
                 '....(())(((())((....',
                 '...((((.(((((((((...',
-                '..F((F(((FF(((F((F..',
-                '..F((FJFFFFFFFFF(F..',
-                '..F(FFJJ(J(FJJFF(FF.',
-                '.FF(FJJJ(](JJJJF(FF.',
-                '.FFFFJJ((]((JJJFFFF.'
+                '..))(((((((((((())..',
+                '..))([[[[[[[[[[())..',
+                '...))(([[..[[(())...',
+                '..))[[]]....[[[[))..'
             ]
         };
 
@@ -3365,7 +3367,7 @@
                     }
                     ctx.globalAlpha = 1;
                 }
-                // ---- 데스나이트 : 진홍 망토 너울너울 ----
+                // ---- 데스나이트 : 진홍 망토 너울너울 (v2.9.2 : 붉은 기를 죽여 다크 철갑 톤에 맞춘다) ----
                 if (en.isDeathKnight) {
                     for (let i = 0; i < 9; i++) {
                         const yy = cy + (8 + i * 5.4) * K;
@@ -3373,19 +3375,19 @@
                         const wob = Math.sin(t * 2.7 + i * 0.7 + seed) * (1.6 + i * 0.5) * K;
                         for (let k = 0; k < 7; k++) {
                             const fx = -half + (2 * half) * (k / 6) + wob;
-                            ctx.globalAlpha = 0.92 - i * 0.05;
-                            ctx.fillStyle = (k === 0 || k === 6) ? '#7f1d1d' : (k % 2 ? '#b91c1c' : '#ef4444');
+                            ctx.globalAlpha = 0.85 - i * 0.05;
+                            ctx.fillStyle = (k === 0 || k === 6) ? '#2b0808' : (k % 2 ? '#4a1010' : '#6b1a1a');
                             ctx.fillRect(Math.floor(cx + fx) - 2, Math.floor(yy), 4, Math.ceil(5 * K));
                         }
                     }
                     ctx.globalAlpha = 1;
                 }
-                // ---- 샐러맨더킹 : 불꽃 꼬리 이글이글 ----
+                // ---- 샐러맨더킹 : 불꽃 꼬리 이글이글 (발밑 지면 쪽으로 내림) ----
                 if (en.isSalamanderKing) {
                     const FIRE = ['#7f1d1d', '#dc2626', '#f97316', '#fbbf24', '#fff7ed'];
                     for (let i = 0; i < 10; i++) {
                         const fx = cx - dir * (10 + i * 6.5) * K;
-                        const fy = cy + (24 + i * 1.4) * K + Math.sin(t * 5.2 - i * 0.72 + seed) * (5 - i * 0.3) * K;
+                        const fy = cy + (34 + i * 1.2) * K + Math.sin(t * 5.2 - i * 0.72 + seed) * (4 - i * 0.25) * K;
                         const sz = Math.max(2, (6.5 - i * 0.55) * K);
                         ctx.globalAlpha = Math.max(0.35, 0.95 - i * 0.06);
                         ctx.fillStyle = FIRE[Math.min(4, Math.floor(i / 2.2))];
@@ -3480,6 +3482,54 @@
                         ctx.fillRect(Math.floor(tipX) - 3, Math.floor(tipY) - 3, 6, 6);
                         ctx.globalAlpha = 1;
                     }
+                }
+                // ---- 데스나이트 : 낫을 든 팔 — 숨쉬기·걸음에 맞춰 들석이며 살짝 휘두른다 ----
+                if (en.isDeathKnight) {
+                    const sway = Math.sin(t * 1.6 + seed);        // 숨쉬기
+                    const stride = Math.sin(vis.phase) * vis.walk; // 걸음
+                    const lift = vis.bob * 0.8;
+                    const armAng = 0.16 + 0.085 * sway + 0.055 * stride;
+                    ctx.save();
+                    ctx.translate(Math.floor(cx + dir * 27 * K), Math.floor(cy + 8 * K + lift));
+                    ctx.scale(dir, 1);
+                    ctx.rotate(armAng);
+                    // 어깨 → 손 : 픽셀 마디 3개
+                    const armN = 3;
+                    for (let i = 0; i <= armN; i++) {
+                        const f = i / armN;
+                        const ax = (2 + f * 13) * K;
+                        const ay = (3 - f * 14) * K;
+                        ctx.fillStyle = '#18181b';
+                        ctx.fillRect(Math.floor(ax - 3 * K), Math.floor(ay - 3 * K), Math.ceil(6 * K), Math.ceil(6 * K));
+                        ctx.fillStyle = i === armN ? '#9aa5b4' : (i === 0 ? '#232833' : '#334155');
+                        ctx.fillRect(Math.floor(ax - 2 * K), Math.floor(ay - 2 * K), Math.ceil(4 * K), Math.ceil(4 * K));
+                    }
+                    const hx0 = 15 * K, hy0 = -11 * K;
+                    // 자루
+                    ctx.fillStyle = '#3f3f46';
+                    ctx.fillRect(Math.floor(hx0 - 1.5 * K), Math.floor(hy0 - 44 * K), Math.ceil(3 * K), Math.ceil(56 * K));
+                    ctx.fillStyle = '#52525b';
+                    for (let i = 0; i < 6; i++) {
+                        ctx.fillRect(Math.floor(hx0 - 1.5 * K), Math.floor(hy0 - 44 * K + i * 8 * K), Math.ceil(3 * K), Math.ceil(2 * K));
+                    }
+                    // 뼈 손잡이 장식
+                    ctx.fillStyle = '#cfc7b6';
+                    ctx.fillRect(Math.floor(hx0 - 2.5 * K), Math.floor(hy0 - 7 * K), Math.ceil(5 * K), Math.ceil(5 * K));
+                    // 낫날 — 자루 끝에서 바깥으로 크게 휘어 내려오는 은및 곡선
+                    for (let i = 0; i <= 14; i++) {
+                        const u = i / 14;
+                        const bx = hx0 + Math.sin(u * Math.PI * 0.74) * 27 * K;
+                        const by = hy0 - 44 * K + (1 - Math.cos(u * Math.PI * 0.74)) * 27 * K;
+                        ctx.fillStyle = u < 0.6 ? '#e2e8f0' : '#9aa5b4';
+                        const w2 = Math.max(2, Math.ceil((4.4 - 2.2 * u) * K));
+                        ctx.fillRect(Math.floor(bx), Math.floor(by), w2, w2);
+                    }
+                    // 날 끝 반짝임
+                    ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(t * 2.1 + seed));
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Math.floor(hx0 + 27 * K), Math.floor(hy0 - 44 * K + 20 * K), 2, 2);
+                    ctx.globalAlpha = 1;
+                    ctx.restore();
                 }
             }
             ctx.restore();
@@ -3593,34 +3643,36 @@
                 ctx.restore();
             };
 
-            // ---- 1) 이글이글 타오르는 하체 불꽃 ----
+            // ---- 1) 발밑 맨바닥에서 이글이글 타오르는 불꽃 (v2.9.2 : 배 한가운데 화염 덩어리 제거) ----
             ctx.save();
-            ctx.globalAlpha = 0.32;
-            const flameBaseY = py + 34 * K;
-            const grd = ctx.createRadialGradient(px, flameBaseY - 2, 6, px, flameBaseY - 2, 66 * K);
+            const flameBaseY = py + 58 * K;
+            ctx.globalAlpha = 0.30;
+            const grd = ctx.createRadialGradient(px, flameBaseY - 2, 6, px, flameBaseY - 2, 80 * K);
             grd.addColorStop(0, 'rgba(253,186,116,0.9)');
             grd.addColorStop(1, 'rgba(249,115,22,0)');
             ctx.fillStyle = grd;
-            ctx.beginPath(); ctx.ellipse(px, flameBaseY, 60 * K, 26 * K, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(px, flameBaseY, 78 * K, 24 * K, 0, 0, Math.PI * 2); ctx.fill();
             ctx.globalAlpha = 1;
-            for (let i = 0; i < 9; i++) {
-                const a = ph * 0.55 + i * 0.72;
-                const ox = Math.sin(a) * (14 + (i % 3) * 8) * K;
-                const hgt = (20 + 12 * (0.5 + 0.5 * Math.sin(ph * 1.7 + i * 1.3)) + (i % 2) * 6) * K;
-                const baseY = flameBaseY + Math.cos(a * 0.8) * 5 * K;
+            // 지면에 폭넓게 깔리고 위로만 짧게 일렁이는 불길
+            for (let i = 0; i < 13; i++) {
+                const a = ph * 0.7 + i * 0.62;
+                const ox = Math.sin(a) * (30 + (i % 4) * 12) * K;
+                const hgt = (11 + 10 * (0.5 + 0.5 * Math.sin(ph * 2.1 + i * 1.3)) + (i % 2) * 4) * K;
+                const baseY = flameBaseY + Math.cos(a * 0.9) * 3 * K;
                 for (let k = 0; k < 4; k++) {
-                    const w = Math.max(3, (12 - k * 2) * K);
-                    ctx.fillStyle = k === 0 ? '#dc2626' : (k === 1 ? '#f97316' : (k === 2 ? '#facc15' : '#fff7ed'));
-                    ctx.globalAlpha = 0.5 + 0.35 * (k / 3);
+                    const w = Math.max(3, (13 - k * 2) * K);
+                    ctx.fillStyle = k === 0 ? '#fff7ed' : (k === 1 ? '#facc15' : (k === 2 ? '#f97316' : '#dc2626'));
+                    ctx.globalAlpha = 0.55 + 0.35 * (k / 3);
                     ctx.fillRect(Math.floor(px + ox - w / 2 + Math.sin(ph * 2 + i + k) * 2), Math.floor(baseY - (k / 4) * hgt), w, 5);
                 }
             }
             ctx.globalAlpha = 1;
+            // 바닥에 튀는 불티와 그을은 자리
             for (let i = 0; i < 6; i++) {
                 const t = ((now * 0.0011 + i * 0.19 + (en.skPhase || 0)) % 1);
                 ctx.globalAlpha = 0.85 * (1 - t);
                 ctx.fillStyle = FIRE[i % FIRE.length];
-                ctx.fillRect(Math.floor(px + Math.sin(i * 2.1 + ph) * 26 * K), Math.floor(flameBaseY + 2 - t * 76 * K), t > 0.6 ? 3 : 4, t > 0.6 ? 3 : 4);
+                ctx.fillRect(Math.floor(px + Math.sin(i * 2.1 + ph) * 34 * K), Math.floor(flameBaseY + 2 - t * 62 * K), t > 0.6 ? 3 : 4, t > 0.6 ? 3 : 4);
             }
             ctx.globalAlpha = 1;
             ctx.restore();
@@ -3838,26 +3890,175 @@
                 }
             }
         }
+        // =====================================================================
+        // v2.9.2 : 심연의 군주 양팔 잡기 — 새 픽셀 두 팔이 직접 길고 넓게 ( ) 아치를 그리며
+        //          뻗어나가 플레이어를 덮쳐 잡는다. 구식 얇은 잡기 팔/옛 손아귀는 완전 삭제.
+        // =====================================================================
+        const ABYSS_GRAB_REACH = 156;   // 두 팔이 뻗는 최대 거리(px)
+        const ABYSS_GRAB_HALF = 46;     // 손 하나의 잡기 판정 반경(px)
+        const ABYSS_ARM_COLS = ['#120a20', '#3b0764', '#6d28d9', '#7e22ce', '#c084fc'];
+
+        // 두 손 벌어짐(px) — 예고 때 크게 ( ) 벌리고, 뻗는 끝에서 안쪽으로 오므려 감싼다
+        function abyssGrabSpread(en) {
+            const gs = en.abyssGrabState || 'none';
+            const R = en.radius || 46;
+            const wide = R * 1.36, close = R * 0.30;
+            let k;
+            if (gs === 'windup') k = 1;
+            else if (gs === 'reach') k = 1 - 0.86 * Math.max(0, Math.min(1, 1 - (en.abyssGrabTimer || 0) / 0.25));
+            else k = 0.05;
+            return wide * k + close * (1 - k);
+        }
+
+        // 두 손의 월드 좌표 — 뻗는 거리(reach)와 좌우 벌어짐을 함께 돌려준다
+        function abyssGrabHandPos(en) {
+            const a = en.abyssGrabAngle || 0;
+            const reach = en.abyssGrabReachDist || 0;
+            const sep = abyssGrabSpread(en);
+            const gx = en.x + Math.cos(a) * reach;
+            const gy = en.y + Math.sin(a) * reach;
+            const px = -Math.sin(a), py = Math.cos(a);
+            return {
+                a, reach, sep,
+                l: { x: gx - px * sep, y: gy - py * sep },
+                r: { x: gx + px * sep, y: gy + py * sep }
+            };
+        }
+
+        // 어깨 → 바깥으로 부푼 제어점 → 손. 2차 베지어를 따라 픽셀 마디를 찍어 ( ) 아치 팔을 만든다
+        function drawAbyssArmPixels(sx, sy, hx, hy, outX, outY, px) {
+            const dx = hx - sx, dy = hy - sy;
+            const len = Math.hypot(dx, dy) || 1;
+            const bulge = Math.min(len * 0.50, len * 0.26 + 30);
+            const qx = (sx + hx) / 2 + outX * bulge;
+            const qy = (sy + hy) / 2 + outY * bulge;
+            const N = 12;
+            const baseW = Math.max(4, Math.round(px * 1.7));
+            const elbow = Math.round(N * 0.52);
+            for (let i = 0; i <= N; i++) {
+                const u = i / N, v = 1 - u;
+                const x = v * v * sx + 2 * v * u * qx + u * u * hx;
+                const y = v * v * sy + 2 * v * u * qy + u * u * hy;
+                const taper = 1 - 0.26 * u;
+                const w = Math.max(3, Math.round(baseW * taper + (i === elbow ? 2 : 0)));
+                // 어두운 테두리
+                ctx.fillStyle = ABYSS_ARM_COLS[0];
+                ctx.fillRect(Math.floor(x - w / 2) - 1, Math.floor(y - w / 2) - 1, w + 2, w + 2);
+                // 팔 본체
+                ctx.fillStyle = ABYSS_ARM_COLS[1];
+                ctx.fillRect(Math.floor(x - w / 2), Math.floor(y - w / 2), w, w);
+                // 위쪽 보라 하이라이트
+                ctx.fillStyle = ABYSS_ARM_COLS[3];
+                ctx.fillRect(Math.floor(x - w / 2), Math.floor(y - w / 2), Math.max(2, w - 2), Math.max(2, Math.round(w * 0.34)));
+                if (i === elbow) {
+                    // 팔꿈치 관절 — 크게 튀어나온 마디
+                    ctx.fillStyle = ABYSS_ARM_COLS[2];
+                    ctx.fillRect(Math.floor(x - w / 2) - 2, Math.floor(y - w / 2) - 2, w + 4, w + 4);
+                    ctx.fillStyle = ABYSS_ARM_COLS[4];
+                    ctx.fillRect(Math.floor(x - w / 2), Math.floor(y - w / 2), Math.max(2, Math.round(w * 0.5)), Math.max(2, Math.round(w * 0.5)));
+                } else if (i % 3 === 0 && i > 0) {
+                    ctx.fillStyle = ABYSS_ARM_COLS[2];
+                    ctx.fillRect(Math.floor(x), Math.floor(y), 2, 2);
+                }
+            }
+        }
+
         function drawAbyssLordHands(en, now) {
             if (!en || en.hp <= 0) return;
             const R = en.radius || 46;
             const t = now / 1000;
             const bob = Math.sin(t * 2.2) * 3;
             const gs = en.abyssGrabState || 'none';
+            const px = Math.max(3, Math.round((en.scale || 3.9) * 1.05));
+            const grabbing = (gs === 'windup' || gs === 'reach' || gs === 'hold' || gs === 'throw');
+
+            // ---- 잡기 : 두 팔이 ( ) 아치를 그리며 길고 넓게 뻗어 덮쳐 잡는다 ----
+            if (grabbing) {
+                const hp = abyssGrabHandPos(en);
+                const a = hp.a;
+                const fwdX = Math.cos(a), fwdY = Math.sin(a);
+                const perpX = -Math.sin(a), perpY = Math.cos(a);
+                const reachProg = gs === 'reach' ? Math.max(0, Math.min(1, 1 - (en.abyssGrabTimer || 0) / 0.25))
+                    : (gs === 'throw' ? Math.max(0, Math.min(1, (en.abyssGrabReachDist || 0) / ABYSS_GRAB_REACH)) : 1);
+                const shakeX = gs === 'hold' ? Math.sin(now * 0.075) * 4.5 : 0;
+                const shakeY = gs === 'hold' ? Math.cos(now * 0.09) * 4.5 : 0;
+                for (let s = -1; s <= 1; s += 2) {
+                    // 어깨(어깨에서 바깥으로 부풀어 나가는 아치의 시작점)
+                    const sx0 = en.x + s * (R * 0.92) + fwdX * 4;
+                    const sy0 = en.y + 2 + bob * s;
+                    // 손 위치 : 예고엔 앞쪽으로 살짝 벌려 들고, 뻗으면 두 손이 대상 좌우를 감싼다
+                    let hx, hy;
+                    if (gs === 'windup') {
+                        const out = R * 0.66 + reachProg * 10;
+                        hx = en.x + fwdX * out + perpX * hp.sep * s;
+                        hy = en.y + fwdY * out + perpY * hp.sep * s;
+                    } else {
+                        const hd = s < 0 ? hp.l : hp.r;
+                        hx = hd.x + shakeX;
+                        hy = hd.y + shakeY;
+                    }
+                    // 바깥으로 둥글게 벌어진 ( ) 궤적 잔상 — 뻗는 동안 손이 지나온 길
+                    if (gs === 'reach' && reachProg > 0.08) {
+                        for (let k = 2; k >= 1; k--) {
+                            const tr = Math.max(0, reachProg - k * 0.13);
+                            const rr = ABYSS_GRAB_REACH * tr;
+                            const sp = hp.sep * (1 + k * 0.55);
+                            ctx.globalAlpha = 0.26 - k * 0.08;
+                            const gx2 = en.x + fwdX * rr + perpX * sp * s;
+                            const gy2 = en.y + fwdY * rr + perpY * sp * s;
+                            ctx.fillStyle = k === 1 ? ABYSS_ARM_COLS[3] : ABYSS_ARM_COLS[2];
+                            ctx.fillRect(Math.floor(gx2) - 4, Math.floor(gy2) - 4, 8, 8);
+                        }
+                        ctx.globalAlpha = 1;
+                    }
+                    // 팔(관절 마디) — 바깥쪽으로 부푼 아치
+                    drawAbyssArmPixels(sx0, sy0, hx, hy, perpX * s, perpY * s, px);
+                    // 거대한 손 — 손가락이 잡을 대상 쪽을 향한다
+                    const handAng = a - Math.PI / 2;
+                    const hpx = Math.round(px * (gs === 'hold' ? 1.6 : 1.4));
+                    // 손등을 감싸는 어두운 후광
+                    ctx.globalAlpha = 0.32;
+                    ctx.fillStyle = '#1b0b2e';
+                    ctx.beginPath();
+                    ctx.ellipse(Math.floor(hx), Math.floor(hy), hpx * 3.1, hpx * 3.1, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                    drawAbyssHandPixels(hx, hy, handAng, hpx);
+                    // 손끝 발톱/공허 에너지
+                    const tipX = hx - Math.sin(handAng) * (3.6 * hpx);
+                    const tipY = hy + Math.cos(handAng) * (3.6 * hpx);
+                    for (let i = 0; i < 5; i++) {
+                        const a2 = a + (i - 2) * 0.42;
+                        const rr = 9 + Math.sin(t * 7 + i) * 4;
+                        ctx.globalAlpha = 0.34 + 0.4 * reachProg;
+                        ctx.fillStyle = i % 2 ? '#c084fc' : '#67e8f9';
+                        ctx.fillRect(Math.floor(tipX + Math.cos(a2) * rr), Math.floor(tipY + Math.sin(a2) * rr), 4, 4);
+                    }
+                    ctx.globalAlpha = 1;
+                }
+                // 잡아 쥔 순간 — 두 손 사이 붉은 공허 파열
+                if (gs === 'hold' || gs === 'throw') {
+                    const gx = en.x + fwdX * (hp.reach || 0), gy = en.y + fwdY * (hp.reach || 0);
+                    ctx.globalAlpha = 0.28 + 0.18 * Math.sin(now / 70);
+                    ctx.strokeStyle = '#fb7185';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(gx, gy, 22 + Math.sin(now / 90) * 4, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                return;
+            }
+
             let tRaise = 0, tSpread = 0, tSwing = 0, tGrab = 0;
-            if (gs === 'windup') tSpread = 1;
-            else if (gs === 'reach') { tSwing = 0.85; tSpread = 0.55; }
-            else if (gs === 'hold' || gs === 'throw') tGrab = 1;
-            else if ((en.abyssOrbitTimer || 0) > 0) { tSpread = 0.9; tSwing = 0.45; }
+            if ((en.abyssOrbitTimer || 0) > 0) { tSpread = 0.9; tSwing = 0.45; }
             else if ((en.windupTimer || 0) > 0 || (en.abyssCastTimer || 0) > 0) tRaise = 1;
             const lerp = (v, target) => v + (target - v) * 0.22;
             en.abyssHandRaise = lerp(en.abyssHandRaise || 0, tRaise);
             en.abyssHandSpread = lerp(en.abyssHandSpread || 0, tSpread);
             en.abyssHandSwing = lerp(en.abyssHandSwing || 0, tSwing);
             en.abyssHandGrab = lerp(en.abyssHandGrab || 0, tGrab);
-            const raise = en.abyssHandRaise, spread = en.abyssHandSpread, swing = en.abyssHandSwing, grab = en.abyssHandGrab;
-            const gAng = en.abyssGrabAngle || 0;
-            const px = Math.max(3, Math.round((en.scale || 3.9) * 1.05));
+            const raise = en.abyssHandRaise, spread = en.abyssHandSpread, swing = en.abyssHandSwing;
             for (let s = -1; s <= 1; s += 2) {
                 let hx = en.x + s * (R * 1.12 + 4);
                 let hy = en.y + 4 + bob * s;
@@ -3871,13 +4072,6 @@
                     hx += s * (-R * 0.55) * raise;
                     hy += (-R * 1.15 - 18) * raise;
                     ang = ang * (1 - raise) + (Math.PI - s * 0.22) * raise;
-                }
-                if (grab > 0.01) {
-                    const gx = en.x + Math.cos(gAng) * (en.abyssGrabReachDist || 0);
-                    const gy = en.y + Math.sin(gAng) * (en.abyssGrabReachDist || 0);
-                    hx = hx * (1 - grab) + (gx + s * 7) * grab;
-                    hy = hy * (1 - grab) + gy * grab;
-                    ang = ang * (1 - grab) + (gAng - Math.PI / 2) * grab;
                 }
                 // 휘두름 잔상 (뒤로 흐르는 손 그림자)
                 if (swing > 0.06) {
@@ -7033,7 +7227,7 @@
             1: { label: '1/6', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
             2: { label: '2/6', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요.' },
             3: { label: '3/6', tip: '3. 한방 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
-            4: { label: '4/6', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조를 보여요. 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] 성공!' },
+            4: { label: '4/6', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조를 보여요. 그 순간 회피(C·[회피])로 흘리면 [저스트 회피]! 성공하면 MP +10 회복 · 회피에 쓴 스태미너 100% 즉시 반환 · 1.5초 동안 공격력 +25% 버프까지 붙어요.' },
             5: { label: '5/6', tip: '5. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
             6: { label: '6/6', tip: '6. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
             7: { label: '자유 연습장', tip: '7. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
@@ -7944,6 +8138,8 @@
                 chimeraLungeTimer: 0,
                 chimeraLungeVx: 0,
                 chimeraLungeVy: 0,
+                chimeraScratchWindup: 0,
+                chimeraScratchAngle: 0,
                 abyssPatternIdx: 0,
                 abyssActionCd: 2.4,
                 abyssOrbitTimer: 0,
@@ -12086,6 +12282,7 @@
                 const bossBusy = (en.abyssGrabState && en.abyssGrabState !== 'none')
                     || (en.dkSpinAdvanceTimer || 0) > 0
                     || (en.chimeraLungeTimer || 0) > 0
+                    || !!en.chimeraPoison
                     || (en.hydraState && en.hydraState !== 'idle')
                     || (en.tentState && en.tentState !== 'idle')
                     || (en.isSalamanderKing && en.skState && en.skState !== 'idle')
@@ -12258,35 +12455,59 @@
                         }
                     }
                 } else if (en.type === 'chimera') {
-                    // 키메라 보스 AI: 1) 원거리 급습 2) 독탄 3연사 3) 전방 180도 할퀴기
+                    // 키메라 보스 AI: 0) 급습 돌진 1) 독사 꼬리 전조 + 독탄 3×3 2) 전방 180° 할퀴기
+                    // v2.9.2 : 세 패턴이 거리·정렬(dx/dy 0) 상태와 무관하게 정상 루프에서 빠짐없이 발동하도록 재정비.
+                    //          거리 조건은 '전조를 읽을 수 있는가'에만 쓴다(급습=멀 때, 할퀴기=근접, 독탄=항상).
                     const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate(en);
+                    const aimAng = dist > 0.001 ? Math.atan2(dy, dx) : (en.lastAimAngle || 0);
                     if (en.chimeraPoison) {
+                        // 독탄 연사 중에는 다른 행동으로 끊기지 않는다
+                        en.vx = 0; en.vy = 0;
                         updateChimeraPoisonVolley(en, dt, rate);
                         resolveObstacleCollision(en, en.radius);
                     } else if (en.chimeraLungeTimer > 0) {
                         en.chimeraLungeTimer -= dt;
+                        const lx0 = en.x, ly0 = en.y;
                         en.x += en.chimeraLungeVx * dt * rate;
                         en.y += en.chimeraLungeVy * dt * rate;
-                        if (Math.random() < 0.6) spawnParticles(en.x, en.y, '#fbbf24', 2, 90);
+                        en.x = Math.max(40, Math.min(WORLD_WIDTH - 40, en.x));
+                        en.y = Math.max(40, Math.min(WORLD_HEIGHT - 40, en.y));
+                        resolveObstacleCollision(en, en.radius);
+                        // 벽·장애물에 막혀 더 못 나가면 급습을 끝낸다
+                        if (Math.hypot(en.x - lx0, en.y - ly0) < 0.4 && en.chimeraLungeTimer < 0.4) en.chimeraLungeTimer = 0;
+                        if (Math.random() < 0.85) {
+                            spawnParticles(en.x, en.y, Math.random() < 0.5 ? '#fbbf24' : '#b45309', 2, 95);
+                        }
                     } else {
                         if (dist > 75) {
                             en.x += (dx / dist) * spd * dt;
                             en.y += (dy / dist) * spd * dt;
                         }
                         en.chimeraActionCd -= dt * rate;
-                        if (en.chimeraActionCd <= 0 && dist < 560 && dx !== 0 && dy !== 0) {
-                            // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
-                            const pattern = pickBossPattern(en, 3);
-                            const ang = Math.atan2(dy, dx);
+                        if (en.chimeraActionCd <= 0 && dist < 620) {
+                            // 거리별 후보에서 뽑고, 직전 패턴만 연속으로는 쓰지 않는다
+                            const pool = [];
+                            if (dist > 110) pool.push(0);      // 급습 — 멀리서 달려들 때만
+                            if (dist <= 210) pool.push(2);     // 할퀴기 — 사거리 안에서만
+                            pool.push(1);                      // 독탄 — 거리 무관
+                            let pattern = pool[Math.floor(Math.random() * pool.length)];
+                            if (pattern === en.lastPattern && pool.length > 1) {
+                                const alt = pool.filter(p => p !== pattern);
+                                pattern = alt[Math.floor(Math.random() * alt.length)];
+                            }
+                            en.lastPattern = pattern;
+                            en.lastAimAngle = aimAng;
 
                             if (pattern === 0) {
-                                // 패턴 1: 멀리서 급습 — 전조 뒤 돌진
+                                // 패턴 1: 멀리서 급습 — 전조 뒤 돌진 (발동 순간 방향 고정)
                                 en.chimeraActionCd = 2.8;
-                                const lungeSpd = 540;
+                                const lungeSpd = 560;
                                 startEnemyWindup(en, 0.34, () => {
+                                    if (en.hp <= 0) return;
                                     en.chimeraLungeTimer = 0.52;
-                                    en.chimeraLungeVx = Math.cos(ang) * lungeSpd;
-                                    en.chimeraLungeVy = Math.sin(ang) * lungeSpd;
+                                    en.chimeraLungeVx = Math.cos(aimAng) * lungeSpd;
+                                    en.chimeraLungeVy = Math.sin(aimAng) * lungeSpd;
+                                    shockwaves.push({ x: en.x, y: en.y, r: 14, maxR: 74, color: '#fbbf24', life: 0.24, maxLife: 0.24 });
                                     playSound('slash');
                                 });
                             } else if (pattern === 1) {
@@ -12296,24 +12517,33 @@
                                 startAttackTelegraph(en, 0.45);
                                 addFloatingText(en.x, en.y - 62, '독사 꼬리가 치켜올라온다!', '#a3e635');
                             } else {
-                                // 패턴 3: 180도 반경으로 할퀴기 — 전조 뒤에 휘두른다
+                                // 패턴 3: 180° 할퀴기 — 전조 0.42초 동안 바닥 반원 범위가 또렷하게 점멸한다
                                 en.chimeraActionCd = 2.6;
-                                startEnemyWindup(en, 0.3, () => {
+                                en.chimeraScratchAngle = aimAng;
+                                en.chimeraScratchWindup = 0.42;
+                                startEnemyWindup(en, 0.42, () => {
+                                    en.chimeraScratchWindup = 0;
+                                    if (en.hp <= 0) return;
+                                    const sa = en.chimeraScratchAngle || 0;
                                     slashEffects.push({
                                         x: en.x, y: en.y,
-                                        angle: ang,
-                                        radius: 135,
-                                        life: 0.28,
-                                        maxLife: 0.28,
+                                        angle: sa,
+                                        radius: 145,
+                                        life: 0.3,
+                                        maxLife: 0.3,
                                         color: '#fbbf24',
-                                        width: 22,
+                                        width: 24,
                                         arcHalf: Math.PI / 2
                                     });
-                                    shockwaves.push({ x: en.x, y: en.y, r: 20, maxR: 135, color: '#f97316', life: 0.28, maxLife: 0.28 });
+                                    for (let k = 0; k < 3; k++) {
+                                        const ra = sa + (k - 1) * 0.5;
+                                        shockwaves.push({ x: en.x, y: en.y, r: 24 + k * 10, maxR: 138 + k * 8, color: k === 1 ? '#f97316' : '#fbbf24', life: 0.26, maxLife: 0.26 });
+                                        spawnParticles(en.x + Math.cos(ra) * 70, en.y + Math.sin(ra) * 70, '#fdba74', 6, 150);
+                                    }
                                     playSound('heavy');
                                     screenShake = Math.max(screenShake, 9);
-                                    if (Math.hypot(player.x - en.x, player.y - en.y) <= 145) {
-                                        let diff = Math.atan2(player.y - en.y, player.x - en.x) - ang;
+                                    if (Math.hypot(player.x - en.x, player.y - en.y) <= 152) {
+                                        let diff = Math.atan2(player.y - en.y, player.x - en.x) - sa;
                                         while (diff > Math.PI) diff -= Math.PI * 2;
                                         while (diff < -Math.PI) diff += Math.PI * 2;
                                         if (Math.abs(diff) <= Math.PI / 2) {
@@ -12321,7 +12551,7 @@
                                         }
                                     }
                                 });
-                                        }
+                            }
                         }
                     }
                 } else if (en.isSalamanderKing) {
@@ -12364,7 +12594,7 @@
                         // 불꽃 하체에서 피어오르는 불티
                         if (Math.random() < 0.5) {
                             const fa = en.skFlamePhase + Math.random() * 0.9;
-                            spawnParticles(en.x + Math.cos(fa) * 16, en.y + 26 + Math.sin(fa) * 8,
+                            spawnParticles(en.x + Math.cos(fa) * 20, en.y + 40 + Math.sin(fa) * 6,
                                 Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 60);
                         }
                         en.skActionCd -= dt * rate;
@@ -13251,12 +13481,13 @@
                         } else if (en.abyssGrabState === 'reach') {
                             en.abyssGrabTimer -= dt * rate;
                             const progress = 1 - Math.max(0, en.abyssGrabTimer / 0.25);
-                            const maxReach = 124;
-                            en.abyssGrabReachDist = maxReach * Math.sin(progress * Math.PI * 0.5);
-                            const handX = en.x + Math.cos(en.abyssGrabAngle) * en.abyssGrabReachDist;
-                            const handY = en.y + Math.sin(en.abyssGrabAngle) * en.abyssGrabReachDist;
+                            // v2.9.2 : 두 팔이 ( ) 아치로 더 길게 뻗는다
+                            en.abyssGrabReachDist = ABYSS_GRAB_REACH * Math.sin(progress * Math.PI * 0.5);
+                            const handsNow = abyssGrabHandPos(en);
+                            const caughtL = Math.hypot(player.x - handsNow.l.x, player.y - handsNow.l.y) <= ABYSS_GRAB_HALF;
+                            const caughtR = Math.hypot(player.x - handsNow.r.x, player.y - handsNow.r.y) <= ABYSS_GRAB_HALF;
 
-                            if (!en.abyssGrabbedPlayer && player.invuln <= 0 && (player.tentGrabTimer || 0) <= 0 && Math.hypot(player.x - handX, player.y - handY) <= 38) {
+                            if (!en.abyssGrabbedPlayer && player.invuln <= 0 && (player.tentGrabTimer || 0) <= 0 && (caughtL || caughtR)) {
                                 en.abyssGrabbedPlayer = true;
                                 en.abyssGrabState = 'hold';
                                 en.abyssGrabTimer = 0.45;
@@ -13298,7 +13529,7 @@
                             }
                         } else if (en.abyssGrabState === 'throw') {
                             en.abyssGrabTimer -= dt * rate;
-                            en.abyssGrabReachDist = Math.max(0, (en.abyssGrabTimer / 0.22) * 124);
+                            en.abyssGrabReachDist = Math.max(0, (en.abyssGrabTimer / 0.22) * ABYSS_GRAB_REACH);
                             if (en.abyssGrabTimer <= 0) {
                                 en.abyssGrabState = 'none';
                                 en.abyssGrabReachDist = 0;
@@ -15468,75 +15699,92 @@
                             ctx.restore();
                         }
                         if (en.abyssGrabState === 'windup') {
+                            // v2.9.2 : 두 팔이 덮칠 ( ) 아치 궤적 + 잡힐 구역을 바닥에 미리 그려 준다
+                            const a = en.abyssGrabAngle;
+                            const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 90);
                             ctx.save();
                             ctx.translate(en.x, en.y);
-                            ctx.rotate(en.abyssGrabAngle);
-                            ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
-                            ctx.fillRect(0, -18, 124, 36);
-                            ctx.strokeStyle = 'rgba(251, 113, 133, 0.75)';
-                            ctx.lineWidth = 2;
-                            ctx.setLineDash([6, 4]);
-                            ctx.strokeRect(0, -18, 124, 36);
-                            ctx.setLineDash([]);
-                            ctx.restore();
-                        } else if (en.abyssGrabState !== 'none') {
-                            const reach = en.abyssGrabReachDist || 0;
-                            const hx = en.x + Math.cos(en.abyssGrabAngle) * reach;
-                            const hy = en.y + Math.sin(en.abyssGrabAngle) * reach;
-                            ctx.save();
-                            // 쭉 뻗는 심연의 팔/촉수
-                            ctx.strokeStyle = '#7e22ce';
-                            ctx.lineWidth = 14;
-                            ctx.lineCap = 'round';
-                            ctx.beginPath();
-                            ctx.moveTo(en.x, en.y);
-                            ctx.lineTo(hx, hy);
-                            ctx.stroke();
-
-                            ctx.strokeStyle = '#f43f5e';
-                            ctx.lineWidth = 5;
-                            ctx.beginPath();
-                            ctx.moveTo(en.x, en.y);
-                            ctx.lineTo(hx, hy);
-                            ctx.stroke();
-
-                            // 손아귀를 쫙 펼친 픽셀 아트 (손바닥 + 벌어진 4손가락/발톱 + 벌어진 엄지)
-                            ctx.save();
-                            ctx.translate(hx, hy);
-                            ctx.rotate(en.abyssGrabAngle);
-                            const ps = 4;
-                            // 손바닥 베이스 (보라 테두리 + 흑요석 중심)
-                            ctx.fillStyle = '#3b0764';
-                            ctx.fillRect(-ps * 2.2, -ps * 2.0, ps * 3.2, ps * 4.0);
-                            ctx.fillStyle = '#09090b';
-                            ctx.fillRect(-ps * 1.6, -ps * 1.5, ps * 2.0, ps * 3.0);
+                            ctx.rotate(a);
+                            // 잡힐 구역 (두 손이 감싸는 범위) — 앞쪽으로 넓게
+                            ctx.globalAlpha = 0.14 + 0.10 * pulse;
                             ctx.fillStyle = '#f43f5e';
-                            ctx.fillRect(-ps * 0.9, -ps * 0.5, ps * 0.8, ps * 1.0);
-
-                            // 쫙 펼쳐진 4개 손가락 (위/아래로 부채꼴처럼 벌어지며 길게 뻗음)
-                            const spreadFingers = [
-                                { y: -ps * 3.5, tilt: -ps * 0.7, len: ps * 2.7 },
-                                { y: -ps * 1.5, tilt: -ps * 0.25, len: ps * 3.0 },
-                                { y:  ps * 0.6, tilt:  ps * 0.25, len: ps * 3.0 },
-                                { y:  ps * 2.6, tilt:  ps * 0.7, len: ps * 2.7 }
-                            ];
-                            spreadFingers.forEach(fg => {
-                                ctx.fillStyle = '#7e22ce';
-                                ctx.fillRect(ps * 0.8, fg.y, fg.len * 0.68, ps * 0.95);
-                                ctx.fillStyle = '#c084fc';
-                                ctx.fillRect(ps * 0.8 + fg.len * 0.65, fg.y + fg.tilt * 0.5, fg.len * 0.35, ps * 0.85);
-                                ctx.fillStyle = '#fb7185';
-                                ctx.fillRect(ps * 0.8 + fg.len, fg.y + fg.tilt, ps * 1.1, ps * 0.8);
-                            });
-
-                            // 넓게 벌어진 엄지 손가락
-                            ctx.fillStyle = '#7e22ce';
-                            ctx.fillRect(-ps * 0.4, ps * 2.2, ps * 1.5, ps * 1.0);
-                            ctx.fillStyle = '#fb7185';
-                            ctx.fillRect(ps * 1.0, ps * 2.8, ps * 1.1, ps * 0.85);
-                            ctx.restore();
+                            ctx.beginPath();
+                            ctx.ellipse(98, 0, 74, 66, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.globalAlpha = 0.5 + 0.3 * pulse;
+                            ctx.strokeStyle = 'rgba(251, 113, 133, 0.8)';
+                            ctx.lineWidth = 2;
+                            ctx.setLineDash([7, 5]);
+                            ctx.beginPath();
+                            ctx.ellipse(98, 0, 74, 66, 0, 0, Math.PI * 2);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            // 두 팔이 그릴 ( ) 궤적 — 실제 뻗을 때와 같은 베지어를 점선으로
+                            const R0 = en.radius || 46;
+                            const len0 = Math.hypot(ABYSS_GRAB_REACH - 4, R0 * 0.92);
+                            const bulge0 = Math.min(len0 * 0.50, len0 * 0.26 + 30);
+                            for (let s = -1; s <= 1; s += 2) {
+                                const sx0 = 4, sy0 = s * R0 * 0.92;
+                                const hx0 = ABYSS_GRAB_REACH, hy0 = s * R0 * 0.30;
+                                const midX = (sx0 + hx0) / 2;
+                                const qy0 = (sy0 + hy0) / 2 + s * bulge0;
+                                for (let i = 0; i <= 14; i++) {
+                                    if (i % 2) continue;
+                                    const u = i / 14, v = 1 - u;
+                                    const xx = v * v * sx0 + 2 * v * u * midX + u * u * hx0;
+                                    const yy = v * v * sy0 + 2 * v * u * qy0 + u * u * hy0;
+                                    const wpx = 3 + Math.round(u * 3);
+                                    ctx.globalAlpha = 0.35 + 0.45 * pulse * (0.4 + 0.6 * u);
+                                    ctx.fillStyle = i < 6 ? '#c084fc' : '#fb7185';
+                                    ctx.fillRect(Math.floor(xx - wpx / 2), Math.floor(yy - wpx / 2), wpx, wpx);
+                                }
+                            }
+                            ctx.globalAlpha = 1;
                             ctx.restore();
                         }
+                    }
+
+                    // v2.9.2 : 키메라 180° 할퀴기 전조 — 바닥 반원 범위가 또렷하게 점멸한다
+                    if (en.type === 'chimera' && (en.chimeraScratchWindup || 0) > 0 && (en.windupTimer || 0) > 0) {
+                        const sa = en.chimeraScratchAngle || 0;
+                        const prog = 1 - Math.max(0, en.windupTimer || 0) / Math.max(0.01, en.chimeraScratchWindup);
+                        const pulse = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 80));
+                        ctx.save();
+                        ctx.translate(en.x, en.y);
+                        ctx.rotate(sa);
+                        // 할퀴는 180° 반원 — 앞쪽 절반이 곧 피해 범위
+                        ctx.globalAlpha = 0.14 + 0.16 * prog;
+                        ctx.fillStyle = '#fbbf24';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 148, -Math.PI / 2, Math.PI / 2);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.globalAlpha = 0.5 + 0.4 * pulse;
+                        ctx.strokeStyle = '#fff7ed';
+                        ctx.lineWidth = 3;
+                        ctx.setLineDash([9, 6]);
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 148 * (0.5 + 0.5 * prog), -Math.PI / 2, Math.PI / 2);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        // 세 줄 손톱 호 — 곧 지나갈 궤적
+                        for (let k = 0; k < 3; k++) {
+                            const rr = 92 + k * 24;
+                            ctx.globalAlpha = (0.22 + 0.32 * pulse) * (0.5 + 0.5 * prog);
+                            ctx.strokeStyle = k === 1 ? '#fbbf24' : '#fdba74';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, rr, -Math.PI * 0.47, Math.PI * 0.47);
+                            ctx.stroke();
+                        }
+                        ctx.globalAlpha = 0.7 * pulse;
+                        ctx.fillStyle = '#fff7ed';
+                        for (let k = 0; k < 9; k++) {
+                            const ka = -Math.PI / 2 + (k / 8) * Math.PI;
+                            ctx.fillRect(Math.floor(Math.cos(ka) * 148) - 2, Math.floor(Math.sin(ka) * 148) - 2, 4, 4);
+                        }
+                        ctx.globalAlpha = 1;
+                        ctx.restore();
                     }
 
                     if (en.isDeathKnight && en.dkSpinAdvanceTimer > 0) {
@@ -18702,9 +18950,9 @@
                     const inZone = player.x >= z.x && player.x <= z.x + z.w && player.y >= z.y && player.y <= z.y + z.h;
                     cur.playerInZone = inZone;
                     if (inZone && player.dashTimer <= 0 && !player.bubbled) {
-                        // v2.9.1 : 118 → 245px/s — 플레이어 기본 이속(220)보다 강해서 구역 안에 있으면 확실히 휩쓸려 간다
-                        player.x += Math.cos(cur.angle) * 245 * dt;
-                        player.y += Math.sin(cur.angle) * 245 * dt;
+                        // v2.9.2 : 245 → 360px/s — 파도에 확실히 휩쓸려 내려가는 손맛
+                        player.x += Math.cos(cur.angle) * 360 * dt;
+                        player.y += Math.sin(cur.angle) * 360 * dt;
                     }
                     if (inZone && Math.random() < 0.6) {
                         spawnParticles(player.x - Math.cos(cur.angle) * 26 + (Math.random() - 0.5) * 24,
@@ -20287,11 +20535,8 @@
             return { x: cur.half === 0 ? 0 : WORLD_WIDTH / 2, y: 0, w: WORLD_WIDTH / 2, h: WORLD_HEIGHT };
         }
         function advCurrentZoneLabel(cur) {
-            const dirTxt = ['좌→우', '위→아래', '우→좌', '아래→위'][cur.dir] || '우→좌';
-            const horiz = (cur.dir === 0 || cur.dir === 2);
-            const zoneTxt = horiz ? (cur.half === 0 ? '위쪽 절반' : '아래쪽 절반')
-                : (cur.half === 0 ? '왼쪽 절반' : '오른쪽 절반');
-            return zoneTxt + ' · ' + dirTxt + ' 조류가 몰려온다!';
+            // v2.9.2 : 긴 설명 대신 짧은 한 줄 — 어느 쪽에서 오는지는 구역 반짝임·화살표가 보여 준다
+            return '조류가 밀려온다!';
         }
 
         function drawDeepCurrent(cur, now, viewW, viewH) {
@@ -20326,12 +20571,92 @@
             if (!hz || hz.kind !== 'heart' || !hz.active || !hz.current) return;
             const cur = hz.current;
             if (cur.phase === 'tele') {
+                // v2.9.2 : 글씨를 읽지 않아도 되게 — 절반 구역 전체가 반짝이며 예고한다
+                const ramp = 1 - Math.max(0, Math.min(1, (cur.timer || 0) / 1.25));
+                drawSeaCurrentZoneShimmer(now, cur, 0.55 + 0.45 * ramp);
                 drawSeaCurrentZoneEdge(now, cur, 1);
                 drawSeaCurrentBanner(now, cur);
             } else if (cur.phase === 'push') {
                 drawSeaCurrentZoneEdge(now, cur, 0.5);
                 if (cur.waveT >= 0) drawSeaCurrentWave(now, cur);
             }
+        }
+
+        // v2.9.2 : 조류 예고 — 절반 구역 전체가 반짝반짝·일렁일렁 거려 어느 쪽에서 밀려올지 한눈에 보인다
+        function drawSeaCurrentZoneShimmer(now, cur, strength) {
+            const z = advCurrentZone(cur);
+            const cz = getCameraZoom();
+            const zx = (z.x - camera.x) * cz, zy = (z.y - camera.y) * cz;
+            const zw = z.w * cz, zh = z.h * cz;
+            const horiz = (cur.dir === 0 || cur.dir === 2);
+            const dirX = Math.cos(cur.angle);
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.beginPath();
+            ctx.rect(zx, zy, zw, zh);
+            ctx.clip();
+            // 1) 구역 전체 물빛 틴트 — 숨쉬듯 밝아진다
+            const pulse = 0.5 + 0.5 * Math.sin(now / 130);
+            ctx.globalAlpha = (0.07 + 0.07 * pulse) * strength;
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(zx, zy, zw, zh);
+            // 2) 흐름 방향으로 밀려가는 큰 물결 띠
+            const bandN = horiz ? 9 : 7;
+            for (let i = 0; i < bandN; i++) {
+                const p = ((now / 1500 + i / bandN) % 1);
+                ctx.globalAlpha = (0.10 + 0.20 * Math.sin(p * Math.PI)) * strength;
+                ctx.fillStyle = i % 2 ? '#67e8f9' : '#a5f3fc';
+                if (horiz) {
+                    const bw = zw * 0.15;
+                    const bx = zx + (dirX > 0 ? p : 1 - p) * (zw + bw) - bw;
+                    ctx.fillRect(Math.floor(bx), zy, Math.ceil(bw), zh);
+                } else {
+                    const bh = zh * 0.13;
+                    const by = zy + (cur.angle > 0 ? p : 1 - p) * (zh + bh) - bh;
+                    ctx.fillRect(zx, Math.floor(by), zw, Math.ceil(bh));
+                }
+            }
+            // 3) 구역 안에 불규칙하게 트이는 반짝 픽셀
+            const step = 28;
+            const cols = Math.ceil(zw / step), rows = Math.ceil(zh / step);
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const h1 = dpHash01(r * 31.7 + c * 12.9 + (cur.half || 0) * 7.3 + cur.dir * 3.1);
+                    const tw = 0.5 + 0.5 * Math.sin(now / 115 + h1 * 6.28);
+                    if (h1 > 0.58 || tw < 0.30) continue;
+                    ctx.globalAlpha = (0.22 + 0.62 * tw) * strength;
+                    ctx.fillStyle = h1 < 0.18 ? '#e0f2fe' : (h1 < 0.37 ? '#a5f3fc' : '#38bdf8');
+                    const s = 3 + Math.round(h1 * 4);
+                    ctx.fillRect(Math.floor(zx + c * step + h1 * 18), Math.floor(zy + r * step + ((r * 7) % 13)), s, s);
+                }
+            }
+            // 4) 흐름이 시작되는 쪽 가장자리에 일어서는 물벽 예고
+            const wallPulse = 0.55 + 0.45 * Math.abs(Math.sin(now / 110));
+            ctx.globalAlpha = (0.35 + 0.45 * wallPulse) * strength;
+            ctx.fillStyle = '#a5f3fc';
+            const wt = 5;
+            if (horiz) {
+                const wx0 = dirX > 0 ? zx : zx + zw - wt;
+                ctx.fillRect(Math.floor(wx0), zy, wt, zh);
+            } else {
+                const wy0 = cur.angle > 0 ? zy : zy + zh - wt;
+                ctx.fillRect(zx, Math.floor(wy0), zw, wt);
+            }
+            ctx.globalAlpha = 0.55 * wallPulse * strength;
+            ctx.fillStyle = '#ffffff';
+            if (horiz) {
+                for (let s = 0; s < zh; s += 14) {
+                    const wv = Math.sin(s / 30 + now / 120) * 4;
+                    ctx.fillRect(Math.floor((dirX > 0 ? zx : zx + zw - 3) + wv), Math.floor(zy + s), 3, 8);
+                }
+            } else {
+                for (let s = 0; s < zw; s += 14) {
+                    const wv = Math.sin(s / 30 + now / 120) * 4;
+                    ctx.fillRect(Math.floor(zx + s), Math.floor((cur.angle > 0 ? zy : zy + zh - 3) + wv), 8, 3);
+                }
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
         }
 
         // 조류가 부는 절반 구역 경계 — 물빛 틴트 + 분할선의 울렁이는 시안 물결선
