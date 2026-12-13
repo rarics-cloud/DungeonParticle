@@ -15029,8 +15029,13 @@
             for (let y = 0; y < H; y += slab) {
                 const row = y / slab;
                 const off = (row % 2) ? slab / 2 : 0;
-                g.fillStyle = spec.grout;
-                g.fillRect(0, y, W, dot);
+                // 가로 이음새는 한 줄 건너 한 번, 40px 토막으로 끊어 자연스럽게
+                if (row % 2 === 0) {
+                    g.fillStyle = spec.grout;
+                    for (let hx = 0; hx < W; hx += 40) {
+                        if (dpHash(hx, y, spec.seed + 31) < 0.78) g.fillRect(hx, y, 40, dot);
+                    }
+                }
                 for (let x = -slab; x < W + slab; x += slab) {
                     const sx = x + off;
                     if (dpHash(sx, y, spec.seed + 2) < 0.24) continue;
