@@ -16351,9 +16351,9 @@
             const P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
             // 깊은 얼음 바탕
             P(0, 0, 96, 96, '#08202f');
-            const body = ['#2c6d8c', '#35799a', '#3f86a8', '#4a95b6'];
+            const body = ['#35799a', '#3f86a8', '#4a95b6', '#57a6c6'];
             const dark = ['#0b2b3c', '#0f3448', '#133b50'];
-            const hi = ['#bfe9ff', '#d9f5ff', '#a6dcf4'];
+            const hi = ['#cfeeff', '#e4f8ff', '#b6e3f8'];
             // 큰 얼음 판 — 계단진 윤곽과 빛 받는 위면
             for (let row = 0; row < 4; row++) {
                 const off = (row % 2) ? -16 : 0;
@@ -17657,22 +17657,22 @@
                     const jy = Math.cos(now / 21 + tr.ph) * shake * 0.7;
                     ctx.save();
                     ctx.translate(jx, jy);
-                    ctx.globalAlpha = 0.14 + prog * 0.26;
+                    ctx.globalAlpha = 0.2 + prog * 0.34;
                     ctx.fillStyle = '#facc15';
                     ctx.beginPath();
                     ctx.ellipse(tr.x, tr.y, tr.r * (0.8 + prog * 0.25), tr.r * (0.8 + prog * 0.25) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.globalAlpha = 1;
                     // 노란 픽셀이 위아래로 부르르 — 발동 직전일수록 촘촘하고 밝다
-                    const nPix = 34;
+                    const nPix = 40;
                     for (let i = 0; i < nPix; i++) {
                         const a = (i / nPix) * Math.PI * 2 + tr.ph;
                         const rr = tr.r * (0.22 + 0.72 * dpHash(i, Math.floor(now / 60), tr.ph * 13));
                         const bx = tr.x + Math.cos(a) * rr;
                         const by = tr.y + Math.sin(a) * rr * ADV_HAZ_FLAT;
                         const jit = Math.sin(now / 38 + i * 1.7) * (1 + prog * 2.2);
-                        ctx.globalAlpha = 0.3 + 0.6 * prog;
-                        ctx.fillStyle = i % 3 === 0 ? '#fef9c3' : (i % 3 === 1 ? '#fde047' : '#f59e0b');
+                        ctx.globalAlpha = 0.45 + 0.5 * prog;
+                        ctx.fillStyle = i % 3 === 0 ? '#fef9c3' : (i % 3 === 1 ? '#fde047' : '#fbbf24');
                         ctx.fillRect(Math.floor(bx + jit), Math.floor(by + jit * 0.5), 5, 4);
                     }
                     ctx.globalAlpha = 1;
@@ -17723,32 +17723,48 @@
                         // 전조 : 가운데에서 양끝으로 뻗는 서리 균열 + 일자 서리 빛
                         const grow = Math.max(0.14, prog);
                         const ext = half * grow;
-                        ctx.globalAlpha = 0.5;
-                        ctx.fillStyle = '#0b2433';
-                        for (let s = -ext; s <= ext; s += 7) {
+                        // 바닥에 파인 얼음 균열(아두운 흠 + 안쪽 푸른 띠)
+                        ctx.globalAlpha = 0.62;
+                        ctx.fillStyle = '#061a26';
+                        for (let s = -ext; s <= ext; s += 6) {
                             const wob = Math.sin(s * 0.33 + tr.ph) * 2;
-                            ctx.fillRect(Math.floor(tr.x + ca * s - sa * wob), Math.floor(tr.y + sa * s + ca * wob), 5, 4);
+                            ctx.fillRect(Math.floor(tr.x + ca * s - sa * wob) - 1, Math.floor(tr.y + sa * s + ca * wob) - 1, 7, 6);
                         }
-                        for (let s = -ext; s <= ext; s += 5) {
-                            const wob = Math.sin(s * 0.45 + now / 90 + tr.ph) * 2.4;
-                            ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(now / 130 + s * 0.13));
-                            ctx.fillStyle = Math.random() < 0.45 ? '#dff6ff' : '#7fd4f5';
+                        ctx.globalAlpha = 0.7;
+                        ctx.fillStyle = '#2b7ea3';
+                        for (let s = -ext; s <= ext; s += 6) {
+                            const wob = Math.sin(s * 0.33 + tr.ph) * 2;
+                            ctx.fillRect(Math.floor(tr.x + ca * s - sa * wob), Math.floor(tr.y + sa * s + ca * wob), 5, 3);
+                        }
+                        // 서리 빛 — 일자를 따라 밝게 흐르는 심지
+                        for (let s = -ext; s <= ext; s += 4) {
+                            const wob = Math.sin(s * 0.45 + now / 90 + tr.ph) * 2.2;
+                            ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(now / 130 + s * 0.13));
+                            ctx.fillStyle = Math.random() < 0.4 ? '#ffffff' : '#bff0ff';
                             ctx.fillRect(Math.floor(tr.x + ca * s - sa * wob), Math.floor(tr.y + sa * s + ca * wob), 3, 3);
                         }
+                        // 양끝 결정 반짝임
+                        for (let e = -1; e <= 1; e += 2) {
+                            const ex = tr.x + ca * ext * e, ey = tr.y + sa * ext * e;
+                            ctx.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(now / 100));
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(Math.floor(ex) - 2, Math.floor(ey) - 6, 4, 4);
+                            ctx.fillRect(Math.floor(ex) - 6, Math.floor(ey) - 2, 4, 4);
+                        }
                         ctx.globalAlpha = 1;
-                        if (Math.random() < 0.5) {
+                        if (Math.random() < 0.7) {
                             const s = (Math.random() - 0.5) * tr.len;
-                            spawnParticles(tr.x + ca * s, tr.y + sa * s, '#e0f2fe', 1, 30, { gravity: 40, groundY: tr.y + 8, bounces: 0 });
+                            spawnParticles(tr.x + ca * s, tr.y + sa * s, '#e0f2fe', 1, 34, { gravity: 40, groundY: tr.y + 8, bounces: 0 });
                         }
                     } else if (active) {
                         // 발동 : 일자로 솟는 얼음 가시 줄 — 가운데가 가장 높다
-                        const h = 66 * env;
+                        const h = 74 * env;
                         let si = 0;
-                        for (let s = -half + 9; s <= half - 9; s += 13, si++) {
+                        for (let s = -half + 10; s <= half - 10; s += 14, si++) {
                             const k = 1 - Math.abs(s) / (half + 10);
                             const hh = h * (0.5 + 0.5 * k);
                             const ix = Math.floor(tr.x + ca * s), iy = Math.floor(tr.y + sa * s);
-                            const w = si % 2 === 0 ? 10 : 7;
+                            const w = si % 2 === 0 ? 12 : 9;
                             ctx.fillStyle = '#1b3f5c';
                             ctx.fillRect(ix - w, iy - 4, w * 2, 6);
                             ctx.fillStyle = '#7fc4e6';
