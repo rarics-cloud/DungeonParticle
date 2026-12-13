@@ -3575,59 +3575,45 @@
             const pulse = 0.55 + 0.45 * Math.abs(Math.sin(now / 70));
             const sa = en.chimeraScratchAngle || 0;
             const R = en.radius || 46;
-            const pawX = R * 1.02;      // 몸통 바깥에 디딘 앞발
-            const pawY = 6;
+            // 땅에 범위를 그리지 않는다 — 앞발 자체에 불꽃 발톱이 모이는 모션만 보여 준다
+            const pawX = R * 0.92;      // 앞발 (몸통 앞 가장자리)
+            const pawY = -R * 0.12;
             ctx.save();
             ctx.translate(en.x, en.y);
             ctx.rotate(sa);
-            ctx.save();
-            ctx.scale(1, 0.66);         // 바닥 원근에 맞춰 조금 눌러 그린다
-            // 앞발 밑 금빛 열기 — 발톱이 모이는 자리가 땅에서 달아오른다
-            ctx.globalAlpha = (0.10 + 0.20 * charge) * pulse;
-            ctx.fillStyle = '#f59e0b';
-            ctx.beginPath();
-            ctx.ellipse(pawX, pawY, 44 + charge * 22, 26 + charge * 12, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = (0.16 + 0.26 * charge) * pulse;
-            ctx.beginPath();
-            ctx.ellipse(pawX, pawY, 26 + charge * 12, 15 + charge * 7, 0, 0, Math.PI * 2);
-            ctx.fill();
-            // 허공에 모여드는 금빛·주황 불꽃 스파크 (바깥에서 앞발로 빨려든다)
-            for (let i = 0; i < 14; i++) {
-                const a = i * 0.63 + now / 220;
-                const rr = (62 - charge * 40) * (0.55 + 0.45 * ((i % 4) / 3));
+            // 발톱에 모여드는 금빛·주황 불꽃 — 앞발 둘레를 좁게 맴돈다
+            for (let i = 0; i < 12; i++) {
+                const a = i * 0.9 + now / 200;
+                const rr = (38 - charge * 24) * (0.55 + 0.45 * ((i % 4) / 3));
                 const sx = pawX + Math.cos(a) * rr;
                 const sy = pawY + Math.sin(a) * rr * 0.85;
-                ctx.globalAlpha = (0.4 + 0.6 * charge) * (0.55 + 0.45 * Math.sin(now / 110 + i));
+                ctx.globalAlpha = (0.45 + 0.55 * charge) * (0.55 + 0.45 * Math.sin(now / 105 + i));
                 ctx.fillStyle = i % 3 === 0 ? '#fdba74' : (i % 3 === 1 ? '#fbbf24' : '#fde68a');
-                ctx.fillRect(Math.floor(sx) - 1, Math.floor(sy) - 1, 4, 4);
+                ctx.fillRect(Math.floor(sx) - 1, Math.floor(sy) - 1, 3, 3);
             }
             // 앞발 코어 — 점점 밝아지는 금빛 덩어리
-            ctx.globalAlpha = (0.45 + 0.5 * charge) * pulse;
+            ctx.globalAlpha = (0.5 + 0.5 * charge) * pulse;
             ctx.fillStyle = '#f59e0b';
-            ctx.fillRect(Math.floor(pawX - 12), Math.floor(pawY - 12), 24, 24);
-            ctx.fillStyle = '#fbbf24';
             ctx.fillRect(Math.floor(pawX - 8), Math.floor(pawY - 8), 16, 16);
-            ctx.fillStyle = '#fff7ed';
-            ctx.fillRect(Math.floor(pawX - 4), Math.floor(pawY - 4), 8, 8);
-            // 앞쪽으로 자라나는 세 줄 발톱 빛 — 바닥 범위가 아니라 발톱 자체의 궤적
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(Math.floor(pawX - 5), Math.floor(pawY - 5), 10, 10);
+            ctx.fillStyle = '#fffbeb';
+            ctx.fillRect(Math.floor(pawX - 2), Math.floor(pawY - 2), 5, 5);
+            // 치켜든 발톱의 짧은 금빛 — 위로 휘며 자라는 세 줄
             for (let k = 0; k < 3; k++) {
-                const off = (k - 1) * 14;
-                const len = 18 + charge * 46;
+                const off = (k - 1) * 7;
+                const len = 10 + charge * 18;
                 ctx.globalAlpha = (0.35 + 0.6 * charge) * pulse;
-                for (let i = 0; i < 6; i++) {
-                    const f = i / 5;
-                    const bx = pawX + 8 + f * len;
-                    const by = pawY + off * (1 - f * 0.30) - f * 7;
-                    const sz = Math.max(2, Math.round(5 - f * 2));
-                    ctx.fillStyle = k === 1 ? '#fde68a' : '#fdba74';
+                ctx.fillStyle = k === 1 ? '#fde68a' : '#fdba74';
+                for (let i = 0; i < 4; i++) {
+                    const f = i / 3;
+                    const bx = pawX + 5 + f * len;
+                    const by = pawY + off - f * (len * 0.75);
+                    const sz = Math.max(2, Math.round(4 - f * 1.6));
                     ctx.fillRect(Math.floor(bx), Math.floor(by), sz, sz);
-                    ctx.fillStyle = '#fffbeb';
-                    ctx.fillRect(Math.floor(bx), Math.floor(by), 1, 1);
                 }
             }
             ctx.globalAlpha = 1;
-            ctx.restore();
             ctx.restore();
         }
 
