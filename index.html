@@ -352,6 +352,60 @@
             .hud-exp-bar { height: 18px !important; min-height: 18px !important; max-height: 18px !important; overflow: hidden !important; }
             .hud-value-text { font-size: 9px; }
         }
+
+        /* ===== v3.0.4 : 보스 러시 · 모험 보스방 상단 중앙 보스 HP 바 (얇고 컴팩트) ===== */
+        #boss-hp-hud {
+            position: fixed;
+            top: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 14;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: min(42vw, 340px);
+            pointer-events: none;
+            image-rendering: pixelated;
+        }
+        #boss-hp-hud.hidden { display: none !important; }
+        .boss-hp-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 4px 2px 3px;
+            background: rgba(6, 9, 15, 0.74);
+            border: 1px solid rgba(148, 163, 184, 0.34);
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.55);
+        }
+        .boss-hp-face { width: 13px; height: 13px; flex: 0 0 13px; display: block; }
+        .boss-hp-body { flex: 1 1 auto; min-width: 0; }
+        .boss-hp-top {
+            display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
+            font-size: 8px; font-weight: 900; line-height: 1; letter-spacing: .02em;
+            color: #e2e8f0; text-shadow: 1px 1px 0 #000; white-space: nowrap;
+        }
+        .boss-hp-top .boss-hp-name { overflow: hidden; text-overflow: ellipsis; }
+        .boss-hp-top .boss-hp-pct { flex: 0 0 auto; color: #fca5a5; }
+        .boss-hp-track {
+            position: relative; height: 5px; margin-top: 2px;
+            background: #131c2b; border: 1px solid rgba(148, 163, 184, 0.26); overflow: hidden;
+        }
+        .boss-hp-fill {
+            position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+            background-image: repeating-linear-gradient(90deg, var(--bc, #ef4444) 0 5px, rgba(0, 0, 0, 0.34) 5px 6px);
+            transition: width .1s linear;
+        }
+        .boss-hp-fill::after {
+            content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+        @media screen and (max-height: 420px) {
+            #boss-hp-hud { width: min(38vw, 300px); top: 1px; }
+            .boss-hp-row { padding: 1px 3px; gap: 3px; }
+            .boss-hp-track { height: 4px; margin-top: 1px; }
+            .boss-hp-top { font-size: 7px; }
+            .boss-hp-face { width: 11px; height: 11px; flex-basis: 11px; }
+        }
     </style>
 <style>
 
@@ -1660,6 +1714,9 @@
     <!-- 게임 캔버스 -->
     <canvas id="gameCanvas"></canvas>
 
+    <!-- v3.0.4 : 보스 러시 · 모험 보스방 전용 상단 중앙 보스 HP 바 (호드 모드는 표시하지 않는다) -->
+    <div id="boss-hp-hud" class="hidden" aria-hidden="true"></div>
+
     <!-- 상단 HUD -->
     <div id="top-hud" class="absolute top-0 left-0 right-0 p-2 sm:p-3 flex justify-between items-start pointer-events-none z-10">
         <!-- 상단 중앙 킬카운트 -->
@@ -2030,8 +2087,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.0.3';
-        const GAME_BUILD_NUMBER = '20261213.20';
+        const GAME_BUILD_VERSION = 'v3.0.4';
+        const GAME_BUILD_NUMBER = '20261214.1';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3634,7 +3691,7 @@
             // 밑동 : 화면상 몸통 뒤 가장자리보다 살짝 아래 — "등에서 솟은" 느낌 제거
             const hubX = Math.cos(rear) * body * 0.58 * K;
             const hubY = Math.sin(rear) * body * 0.26 * K + body * 0.36 * K;
-            const LEN = (windup ? 108 : 140) * K;
+            const LEN = (windup ? 138 : 202) * K;
             const tailPts = (swing, phase, lift, amp) => {
                 const dir = rear + swing;
                 const ux = Math.cos(dir), uy = Math.sin(dir) * 0.62;
@@ -3652,10 +3709,10 @@
                 }
                 return out;
             };
-            // 채찍은 부채꼴을 좌→우로 훑는다 (전조에는 뒤에서 천천히 꿈틀)
-            const swing = windup ? Math.sin(t * 7.5) * 0.12 : (0.5 - prog) * Math.PI * 0.62;
+            // 채찍은 120°(반각 60°)를 좌→우로 크게 훑는다 (전조에는 뒤에서 천천히 꿈틀)
+            const swing = windup ? Math.sin(t * 7.5) * 0.12 : (0.5 - prog) * Math.PI * 0.667;
             const phase = windup ? t * 6.6 : t * 14;
-            const amp = (windup ? 16 : 26) * K;
+            const amp = (windup ? 18 : 32) * K;
             const lift = windup ? (16 + 18 * prog) * K + Math.sin(t * 9) * 4 : (1 - prog) * 10 * K;
             const pts = tailPts(swing, phase, lift, amp);
             ctx.save();
@@ -3664,7 +3721,7 @@
                 // 잔상 — 조금 전 스윙 각도의 꼬리를 옅게 겹쳐 궤적을 만든다 (뻣뻣한 아크선 대신)
                 for (let g = 1; g <= 2; g++) {
                     const gp = Math.max(0, prog - g * 0.12);
-                    const ghost = tailPts((0.5 - gp) * Math.PI * 0.62, t * 14 - g * 0.9, 0, 24 * K);
+                    const ghost = tailPts((0.5 - gp) * Math.PI * 0.667, t * 14 - g * 0.9, 0, 28 * K);
                     ctx.globalAlpha = 0.22 / g;
                     ctx.fillStyle = '#a3e635';
                     ghost.forEach(p2 => {
@@ -3673,13 +3730,7 @@
                     });
                 }
             } else {
-                // 전조 — 꼬리 밑동 뒤쪽에 번지는 초록 독기
-                const mid = pts[Math.floor(N * 0.55)];
-                ctx.globalAlpha = (0.10 + 0.18 * prog) * (0.7 + 0.3 * Math.sin(t * 9));
-                ctx.fillStyle = '#65a30d';
-                ctx.beginPath();
-                ctx.ellipse(mid.x * 0.85, mid.y * 0.85 + 4, 48 + prog * 18, 28 + prog * 10, 0, 0, Math.PI * 2);
-                ctx.fill();
+                // v3.0.4 : 전조에 바닥으로 번지던 초록 독기 타원을 제거 — 꼬리 모션만으로 예고한다
             }
             // 꼬리 — 어두운 테두리 위에 밝은 비늘을 얹어 어두운 바닥에서도 또렷하게
             for (let i = 0; i < N; i++) {
@@ -5477,6 +5528,75 @@
             return;
         }
 
+        // ===== v3.0.4 : 창 안 키보드 방향키 이동 =====
+        //   인벤토리는 ↓가 상단 탭(전체·무기·방어구·장신구·소모품)을 하나씩 거치지 않고
+        //   바로 아이템 목록으로 내려가고, 탭 전환은 ←/→가 맡는다.
+        function isTypingTarget(el) {
+            return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+        }
+        function getInventoryFilterTabs() {
+            const inv = document.getElementById('inventory-modal');
+            if (!inv) return [];
+            return [...inv.querySelectorAll('.inventory-filter')].filter(el => el.getClientRects().length);
+        }
+        function getInventoryListControls() {
+            const inv = document.getElementById('inventory-modal');
+            if (!inv) return [];
+            return [...inv.querySelectorAll('#inventory-items button, #inventory-consumables button')]
+                .filter(el => el.getClientRects().length && !el.disabled);
+        }
+        function focusAndReveal(el) {
+            if (!el) return false;
+            el.focus({ preventScroll: true });
+            setPixelFocus(el);
+            try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+            return true;
+        }
+        function cycleInventoryTab(dir) {
+            const tabs = getInventoryFilterTabs();
+            if (!tabs.length) return false;
+            let idx = tabs.findIndex(t => t.classList.contains('active'));
+            if (idx < 0) idx = 0;
+            const next = (idx + dir + tabs.length) % tabs.length;
+            const target = tabs[next];
+            setInventoryFilter(target.dataset.filter);
+            // 다시 그린 뒤 새 탭에 포커스를 얹는다
+            requestAnimationFrame(() => {
+                const again = getInventoryFilterTabs();
+                const t = again[next] || again.find(x => x.classList.contains('active'));
+                focusAndReveal(t);
+            });
+            return true;
+        }
+        function handleModalArrowNav(modal, key) {
+            if (!modal || isTypingTarget(document.activeElement)) return false;
+            if (modal.id === 'inventory-modal') {
+                if (key === 'ArrowLeft' || key === 'ArrowRight') return cycleInventoryTab(key === 'ArrowLeft' ? -1 : 1);
+                const tabs = getInventoryFilterTabs();
+                const activeTab = tabs.find(t => t.classList.contains('active')) || tabs[0] || null;
+                const list = getInventoryListControls();
+                const act = document.activeElement;
+                const inList = act ? list.indexOf(act) : -1;
+                if (key === 'ArrowDown') {
+                    // 상단(탭·헤더)에서 ↓ → 바로 목록 첫 항목
+                    if (inList >= 0 && inList < list.length - 1) focusAndReveal(list[inList + 1]);
+                    else if (inList < 0) focusAndReveal(list[0] || activeTab);
+                    else focusAndReveal(list[list.length - 1]);
+                    return true;
+                }
+                if (key === 'ArrowUp') {
+                    if (inList > 0) focusAndReveal(list[inList - 1]);
+                    else focusAndReveal(activeTab);   // 목록 첫 항목·탭에서 ↑ → 탭으로 복귀
+                    return true;
+                }
+                return false;
+            }
+            // 메뉴(키 설정·디스플레이·도감 등) : 방향키로 항목 위·아래 이동
+            const dir = (key === 'ArrowDown' || key === 'ArrowRight') ? 1 : -1;
+            focusModalControl(modal, dir);
+            return true;
+        }
+
         function clearModalGamepadFocus() {
             document.querySelectorAll('#menu-modal button, #monster-modal button, #inventory-modal button, #skill-tree-modal button, #stat-modal button, #merchant-shop-modal button, #equip-merchant-shop-modal button, #equip-chest-modal button, #boss-loadout-modal button').forEach(el => el.classList.remove('dp-focus-pixel'));
         }
@@ -5611,7 +5731,10 @@
                         }
                     } else if (modal) {
                         // 다른 창 버튼을 누르면 현재 창을 닫고 해당 창으로 전환한다.
-                        const targetModal = (gpBinds.statWindow != null && just(gpBinds.statWindow)) ? 'stat'
+                        // v3.0.4 : 키 설정에서 십자키를 [단축키]로 바꿔도 메뉴 안 위·아래 이동이 막히지 않게,
+                        //          메뉴 창이 열려 있을 때는 십자키를 창 전환 대신 항목 이동에 남겨 둔다.
+                        const targetModal = (modal.id === 'menu-modal') ? null
+                            : (gpBinds.statWindow != null && just(gpBinds.statWindow)) ? 'stat'
                             : (gpBinds.skillWindow != null && just(gpBinds.skillWindow)) ? 'skill'
                             : (gpBinds.inventoryWindow != null && just(gpBinds.inventoryWindow)) ? 'inventory'
                             : ((gpBinds.menuWindow != null && just(gpBinds.menuWindow)) || just(16)) ? 'menu' : null;
@@ -6303,6 +6426,16 @@
                     return; // 팝업 중에는 게임 단축키를 막는다
                 }
             }
+            // v3.0.4 : 열린 창(인벤토리·키 설정 등) 안에서는 키보드 방향키로 항목을 옮긴다.
+            //          인벤토리는 ↓로 바로 목록에 내려가고 ←/→로 상단 탭을 전환한다.
+            if (!listeningAction && !lobbyActive && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                const openModal = getVisibleGamepadModal();
+                if (openModal && handleModalArrowNav(openModal, e.key)) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+
             const k = e.key.toLowerCase();
 
             // 로비에서 옵션/도감을 열어 둔 동안에는 게임용 단축키(I/스텟/스킬트리)를 막는다
@@ -8579,15 +8712,16 @@
 
         function chimeraTailWhipStrike(en) {
             const rear = (en.chimeraFacing || 0) + Math.PI;
-            const HALF = Math.PI * 0.42;    // 뒤쪽 부채꼴 (좌우 약 75°)
-            const RANGE = 156;
-            for (let k = 0; k < 14; k++) {
-                const a = rear + (k / 13 - 0.5) * 2 * HALF;
-                spawnParticles(en.x + Math.cos(a) * 52, en.y - 4 + Math.sin(a) * 32, k % 2 ? '#65a30d' : '#bef264', 2, 190, { gravity: 240, groundY: en.y + 10, bounces: 1 });
+            // v3.0.4 : 사거리 156 → 215px, 스윙 폭 120°(반각 60°)로 시원하게
+            const HALF = Math.PI / 3;       // 뒤쪽 120° 부채꼴 (좌우 60°)
+            const RANGE = 215;
+            for (let k = 0; k < 18; k++) {
+                const a = rear + (k / 17 - 0.5) * 2 * HALF;
+                spawnParticles(en.x + Math.cos(a) * 58, en.y - 4 + Math.sin(a) * 32, k % 2 ? '#65a30d' : '#bef264', 2, 210, { gravity: 240, groundY: en.y + 10, bounces: 1 });
             }
-            shockwaves.push({ x: en.x + Math.cos(rear) * 38, y: en.y - 4 + Math.sin(rear) * 28, r: 16, maxR: RANGE, color: '#a3e635', life: 0.26, maxLife: 0.26 });
+            // v3.0.4 : 바닥에 뜨는 초록 범위 링/부채꼴 예고는 뺐다 — 꼬리 모션과 독기 파티클만으로 보여 준다
             try { playSound('slash'); } catch (e) {}
-            screenShake = Math.max(screenShake, 6);
+            screenShake = Math.max(screenShake, 7);
             const ddx = player.x - en.x, ddy = player.y - en.y;
             const d = Math.hypot(ddx, ddy);
             if (d > RANGE) return;
@@ -8602,8 +8736,8 @@
             player.poisonTimer = Math.max(player.poisonTimer || 0, 3.4);
             player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
             const kbAng = Math.atan2(player.y - en.y, player.x - en.x);
-            player.kbVx = (player.kbVx || 0) + Math.cos(kbAng) * 150;
-            player.kbVy = (player.kbVy || 0) + Math.sin(kbAng) * 150;
+            player.kbVx = (player.kbVx || 0) + Math.cos(kbAng) * 170;
+            player.kbVy = (player.kbVy || 0) + Math.sin(kbAng) * 170;
             addFloatingText(player.x, player.y - 40, '🐍 독사 꼬리 채찍! 중독', '#a3e635');
         }
 
@@ -10938,41 +11072,43 @@
                 }
                 ctx.globalAlpha = 1;
             });
-            // v1.9.2 : 레이피어 '>' 뾰족한 찌르기 검기 (두꺼운 이중 화살촉 + 궤적 코어)
+            // v1.9.2 : 레이피어 '>' 뾰족한 찌르기 검기
+            // v3.0.4 : 소나무 가지처럼 두껍게 뻗던 두 날·이중 화살촉을 걷어내고,
+            //          가운데에 날카로운 흰색(#ffffff) 관통 코어가 길게 꽂히는 '진짜 찌르기'로 다듬었다.
+            //          화살촉은 진행할수록 커지지 않고, 처음이 가장 길고 선명하며 앞으로 나갈수록 좁아지며 사그라든다.
             thrustEffects.forEach(th => {
-                const k = Math.max(0, th.life / th.maxLife);
-                const grow = Math.min(1, (1 - k) * 3.6 + 0.45);
-                const len = th.length * grow;
+                const k = Math.max(0, th.life / th.maxLife);          // 1 → 0
+                const taper = 0.34 + k * 0.66;                        // 역방향 스케일링
+                const len = th.length * taper;
                 const px = Math.cos(th.angle), py = Math.sin(th.angle);
                 const nx = -py, ny = px;
-                ctx.globalAlpha = Math.min(1, k * 1.8);
-                // 궤적 줄기 : 끝으로 갈수록 밝아지는 픽셀 코어 + 아래위 두께
-                for (let d = 12; d <= len; d += 4) {
+                ctx.globalAlpha = Math.min(1, k * 1.9);
+                // 1) 궤적의 얄은 색 기운 — 코어 위아래로 한 겹만 (두꺼운 가지 금지)
+                for (let d = 6; d <= len * 0.92; d += 5) {
                     const sx = th.x + px * d, sy = th.y + py * d;
-                    fxPixel(sx, sy, d > len * 0.8 ? '#ffffff' : th.color);
-                    if (d < len * 0.66) fxPixel(sx + nx * 4, sy + ny * 4, th.color);
-                }
-                const tipX = th.x + px * len, tipY = th.y + py * len;
-                const arm = Math.max(20, Math.min(54, len * 0.46));
-                // 큰 '>' 화살촉 : 끝에서 뒤로 벌어지는 두꺼운 두 날
-                for (const side of [-1, 1]) {
-                    const ax = Math.cos(th.angle + side * 0.66), ay = Math.sin(th.angle + side * 0.66);
-                    for (let d = 0; d <= arm; d += 4) {
-                        const bx = tipX - ax * d, by = tipY - ay * d;
-                        fxPixel(bx, by, d < arm * 0.3 ? '#ffffff' : th.color);
-                        fxPixel(bx + nx * 4 * side, by + ny * 4 * side, th.color);
-                        fxPixel(bx - nx * 4 * side, by - ny * 4 * side, th.color);
-                        if (d > arm * 0.6) fxPixel(bx - ax * 4, by - ay * 4, th.color);
+                    if (d < len * 0.55) {
+                        fxPixel(sx + nx * 3, sy + ny * 3, th.color);
+                        fxPixel(sx - nx * 3, sy - ny * 3, th.color);
                     }
                 }
-                // 뒤쪽에 한 번 더 작은 '>' (이중 화살촉)
-                const tip2X = th.x + px * (len * 0.66), tip2Y = th.y + py * (len * 0.66);
+                // 2) 가운데 흰색 관통 코어 — 창대처럼 끝까지 꿰뚫는 한 줄
+                for (let d = 4; d <= len; d += 3) {
+                    const sx = th.x + px * d, sy = th.y + py * d;
+                    fxPixel(sx, sy, '#ffffff');
+                }
+                // 3) 코어 끝을 더 밝게 — 찌르는 순간의 날카로운 심지
+                for (let d = Math.max(4, len - 26); d <= len; d += 3) {
+                    const sx = th.x + px * d, sy = th.y + py * d;
+                    fxPixel(sx + nx * 1, sy + ny * 1, '#ffffff');
+                }
+                // 4) 얄은 화살촉 — 끝에서 뒤로 짧게 벌어지는 두 선 (진행할수록 작아진다)
+                const tipX = th.x + px * len, tipY = th.y + py * len;
+                const arm = Math.max(8, Math.min(24, len * 0.15)) * taper;
                 for (const side of [-1, 1]) {
-                    const ax = Math.cos(th.angle + side * 0.66), ay = Math.sin(th.angle + side * 0.66);
-                    for (let d = 0; d <= arm * 0.62; d += 4) {
-                        const bx = tip2X - ax * d, by = tip2Y - ay * d;
-                        fxPixel(bx, by, th.color);
-                        fxPixel(bx + nx * 4 * side, by + ny * 4 * side, th.color);
+                    const ax = Math.cos(th.angle + side * 0.42), ay = Math.sin(th.angle + side * 0.42);
+                    for (let d = 0; d <= arm; d += 3) {
+                        const bx = tipX - ax * d, by = tipY - ay * d;
+                        fxPixel(bx, by, d < arm * 0.55 ? '#ffffff' : th.color);
                     }
                 }
                 ctx.globalAlpha = 1;
@@ -12926,16 +13062,17 @@
                             en.x += (dx / dist) * spd * dt;
                             en.y += (dy / dist) * spd * dt;
                         }
-                        // v3.0.2 : 등 뒤에 바짝 붙으면 독사 꼬리가 짧은 전조 뒤 후방 부채꼴을 채찍질한다 (쿨타임)
-                        if (dist <= 152 && (en.chimeraTailCd || 0) <= 0) {
+                        // v3.0.2 : 등 뒤에 붙으면 독사 꼬리가 짧은 전조 뒤 후방 부채꼴을 채찍질한다 (쿨타임)
+                        // v3.0.4 : 사거리 215px·스윙 120°로 늘어난 만큼 발동 거리·각도도 맞춘다
+                        if (dist <= 215 && (en.chimeraTailCd || 0) <= 0) {
                             let rearDiff = Math.atan2(dy, dx) - ((en.chimeraFacing || 0) + Math.PI);
                             while (rearDiff > Math.PI) rearDiff -= Math.PI * 2;
                             while (rearDiff < -Math.PI) rearDiff += Math.PI * 2;
-                            if (Math.abs(rearDiff) <= Math.PI * 0.62) {
+                            if (Math.abs(rearDiff) <= Math.PI * 0.36) {
                                 en.chimeraTailWhip = { phase: 'windup', t: 0.34 };
                                 en.chimeraTailCd = 4.2;
                                 en.chimeraActionCd = Math.max(en.chimeraActionCd, 1.6);
-                                startAttackTelegraph(en, 0.34);
+                                // v3.0.4 : 바닥 예고 링/부채꼴은 그리지 않는다 — 꼬리 모션과 독기 파티클만
                                 addFloatingText(en.x, en.y - 74, '독사 꼬리가 뒤를 노린다!', '#a3e635');
                                 spawnParticles(en.x, en.y - 8, '#a3e635', 8, 130);
                                 try { playSound('rumble'); } catch (e) {}
@@ -15523,6 +15660,8 @@
         }
 
         function draw() {
+            // v3.0.4 : 상단 보스 HP 바는 일시정지 화면에서도 현재 상태를 유지한다
+            try { updateBossHpBar(); } catch (e) { console.error('boss-hp-hud:', e); }
             ctx.save();
             if (screenShake > 0) {
                 ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
@@ -17170,6 +17309,96 @@
             ctx.restore();
         }
 
+        // ==========================================
+        // v3.0.4 : 상단 중앙 보스 HP 바 — 보스 러시 · 모험 보스방 전용 (호드 모드 제외)
+        //   [보스 도트 얼굴] [이름 · %] [ █████ 체력바 █████ ] 한 줄, 보스가 2마리면 두 줄로 쌓는다.
+        //   폰 가로화면 시야를 가리지 않게 얇게(줄당 약 20px) 두고, 값이 바뀔 때만 DOM을 건드린다.
+        // ==========================================
+        const BOSS_UI_INFO = {
+            frost_queen:     { name: '서리여왕',    color: '#67e8f9', eye: '#ecfeff', crest: 'ice' },
+            chimera:         { name: '키메라',      color: '#fbbf24', eye: '#fef08a', crest: 'horn' },
+            death_knight:    { name: '데스나이트',  color: '#a78bfa', eye: '#ede9fe', crest: 'horn' },
+            abyss_lord:      { name: '심연의 군주', color: '#c084fc', eye: '#f5d0fe', crest: 'crown' },
+            hydra:           { name: '히드라',      color: '#4ade80', eye: '#dcfce7', crest: 'fin' },
+            tentacle:        { name: '텐타클',      color: '#38bdf8', eye: '#e0f2fe', crest: 'fin' },
+            salamander_king: { name: '샐러맨더킹',  color: '#fb923c', eye: '#ffedd5', crest: 'horn' }
+        };
+        // 보스별 픽셀 도트 얼굴 (16×16 그리드 · crispEdges)
+        function bossFaceSvg(type) {
+            const info = BOSS_UI_INFO[type] || { color: '#ef4444', eye: '#fecaca', crest: 'horn' };
+            const crest = info.crest;
+            let top = '';
+            if (crest === 'ice') {
+                top = '<rect x="2" y="0" width="2" height="4" fill="#bae6fd"/><rect x="12" y="0" width="2" height="4" fill="#bae6fd"/>'
+                    + '<rect x="4" y="3" width="1" height="2" fill="#7dd3fc"/><rect x="11" y="3" width="1" height="2" fill="#7dd3fc"/>';
+            } else if (crest === 'crown') {
+                top = '<rect x="3" y="0" width="10" height="2" fill="#facc15"/><rect x="3" y="0" width="2" height="3" fill="#facc15"/>'
+                    + '<rect x="7" y="0" width="2" height="3" fill="#fef08a"/><rect x="11" y="0" width="2" height="3" fill="#facc15"/>';
+            } else if (crest === 'fin') {
+                top = '<rect x="5" y="0" width="6" height="3" fill="#166534"/><rect x="7" y="0" width="2" height="2" fill="#86efac"/>';
+            } else {
+                top = '<rect x="2" y="1" width="2" height="4" fill="#fde68a"/><rect x="12" y="1" width="2" height="4" fill="#fde68a"/>'
+                    + '<rect x="3" y="4" width="1" height="1" fill="#fef3c7"/><rect x="12" y="4" width="1" height="1" fill="#fef3c7"/>';
+            }
+            return `<svg class="boss-hp-face" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${top}`
+                + `<rect x="4" y="3" width="8" height="10" fill="#0b1120"/>`
+                + `<rect x="5" y="4" width="6" height="8" fill="${info.color}"/>`
+                + `<rect x="5" y="4" width="6" height="2" fill="#0b1120" fill-opacity="0.45"/>`
+                + `<rect x="5" y="7" width="2" height="2" fill="#0b1120"/><rect x="9" y="7" width="2" height="2" fill="#0b1120"/>`
+                + `<rect x="5" y="7" width="1" height="1" fill="${info.eye}"/><rect x="10" y="7" width="1" height="1" fill="${info.eye}"/>`
+                + `<rect x="6" y="10" width="4" height="1" fill="#0b1120"/>`
+                + `<rect x="6" y="9" width="1" height="1" fill="${info.eye}"/><rect x="9" y="9" width="1" height="1" fill="${info.eye}"/>`
+                + `</svg>`;
+        }
+        function bossHudBossList() {
+            // 보스 러시와 모험 모드의 보스방에서만 — 호드·튜토리얼은 표시하지 않는다
+            if (gameMode === 'boss_rush') return enemies.filter(e => e.isBoss && e.hp > 0).slice(0, 2);
+            if (gameMode === 'adventure' && advRun && advRun.stageId) {
+                const st = ADV_STAGES[advRun.stageId];
+                const room = st && st.rooms[advRun.room];
+                if (room && room.bosses) return enemies.filter(e => e.isBoss && e.hp > 0).slice(0, 2);
+            }
+            return [];
+        }
+        let bossHudSig = '';
+        function updateBossHpBar() {
+            const hud = document.getElementById('boss-hp-hud');
+            if (!hud) return;
+            const bosses = bossHudBossList();
+            if (!bosses.length) {
+                if (bossHudSig !== '') { hud.innerHTML = ''; hud.classList.add('hidden'); bossHudSig = ''; }
+                return;
+            }
+            const rows = bosses.map(e => {
+                const info = BOSS_UI_INFO[e.type] || { name: '보스', color: '#ef4444', eye: '#fecaca', crest: 'horn' };
+                return {
+                    type: e.type, name: info.name, color: info.color,
+                    pct: Math.max(0, Math.min(100, Math.ceil((e.hp / Math.max(1, e.maxHp)) * 100)))
+                };
+            });
+            const sig = rows.map(r => r.type).join('|');
+            if (sig !== bossHudSig) {
+                hud.innerHTML = rows.map(r => `<div class="boss-hp-row" data-type="${r.type}" style="--bc:${r.color}">`
+                    + `${bossFaceSvg(r.type)}`
+                    + `<div class="boss-hp-body"><div class="boss-hp-top"><span class="boss-hp-name">${r.name}</span>`
+                    + `<span class="boss-hp-pct">${r.pct}%</span></div>`
+                    + `<div class="boss-hp-track"><div class="boss-hp-fill" style="width:${r.pct}%"></div></div></div></div>`).join('');
+                bossHudSig = sig;
+                hud.classList.remove('hidden');
+            }
+            // 체력 % 만 갱신 (구조는 그대로)
+            for (let i = 0; i < rows.length; i++) {
+                const row = hud.children[i];
+                if (!row) continue;
+                if (row.dataset.pct === String(rows[i].pct)) continue;
+                row.dataset.pct = String(rows[i].pct);
+                const fill = row.querySelector('.boss-hp-fill');
+                const pctEl = row.querySelector('.boss-hp-pct');
+                if (fill) fill.style.width = rows[i].pct + '%';
+                if (pctEl) pctEl.textContent = rows[i].pct + '%';
+            }
+        }
+
         function updateHUD() {
             document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
             document.getElementById('mp-bar').style.width = `${(player.mp / player.maxMp) * 100}%`;
@@ -18235,7 +18464,7 @@
             const rnd = advRng(seed);
             const props = [];
             const count = Math.round((WORLD_WIDTH * WORLD_HEIGHT) / 38000);
-            const startP = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 150, 120);
+            const startP = advRoomStartPoint(120);
             for (let i = 0; i < count; i++) {
                 let x = 0, y = 0, ok = false;
                 for (let k = 0; k < 16; k++) {
@@ -18263,6 +18492,13 @@
             return props;
         }
 
+        // v3.0.4 : 방 시작 지점 — 마름모 보스방은 아래 꼭짓점 구간이 너무 좁아
+        //          꼭대기 끝에서 조금 안쪽(가로 폭이 확보되는 지점)에서 시작한다.
+        function advRoomStartPoint(pad) {
+            const y = (advRoomShape && advRoomShape.kind === 'diamond') ? WORLD_HEIGHT * 0.79 : WORLD_HEIGHT - 150;
+            return advRoomPoint(WORLD_WIDTH / 2, y, pad || 46);
+        }
+
         function advBeginRoom(idx) {
             const st = ADV_STAGES[advRun.stageId];
             const room = st.rooms[idx];
@@ -18275,8 +18511,14 @@
             advRun.bossPos = null;
             advRun.timer = 0;
             advRun.tombWarned = false;
-            WORLD_WIDTH = isBossRoom ? (advRun.stageId === 'heart' ? 1560 : 1360) : (advRun.stageId === 'heart' ? 2100 : 1800);
-            WORLD_HEIGHT = isBossRoom ? (advRun.stageId === 'heart' ? 1160 : 1020) : (advRun.stageId === 'heart' ? 1500 : 1300);
+            // v3.0.4 : 묘지 마름모(◇) 보스방은 함정·데스나이트 패턴을 피할 공간이 너무 좁아
+            //          가로·세로를 1.3배(1360×1020 → 1768×1326)로 넓혔다.
+            WORLD_WIDTH = isBossRoom
+                ? (advRun.stageId === 'heart' ? 1560 : advRun.stageId === 'crypt' ? 1768 : 1360)
+                : (advRun.stageId === 'heart' ? 2100 : 1800);
+            WORLD_HEIGHT = isBossRoom
+                ? (advRun.stageId === 'heart' ? 1160 : advRun.stageId === 'crypt' ? 1326 : 1020)
+                : (advRun.stageId === 'heart' ? 1500 : 1300);
             // v2.4.0 : 방 형태(비사각형) + 형태에 맞춘 바닥/외벽 셸
             // v2.10.0 : 묘지는 방마다 형태를 새로 뽑는다 — 일반방은 넓은 십자형/ㅁ자 회랑, 보스방은 마름모(◇)
             let roomShapeKind = room.shape || st.shape || 'rect';
@@ -18293,7 +18535,7 @@
             // v2.3.0 : 지역별 방 기믹 · 함정 배치 (일반 방 중심, 보스방은 보조 1개) 
             try { advHazInit(st, idx); } catch (e) { advHazClear(); advReportError('hazard-init', e); }
             {
-                const sp = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 150, 46);
+                const sp = advRoomStartPoint(46);
                 player.x = sp.x;
                 player.y = sp.y;
             }
@@ -19446,7 +19688,7 @@
                 bubble: null, tide: null, fish: null,
                 freeze: { idle: 0, active: false, shakes: 0, lastDirX: 0, lastDirY: 0, lastShakeAt: 0, immune: 0, lastX: 0, lastY: 0, jitter: 0 }
             };
-            const startPt = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 150, 70);
+            const startPt = advRoomStartPoint(70);
             const gatePt = (advRun && advRun.gate) ? advRun.gate : advRoomPoint(WORLD_WIDTH / 2, 160, 70);
             hz.startPt = startPt; hz.gatePt = gatePt;
             const safeSpot = (x, y) => {
@@ -19603,19 +19845,16 @@
                         r: 18, speed: 58 + rnd() * 22
                     });
                 }
-                // 3) 망령을 소환하는 비석 — 보스방은 부숴도 15초 뒤 재생성된다
+                // 3) 망령을 소환하는 비석 — v3.0.4 : 보스방은 시작 시 1개만,
+                //    15초 무한 재생성을 없애고 '데스나이트 반피(50%) 때 딱 1번'만 다시 솟는다
                 hz.tombs = [];
                 if (isBoss) {
-                    const spots = [
-                        advRoomPoint(WORLD_WIDTH * 0.30, WORLD_HEIGHT * 0.52, 80),
-                        advRoomPoint(WORLD_WIDTH * 0.70, WORLD_HEIGHT * 0.52, 80)
-                    ];
-                    spots.forEach((p, i) => {
-                        hz.tombs.push({
-                            x: p.x, y: p.y, hp: 130, maxHp: 130, disabled: 0, respawn: 0,
-                            spawnTimer: 2.4 + i * 1.2, cycle: 4.4, boss: true,
-                            hitFlash: 0, ph: rnd() * 6.28, rise: 0
-                        });
+                    const p = advRoomPoint(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.30, 86);
+                    hz.tombs.push({
+                        x: p.x, y: p.y, hp: 130, maxHp: 130, disabled: 0, respawn: 0,
+                        spawnTimer: 2.4, cycle: 4.4, boss: true,
+                        hitFlash: 0, ph: rnd() * 6.28, rise: 0,
+                        halfRespawnPending: false, halfRespawnUsed: false
                     });
                 } else {
                     const nTomb = rnd() < 0.6 ? 2 : 1;
@@ -19823,23 +20062,30 @@
                 }
             }
 
-            // 3) 소환 비석 — 부수기 전까지 망령(보스방은 밴시도)을 소환. 보스방은 15초 뒤 재생성
+            // 3) 소환 비석 — 부수기 전까지 망령(보스방은 밴시도)을 소환한다.
+            //     v3.0.4 : 보스방 비석은 더 이상 15초마다 되살아나지 않는다.
+            //              부서진 뒤 데스나이트 체력이 50% 이하가 되면 딱 1번만 다시 솟는다.
             for (let i = 0; i < hz.tombs.length; i++) {
                 const tb = hz.tombs[i];
                 if (tb.hitFlash > 0) tb.hitFlash = Math.max(0, tb.hitFlash - dt);
                 if (tb.hp <= 0) {
-                    if (tb.boss) {
-                        tb.disabled = Math.max(0, (tb.disabled || 0) - dt);
-                        tb.respawn = Math.max(0, (tb.respawn || 0) - dt);
-                        if (tb.respawn <= 0) {
+                    if (tb.boss && tb.halfRespawnPending && !tb.halfRespawnUsed) {
+                        let bossRatio = -1;
+                        for (let e = 0; e < enemies.length; e++) {
+                            const ben = enemies[e];
+                            if (ben.isBoss && ben.hp > 0) { bossRatio = ben.hp / Math.max(1, ben.maxHp); break; }
+                        }
+                        if (bossRatio >= 0 && bossRatio <= 0.5) {
                             tb.hp = tb.maxHp;
                             tb.disabled = 0;
+                            tb.halfRespawnPending = false;
+                            tb.halfRespawnUsed = true;
                             tb.rise = 1;
                             tb.spawnTimer = 1.4;
                             spawnParticles(tb.x, tb.y, '#a855f7', 20, 165, { groundY: tb.y + 16, bounces: 2 });
                             spawnParticles(tb.x, tb.y, '#ddd6fe', 12, 130, { groundY: tb.y + 16, bounces: 1 });
                             shockwaves.push({ x: tb.x, y: tb.y, r: 8, maxR: 86, color: '#a855f7', life: 0.4, maxLife: 0.4 });
-                            addFloatingText(tb.x, tb.y - 76, '비석 재생성!', '#d8b4fe');
+                            addFloatingText(tb.x, tb.y - 76, '반피! 비석이 다시 솟는다!', '#d8b4fe');
                             try { playSound('levelup'); } catch (e) {}
                         }
                     }
@@ -19848,9 +20094,10 @@
                 if (tb.rise > 0) tb.rise = Math.max(0, tb.rise - dt * 1.5);
                 tb.spawnTimer -= dt;
                 if (tb.spawnTimer <= 0) {
+                    // v3.0.4 : 망령 + 밴시를 합쳐 동시에 최대 3마리까지만 (소환몹은 경험치·골드 0 유지)
                     const cap = 3;
                     let alive = 0;
-                    for (let e = 0; e < enemies.length; e++) if (enemies[e].summoned) alive++;
+                    for (let e = 0; e < enemies.length; e++) if (enemies[e].summoned && enemies[e].hp > 0) alive++;
                     if (alive >= cap) {
                         tb.spawnTimer = 1.1;
                     } else {
@@ -19935,12 +20182,17 @@
             spawnParticles(tb.x, tb.y - 26, '#a8a1c4', 8, 120, { groundY: tb.y + 14, bounces: 1 });
             if (tb.hp <= 0) {
                 tb.hp = 0;
-                if (tb.boss) { tb.disabled = 15; tb.respawn = 15; }
+                if (tb.boss) {
+                    // v3.0.4 : 무한 재생성 제거 — 반피(50%) 때 딱 1번만 다시 솟는다
+                    tb.halfRespawnPending = !tb.halfRespawnUsed;
+                    tb.disabled = 0;
+                    tb.respawn = 0;
+                }
                 else { tb.disabled = 999999; tb.respawn = 0; }
                 spawnParticles(tb.x, tb.y - 20, '#6b6485', 20, 180, { groundY: tb.y + 16, bounces: 2 });
                 spawnParticles(tb.x, tb.y - 20, '#c4b5fd', 14, 150, { groundY: tb.y + 16, bounces: 2 });
                 shockwaves.push({ x: tb.x, y: tb.y, r: 8, maxR: 90, color: '#a855f7', life: 0.32, maxLife: 0.32 });
-                addFloatingText(tb.x, tb.y - 82, tb.boss ? '비석 파괴! (15초 뒤 재생성)' : '비석 파괴!', '#e9d5ff');
+                addFloatingText(tb.x, tb.y - 82, tb.boss ? (tb.halfRespawnPending ? '비석 파괴! (보스 반피 때 1회 재생성)' : '비석 파괴!') : '비석 파괴!', '#e9d5ff');
                 screenShake = Math.max(screenShake, 6);
                 try { playSound('heavy'); } catch (e) {}
             } else {
@@ -22754,15 +23006,16 @@
                         ctx.fillStyle = k % 3 === 0 ? '#3a3746' : (k % 3 === 1 ? '#2a2833' : '#4b4759');
                         ctx.fillRect(Math.floor(rx2), Math.floor(ry2), 8, 6);
                     }
-                    if (tb.boss && tb.disabled > 0) {
+                    // v3.0.4 : 카운트다운 대신 '보스 반피 때 1회' 대기 상태만 알린다
+                    if (tb.boss && tb.halfRespawnPending && !tb.halfRespawnUsed) {
                         ctx.save();
                         ctx.globalAlpha = 0.9;
                         ctx.fillStyle = '#0b0910';
-                        ctx.fillRect(px - 34, py - 46, 68, 16);
+                        ctx.fillRect(px - 52, py - 46, 104, 16);
                         ctx.fillStyle = '#d8b4fe';
                         ctx.font = 'bold 10px "Noto Sans KR", sans-serif';
                         ctx.textAlign = 'center';
-                        ctx.fillText('재생성 ' + Math.ceil(tb.disabled) + 's', px, py - 34);
+                        ctx.fillText('보스 반피 때 1회 재생성', px, py - 34);
                         ctx.restore();
                     }
                     continue;
@@ -22835,7 +23088,7 @@
                     ctx.fillStyle = tb.boss ? '#c084fc' : '#c4b5fd';
                     ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(tb.boss ? '소환 비석 · 재생' : '소환 비석', px, top - 30);
+                    ctx.fillText(tb.boss ? (tb.halfRespawnUsed ? '소환 비석' : '소환 비석 · 반피 1회') : '소환 비석', px, top - 30);
                     ctx.restore();
                 }
                 if (tb.hp < tb.maxHp) {
