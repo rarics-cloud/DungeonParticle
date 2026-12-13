@@ -18335,7 +18335,7 @@
         //  4) 물고기떼 : 예고 뒤 한쪽에서 반대쪽으로 13마리가 가로지르며 밀침 + 소피해.
         //     보스방에서는 더 자주 나타난다.
         // =====================================================================
-        const ADV_SEA_WATER_COL = ['#0b7590', '#0f8aa6', '#17a2bb'];
+        const ADV_SEA_WATER_COL = ['#0c7b96', '#1190ac', '#1aa8c2'];
 
         // 방 경계까지의 거리(px) — 물이 차오르는 밴드 판정
         function advTideDistAt(x, y) {
@@ -18693,7 +18693,7 @@
                     if (d > edge) continue;
                     const bucket = d < td.depth * 0.34 ? 0 : (d < td.depth * 0.67 ? 1 : 2);
                     if (bucket !== lastBucket) {
-                        ctx.globalAlpha = [0.40, 0.31, 0.22][bucket];
+                        ctx.globalAlpha = [0.48, 0.36, 0.25][bucket];
                         ctx.fillStyle = ADV_SEA_WATER_COL[bucket];
                         lastBucket = bucket;
                     }
