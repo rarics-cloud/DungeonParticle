@@ -17795,10 +17795,25 @@
                     }
                 }
                 // 위·왼쪽 하이라이트, 아래·오른쪽 그림자로 두께감
-                g.fillStyle = '#5d5573'; g.fillRect(b.x1, b.y1, bw, 5);
-                g.fillStyle = '#0a0910'; g.fillRect(b.x1, b.y2 - 7, bw, 7);
-                g.fillStyle = '#48425a'; g.fillRect(b.x1, b.y1, 5, bh);
+                g.fillStyle = '#05050a';
+                g.fillRect(b.x1 - 3, b.y1 - 3, bw + 6, 3);
+                g.fillRect(b.x1 - 3, b.y2, bw + 6, 3);
+                g.fillRect(b.x1 - 3, b.y1, 3, bh);
+                g.fillRect(b.x2, b.y1, 3, bh);
+                g.fillStyle = '#8f86a8'; g.fillRect(b.x1, b.y1, bw, 3);
+                g.fillStyle = '#5d5573'; g.fillRect(b.x1, b.y1 + 3, bw, 5);
+                g.fillStyle = '#0a0910'; g.fillRect(b.x1, b.y2 - 8, bw, 8);
+                g.fillStyle = '#615a76'; g.fillRect(b.x1, b.y1, 5, bh);
                 g.fillStyle = '#0a0910'; g.fillRect(b.x2 - 5, b.y1, 5, bh);
+                // 보랏빛 이끼·결정 글린트 — 바닥과 구분되게
+                for (let k = 0; k < 26; k++) {
+                    const qx = b.x1 + 8 + dpHash(k, 3, 83) * (bw - 16);
+                    const qy = b.y1 + 10 + dpHash(k, 7, 89) * (bh - 20);
+                    g.globalAlpha = 0.35 + dpHash(k, 11, 97) * 0.4;
+                    g.fillStyle = k % 3 === 0 ? '#a855f7' : (k % 3 === 1 ? '#7c3aed' : '#6b6480');
+                    g.fillRect(Math.floor(qx), Math.floor(qy), 3, 3);
+                }
+                g.globalAlpha = 1;
                 // 안쪽에 나란히 놓인 석관 3개 + 해골 문양
                 const slabs = [0.24, 0.5, 0.76];
                 slabs.forEach((s, i) => {
@@ -19484,8 +19499,6 @@
                     if (perp < 30 && Math.abs(along - sc.pos) < 46 && sc.hitCd <= 0) {
                         sc.hitCd = 0.9;
                         advHazDamage(sc.dmg, p.x, p.y);
-                        player.kbVx = (player.kbVx || 0) + (sc.axis === 'h' ? sc.dir * 250 : 0);
-                        player.kbVy = (player.kbVy || 0) + (sc.axis === 'v' ? sc.dir * 250 : 0);
                         screenShake = Math.max(screenShake, 7);
                         spawnParticles(p.x, p.y, '#e2e8f0', 10, 150, { groundY: p.y + 10, bounces: 1 });
                     }
@@ -22347,12 +22360,22 @@
                 const hh = Math.round(78 * riseK), bodyW = 38;
                 const top = py + 14 - hh;
                 // v2.10.0 : 비석 위로 새어 나오는 보랏빛 기둥 — 멀리서도 '부술 수 있는 것'으로 읽힌다
-                ctx.globalAlpha = 0.10 + 0.05 * Math.sin(now / 420 + tb.ph);
-                const beam = ctx.createLinearGradient(px, top - 130, px, py + 14);
+                ctx.globalAlpha = 0.16 + 0.08 * Math.sin(now / 420 + tb.ph);
+                const beam = ctx.createLinearGradient(px, top - 150, px, py + 14);
                 beam.addColorStop(0, 'rgba(168,85,247,0)');
-                beam.addColorStop(1, 'rgba(168,85,247,0.85)');
+                beam.addColorStop(1, 'rgba(168,85,247,0.95)');
                 ctx.fillStyle = beam;
-                ctx.fillRect(px - 13, top - 130, 26, hh + 144);
+                ctx.fillRect(px - 16, top - 150, 32, hh + 164);
+                ctx.globalAlpha = 1;
+                // 기둥을 타고 오르는 혼불 티끌
+                for (let k = 0; k < 4; k++) {
+                    const ct = ((now * 0.00035 + k * 0.27 + tb.ph) % 1);
+                    const cx3 = px + Math.sin(now / 300 + k * 2.1 + tb.ph) * 10;
+                    const cy3 = top - ct * 110;
+                    ctx.globalAlpha = (1 - ct) * 0.7;
+                    ctx.fillStyle = k % 2 ? '#c084fc' : '#e9d5ff';
+                    ctx.fillRect(Math.floor(cx3), Math.floor(cy3), 3, 3);
+                }
                 ctx.globalAlpha = 1;
                 // 돌기둥 본체
                 for (let yy = top; yy < py + 14; yy += 6) {
