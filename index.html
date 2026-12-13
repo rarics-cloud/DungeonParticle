@@ -13585,7 +13585,7 @@
             // 은은한 뒤광 — 어떤 바닥 위에서도 글자 윤곽이 떠 보이게
             const gapX = bx + bw / 2, gapY = by + bh / 2;
             const halo = ctx.createRadialGradient(gapX, gapY, 6, gapX, gapY, bw * 0.55);
-            halo.addColorStop(0, 'rgba(253, 224, 71, 0.15)');
+            halo.addColorStop(0, 'rgba(253, 224, 71, 0.11)');
             halo.addColorStop(1, 'rgba(253, 224, 71, 0)');
             ctx.fillStyle = halo;
             ctx.fillRect(bx - bw * 0.2, by - bh * 0.8, bw * 1.4, bh * 2.6);
@@ -13611,9 +13611,9 @@
                 const color = LEVELUP_DOT_COLORS[((ci % LEVELUP_DOT_COLORS.length) + LEVELUP_DOT_COLORS.length) % LEVELUP_DOT_COLORS.length];
                 const twinkle = 0.68 + 0.32 * Math.sin(now * 0.012 + d.phase);
 
-                ctx.globalAlpha = (0.20 + 0.80 * e) * (0.78 + 0.22 * twinkle);
-                // 어두운 바탕점 — 흩어진 점들이어도 글자 형태가 잡히게
-                ctx.fillStyle = 'rgba(58, 30, 6, 0.62)';
+                ctx.globalAlpha = (0.22 + 0.78 * e) * (0.84 + 0.16 * twinkle);
+                // 어두운 바탕점 — 흩어진 점들이어도 글자 형태가 잡히게 (빛기둥 위에서도 읽히게)
+                ctx.fillStyle = 'rgba(48, 24, 4, 0.72)';
                 ctx.fillRect(px - 1, py - 1, S + 1, S + 1);
                 // 빛 입자 본체
                 ctx.fillStyle = color;
@@ -13715,11 +13715,11 @@
                 ctx.fillStyle = vg;
                 ctx.fillRect(b.x - 42, topY, 84, headY - topY + 6);
                 ctx.fillRect(b.x - 22, topY, 44, headY - topY + 6);
-                ctx.fillStyle = `rgba(255, 255, 255, ${0.26 * alpha})`;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.22 * alpha})`;
                 ctx.fillRect(b.x - 10, topY, 20, headY - topY + 6);
-                ctx.fillStyle = `rgba(255, 255, 255, ${0.48 * alpha})`;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.36 * alpha})`;
                 ctx.fillRect(b.x - 4, topY, 8, headY - topY + 6);
-                ctx.fillStyle = `rgba(255, 255, 255, ${0.55 * alpha})`;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.42 * alpha})`;
                 ctx.fillRect(b.x - 1, topY, 2, headY - topY + 6);
 
                 // 2) 기둥 가장자리를 픽셀 도트로 흔들어 '도트 빛기둥' 질감을 준다
