@@ -15758,6 +15758,8 @@
                     + (en.isMerman ? -(en.merLeapH || 0) * 64 : 0)
                     + (en.isSalamanderKing ? -(en.skJumpH || 0) * 96 : 0)
                     + (en.isAnemone ? Math.sin(en.aneWobble || 0) * 2.5 : 0)
+                    // v2.10.0 : 밴시는 땅에서 살짝 떠서 너울너울 부유한다
+                    + (en.isBanshee ? -10 + Math.sin((en.bsHair || 0) * 1.7) * 3.5 : 0)
                     // v2.7.0 : 새 20×20 스프라이트에 맞춘 발 위치 보정 (심연의 군주는 공중에 살짝 떠서 일렁인다)
                     + (en.isDeathKnight ? -9 : 0)
                     + (en.isAbyssLord ? -4 + Math.sin(performance.now() / 760) * 2 : 0);
@@ -17611,6 +17613,11 @@
             const inside = advPolyContains(shape.poly, x, y);
             const near = advPolyNearest(shape.poly, x, y);
             if (inside && near.d >= pad && !advBlockContains(shape, x, y, pad)) return { x: x, y: y };
+            // v2.10.0 : 묘실 블록 안이면 블록 밖 가장 가까운 회랑으로 (중심으로 밀지 않는다)
+            if (shape.block && advBlockContains(shape, x, y, pad)) {
+                const bf = advBlockFix(shape, x, y, pad);
+                if (advPolyContains(shape.poly, bf.x, bf.y) && !advBlockContains(shape, bf.x, bf.y, Math.max(4, pad * 0.8)) && advPolyNearest(shape.poly, bf.x, bf.y).d >= Math.min(pad, 20)) return bf;
+            }
             let sx = x, sy = y;
             if (!inside) { sx = near.x; sy = near.y; }
             const step = pad > 0 ? pad : 24;
@@ -17622,6 +17629,10 @@
                 if (advPolyContains(shape.poly, sx, sy) && advPolyNearest(shape.poly, sx, sy).d >= pad * 0.9 && !advBlockContains(shape, sx, sy, pad)) {
                     return { x: sx, y: sy };
                 }
+            }
+            if (shape.block) {
+                const bf2 = advBlockFix(shape, sx, sy, pad);
+                if (advPolyContains(shape.poly, bf2.x, bf2.y) && !advBlockContains(shape, bf2.x, bf2.y, Math.max(4, pad * 0.8))) return bf2;
             }
             // ㅁ자 회랑 : 중심이 묘실 블록 안이므로 가장 가까운 회랑 쪽으로 내보낸다
             if (shape.block) {
@@ -22300,6 +22311,14 @@
                 const tb = hz.tombs[i];
                 if (!onScreen(tb.x, tb.y, 110)) continue;
                 const px = Math.floor(tb.x), py = Math.floor(tb.y);
+                // v2.10.0 : 소환 비석 전용 바닥 오라 — 장식 묘비와 한눈에 구분된다
+                if (tb.hp > 0) {
+                    ctx.globalAlpha = 0.16 + 0.10 * Math.sin(now / 260 + tb.ph);
+                    ctx.fillStyle = tb.boss ? '#a855f7' : '#8b5cf6';
+                    ctx.beginPath(); ctx.ellipse(px, py + 18, 44, 16, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = 1;
+                    dpPixelRing(px, py + 18, 38, tb.boss ? '#d8b4fe' : '#c4b5fd', 10, 3, 0.34, 0.5);
+                }
                 ctx.globalAlpha = 0.4; ctx.fillStyle = '#000';
                 ctx.beginPath(); ctx.ellipse(px, py + 18, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
                 ctx.globalAlpha = 1;
@@ -22312,6 +22331,7 @@
                         ctx.fillRect(Math.floor(rx2), Math.floor(ry2), 8, 6);
                     }
                     if (tb.boss && tb.disabled > 0) {
+                        ctx.save();
                         ctx.globalAlpha = 0.9;
                         ctx.fillStyle = '#0b0910';
                         ctx.fillRect(px - 34, py - 46, 68, 16);
@@ -22319,7 +22339,7 @@
                         ctx.font = 'bold 10px "Noto Sans KR", sans-serif';
                         ctx.textAlign = 'center';
                         ctx.fillText('재생성 ' + Math.ceil(tb.disabled) + 's', px, py - 34);
-                        ctx.globalAlpha = 1;
+                        ctx.restore();
                     }
                     continue;
                 }
@@ -22365,7 +22385,17 @@
                     ctx.fillRect(px - bodyW / 2, top, bodyW, hh);
                     ctx.globalAlpha = 1;
                 }
-                // 체력 바
+                // 체력 바 + 이름표 — 소환 비석임을 바로 알 수 있게
+                if (tb.hp > 0) {
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(11,9,16,0.82)';
+                    ctx.fillRect(px - 38, top - 34, 76, 14);
+                    ctx.fillStyle = tb.boss ? '#c084fc' : '#c4b5fd';
+                    ctx.font = 'bold 9px "Noto Sans KR", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(tb.boss ? '소환 비석 · 재생' : '소환 비석', px, top - 23);
+                    ctx.restore();
+                }
                 if (tb.hp < tb.maxHp) {
                     const bw = 44;
                     ctx.fillStyle = '#0b0910'; ctx.fillRect(px - bw / 2, top - 12, bw, 6);
@@ -22513,26 +22543,27 @@
         // v2.10.0 : 영혼불에 조작이 뒤집힌 동안 머리 위에 ↔ 표시
         function drawReverseIndicator(now) {
             if (!player || (player.reverseTimer || 0) <= 0) return;
-            const px = Math.floor(player.x), py = Math.floor(player.y) - 58;
-            const blink = 0.55 + 0.45 * Math.abs(Math.sin(now / 130));
+            const px = Math.floor(player.x), py = Math.floor(player.y) - 66;
+            const blink = 0.72 + 0.28 * Math.abs(Math.sin(now / 120));
             ctx.save();
             ctx.globalAlpha = blink;
-            ctx.fillStyle = '#0b2b31';
-            ctx.fillRect(px - 26, py - 12, 52, 22);
+            ctx.fillStyle = 'rgba(8,32,38,0.9)';
+            ctx.fillRect(px - 40, py - 16, 80, 30);
             ctx.fillStyle = '#a5f3fc';
-            ctx.fillRect(px - 24, py - 10, 48, 2);
-            ctx.fillRect(px - 24, py + 8, 48, 2);
+            ctx.fillRect(px - 40, py - 16, 80, 2);
+            ctx.fillRect(px - 40, py + 12, 80, 2);
+            ctx.fillRect(px - 40, py - 16, 2, 30);
+            ctx.fillRect(px + 38, py - 16, 2, 30);
             // 좌우 화살표 ↔
             ctx.fillStyle = '#67e8f9';
-            ctx.fillRect(px - 20, py - 4, 16, 4);
-            ctx.fillRect(px + 4, py - 4, 16, 4);
-            ctx.fillRect(px - 24, py - 7, 5, 10);
-            ctx.fillRect(px + 19, py - 7, 5, 10);
-            ctx.globalAlpha = 1;
+            ctx.fillRect(px - 30, py - 5, 22, 6);
+            ctx.fillRect(px + 8, py - 5, 22, 6);
+            ctx.fillRect(px - 35, py - 9, 7, 14);
+            ctx.fillRect(px + 28, py - 9, 7, 14);
             ctx.fillStyle = '#e0f2fe';
-            ctx.font = 'bold 9px "Noto Sans KR", sans-serif';
+            ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('조작 반전 ' + (player.reverseTimer).toFixed(1) + 's', px, py - 16);
+            ctx.fillText('조작 반전 ' + (player.reverseTimer).toFixed(1) + 's', px, py - 19);
             ctx.restore();
         }
 
