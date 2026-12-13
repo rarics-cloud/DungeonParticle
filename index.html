@@ -8158,6 +8158,7 @@
                 abyssGrabTimer: 0,
                 abyssGrabAngle: 0,
                 abyssGrabReachDist: 0,
+                abyssGrabAimDist: 0,
                 abyssGrabbedPlayer: false,
                 abyssThrowVx: 0,
                 abyssThrowVy: 0,
@@ -13484,8 +13485,9 @@
                         } else if (en.abyssGrabState === 'reach') {
                             en.abyssGrabTimer -= dt * rate;
                             const progress = 1 - Math.max(0, en.abyssGrabTimer / 0.25);
-                            // v2.9.2 : 두 팔이 ( ) 아치로 더 길게 뻗는다
-                            en.abyssGrabReachDist = ABYSS_GRAB_REACH * Math.sin(progress * Math.PI * 0.5);
+                            // v2.9.2 : 기억한 목표 거리까지 ( ) 아치로 뻗는다
+                            const aimDist = en.abyssGrabAimDist || ABYSS_GRAB_REACH;
+                            en.abyssGrabReachDist = aimDist * Math.sin(progress * Math.PI * 0.5);
                             const handsNow = abyssGrabHandPos(en);
                             const caughtL = Math.hypot(player.x - handsNow.l.x, player.y - handsNow.l.y) <= ABYSS_GRAB_HALF;
                             const caughtR = Math.hypot(player.x - handsNow.r.x, player.y - handsNow.r.y) <= ABYSS_GRAB_HALF;
@@ -13532,7 +13534,7 @@
                             }
                         } else if (en.abyssGrabState === 'throw') {
                             en.abyssGrabTimer -= dt * rate;
-                            en.abyssGrabReachDist = Math.max(0, (en.abyssGrabTimer / 0.22) * ABYSS_GRAB_REACH);
+                            en.abyssGrabReachDist = Math.max(0, (en.abyssGrabTimer / 0.22) * (en.abyssGrabAimDist || ABYSS_GRAB_REACH));
                             if (en.abyssGrabTimer <= 0) {
                                 en.abyssGrabState = 'none';
                                 en.abyssGrabReachDist = 0;
@@ -13604,6 +13606,9 @@
                             startAttackTelegraph(en, 0.38);
                             en.abyssGrabAngle = Math.atan2(dy, dx);
                             en.abyssGrabReachDist = 0;
+                            // v2.9.2 : 두 손이 플레이어 위치에서 멈추게 잡기 목표 거리를 기억한다
+                            //          (최대 사거리 156px까지 길게 뻗지만, 가까이 있으면 그 자리를 덮칩니다)
+                            en.abyssGrabAimDist = Math.max(70, Math.min(ABYSS_GRAB_REACH, dist + 10));
                             en.abyssGrabbedPlayer = false;
                             // 스킬명 비표시
                             playSound('magic');
