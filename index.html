@@ -18666,7 +18666,7 @@
                 } else if (v.state === 'formed') {
                     const bob = Math.sin(v.drift * 2.4) * 4;
                     const grow = Math.min(1, Math.max(0.15, (3.4 - v.life) * 3.4));
-                    dpPixelBubble(v.x, v.y - 20 + bob, v.r * (0.5 + 0.5 * grow), now, v.ph, 0.95);
+                    dpPixelBubble(v.x, v.y - 20 + bob, v.r * (0.62 + 0.55 * grow), now, v.ph, 0.95);
                 }
             }
         }
@@ -18786,7 +18786,7 @@
             const hz = advHaz;
             if (!hz || !hz.bubble || !hz.bubble.trap) return;
             const bob = Math.sin(now / 260) * 3;
-            dpPixelBubble(player.x, player.y - 14 + bob, 34, now, 1.7, 1);
+            dpPixelBubble(player.x, player.y - 14 + bob, 44, now, 1.7, 1);
             const tr = hz.bubble.trap;
             ctx.globalAlpha = 0.8 + 0.2 * Math.sin(now / 150);
             ctx.fillStyle = '#e0f2fe';
