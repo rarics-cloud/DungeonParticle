@@ -3642,8 +3642,8 @@
                 const out = [];
                 for (let i = 1; i <= N; i++) {
                     const f = i / N;
-                    // 여러 마디가 이어지는 사인 물결 — 한 몸이 S자로 휘적이는 느낌
-                    const wave = Math.sin(f * Math.PI * 2.35 - phase) * amp * (0.16 + 0.84 * f);
+                    // 여러 마디가 이어지는 사인 물결 — 한 몸이 S자로 휘적이는 느낌 (1.5파장)
+                    const wave = Math.sin(f * Math.PI * 3.0 - phase) * amp * (0.16 + 0.84 * f);
                     out.push({
                         x: hubX + ux * f * LEN + sx * wave,
                         y: hubY + uy * f * LEN + sy * wave - lift * Math.pow(f, 1.5),
@@ -3654,8 +3654,8 @@
             };
             // 채찍은 부채꼴을 좌→우로 훑는다 (전조에는 뒤에서 천천히 꿈틀)
             const swing = windup ? Math.sin(t * 7.5) * 0.12 : (0.5 - prog) * Math.PI * 0.62;
-            const phase = windup ? t * 6.6 : t * 18;
-            const amp = (windup ? 13 : 21) * K;
+            const phase = windup ? t * 6.6 : t * 14;
+            const amp = (windup ? 16 : 26) * K;
             const lift = windup ? (16 + 18 * prog) * K + Math.sin(t * 9) * 4 : (1 - prog) * 10 * K;
             const pts = tailPts(swing, phase, lift, amp);
             ctx.save();
@@ -3664,7 +3664,7 @@
                 // 잔상 — 조금 전 스윙 각도의 꼬리를 옅게 겹쳐 궤적을 만든다 (뻣뻣한 아크선 대신)
                 for (let g = 1; g <= 2; g++) {
                     const gp = Math.max(0, prog - g * 0.12);
-                    const ghost = tailPts((0.5 - gp) * Math.PI * 0.62, t * 18 - g * 1.1, 0, 20 * K);
+                    const ghost = tailPts((0.5 - gp) * Math.PI * 0.62, t * 14 - g * 0.9, 0, 24 * K);
                     ctx.globalAlpha = 0.22 / g;
                     ctx.fillStyle = '#a3e635';
                     ghost.forEach(p2 => {
