@@ -13488,9 +13488,8 @@
             ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000']
         };
         const LEVELUP_BADGE_TEXT = 'LEVEL UP!';
-        const LEVELUP_BADGE_SCALE = 4;      // 글리프 1픽셀 = 4월드 px (입자 사이 간격이 보이는 크기)
-        const LEVELUP_DOT_CORE = 2;         // 입자 하나의 밝은 심지 크기 — 4px 칸 안에서 '점'으로 읽힌다
-        const LEVELUP_DOT_COLORS = ['#ffffff', '#fffbeb', '#fef9c3', '#fde047', '#fbbf24'];
+        const LEVELUP_BADGE_SCALE_MAX = 5;  // 폰처럼 카메라가 줌아웃된 화면에서도 입자 간격이 보이게 보정
+        const LEVELUP_DOT_COLORS = ['#ffffff', '#fffbeb', '#ffffff', '#fef9c3', '#fde047', '#fbbf24'];
         const LEVELUP_BADGE_COLS = LEVELUP_BADGE_TEXT.length * (LEVELUP_GLYPH_W + 1) - 1;
         const LEVELUP_BADGE_W = LEVELUP_BADGE_COLS + 2;   // 글리프 px 단위 폭
         const LEVELUP_BADGE_H = LEVELUP_GLYPH_H + 2;
@@ -13532,6 +13531,12 @@
             return dots;
         }
 
+        // 화면에서 글리프 1칸이 약 3.2px가 되도록 카메라 줌을 되돌려 보정한다.
+        // (폰 가로모드 0.64배에서도 입자가 '점'으로 읽히고, 주변 입자와 구분된다)
+        function getLevelUpBadgeScale() {
+            return Math.max(3, Math.min(LEVELUP_BADGE_SCALE_MAX, Math.round(3.2 / getCameraZoom())));
+        }
+
         // 모험·호드에서 미사용 포인트가 남아 있는 동안만 배지를 띄운다.
         // (판 시작 직후 Lv.1 기본 SP 1개는 '레벨업'이 아니므로 배지를 띄우지 않는다)
         function isLevelUpBadgeActive() {
@@ -13549,7 +13554,8 @@
                 return;
             }
             const dots = getLevelUpBadgeDots();
-            const S = LEVELUP_BADGE_SCALE;
+            const S = getLevelUpBadgeScale();
+            const core = Math.max(2, S - 2);        // 칸 안에서 1~2px 간격이 남도록
             const bw = LEVELUP_BADGE_W * S;
             const bh = LEVELUP_BADGE_H * S;
             const bob = Math.sin(now * 0.0035) * 2;                 // 둥실둥실 떠 있는 느낌
@@ -13605,13 +13611,13 @@
                 const color = LEVELUP_DOT_COLORS[((ci % LEVELUP_DOT_COLORS.length) + LEVELUP_DOT_COLORS.length) % LEVELUP_DOT_COLORS.length];
                 const twinkle = 0.68 + 0.32 * Math.sin(now * 0.012 + d.phase);
 
-                ctx.globalAlpha = (0.18 + 0.82 * e) * (0.70 + 0.30 * twinkle);
+                ctx.globalAlpha = (0.20 + 0.80 * e) * (0.78 + 0.22 * twinkle);
                 // 어두운 바탕점 — 흩어진 점들이어도 글자 형태가 잡히게
                 ctx.fillStyle = 'rgba(58, 30, 6, 0.62)';
                 ctx.fillRect(px - 1, py - 1, S + 1, S + 1);
                 // 빛 입자 본체
                 ctx.fillStyle = color;
-                ctx.fillRect(px + d.jx, py + d.jy, LEVELUP_DOT_CORE + 1, LEVELUP_DOT_CORE + 1);
+                ctx.fillRect(px + d.jx, py + d.jy, core, core);
                 // 하얀 심지
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(px + d.jx, py + d.jy, 1, 1);
@@ -13707,28 +13713,54 @@
                 vg.addColorStop(0.86, `rgba(255, 253, 224, ${0.17 * alpha})`);
                 vg.addColorStop(1, `rgba(255, 255, 255, ${0.30 * alpha})`);
                 ctx.fillStyle = vg;
-                ctx.fillRect(b.x - 30, topY, 60, headY - topY + 6);
-                ctx.fillRect(b.x - 15, topY, 30, headY - topY + 6);
-                ctx.fillStyle = `rgba(255, 255, 255, ${0.30 * alpha})`;
-                ctx.fillRect(b.x - 6, topY, 12, headY - topY + 6);
-                ctx.fillStyle = `rgba(255, 255, 255, ${0.52 * alpha})`;
-                ctx.fillRect(b.x - 2, topY, 4, headY - topY + 6);
+                ctx.fillRect(b.x - 42, topY, 84, headY - topY + 6);
+                ctx.fillRect(b.x - 22, topY, 44, headY - topY + 6);
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.26 * alpha})`;
+                ctx.fillRect(b.x - 10, topY, 20, headY - topY + 6);
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.48 * alpha})`;
+                ctx.fillRect(b.x - 4, topY, 8, headY - topY + 6);
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.55 * alpha})`;
+                ctx.fillRect(b.x - 1, topY, 2, headY - topY + 6);
 
-                // 2) 빛줄기 입자 — 기둥 안을 아래로 빠르게 흘러내리는 픽셀 줄기
-                for (let k = 0; k < 26; k++) {
+                // 2) 기둥 가장자리를 픽셀 도트로 흔들어 '도트 빛기둥' 질감을 준다
+                const colH = headY - topY + 6;
+                for (let k = 0; k < 34; k++) {
+                    const hx = fxHash(k + 101, b.seed);
+                    const hy = fxHash(k + 211, b.seed);
+                    const side = hx < 0.5 ? -1 : 1;
+                    const dotX = b.x + side * (6 + hy * 34);
+                    const dotY = topY + ((hy * 977 + (now - b.born) * (0.10 + hx * 0.22)) % colH);
+                    const flick = fxHash(k + Math.floor(now / 60), b.seed + 7);
+                    if (flick < 0.42) continue;
+                    ctx.globalAlpha = alpha * (0.18 + 0.55 * flick);
+                    ctx.fillStyle = hx < 0.5 ? '#ffffff' : '#fef9c3';
+                    ctx.fillRect(Math.floor(dotX / 4) * 4, Math.floor(dotY / 4) * 4, 4, 4);
+                }
+
+                // 3) 빛줄기 입자 — 기둥 안을 아래로 빠르게 흘러내리는 픽셀 줄기
+                for (let k = 0; k < 34; k++) {
                     const h1 = fxHash(k, b.seed);
                     const h2 = fxHash(k + 31, b.seed);
                     const h3 = fxHash(k + 67, b.seed + 3);
-                    const speed = 640 + h2 * 900;
+                    const speed = 700 + h2 * 1100;
                     const travel = (now - b.born) * speed / 1000 + h3 * span;
                     const py = topY + (travel % span);
                     if (py > headY) continue;
-                    const px = b.x + (h1 - 0.5) * 30;
-                    const flick = fxHash(k + Math.floor(now / 70), b.seed);
-                    if (flick < 0.16) continue;
-                    ctx.globalAlpha = alpha * (0.30 + 0.70 * flick);
-                    ctx.fillStyle = h1 < 0.55 ? '#ffffff' : (h1 < 0.85 ? '#fef9c3' : '#fde68a');
-                    ctx.fillRect(Math.floor(px), Math.floor(py), h1 < 0.3 ? 3 : 2, h1 < 0.35 ? 11 : 6);
+                    const px = b.x + (h1 - 0.5) * 44;
+                    const flick = fxHash(k + Math.floor(now / 55), b.seed);
+                    if (flick < 0.12) continue;
+                    ctx.globalAlpha = alpha * (0.45 + 0.55 * flick);
+                    ctx.fillStyle = h1 < 0.6 ? '#ffffff' : (h1 < 0.88 ? '#fffde7' : '#fde68a');
+                    ctx.fillRect(Math.floor(px), Math.floor(py), h1 < 0.35 ? 4 : 3, h1 < 0.3 ? 18 : (h1 < 0.7 ? 11 : 6));
+                }
+
+                // 4) 하강 중인 선단(빛기둥 끝)이 내려오는 게 보이게
+                if (fall < 1) {
+                    ctx.globalAlpha = alpha * 0.9;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(b.x - 16, headY - 4, 32, 8);
+                    ctx.globalAlpha = alpha * 0.5;
+                    ctx.fillRect(b.x - 27, headY - 2, 54, 4);
                 }
 
                 // 3) 착지 뒤 — 발밑 빛 웅덩이와 캐릭터를 스치는 빛
