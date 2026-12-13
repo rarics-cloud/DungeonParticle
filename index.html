@@ -3421,9 +3421,9 @@
                     const gy = sp.startY + (sp.ty - sp.startY) * gt;
                     const hgt = Math.sin(gt * Math.PI);
                     ctx.save();
-                    ctx.globalAlpha = 0.32 * (1 - hgt * 0.5);
+                    ctx.globalAlpha = 0.42 * (1 - hgt * 0.45);
                     ctx.fillStyle = '#000';
-                    ctx.beginPath(); ctx.ellipse(gx, gy, 20 * (1 - hgt * 0.3), 8 * (1 - hgt * 0.3), 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(gx, gy, 24 * (1 - hgt * 0.3), 10 * (1 - hgt * 0.3), 0, 0, Math.PI * 2); ctx.fill();
                     ctx.globalAlpha = 1;
                     drawTrident(sp.x, sp.y, (sp.drawAng !== undefined ? sp.drawAng : (sp.spinAng || 0)), 1.12);
                     if (Math.random() < 0.85) emitSpark(sp.x, sp.y, (Math.random() - 0.5) * 50, 20 + Math.random() * 50, FIRE[(Math.random() * FIRE.length) | 0], 0.2 + Math.random() * 0.2, 3);
@@ -11947,7 +11947,7 @@
                                 width: 20,
                                 arcHalf: 160 * Math.PI / 360
                             });
-                            shockwaves.push({ x: en.x, y: en.y, r: 20, maxR: 152, color: '#f97316', life: 0.26, maxLife: 0.26 });
+                            shockwaves.push({ x: en.x, y: en.y, r: 16, maxR: 74, color: '#f97316', life: 0.24, maxLife: 0.24 });
                             for (let f = 0; f < 30; f++) {
                                 const a = en.skAimAngle + (Math.random() - 0.5) * (160 * Math.PI / 180);
                                 const rr = 70 + Math.random() * 84;
@@ -14093,7 +14093,7 @@
 
                 if (en.isBoss) {
                     const barW = 76;
-                    const barY = en.y - (en.isSalamanderKing ? Math.round(en.scale * 13.5) : 48);
+                    const barY = en.y - (en.isSalamanderKing ? (Math.round(en.scale * 13.5) + Math.round((en.skJumpH || 0) * 96)) : 48);
                     ctx.fillStyle = '#0f172a';
                     ctx.fillRect(en.x - barW / 2, barY, barW, 7);
                     ctx.fillStyle = '#f43f5e';
