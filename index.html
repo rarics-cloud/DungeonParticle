@@ -1992,8 +1992,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.2.1';
-        const GAME_BUILD_NUMBER = '20261213.2';
+        const GAME_BUILD_VERSION = 'v2.2.2';
+        const GAME_BUILD_NUMBER = '20261213.3';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4656,11 +4656,11 @@
         // ===== 보스 러시 난이도 (v1.6) =====
         const BOSS_RUSH_DIFFICULTIES = {
             easy:   { label: 'EASY',   ko: '이지',   color: '#4ade80', short: '패턴 입문',   speedBoss: 1.0,  speedMob: 1.0,  rate: 1.0,  scaleStats: false,
-                      desc: '보스 이동·스킬/패턴 1.0배 · 체력/공격 스케일 없음' },
+                      desc: '보스 이동·스킬/패턴 1.0배 · 레벨 스케일 절반' },
             normal: { label: 'NORMAL', ko: '노말',   color: '#38bdf8', short: '기존 밸런스', speedBoss: 1.38, speedMob: 1.28, rate: 1.28, scaleStats: true,
-                      desc: '보스 이속 1.38배 · 패턴 1.28배 · 2층부터 HP/공격 스케일' },
+                      desc: '보스 이속 1.38배 · 패턴 1.28배 · 레벨 비례 HP/공격 스케일' },
             hard:   { label: 'HARD',   ko: '하드',   color: '#f43f5e', short: '쉴 틈 없음',  speedBoss: 1.85, speedMob: 1.6,  rate: 1.8,  scaleStats: true,
-                      desc: '보스가 플레이어 속도에 근접 · 패턴 1.8배 난사 · HP/공격 스케일' }
+                      desc: '보스가 플레이어 속도에 근접 · 패턴 1.8배 난사 · 레벨 비례 HP/공격 스케일' }
         };
         const BOSS_RUSH_DIFF_ORDER = ['easy', 'normal', 'hard'];
         let bossRushDifficulty = 'normal';
@@ -4673,9 +4673,11 @@
             return BOSS_RUSH_DIFFICULTIES[bossRushDifficulty] || BOSS_RUSH_DIFFICULTIES.normal;
         }
         // 보스 스킬/패턴 진행 속도 배율 (일반 모드에서는 1)
-        function getBossRushPatternRate() {
-            if (gameMode !== 'boss_rush') return 1;
-            return getBossRushConfig().rate;
+        // v2.2.2 : 모험 모드 보스는 advScaleEnemy가 정한 en.patternRate를 곱한다
+        function getBossRushPatternRate(en) {
+            let rate = gameMode === 'boss_rush' ? getBossRushConfig().rate : 1;
+            if (en && en.patternRate) rate *= en.patternRate;
+            return rate;
         }
 
         function openModeSelect(fromMenu) {
@@ -7605,13 +7607,15 @@
             } else {
                 en.speed *= cfg.speedMob + ramp;
             }
-            if (!cfg.scaleStats || floor <= 1) return;
-            const step = floor - 1;
-            const hpMul = 1 + step * 0.12;
-            const dmgMul = 1 + step * 0.04;
-            en.maxHp = Math.round(en.maxHp * hpMul);
+            // v2.2.2 : 층수(floor) 대신 플레이어 레벨 비례 스케일링으로 통일 (일반 몹 Lv.25 / 보스 Lv.40 상한)
+            // Normal·Hard는 레벨당 HP +7% · 공격 +3%, Easy는 입문용으로 절반(+3.5% / +1.5%)
+            const lvSteps = Math.max(0, Math.min(player.lv || 1, en.isBoss ? 40 : 25) - 1);
+            if (lvSteps <= 0) return;
+            const hpRate = bossRushDifficulty === 'easy' ? 0.035 : 0.07;
+            const dmgRate = bossRushDifficulty === 'easy' ? 0.015 : 0.03;
+            en.maxHp = Math.round(en.maxHp * (1 + lvSteps * hpRate));
             en.hp = en.maxHp;
-            en.dmg = Math.round(en.dmg * dmgMul);
+            en.dmg = Math.max(1, Math.round(en.dmg * (1 + lvSteps * dmgRate)));
         }
 
         function pickSafeBossRushPos(preferX, preferY, minDist = 250) {
@@ -10964,7 +10968,7 @@
                 }
 
                 if (en.type === 'hydra') {
-                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate();
+                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate(en);
                     en.hydraPhase += dt * 4.5 * rate;
                     // 머리 뻗기 부드러운 복귀 기본값
                     if (en.hydraState !== 'stretch_strike') {
@@ -11110,7 +11114,7 @@
                     }
                 } else if (en.type === 'chimera') {
                     // 키메라 보스 AI: 1) 원거리 급습 2) 독 투사체 발사 3) 전방 180도 할퀴기
-                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate();
+                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate(en);
                     if (en.chimeraLungeTimer > 0) {
                         en.chimeraLungeTimer -= dt;
                         en.x += en.chimeraLungeVx * dt * rate;
@@ -11189,7 +11193,7 @@
                     // 0) 거대한 낫을 전방으로 날렸다가 다시 돌아오게 하기(타격범위 예고 선표시)
                     // 1) 낫을 크게 회전하면서 전진
                     // 2) 검은 빨아들이는 구멍 생성
-                    const rate = (en.slowTimer > 0 ? 0.65 : 1) * getBossRushPatternRate();
+                    const rate = (en.slowTimer > 0 ? 0.65 : 1) * getBossRushPatternRate(en);
                     if (en.dkSpinHitCd > 0) en.dkSpinHitCd = Math.max(0, en.dkSpinHitCd - dt);
 
                     if (en.dkSpinAdvanceTimer > 0) {
@@ -11275,7 +11279,7 @@
                     // 0) 주변으로 삼각형 얼음파도 방출
                     // 1) 랜덤 위치에 블리자드 장판 다발 낙하
                     // 2) 플레이어 이동 경로/주변에 랜덤 얼음벽 생성
-                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate();
+                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate(en);
                     if (dist > 110) {
                         en.x += (dx / dist) * spd * dt;
                         en.y += (dy / dist) * spd * dt;
@@ -11370,7 +11374,7 @@
                     // v2.0 텐타클(거대 갑오징어) 보스 AI — 4패턴 (v2.1.1 : 무작위 순서로 발동)
                     // 1) 8방향 중 무작위 2방향 긴 다리 뻗기  2) 점프 후 착지 + 360° 파도
                     // 3) 270° 먹물 발사(피격 시 화면 흐림)   4) 다리를 쭉 뻗고 360° 회전 전진
-                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate();
+                    const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate(en);
                     en.tentPhase += dt * 3.4 * rate;
                     const T = en.tentState || 'idle';
                     const aimAng = dist > 1 ? Math.atan2(dy, dx) : en.tentAngle;
@@ -11680,7 +11684,7 @@
                     // 1) 기존 원형 장판 범위 내에서 돌았다가 돌아오는 궤도 돌진
                     // 2) 근거리에서 팔을 쭉 뻗어 플레이어를 잡고 던지는 패턴
                     // 3) 기존 원형 광역기 & 무차별 낙뢰
-                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate();
+                    const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate(en);
                     if (en.abyssOrbitHitCd > 0) en.abyssOrbitHitCd = Math.max(0, en.abyssOrbitHitCd - dt);
                     if (en.abyssGrabCd > 0) en.abyssGrabCd = Math.max(0, en.abyssGrabCd - dt * rate);
 
@@ -12343,9 +12347,9 @@
 
                 // 허수아비에 유인된 동안은 플레이어 접촉 피해 없음 (dist는 유인 대상까지의 거리)
                 // v1.9 : 혼란·공포 상태의 일반 몹은 플레이어를 공격하지 않는다
-                // v1.9.4 : 보스는 접촉 피해 대신 전조 있는 근접 휘두르기로 플레이어를 공격한다
-                // v2.1.4 : 일반 몹 몸통 접촉(단순 이동 충돌)은 저스트 회피 대상에서 제외 — 실제 공격 모션(하피·가고일 급습, 머맨 도약 등)만 저스트 회피가 된다
-                if (!lureT && !confused && !feared && !en.isBoss && !en.isAnemone && dist < en.radius + 16) {
+                // v2.2.2 : 보스도 몸통에 닿으면 접촉 피해를 입힌다 (v1.9.4의 접촉 면제 되돌림)
+                // v2.1.4 : 일반 몹·보스 몸통 접촉(단순 이동 충돌)은 저스트 회피 대상에서 제외 — 실제 공격 모션(하피·가고일 급습, 머맨 도약 등)만 저스트 회피가 된다
+                if (!lureT && !confused && !feared && !en.isAnemone && dist < en.radius + 16) {
                     if (player.invuln <= 0) {
                         if (en.isSpider || en.isViper) {
                             player.poisonTimer = Math.max(player.poisonTimer, 4.0);
@@ -14690,13 +14694,21 @@
             updateHUD();
         }
 
+        // v2.2.2 : 모험 모드 — 티어 배율 + 플레이어 레벨 비례 스케일링 (일반 몹 Lv.25 / 보스 Lv.40 상한)
+        // 레벨당 체력 +7% · 공격력 +3% · 이동속도 +1.5%
         function advScaleEnemy(en, extra) {
             const t = advRun ? advRun.tier : 0;
-            const hpMul = (1 + t * 0.14) * (extra || 1);
-            const dmgMul = 1 + t * 0.05;
+            const lvSteps = Math.max(0, Math.min(player.lv || 1, en.isBoss ? 40 : 25) - 1);
+            const hpMul = (1 + t * 0.18 + lvSteps * 0.07) * (extra || 1);
+            const dmgMul = 1 + t * 0.08 + lvSteps * 0.03;
             en.maxHp = Math.max(1, Math.round(en.maxHp * hpMul));
             en.hp = en.maxHp;
-            en.dmg = Math.round(en.dmg * dmgMul);
+            en.dmg = Math.max(1, Math.round(en.dmg * dmgMul));
+            const baseSpd = en.isBoss ? 1.45 : 1.15;
+            const tierSpd = en.isBoss ? 0.06 : 0.04;
+            const spdCap = en.isBoss ? 1.95 : 1.55;
+            en.speed *= Math.min(spdCap, baseSpd + t * tierSpd + lvSteps * 0.015);
+            if (en.isBoss) en.patternRate = 1.2 + t * 0.05;
         }
         function advPickSpawn(minDist) {
             for (let k = 0; k < 40; k++) {
