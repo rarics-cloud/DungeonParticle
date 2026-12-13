@@ -2088,7 +2088,7 @@
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
         const GAME_BUILD_VERSION = 'v3.0.5';
-        const GAME_BUILD_NUMBER = '20261214.5';
+        const GAME_BUILD_NUMBER = '20261214.6';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -8026,8 +8026,11 @@
             delays.forEach((delay, i) => {
                 const fire = () => {
                     if (player.hp <= 0) return;
-                    spawnThrustEffect(x, y, angle, length * (0.92 + i * 0.05), color, i > 0);
-                    hitEnemiesInRect(x, y, angle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0);
+                    // 2·3타(55ms·110ms)도 첫 타 때 잡아 둔 좌표에 묶지 않고, 그 순간 플레이어가 서 있는 자리에서 뻗는다.
+                    // 각도는 타격 판정과 같은 angle을 유지해 칼끝과 판정이 어긋나지 않게 한다.
+                    const ax = player.x, ay = player.y;
+                    spawnThrustEffect(ax, ay, angle, length * (0.92 + i * 0.05), color, i > 0);
+                    hitEnemiesInRect(ax, ay, angle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0);
                     if (i === last) screenShake = Math.max(screenShake, 3);
                 };
                 if (delay > 0) setTimeout(fire, delay);
@@ -10662,6 +10665,13 @@
         function spawnThrustEffect(x, y, angle, length, color, light) {
             const cMain = color || '#34d399';
             const cGlow = cMain === '#34d399' ? '#d1fae5' : '#ffffff';
+            // 침은 몸통 한가운데가 아니라 실제 칼이 뻗어 나오는 자리에서 시작한다.
+            //   손/칼 높이는 player.y + 2(무기 그리기 기준)이고, 조준 방향 22px 앞이 칼날 시작점이다.
+            //   시작점을 앞으로 민 만큼 그림 길이를 줄여 칼끝이 타격 판정 끝(length)과 계속 맞닿게 한다.
+            const START_OFFSET = 22;
+            const sx = x + Math.cos(angle) * START_OFFSET;
+            const sy = y + 2 + Math.sin(angle) * START_OFFSET;
+            const drawLen = Math.max(16, length - START_OFFSET);
             const n = light ? 3 : 4;
             const spread = light ? 0.10 : 0.13;                        // 침 사이 각도 — 도트 1칸 이상 벌어지게
             const spikes = [];
@@ -10669,15 +10679,15 @@
                 const f = n > 1 ? (i / (n - 1)) - 0.5 : 0;            // -0.5 ~ 0.5
                 spikes.push({
                     ang: angle + f * spread * 2 + (Math.random() - 0.5) * 0.02,
-                    len: length * (0.92 + Math.random() * 0.12 - Math.abs(f) * 0.16),
+                    len: drawLen * (0.92 + Math.random() * 0.12 - Math.abs(f) * 0.16),
                     off: 0
                 });
             }
-            thrustEffects.push({ x, y: y - 6, angle, length, color: cMain, spikes, life: 0.24, maxLife: 0.24 });
-            // 시작점 충격 링 — 찌르기가 터지는 자리에서 작게 번진다 (연타 2·3타는 생략)
-            if (!light) shockwaves.push({ x, y: y - 6, r: 5, maxR: 30, color: cGlow, life: 0.16, maxLife: 0.16 });
-            const tipX = x + Math.cos(angle) * length;
-            const tipY = y - 6 + Math.sin(angle) * length;
+            thrustEffects.push({ x: sx, y: sy, angle, length: drawLen, color: cMain, spikes, life: 0.24, maxLife: 0.24 });
+            // 시작점 충격 링 — 칼날이 뻗어 나오는 자리에서 작게 번진다 (연타 2·3타는 생략)
+            if (!light) shockwaves.push({ x: sx, y: sy, r: 5, maxR: 30, color: cGlow, life: 0.16, maxLife: 0.16 });
+            const tipX = sx + Math.cos(angle) * drawLen;
+            const tipY = sy + Math.sin(angle) * drawLen;
             const puffs = light ? 4 : 9;
             for (let i = 0; i < puffs; i++) {
                 particles.push({
@@ -10696,8 +10706,8 @@
             for (let i = 0; i < trails; i++) {
                 const f = 0.3 + Math.random() * 0.65;
                 particles.push({
-                    x: x + Math.cos(angle + (Math.random() - 0.5) * 0.14) * length * f,
-                    y: y - 6 + Math.sin(angle + (Math.random() - 0.5) * 0.14) * length * f,
+                    x: sx + Math.cos(angle + (Math.random() - 0.5) * 0.14) * drawLen * f,
+                    y: sy + Math.sin(angle + (Math.random() - 0.5) * 0.14) * drawLen * f,
                     vx: Math.cos(angle) * 40,
                     vy: Math.sin(angle) * 40,
                     size: 2,
@@ -11314,7 +11324,7 @@
                     const ox = th.x + nx * (sp.off || 0), oy = th.y + ny * (sp.off || 0);
                     const flick = Math.floor((th.maxLife - th.life) * 40) + si;
                     // 1) 민트빛 잔상 — 침 바로 옆 한 줄(도트 1칸)로 따라붙는 잔상
-                    for (let d = 10; d <= len * 0.9; d += 4) {
+                    for (let d = 2; d <= len * 0.9; d += 4) {
                         if (fxHash(d * 0.37 + si * 3.1, flick) < 0.35) continue;
                         fxPixel(ox + px * d + nx * FX_PX, oy + py * d + ny * FX_PX, th.color);
                         if (d < len * 0.45) fxPixel(ox + px * d - nx * FX_PX, oy + py * d - ny * FX_PX, th.color);
