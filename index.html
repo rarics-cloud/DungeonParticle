@@ -15753,37 +15753,62 @@
             return any;
         }
 
+        // 발동 구간 높이/강도 곡선 (k: 남은 시간 비율 1→0) — 시작 직후 최대, 서서히 가라앉는다
+        function advActEnv(k) {
+            const p = Math.min(1, Math.max(0, 1 - k));
+            if (p < 0.22) return p / 0.22;
+            return Math.max(0.18, 1 - (p - 0.22) / 0.78 * 0.82);
+        }
+
+        // 공통 전조(예고) 표시 — 굵은 예고 링 + 안쪽 채움 + 성장 링
+        function advTeleRing(tr, prog, bright, dim) {
+            ctx.globalAlpha = 0.1 + prog * 0.2;
+            ctx.fillStyle = bright;
+            ctx.beginPath();
+            ctx.ellipse(tr.x, tr.y, tr.r * 0.94, tr.r * 0.94 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            dpPixelRing(tr.x, tr.y, tr.r, prog > 0.55 ? bright : dim, 10, 6, 0.3 + prog * 0.6);
+            dpPixelRing(tr.x, tr.y, Math.max(8, tr.r * (0.35 + prog * 0.6)), bright, 10, 4, 0.25 + prog * 0.45);
+        }
+
         // ----- 함정 · 장판 렌더링 -----
         function drawAdvTrap(tr, now) {
             const active = tr.state === 'active';
             const tele = tr.state === 'telegraph';
-            const prog = tele ? Math.min(1, 1 - Math.max(0, tr.timer) / (tr.tele || 1)) : 0;
+            const prog = tele ? Math.max(0, Math.min(1, 1 - Math.max(0, tr.timer) / (tr.tele || 1))) : 0;
+            const env = active ? advActEnv(Math.max(0, tr.timer) / (tr.act || 1)) : 0;
 
             if (tr.kind === 'pillar') {
                 if (tele) {
-                    dpPixelRing(tr.x, tr.y, tr.r, prog > 0.55 ? '#fde047' : '#fb923c', 12, 4, 0.3 + prog * 0.55);
+                    advTeleRing(tr, prog, '#fde047', '#fb923c');
+                    // 예고 불티 기둥 — 점멸하며 위로 솟는 불씨 라인
                     const flick = (Math.floor(now / 90) % 2) === 0;
-                    ctx.globalAlpha = 0.45 + prog * 0.45;
-                    ctx.fillStyle = flick ? '#fef08a' : '#f97316';
-                    ctx.fillRect(Math.floor(tr.x) - 10, Math.floor(tr.y) - 4, 20, 8);
-                    ctx.globalAlpha = 1;
-                } else if (active) {
-                    const k = Math.max(0, tr.timer) / tr.act;
-                    const top = 150 * Math.min(1, (1 - k) * 3 + 0.25);
-                    const seg = Math.round(top / 8);
-                    for (let i = 0; i < seg; i++) {
-                        const w = Math.max(4, 18 - i * 1.6);
-                        const yy = tr.y - (i + 1) * 8;
-                        ctx.globalAlpha = 0.9 - i * 0.07;
-                        ctx.fillStyle = i < 2 ? '#fef9c3' : (i < 4 ? '#fde047' : (i < 7 ? '#fb923c' : '#dc2626'));
-                        ctx.fillRect(Math.floor(tr.x - w / 2 + Math.sin(now / 70 + i) * 2), Math.floor(yy), Math.round(w), 10);
+                    for (let i = 0; i < 9; i++) {
+                        ctx.globalAlpha = (0.22 + prog * 0.5) * (1 - i / 10);
+                        ctx.fillStyle = i < 3 ? (flick ? '#fef08a' : '#f97316') : '#fb923c';
+                        ctx.fillRect(Math.floor(tr.x) - 3 + Math.sin(now / 90 + i) * 2, Math.floor(tr.y - 8 - i * 9), 6, 9);
                     }
                     ctx.globalAlpha = 1;
-                    dpPixelRing(tr.x, tr.y, tr.r, '#fdba74', 12, 4, 0.55);
+                } else if (active) {
+                    const top = 150 * env;
+                    const seg = Math.max(2, Math.round(top / 10));
+                    for (let i = 0; i < seg; i++) {
+                        const w = Math.max(4, 26 - i * 1.1);
+                        const yy = tr.y - (i + 1) * 10 + (1 - env) * 26;
+                        ctx.globalAlpha = 0.95 - i * 0.045;
+                        ctx.fillStyle = i < 3 ? '#fef9c3' : (i < 6 ? '#fde047' : (i < 11 ? '#fb923c' : '#dc2626'));
+                        ctx.fillRect(Math.floor(tr.x - w / 2 + Math.sin(now / 70 + i) * 2), Math.floor(yy), Math.round(w), 12);
+                    }
+                    ctx.globalAlpha = 1;
+                    dpPixelRing(tr.x, tr.y, tr.r * (0.88 + 0.14 * env), '#fdba74', 10, 6, 0.5);
+                    if (Math.random() < 0.5) spawnParticles(tr.x + (Math.random() - 0.5) * 30, tr.y, Math.random() < 0.5 ? '#fbbf24' : '#f97316', 1, 80, { gravity: -90, groundY: tr.y - 70, bounces: 0 });
                 } else {
-                    ctx.globalAlpha = 0.35 + 0.18 * Math.sin(now / 300 + tr.ph);
+                    ctx.globalAlpha = 0.4 + 0.2 * Math.sin(now / 300 + tr.ph);
                     ctx.fillStyle = '#7f1d1d';
                     ctx.fillRect(Math.floor(tr.x) - 8, Math.floor(tr.y) - 2, 16, 4);
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillRect(Math.floor(tr.x) - 2, Math.floor(tr.y) - 2, 4, 4);
                     ctx.globalAlpha = 1;
                 }
                 return;
@@ -15791,28 +15816,23 @@
 
             if (tr.kind === 'spike') {
                 if (tele) {
-                    dpPixelRing(tr.x, tr.y, tr.r, prog > 0.55 ? '#e0f2fe' : '#7dd3fc', 12, 4, 0.3 + prog * 0.55);
-                    dpPixelRing(tr.x, tr.y, Math.max(10, tr.r * prog), '#bae6fd', 12, 3, 0.4);
-                    if (Math.random() < 0.4) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y + (Math.random() - 0.5) * tr.r * 0.6, '#e0f2fe', 1, 30, { gravity: 40, groundY: tr.y + 8, bounces: 0 });
+                    advTeleRing(tr, prog, '#e0f2fe', '#38bdf8');
+                    if (Math.random() < 0.45) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y + (Math.random() - 0.5) * tr.r * 0.6, '#e0f2fe', 1, 30, { gravity: 40, groundY: tr.y + 8, bounces: 0 });
                 } else if (active) {
-                    const k = Math.max(0, tr.timer) / tr.act;
-                    const h = 62 * Math.min(1, (1 - k) * 3 + 0.3);
+                    const h = 66 * env;
                     const shards = [[0, 1], [-0.62, 0.78], [0.62, 0.78], [-0.95, 0.55], [0.95, 0.55]];
                     for (let i = 0; i < shards.length; i++) {
                         const ox = shards[i][0] * tr.r * 0.72;
                         const oy = shards[i][1] * tr.r * 0.5 * ADV_HAZ_FLAT;
                         const ix = Math.floor(tr.x + ox), iy = Math.floor(tr.y + oy);
-                        const hh = h * (0.62 + 0.38 * (1 - Math.abs(shards[i][0])));
+                        const hh = h * (0.6 + 0.4 * (1 - Math.abs(shards[i][0])));
                         const w = i === 0 ? 12 : 8;
-                        // 바닥 균열
                         ctx.fillStyle = '#1b3f5c';
                         ctx.fillRect(ix - w, iy - 4, w * 2, 6);
-                        // 얼음 기둥
                         ctx.fillStyle = '#7fc4e6';
                         ctx.fillRect(ix - w / 2, iy - hh, w, hh);
                         ctx.fillStyle = '#dff3ff';
                         ctx.fillRect(ix - w / 2 + 1, iy - hh, Math.max(2, w - 5), hh * 0.55);
-                        // 뾰족한 끝
                         ctx.fillStyle = '#f2fbff';
                         ctx.fillRect(ix - 1, iy - hh - 6, 2, 8);
                         ctx.fillRect(ix - 2, iy - hh, 4, 4);
@@ -15833,22 +15853,20 @@
                     }
                     ctx.globalAlpha = 1;
                 } else if (tele) {
-                    dpPixelRing(tr.x, tr.y, tr.r, prog > 0.5 ? '#e9d5ff' : '#a78bfa', 12, 4, 0.32 + prog * 0.55);
-                    dpPixelRing(tr.x, tr.y, Math.max(10, tr.r * prog), '#ddd6fe', 12, 3, 0.45);
-                    if (Math.random() < 0.5) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y, '#ddd6fe', 1, 40, { gravity: 60, groundY: tr.y + 8, bounces: 1 });
+                    advTeleRing(tr, prog, '#e9d5ff', '#a78bfa');
+                    if (Math.random() < 0.55) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y, '#ddd6fe', 1, 40, { gravity: 60, groundY: tr.y + 8, bounces: 1 });
                 } else if (active) {
-                    const k = Math.max(0, tr.timer) / tr.act;
-                    const h = 40 * Math.min(1, (1 - k) * 3 + 0.3);
+                    const h = 56 * env;
                     for (let i = 0; i < 4; i++) {
                         const ang = (i / 4) * Math.PI * 2 + tr.ph;
                         const ix = Math.floor(tr.x + Math.cos(ang) * tr.r * 0.44);
                         const iy = Math.floor(tr.y + Math.sin(ang) * tr.r * 0.44 * ADV_HAZ_FLAT);
                         ctx.fillStyle = '#a8a1c4';
-                        ctx.fillRect(ix - 2, iy - h, 4, h);
+                        ctx.fillRect(ix - 3, iy - h, 6, h);
                         ctx.fillStyle = '#e8e3f5';
-                        ctx.fillRect(ix - 1, iy - h, 2, 6);
+                        ctx.fillRect(ix - 2, iy - h, 3, 8);
                         ctx.fillStyle = '#4b4468';
-                        ctx.fillRect(ix - 4, iy - 3, 8, 3);
+                        ctx.fillRect(ix - 5, iy - 3, 10, 3);
                     }
                 } else {
                     ctx.globalAlpha = 0.25;
@@ -15861,30 +15879,30 @@
 
             if (tr.kind === 'rift') {
                 if (tele) {
-                    dpPixelRing(tr.x, tr.y, tr.r, '#c084fc', 12, 4, 0.28 + prog * 0.5);
-                    const core = Math.max(4, tr.r * 0.55 * prog);
-                    ctx.globalAlpha = 0.4 + prog * 0.4;
+                    advTeleRing(tr, prog, '#e9d5ff', '#c084fc');
+                    for (let i = 0; i < 8; i++) {
+                        const ang = (i / 8) * Math.PI * 2 + now / 400;
+                        const rr = tr.r * (1 - prog * 0.75) * (0.55 + 0.4 * dpHash(i, Math.floor(now / 160), tr.ph * 10));
+                        ctx.fillStyle = i % 2 ? '#e9d5ff' : '#a5f3fc';
+                        ctx.fillRect(Math.floor(tr.x + Math.cos(ang) * rr), Math.floor(tr.y + Math.sin(ang) * rr * ADV_HAZ_FLAT), 4, 4);
+                    }
+                    const core = Math.max(4, tr.r * 0.5 * prog);
+                    ctx.globalAlpha = 0.5 + prog * 0.4;
                     ctx.fillStyle = '#2e1065';
                     ctx.fillRect(Math.floor(tr.x - core / 2), Math.floor(tr.y - core / 2 * ADV_HAZ_FLAT), Math.round(core), Math.round(core * ADV_HAZ_FLAT));
                     ctx.fillStyle = '#a855f7';
                     ctx.fillRect(Math.floor(tr.x - core / 4), Math.floor(tr.y - core / 4), Math.max(4, core / 2), Math.max(4, core / 2));
                     ctx.globalAlpha = 1;
-                    for (let i = 0; i < 6; i++) {
-                        const ang = (i / 6) * Math.PI * 2 + now / 400;
-                        const rr = tr.r * (1 - prog * 0.8) * (0.5 + 0.5 * dpHash(i, Math.floor(now / 160), tr.ph * 10));
-                        ctx.fillStyle = i % 2 ? '#e9d5ff' : '#a5f3fc';
-                        ctx.fillRect(Math.floor(tr.x + Math.cos(ang) * rr), Math.floor(tr.y + Math.sin(ang) * rr * ADV_HAZ_FLAT), 4, 4);
-                    }
                 } else if (active) {
-                    const k = Math.max(0, tr.timer) / tr.act;
-                    dpPixelRing(tr.x, tr.y, tr.r * (1.05 + (1 - k) * 0.5), '#c084fc', 10, 6, 0.7 * k + 0.15);
-                    dpPixelRing(tr.x, tr.y, tr.r * 0.7, '#e9d5ff', 10, 4, 0.6 * k);
-                    ctx.globalAlpha = 0.55 * k + 0.1;
+                    const fade = 0.25 + 0.75 * env;
+                    dpPixelRing(tr.x, tr.y, tr.r * (1.02 + (1 - env) * 0.4), '#c084fc', 10, 6, 0.8 * fade);
+                    dpPixelRing(tr.x, tr.y, tr.r * 0.72, '#e9d5ff', 10, 4, 0.7 * fade);
+                    ctx.globalAlpha = 0.55 * fade;
                     ctx.fillStyle = '#3b0764';
                     ctx.beginPath();
-                    ctx.ellipse(tr.x, tr.y, tr.r * 0.85, tr.r * 0.85 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2);
+                    ctx.ellipse(tr.x, tr.y, tr.r * 0.8, tr.r * 0.8 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2);
                     ctx.fill();
-                    ctx.globalAlpha = 0.8 * k;
+                    ctx.globalAlpha = 0.9 * fade;
                     ctx.fillStyle = '#f5f3ff';
                     ctx.fillRect(Math.floor(tr.x) - 6, Math.floor(tr.y) - 6, 12, 12);
                     ctx.globalAlpha = 1;
@@ -15899,17 +15917,15 @@
 
             if (tr.kind === 'tentacle') {
                 if (tele) {
-                    dpPixelRing(tr.x, tr.y, tr.r, prog > 0.55 ? '#a5f3fc' : '#38bdf8', 12, 4, 0.28 + prog * 0.55);
-                    dpPixelRing(tr.x, tr.y, Math.max(10, tr.r * prog), '#67e8f9', 12, 3, 0.4);
-                    if (Math.random() < 0.35) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y, '#a5f3fc', 1, 30, { gravity: -20, groundY: tr.y + 10, bounces: 0 });
+                    advTeleRing(tr, prog, '#a5f3fc', '#0ea5e9');
+                    if (Math.random() < 0.4) spawnParticles(tr.x + (Math.random() - 0.5) * tr.r, tr.y, '#a5f3fc', 1, 30, { gravity: -20, groundY: tr.y + 10, bounces: 0 });
                 } else if (active) {
-                    const k = Math.max(0, tr.timer) / tr.act;
-                    const h = 64 * Math.min(1, (1 - k) * 3 + 0.3);
+                    const h = 84 * env;
                     for (let i = 0; i < 3; i++) {
                         const sway = Math.sin(now / 110 + tr.ph + i * 1.4) * 4;
                         const ix = Math.floor(tr.x + (i - 1) * tr.r * 0.42);
                         const iy = Math.floor(tr.y + Math.abs(i - 1) * 6);
-                        const w = 8 - Math.abs(i - 1) * 2;
+                        const w = 10 - Math.abs(i - 1) * 2;
                         ctx.fillStyle = '#0e7490';
                         ctx.fillRect(ix - w / 2, iy - h, w, h);
                         ctx.fillStyle = '#22d3ee';
@@ -15931,23 +15947,23 @@
 
             if (tr.kind === 'mist') {
                 if (tele) {
-                    dpPixelRing(tr.x, tr.y, tr.r, '#a3e635', 12, 4, 0.24 + prog * 0.4);
-                    for (let i = 0; i < 4; i++) {
+                    advTeleRing(tr, prog, '#bef264', '#4d7c0f');
+                    for (let i = 0; i < 5; i++) {
                         const t = (now / 400 + i * 0.7) % 1;
                         ctx.globalAlpha = 0.3 + prog * 0.3;
-                        ctx.fillStyle = '#4d7c0f';
+                        ctx.fillStyle = i % 2 ? '#4d7c0f' : '#3f6212';
                         ctx.fillRect(Math.floor(tr.x + Math.sin(i * 2.1) * tr.r * 0.5), Math.floor(tr.y + Math.cos(i * 1.7) * tr.r * 0.3 * ADV_HAZ_FLAT - t * 10), 6, 4);
                     }
                     ctx.globalAlpha = 1;
                 } else if (active) {
                     const k = Math.min(1, Math.max(0, tr.timer) / tr.act);
-                    for (let i = 0; i < 14; i++) {
+                    for (let i = 0; i < 16; i++) {
                         const ang = i * 0.9 + now / 900 + tr.ph;
                         const rr = tr.r * (0.35 + 0.6 * dpHash(i, 3, tr.ph * 7));
                         const drift = Math.sin(now / 300 + i) * 6;
-                        ctx.globalAlpha = 0.32 * k + 0.17;
+                        ctx.globalAlpha = 0.3 * k + 0.18;
                         ctx.fillStyle = i % 3 === 0 ? '#bef264' : (i % 3 === 1 ? '#4ade80' : '#3f6212');
-                        ctx.fillRect(Math.floor(tr.x + Math.cos(ang) * rr + drift), Math.floor(tr.y + Math.sin(ang) * rr * ADV_HAZ_FLAT - 6), 10, 8);
+                        ctx.fillRect(Math.floor(tr.x + Math.cos(ang) * rr + drift), Math.floor(tr.y + Math.sin(ang) * rr * ADV_HAZ_FLAT - 6), 12, 10);
                     }
                     ctx.globalAlpha = 1;
                 }
