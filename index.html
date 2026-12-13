@@ -61,6 +61,7 @@
         #lobby-overlay, #lobby-overlay *,
         #mode-select-overlay, #mode-select-overlay *,
         #boss-difficulty-overlay, #boss-difficulty-overlay *,
+        #adv-select-overlay, #adv-select-overlay *,
         #ready-prompt-overlay, #ready-prompt-overlay *,
         /* v1.9.4 : 동적으로 생성되는 상점·상자·출전 세팅 팝업. 이들이 목록에 없어
            자손이 * { touch-action: none } 을 받아 터치 스크롤이 막히던 문제 수정 */
@@ -519,6 +520,98 @@
             padding: 12px;
             user-select: none;
             touch-action: manipulation;
+        }
+        /* ===== v2.2 모험 모드 : 지역 선택 · 스토리 · 전환 ===== */
+        #adv-select-overlay {
+            position: fixed; inset: 0; z-index: 10046; background: rgba(12, 9, 7, .97);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 8px; user-select: none; touch-action: manipulation;
+        }
+        #adv-story-overlay {
+            position: fixed; inset: 0; z-index: 10070; background: rgba(6, 8, 14, .4);
+            display: none; flex-direction: column; align-items: center; justify-content: flex-end;
+            padding: 14px 14px max(18px, env(safe-area-inset-bottom, 18px));
+            user-select: none; touch-action: manipulation; cursor: pointer;
+        }
+        .adv-box {
+            display: block !important;
+            box-sizing: border-box !important;
+            flex: 0 0 auto !important;
+            width: min(94vw, 460px) !important;
+            min-width: min(280px, 94vw) !important;
+            min-height: 220px !important;
+            max-height: calc(100dvh - 16px);
+            overflow-y: auto;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+        /* 모험 지역 선택창은 모바일 브라우저의 flex 측정 오류에도 크기가 0이 되지 않도록 고정 */
+        #adv-select-overlay > .adv-box {
+            position: relative !important;
+            margin: auto !important;
+        }
+        .adv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .adv-tile {
+            position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+            padding: 8px 4px 6px; background: #182333; border: 2px solid #526078; border-radius: 2px;
+            box-shadow: inset 0 0 0 2px #0b111b, 2px 2px 0 #090d14; cursor: pointer; color: #e2e8f0;
+            transition: transform .1s ease, border-color .1s ease, background .1s ease;
+        }
+        .adv-tile canvas { width: 48px; height: 48px; image-rendering: pixelated; background: #0b111b; border: 2px solid #35465b; }
+        .adv-tile:hover, .adv-tile.selected {
+            transform: translateY(-2px); background: #233044; border-color: var(--adv-color, #f2c66d);
+            box-shadow: inset 0 0 0 2px #0b111b, 0 0 0 2px rgba(250, 204, 21, .3);
+        }
+        .adv-tile-name { font-size: 10px; font-weight: 900; line-height: 1.25; text-align: center; min-height: 25px; display: flex; align-items: center; }
+        .adv-tile-status { font-size: 8.5px; font-weight: 900; letter-spacing: .06em; color: #94a3b8; }
+        .adv-tile.cleared .adv-tile-status { color: #4ade80; }
+        .adv-tile.cleared canvas { border-color: #22c55e; }
+        .adv-tile.final { border-style: double; }
+        .adv-tile.locked { opacity: .65; cursor: not-allowed; }
+        .adv-tile.locked canvas { filter: brightness(0); }
+        .adv-detail { margin-top: 9px; padding: 8px 10px; background: #0b111b; border: 2px solid #35465b; min-height: 78px; }
+        .adv-d-title { font-size: 14px; font-weight: 900; }
+        .adv-d-en { font-size: 9px; color: #64748b; letter-spacing: .1em; margin-left: 4px; }
+        .adv-d-desc { font-size: 10.5px; color: #cbd5e1; font-weight: 700; margin-top: 3px; line-height: 1.5; }
+        .adv-d-meta { font-size: 10px; color: #94a3b8; font-weight: 800; margin-top: 4px; }
+        .adv-go {
+            width: 100%; margin-top: 8px; padding: 10px; background: #a16207; border: 2px solid #fcd34d; color: #fff;
+            font-weight: 900; font-size: 14px; letter-spacing: .08em; cursor: pointer; border-radius: 2px;
+            box-shadow: inset 0 -3px #713f12; touch-action: manipulation;
+        }
+        .adv-go:disabled { background: #27303d; border-color: #475569; color: #64748b; box-shadow: none; cursor: not-allowed; }
+        .adv-link { background: none; border: none; color: #64748b; font-size: 9.5px; font-weight: 800; cursor: pointer; text-decoration: underline; padding: 4px; }
+        .adv-story-box {
+            width: min(94vw, 560px); background: #101722; border: 3px solid #8b6a32;
+            box-shadow: 0 0 0 3px #263447, inset 0 0 0 2px #35465b, 0 16px 48px #000;
+            padding: 12px 14px 10px; image-rendering: pixelated;
+        }
+        #adv-story-title { font-size: 11px; font-weight: 900; letter-spacing: .12em; margin-bottom: 8px; border-bottom: 2px solid #35465b; padding-bottom: 6px; }
+        #adv-story-text { min-height: 70px; font-size: clamp(13px, 3vw, 15px); line-height: 1.7; font-weight: 700; color: #f1f5f9; word-break: keep-all; }
+        .adv-story-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10px; color: #64748b; font-weight: 800; }
+        @keyframes advBlink { 50% { opacity: .2; } }
+        #adv-story-next { color: #fcd477; font-weight: 900; animation: advBlink .9s steps(2, end) infinite; }
+        #adv-fade { position: fixed; inset: 0; z-index: 10060; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+        /* 가로 화면(폰): 6개 지역을 한 줄로 배치해 한 화면에 모두 들어오게 한다
+           v2.2.1 : 기본 .adv-box 의 width !important 가 이 규칙을 덮어써 창이 460px 로 좁아지던 문제 수정.
+           .pixel-dialog-box 의 padding 이 뒤에 선언되어 무시되던 것도 !important 로 함께 고정한다. */
+        @media (max-height: 520px) {
+            .adv-box {
+                width: min(97vw, 680px) !important;
+                min-width: min(97vw, 300px) !important;
+                max-height: calc(100dvh - 12px) !important;
+                padding: 8px 10px !important;
+            }
+            .adv-grid { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+            .adv-tile { padding: 5px 2px 4px; gap: 2px; }
+            .adv-tile canvas { width: 34px; height: 34px; }
+            .adv-tile-name { font-size: 8.5px; min-height: 0; }
+            .adv-tile-status { font-size: 7.5px; }
+            .adv-detail { margin-top: 6px; padding: 5px 8px; min-height: 0; }
+            .adv-d-title { font-size: 12px; }
+            .adv-d-desc { font-size: 9.5px; margin-top: 1px; line-height: 1.35; }
+            .adv-d-meta { font-size: 9px; margin-top: 2px; }
+            .adv-go { margin-top: 6px; padding: 7px; font-size: 13px; }
         }
         @keyframes pixelSparkFloat {
             0%, 100% { transform: translateY(0px); opacity: 0.95; }
@@ -1381,6 +1474,14 @@
                         <div style="font-size:10px;color:#cbd5e1;">조작·스킬 자유 연습</div>
                     </div>
                 </button>
+                <button type="button" class="mode-card" data-mode="adventure" onclick="chooseGameMode('adventure')">
+                    <div class="px-icon-wrap"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#a7f3d0"/><rect class="px-spark-b" x="14" y="6" width="1" height="1" fill="#fef08a"/><rect x="8" y="1" width="1" height="6" fill="#e2e8f0"/><rect x="9" y="1" width="4" height="2" fill="#f43f5e"/><rect x="9" y="3" width="2" height="1" fill="#be123c"/><rect x="7" y="6" width="3" height="2" fill="#86efac"/><rect x="5" y="8" width="7" height="2" fill="#22c55e"/><rect x="3" y="10" width="11" height="2" fill="#16a34a"/><rect x="1" y="12" width="14" height="2" fill="#14532d"/><rect x="6" y="12" width="2" height="2" fill="#facc15"/></svg></div>
+                    <div>
+                        <div style="font-size:13px;font-weight:900;color:#34d399;">모험 모드</div>
+                        <div style="font-size:10px;color:#cbd5e1;">지역 공략 · 스토리 · 수호자 격파 · 보상 장비</div>
+                        <div class="mode-best empty" id="mode-best-adventure">새 모험을 시작해 보세요</div>
+                    </div>
+                </button>
                 <button type="button" class="mode-card" data-mode="horde" onclick="chooseGameMode('horde')">
                     <div class="px-icon-wrap"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect class="px-spark-a" x="2" y="3" width="1" height="1" fill="#facc15"/><rect class="px-spark-b" x="13" y="2" width="1" height="1" fill="#fb7185"/><rect class="px-spark-a" x="13" y="10" width="1" height="1" fill="#f97316"/><rect x="7" y="2" width="2" height="2" fill="#fef08a"/><rect x="6" y="4" width="4" height="2" fill="#facc15"/><rect x="5" y="5" width="6" height="3" fill="#f97316"/><rect x="4" y="7" width="8" height="4" fill="#ef4444"/><rect x="5" y="11" width="6" height="2" fill="#b91c1c"/><rect x="6" y="8" width="4" height="3" fill="#facc15"/><rect x="7" y="9" width="2" height="2" fill="#fef08a"/></svg></div>
                     <div>
@@ -1414,7 +1515,7 @@
                     <span class="lobby-icon lobby-icon-hero"><canvas id="lobby-hero-canvas" class="lobby-hero-canvas" width="24" height="30" aria-hidden="true"></canvas></span>
                     <span class="lobby-copy">
                         <span class="lobby-name">게임 시작</span>
-                        <span class="lobby-desc">튜토리얼 · 호드 모드 · 보스 러시</span>
+                        <span class="lobby-desc">튜토리얼 · 모험 · 호드 모드 · 보스 러시</span>
                     </span>
                 </button>
                 <button type="button" class="lobby-btn" data-lobby="codex" onclick="lobbyOpenCodex()">
@@ -1455,6 +1556,36 @@
             </div>
             <div id="boss-diff-list" style="display:flex;flex-direction:column;gap:7px;"></div>
             <div style="margin-top:9px;text-align:center;font-size:10px;color:#64748b;">난이도별로 최고 기록이 따로 저장됩니다 · 터치 또는 방향키 · Enter/A 선택</div>
+        </div>
+    </div>
+
+    <!-- 모험 모드 지역 선택 (v2.2) -->
+    <div id="adv-select-overlay">
+        <div class="pixel-dialog-box adv-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #35465b;padding-bottom:7px;margin-bottom:10px;gap:8px;">
+                <span style="font-size:13px;font-weight:900;color:#34d399;letter-spacing:0.12em;">ADVENTURE</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" onclick="closeAdventureSelectToModeSelect()" style="padding:3px 7px;background:#26364a;border:2px solid #718096;color:#dbe6f4;font-size:9.5px;font-weight:900;cursor:pointer;">← 모드 선택</button>
+                    <span style="font-size:10px;font-weight:700;color:#91a4bc;">지역 선택</span>
+                </div>
+            </div>
+            <div id="adv-grid" class="adv-grid"></div>
+            <div id="adv-detail" class="adv-detail"></div>
+            <button type="button" id="adv-go-btn" class="adv-go" onclick="advConfirmSelect()">출발 ▶</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;">
+                <button type="button" id="adv-reset-btn" class="adv-link" onclick="advResetProgress()">처음부터 새로 시작</button>
+                <span style="font-size:9.5px;color:#64748b;font-weight:700;text-align:right;">방향키 · Enter/A 출발 · ESC/B 뒤로</span>
+            </div>
+        </div>
+    </div>
+    <div id="adv-story-overlay" onclick="advStoryNext()">
+        <div class="adv-story-box">
+            <div id="adv-story-title"></div>
+            <div id="adv-story-text"></div>
+            <div class="adv-story-foot">
+                <span id="adv-story-page"></span>
+                <span><span id="adv-story-next">▼ 다음</span> <button type="button" class="adv-link" style="color:#94a3b8" onclick="event.stopPropagation();advStorySkip()">건너뛰기</button></span>
+            </div>
         </div>
     </div>
 
@@ -1848,11 +1979,21 @@
     </div>
 
     <script>
+        // v2.2.0 : 권한 정책으로 getGamepads 가 예외를 던지는 환경(미리보기 등)에서도 게임이 멈추지 않도록 보호
+        (function () {
+            try {
+                const orig = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : null;
+                navigator.getGamepads = function () {
+                    try { return orig ? orig() : []; } catch (e) { return []; }
+                };
+            } catch (e) { /* navigator 를 덮어쓸 수 없는 환경 */ }
+        })();
+
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.1.6';
-        const GAME_BUILD_NUMBER = '20261213.1';
+        const GAME_BUILD_VERSION = 'v2.2.1';
+        const GAME_BUILD_NUMBER = '20261213.2';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2407,7 +2548,7 @@
                 if (navigator.vibrate) {
                     navigator.vibrate(pattern);
                 }
-                const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+                const gps = safeGetGamepads();
                 for (let i = 0; i < gps.length; i++) {
                     const gp = gps[i];
                     if (gp && gp.vibrationActuator) {
@@ -3339,7 +3480,7 @@
             Object.keys(keys).forEach(k => delete keys[k]);
             try {
                 if (navigator.getGamepads) {
-                    const gps = navigator.getGamepads();
+                    const gps = safeGetGamepads();
                     for (let i = 0; i < gps.length; i++) {
                         if (gps[i] && gps[i].connected) {
                             gpPrevAllButtons = gps[i].buttons.map(b => !!b?.pressed);
@@ -4086,7 +4227,7 @@
         function pollGamepadMenuInput() {
             try {
                 if (!navigator.getGamepads) return;
-                const gps = navigator.getGamepads();
+                const gps = safeGetGamepads();
                 let menuHandled = false;
                 for (let i = 0; i < gps.length; i++) {
                     const gp = gps[i];
@@ -4114,6 +4255,22 @@
                         } else if (just(0) || just(9)) {
                             confirmModeSelection();
                         }
+                        continue;
+                    }
+                    if (advStoryActive) {
+                        if (just(1)) advStorySkip();
+                        else if (pressed.some((_, b) => just(b))) advStoryNext();
+                        continue;
+                    }
+                    if (advSelectActive) {
+                        const axX = gp.axes?.[0] || 0, axY = gp.axes?.[1] || 0;
+                        const navOk = performance.now() - gpMenuNavAt > 220;
+                        if (just(14) || (axX < -0.6 && navOk)) { gpMenuNavAt = performance.now(); advMoveSelect(-1, 0); }
+                        else if (just(15) || (axX > 0.6 && navOk)) { gpMenuNavAt = performance.now(); advMoveSelect(1, 0); }
+                        else if (just(12) || (axY < -0.6 && navOk)) { gpMenuNavAt = performance.now(); advMoveSelect(0, -1); }
+                        else if (just(13) || (axY > 0.6 && navOk)) { gpMenuNavAt = performance.now(); advMoveSelect(0, 1); }
+                        else if (just(1)) closeAdventureSelectToModeSelect();
+                        else if (just(0) || just(9)) advConfirmSelect();
                         continue;
                     }
                     if (bossDifficultyActive) {
@@ -4281,6 +4438,11 @@
             if (bd) bd.style.display = 'none';
             const rp = document.getElementById('ready-prompt-overlay');
             if (rp) rp.style.display = 'none';
+            ['adv-select-overlay', 'adv-story-overlay'].forEach(id => { const o = document.getElementById(id); if (o) o.style.display = 'none'; });
+            advSelectActive = false;
+            advStoryActive = false;
+            advStory = null;
+            advRun = null;
 
             enemies = [];
             projectiles = [];
@@ -4572,6 +4734,11 @@
                 if (bd) bd.style.display = 'none';
                 bossDifficultyActive = false;
             }
+            if (except !== 'adv') {
+                const adv = document.getElementById('adv-select-overlay');
+                if (adv) adv.style.display = 'none';
+                advSelectActive = false;
+            }
         }
 
         // v1.9.4 : 출전 세팅 창을 다른 화면으로 넘어갈 때 흔적 없이 닫는다
@@ -4717,6 +4884,11 @@
             closeLobby();
             const ms = document.getElementById('mode-select-overlay');
             if (ms) ms.style.display = 'none';
+            if (mode === 'adventure') {
+                // 모험 모드는 록맨식 지역 선택 화면으로 이어진다
+                openAdventureSelect();
+                return;
+            }
             if (mode === 'boss_rush') {
                 // 보스 러시는 바로 시작하지 않고 난이도(Easy/Normal/Hard)를 먼저 고른다
                 openBossDifficulty();
@@ -4754,6 +4926,29 @@
                     moveModeSelection(1);
                 } else if (e.key === 'Enter' || e.key === ' ') {
                     confirmModeSelection();
+                }
+                return;
+            }
+            if (advStoryActive) {
+                e.preventDefault();
+                if (e.key === 'Escape') advStorySkip();
+                else advStoryNext();
+                return;
+            }
+            if (advSelectActive) {
+                e.preventDefault();
+                if (e.key === 'Escape') {
+                    closeAdventureSelectToModeSelect();
+                } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    advMoveSelect(-1, 0);
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    advMoveSelect(1, 0);
+                } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                    advMoveSelect(0, -1);
+                } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                    advMoveSelect(0, 1);
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    advConfirmSelect();
                 }
                 return;
             }
@@ -5485,7 +5680,7 @@
             if (device === 'gp') {
                 // 버튼을 누른 채 설정 버튼을 클릭한 경우 즉시 잘못 등록되지 않도록 현재 상태를 기준점으로 삼는다.
                 gpCapturePrev = Object.create(null);
-                const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+                const gps = safeGetGamepads();
                 for (let i = 0; i < gps.length; i++) {
                     const gp = gps[i];
                     if (!gp) continue;
@@ -5885,6 +6080,7 @@
                 if (gameMode === 'boss_rush' && (bossRushFloor > 1 || killCount > 0)) recordBossRushScore();
             }
             pendingModeRecordSkip = false;
+            if (mode !== 'adventure') advRun = null;
             gameMode = mode;
             WORLD_WIDTH = mode === 'boss_rush' ? 1360 : 2400;
             WORLD_HEIGHT = mode === 'boss_rush' ? 1020 : 1800;
@@ -5943,6 +6139,10 @@
                     modeBadge.textContent = `보스 ${cfg.label}`;
                     modeBadge.style.color = cfg.color;
                     modeBadge.style.borderColor = cfg.color;
+                } else if (mode === 'adventure') {
+                    modeBadge.textContent = '모험';
+                    modeBadge.style.color = '#34d399';
+                    modeBadge.style.borderColor = '#34d399';
                 } else if (mode === 'horde') {
                     modeBadge.textContent = '호드';
                     modeBadge.style.color = '#fb7185';
@@ -5973,6 +6173,8 @@
                 player.y = WORLD_HEIGHT * 0.72;
                 bossRushRunStartBest = (() => { const bb = bossRushBucket(); return { floor: bb.bestFloor, time: bb.bestTime, kills: bb.bestKills, lv: bb.bestLv }; })();
                 spawnBossRushFloor(1);
+            } else if (mode === 'adventure') {
+                // 모험 모드: 방 구성은 advStartStage 가 담당한다
             } else {
                 hordeRunStartBest = Object.assign({}, loadHordeBest());
                 spawnHordeWave(getHordeWaveCount());
@@ -7249,6 +7451,7 @@
 
         // 모드 선택 화면 하단의 최고 기록 표시를 갱신한다
         function updateModeSelectScores() {
+            try { advUpdateModeCard(); } catch (e) { /* 모험 진행도 표시 실패는 무시 */ }
             const s = loadHighScores();
             const hordeEl = document.getElementById('mode-best-horde');
             if (hordeEl) {
@@ -7622,6 +7825,7 @@
                     }
                 }
             }
+            if (gameMode === 'adventure') return; // 모험 모드 소품은 장식(충돌 없음)
             for (let i = 0; i < worldObjects.length; i++) {
                 const obj = worldObjects[i];
                 const isTree = obj.type === 'tree';
@@ -7642,14 +7846,6 @@
                     }
                 }
             }
-        }
-
-        // v2.1.6 : 미라 붕대 속박 — 이동·대시가 막히는 상태를 부여한다.
-        // 프로스트 아머는 다른 이동방해(서리 감속)와 같은 규칙으로 지속시간 60% 감소.
-        function addPlayerSnare(sec) {
-            const dur = Math.max(0, sec * (hasEquip('frost_armor') ? 0.4 : 1));
-            if (dur <= 0) return;
-            player.snareTimer = Math.max(player.snareTimer || 0, dur);
         }
 
         function damagePlayer(amount, srcX = null, srcY = null) {
@@ -7728,7 +7924,7 @@
             // v1.9 공포의 두개골 : 피격 시 12% — 120px 일반 몹 2초 공포
             if (hasEquip('fear_skull') && Math.random() < 0.12) fearNormalEnemies(player.x, player.y, 120, 2.0);
 
-            if (player.hp <= 0 && (gameMode === 'horde' || gameMode === 'boss_rush') && hordeDeathTimer === null) {
+            if (player.hp <= 0 && (gameMode === 'horde' || gameMode === 'boss_rush' || gameMode === 'adventure') && hordeDeathTimer === null) {
                 const pInfo = getCurrentPlayerSpriteInfo();
                 disintegrateSpriteIntoPixels(pInfo.sprite, pInfo.cx, pInfo.cy, pInfo.scale, pInfo.flip, {
                     srcX: pInfo.cx, srcY: pInfo.cy + 8, speed: 105,
@@ -7741,7 +7937,7 @@
                 hordeDeathTimer = 1.75;
                 addFloatingText(player.x, player.y - 48, 'YOU DIED', '#ef4444');
                 updateHUD();
-            } else if (player.hp <= 0 && gameMode !== 'horde') {
+            } else if (player.hp <= 0 && gameMode !== 'horde' && gameMode !== 'adventure') {
                 const pInfo = getCurrentPlayerSpriteInfo();
                 disintegrateSpriteIntoPixels(pInfo.sprite, pInfo.cx, pInfo.cy, pInfo.scale, pInfo.flip, {
                     srcX: pInfo.cx, srcY: pInfo.cy + 8, speed: 175,
@@ -9953,7 +10149,7 @@
             if (keys['a'] || keys['arrowleft']) ix -= 1;
             if (keys['d'] || keys['arrowright']) ix += 1;
 
-            const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+            const gps = safeGetGamepads();
             for (let i = 0; i < gps.length; i++) {
                 const gp = gps[i];
                 if (!gp) continue;
@@ -12245,14 +12441,14 @@
                         player.hp = player.maxHp;
                         player.mp = player.maxMp;
                         player.stamina = player.maxStamina;
-                        player.nextExp = gameMode === 'horde' ? 155 : Math.round(player.nextExp * 1.3);
+                        player.nextExp = gameMode === 'horde' ? 155 : (gameMode === 'adventure' ? Math.round(player.nextExp * 1.12) : Math.round(player.nextExp * 1.3));
                         gainedLevels++;
                     }
                     if (gainedLevels > 0) {
                         playSound('magic');
                         addFloatingText(player.x, player.y - 50, `LEVEL UP! x${gainedLevels}`, '#facc15');
                         // 튜토리얼에서는 레벨업해도 스텟/스킬창을 띄우지 않는다
-                        if (gameMode === 'horde' || gameMode === 'boss_rush') {
+                        if (gameMode === 'horde' || gameMode === 'boss_rush' || gameMode === 'adventure') {
                             pendingLevelUpCount += gainedLevels - 1;
                             startLevelUpSequence();
                         }
@@ -12280,6 +12476,8 @@
                 maybeSpawnEquipMerchant(wave);
                 updateHUD();
             }
+
+            if (gameMode === 'adventure' && !hordeGameOver && !isPaused) { try { advUpdate(dt); } catch (e) { advReportError('update', e); } }
 
             if (gameMode === 'boss_rush' && !hordeGameOver && !isPaused) {
                 if (bossRushTransitioning) {
@@ -12483,7 +12681,9 @@
             // v1.9 : 빛나는 장비 상자 (빛기둥 + 오라)
             drawTreasureChests();
 
-            if (gameMode === 'boss_rush') {
+            if (gameMode === 'adventure') {
+                try { drawAdventureBackdrop(viewW, viewH); } catch (e) { advReportError('draw', e); }
+            } else if (gameMode === 'boss_rush') {
                 // 투기장 배경 렌더링
                 ctx.fillStyle = '#292018';
                 ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
@@ -13747,7 +13947,7 @@
 
             // 모든 기기에서 맵 경계가 아닌 플레이어와의 거리로 안개를 계산한다.
             // 모바일은 작은 화면에 맞춰 시야 반경을 줄이고, 안개가 화면 안에서 자연스럽게 드러나도록 조정한다.
-            {
+            if (gameMode !== 'adventure') {
                 const isSmallScreen = width < 768;
                 const playerScreenX = (player.x - camera.x) * camZoom;
                 const playerScreenY = (player.y - camera.y) * camZoom;
@@ -13883,6 +14083,12 @@
                 const bb = bossRushBucket();
                 const bestTxt = bb.bestFloor > 0 ? ` · 최고 ${bb.bestFloor}F` : '';
                 document.getElementById('kill-text').textContent = `[${cfg.label}] STAGE ${bossRushFloor} · 처치: ${killCount} · ${formatRunTime(runElapsed)}${bestTxt}`;
+            } else if (gameMode === 'adventure') {
+                const ast = advRun ? ADV_STAGES[advRun.stageId] : null;
+                const aroom = ast ? ast.rooms[advRun.room] : null;
+                document.getElementById('kill-text').textContent = ast
+                    ? `${ast.name} · ROOM ${advRun.room + 1}/${ast.rooms.length}${aroom && aroom.waves ? ` · W${advRun.waveIdx + 1}/${aroom.waves.length}` : ''} · 처치: ${killCount}`
+                    : `모험 모드 · 처치: ${killCount}`;
             } else {
                 document.getElementById('kill-text').textContent = `처치: ${killCount}`;
             }
@@ -13917,6 +14123,7 @@
         }
 
         function showHordeGameOver() {
+            if (gameMode === 'adventure') { showAdventureDefeat(); return; }
             hordeGameOver = true;
             clearInkBlind(); // v2.0 : 전투 종료 시 먹물 화면 흐림 해제
             const overlay = document.createElement('div');
@@ -13927,6 +14134,7 @@
         }
 
         function showFinalGameOverScreen() {
+            if (gameMode === 'adventure') { advLeaveToSelect(); return; }
             if (finalGameOverActive) return;
             finalGameOverActive = true;
             const resOverlay = document.getElementById('horde-game-over');
@@ -13968,10 +14176,872 @@
             lastTime = performance.now();
         }
         function restartHordeGame() {
+            if (gameMode === 'adventure') { advRetryRoom(); return; }
             const targetMode = gameMode === 'boss_rush' ? 'boss_rush' : 'horde';
             setGameMode(targetMode);
             isPaused = false;
             lastTime = performance.now();
+        }
+
+        // =====================================================================
+        // v2.2.0 : 모험 모드 — 록맨식 지역 선택 · 방(룸)을 하나씩 돌파 · 지역 수호자 격파
+        // 순서: 지역 선택 → (첫 방문 스토리) → 방1 → 방2 → 보스방 → 보상 상자 → 귀환 포탈
+        // 5개 지역을 모두 클리어하면 최종 지역 '심해의 심장'이 열린다.
+        // =====================================================================
+        const ADV_SAVE_KEY = 'dungeon_particle_adventure_v1';
+        const ADV_STAGE_ORDER = ['frost', 'fire', 'crypt', 'swamp', 'abyss'];
+        const ADV_FINAL_ID = 'heart';
+        const ADV_HERO_FIELDS = ['speed', 'maxHp', 'uncappedMaxHp', 'maxMp', 'mpRegen', 'maxStamina', 'staminaRegen', 'lv', 'exp', 'nextExp', 'sp', 'statPoints'];
+
+        const ADV_PROLOGUE = [
+            '던전 「파티클」. 모든 것이 빛나는 입자로 이루어진, 오래전 봉인된 땅.',
+            '그런데 어느 날, 봉인 깊은 곳에서 거대한 심장이 뛰기 시작했다.',
+            '그 박동에 다섯 수호자가 깨어나 각 지역을 집어삼켰고, 마을로 괴물이 쏟아지고 있다.',
+            '길드의 마지막 의뢰를 받은 단 한 명의 용병 — 그것이 당신이다.',
+            '수호자를 쓰러뜨리면 지역을 덮은 입자가 흩어지고, 최심부로 가는 길이 열린다.',
+            '순서는 자유다. 지역을 골라 출발하자.'
+        ];
+        const ADV_ENDING = [
+            '심장이 멈추자 던전을 떠돌던 입자들이 천천히 가라앉았다.',
+            '눈보라도, 용암도, 늪의 독안개도 — 모든 지역이 고요해졌다.',
+            '용병은 마지막으로 던전을 돌아보고 검을 거두었다. 길드의 의뢰는 끝났다.',
+            'THE END — 플레이해 주셔서 감사합니다.'
+        ];
+
+        const ADV_STAGES = {
+            frost: {
+                id: 'frost', name: '얼어붙은 설원', en: 'FROST FIELD', boss: 'frost_queen', bossName: '서리여왕',
+                color: '#7dd3fc', reward: 'frost_armor',
+                desc: '눈보라 속 망령과 하피가 길을 막는다. 얼음벽과 블리자드에 주의.',
+                pal: { edge: '#0e1c2b', floor: '#1c3550', tile: '#224060', line: 'rgba(125,211,252,0.16)', torch: '#7dd3fc', torch2: '#e0f2fe', shape: 'crystal', c: ['#0e7490', '#22d3ee', '#cffafe'], flat: ['#e0f2fe', '#bae6fd'], spark: '#e0f2fe', sparkDir: 1 },
+                rooms: [
+                    { waves: [['wraith', 'wraith', 'harpy', 'harpy', 'harpy'], ['wraith', 'wraith', 'mage', 'mage', 'harpy', 'harpy']] },
+                    { waves: [['gargoyle', 'wraith', 'wraith', 'mage'], ['gargoyle', 'gargoyle', 'wraith', 'mage', 'mage', 'harpy']] },
+                    { bosses: ['frost_queen'] }
+                ],
+                intro: ['북쪽 설원은 하룻밤 사이에 얼어붙었다. 눈보라 속에서 푸른 입자가 소용돌이친다.', '서리여왕이 이 땅의 왕좌에 앉아 있다. 그녀의 숨결은 모든 것을 멈춰 세운다.'],
+                clear: ['여왕이 푸른 입자로 흩어지자 설원에 오랜만에 햇살이 스며들었다.', '그녀가 남긴 서리 갑옷이 차갑게 빛난다.']
+            },
+            fire: {
+                id: 'fire', name: '불타는 화염 협곡', en: 'CINDER CANYON', boss: 'chimera', bossName: '키메라',
+                color: '#fb923c', reward: 'ember_ring',
+                desc: '용암이 흐르는 협곡. 오크와 불꽃거인이 떼지어 몰려온다.',
+                pal: { edge: '#241008', floor: '#3d1f12', tile: '#4a2514', line: 'rgba(251,146,60,0.18)', torch: '#f97316', torch2: '#fde047', shape: 'rock', c: ['#44281a', '#7c4a2d', '#b45f3a'], flat: ['#ea580c', '#7f1d1d'], spark: '#fdba74', sparkDir: -1 },
+                rooms: [
+                    { waves: [['goblin', 'goblin', 'goblin', 'goblin', 'orc'], ['goblin', 'goblin', 'orc', 'orc', 'mage']] },
+                    { waves: [['orc', 'orc', 'goblin', 'goblin', 'goblin'], ['fire_giant', 'orc', 'orc', 'goblin', 'goblin', 'mage']] },
+                    { bosses: ['chimera'] }
+                ],
+                intro: ['협곡 아래로 용암이 끓어오르고, 화염 속에서 거대한 포효가 들려온다.', '사자, 염소, 독사. 세 개의 머리를 가진 키메라가 협곡의 주인이 되었다.'],
+                clear: ['키메라가 붉은 입자로 흩어지며 협곡의 열기가 가라앉았다.', '불씨가 남은 반지 하나가 바닥에서 반짝인다.']
+            },
+            crypt: {
+                id: 'crypt', name: '망자의 지하묘지', en: 'DEAD CRYPT', boss: 'death_knight', bossName: '데스나이트',
+                color: '#a78bfa', reward: 'fear_skull',
+                desc: '미라와 망령이 깨어난 묘지. 속박과 저주로 발을 묶는다.',
+                pal: { edge: '#12101c', floor: '#2a2540', tile: '#322c4d', line: 'rgba(167,139,250,0.17)', torch: '#8b5cf6', torch2: '#ddd6fe', shape: 'tomb', c: ['#3f3a52', '#6b6485', '#a8a1c4'], flat: ['#2c2740', '#4b4468'], spark: '#c4b5fd', sparkDir: 1 },
+                rooms: [
+                    { waves: [['mummy', 'mummy', 'mummy', 'wraith', 'wraith'], ['mummy', 'mummy', 'wraith', 'wraith', 'wraith', 'mage']] },
+                    { waves: [['mummy', 'mummy', 'gargoyle', 'wraith', 'wraith'], ['gargoyle', 'gargoyle', 'mummy', 'mummy', 'wraith', 'mage', 'mage']] },
+                    { bosses: ['death_knight'] }
+                ],
+                intro: ['지하묘지의 관 뚜껑이 하나둘 열리고 있다. 죽은 자들이 누군가의 명령에 따라 걷는다.', '묘지의 가장 깊은 곳에서 낫을 든 데스나이트가 기다리고 있다.'],
+                clear: ['데스나이트의 갑옷이 무너지며 보랏빛 입자로 흩어졌다.', '죽은 자들이 다시 잠들고, 해골 하나가 바닥을 굴러 멈췄다.']
+            },
+            swamp: {
+                id: 'swamp', name: '독안개 늪', en: 'VENOM SWAMP', boss: 'hydra', bossName: '히드라',
+                color: '#4ade80', reward: 'vamp_fang',
+                desc: '독사와 독거미가 우글거리는 늪. 중독과 독웅덩이를 조심하자.',
+                pal: { edge: '#0b1a10', floor: '#1b3a28', tile: '#20452f', line: 'rgba(74,222,128,0.16)', torch: '#4ade80', torch2: '#d9f99d', shape: 'reed', c: ['#14532d', '#22863a', '#86efac'], flat: ['#3b7a2a', '#1a3d14'], spark: '#bef264', sparkDir: -1 },
+                rooms: [
+                    { waves: [['slime', 'slime', 'slime', 'slime', 'viper', 'viper'], ['viper', 'viper', 'viper', 'spider', 'spider']] },
+                    { waves: [['spider', 'spider', 'spider', 'viper', 'viper', 'orc'], ['spider', 'spider', 'viper', 'viper', 'orc', 'orc', 'mage']] },
+                    { bosses: ['hydra'] }
+                ],
+                intro: ['늪은 독안개로 뒤덮였고, 발밑의 물은 이상한 보랏빛으로 끓고 있다.', '안개 너머로 머리 셋 달린 거대한 그림자가 몸을 일으킨다. 히드라다.'],
+                clear: ['히드라의 마지막 머리가 쓰러지자 독안개가 서서히 걷혔다.', '날카로운 송곳니 하나가 진흙 위에 박혀 있다.']
+            },
+            abyss: {
+                id: 'abyss', name: '심연의 균열', en: 'ABYSS RIFT', boss: 'abyss_lord', bossName: '심연의 군주',
+                color: '#c084fc', reward: 'resonance_sword',
+                desc: '공간이 갈라진 균열. 강력한 몬스터가 연달아 쏟아진다.',
+                pal: { edge: '#140b24', floor: '#33205a', tile: '#3d2669', line: 'rgba(192,132,252,0.2)', torch: '#a855f7', torch2: '#f0abfc', shape: 'crystal', c: ['#3b0764', '#7e22ce', '#d8b4fe'], flat: ['#3b1469', '#6d28d9'], spark: '#e9d5ff', sparkDir: 1 },
+                rooms: [
+                    { waves: [['gargoyle', 'gargoyle', 'wraith', 'wraith', 'mage', 'mage'], ['minotaur', 'gargoyle', 'wraith', 'wraith', 'mage', 'mage']] },
+                    { waves: [['minotaur', 'minotaur', 'gargoyle', 'mage', 'mage', 'wraith'], ['minotaur', 'gargoyle', 'gargoyle', 'orc', 'mage', 'mage', 'wraith']] },
+                    { bosses: ['abyss_lord'] }
+                ],
+                intro: ['하늘이 갈라진 자리에 검은 균열이 열렸다. 그 너머에서 낙뢰와 구체가 쏟아진다.', '균열의 주인, 심연의 군주. 다섯 수호자 중 가장 오래된 존재다.'],
+                clear: ['심연의 군주가 비명도 없이 입자가 되어 균열 속으로 빨려 들어갔다.', '그가 쥐고 있던 보랏빛 마검이 땅에 꽂혀 진동한다.']
+            },
+            heart: {
+                id: 'heart', name: '심해의 심장', en: 'ABYSSAL HEART', boss: 'tentacle', bossName: '텐타클',
+                color: '#38bdf8', reward: 'chain_sword', final: true,
+                desc: '던전의 가장 깊은 곳. 쓰러뜨린 수호자들의 잔영이 길을 막는다.',
+                pal: { edge: '#07182a', floor: '#11405f', tile: '#154c70', line: 'rgba(56,189,248,0.17)', torch: '#22d3ee', torch2: '#a5f3fc', shape: 'pillar', c: ['#134e4a', '#2a8a86', '#99f6e4'], flat: ['#0e4a6a', '#1d6f96'], spark: '#a5f3fc', sparkDir: -1 },
+                rooms: [
+                    { waves: [['merman', 'merman', 'merman', 'gargoyle', 'gargoyle'], ['merman', 'merman', 'merman', 'mage', 'mage', 'minotaur']] },
+                    { bosses: ['death_knight', 'hydra'], bossScale: 0.6, title: '수호자의 잔영' },
+                    { bosses: ['tentacle'] }
+                ],
+                intro: ['다섯 수호자가 쓰러지자 입자가 한곳으로 모여 심해로 향하는 길이 열렸다.', '바다 밑 신전 한가운데에서 거대한 심장이 뛰고 있다. 그리고 그것을 지키는 촉수의 주인.'],
+                clear: ['텐타클이 거대한 몸을 뒤틀다 수천 개의 입자로 터져 나갔다.', '심장의 박동이 느려지고… 마침내 멈췄다.']
+            }
+        };
+
+        // v2.2 : 게임패드 접근이 정책상 막힌 환경(미리보기 등)에서도 게임 루프가 멈추지 않도록 감싸서 호출한다
+        function safeGetGamepads() {
+            try { return (navigator.getGamepads ? navigator.getGamepads() : []) || []; } catch (e) { return []; }
+        }
+
+        // v2.1.6 : 미라 붕대 속박 — 이동·대시가 막히는 상태를 부여한다.
+        // 프로스트 아머는 다른 이동방해(서리 감속)와 같은 규칙으로 지속시간 60% 감소.
+        function addPlayerSnare(sec) {
+            const dur = Math.max(0, sec * (hasEquip('frost_armor') ? 0.4 : 1));
+            if (dur <= 0) return;
+            player.snareTimer = Math.max(player.snareTimer || 0, dur);
+        }
+
+        // 모험 모드에서 한 프레임 예외가 나도 전투 렌더링 상태(알파·합성 모드)가 남지 않도록 되돌린다
+        let advErrCount = 0;
+        function advReportError(where, err) {
+            advErrCount++;
+            if (advErrCount <= 3) console.error('모험 모드 오류(' + where + '):', err);
+            try { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e) {}
+        }
+
+        let advProgress = { cleared: {}, seen: {}, prologue: false, finalAnnounced: false, hero: null };
+        let advRun = null;           // 현재 진행 중인 지역 { stageId, room, waveIdx, state, portal, props, tier, ... }
+        let advSelectActive = false;
+        let advSelectIndex = 0;
+        let advResetArmedAt = 0;
+        let advStoryActive = false;
+        let advStory = null;         // { lines, idx, typed, timer, done, onDone }
+
+        function advLoadProgress() {
+            try {
+                const raw = localStorage.getItem(ADV_SAVE_KEY);
+                if (raw) {
+                    const o = JSON.parse(raw);
+                    advProgress = {
+                        cleared: (o && o.cleared) || {},
+                        seen: (o && o.seen) || {},
+                        prologue: !!(o && o.prologue),
+                        finalAnnounced: !!(o && o.finalAnnounced),
+                        hero: (o && o.hero) || null
+                    };
+                }
+            } catch (e) { /* 저장 데이터 오류는 무시하고 새로 시작 */ }
+        }
+        function advSaveProgress() {
+            try { localStorage.setItem(ADV_SAVE_KEY, JSON.stringify(advProgress)); } catch (e) { /* 저장 불가 환경 */ }
+        }
+        function advClearedCount() { return ADV_STAGE_ORDER.filter(id => advProgress.cleared[id]).length; }
+        function advFinalUnlocked() { return advClearedCount() >= ADV_STAGE_ORDER.length; }
+        function advStageList() { return ADV_STAGE_ORDER.concat([ADV_FINAL_ID]); }
+        function advIsUnlocked(id) { return id !== ADV_FINAL_ID || advFinalUnlocked(); }
+
+        // ----- 용병 성장 상태 저장/복원 (지역을 넘나들며 레벨·스킬·장비가 이어진다) -----
+        function advCaptureHero() {
+            const h = {};
+            ADV_HERO_FIELDS.forEach(k => { h[k] = player[k]; });
+            h.stats = Object.assign({}, player.stats);
+            h.skills = {};
+            Object.keys(SKILL_UPGRADES).forEach(t => { h.skills[t] = SKILL_UPGRADES[t].map(n => n.lv || 0); });
+            h.passives = COMMON_PASSIVES.map(p => p.lv || 0);
+            h.inv = inventoryItems.map(it => it.key).filter(Boolean);
+            h.equipped = { weapon: eqKey('weapon'), armor: eqKey('armor'), accessory: eqKey('accessory') };
+            h.tree = currentTree;
+            h.gold = gold;
+            h.cons = Object.assign({}, consumables);
+            h.slots = consumSlots.slice();
+            return h;
+        }
+        function advRestoreHero(h) {
+            if (!h) return;
+            ADV_HERO_FIELDS.forEach(k => { if (typeof h[k] === 'number') player[k] = h[k]; });
+            if (h.stats) player.stats = Object.assign({ str: 0, vit: 0, int: 0, luk: 0 }, h.stats);
+            if (h.skills) Object.keys(SKILL_UPGRADES).forEach(t => SKILL_UPGRADES[t].forEach((n, i) => { n.lv = (h.skills[t] && h.skills[t][i]) || 0; }));
+            if (h.passives) COMMON_PASSIVES.forEach((p, i) => { p.lv = h.passives[i] || 0; });
+            (h.inv || []).forEach(key => { if (EQUIP_DEF_MAP[key] && !inventoryItems.some(it => it.key === key)) addEquipToInventory(key); });
+            if (h.equipped) {
+                ['weapon', 'armor', 'accessory'].forEach(slot => {
+                    const key = h.equipped[slot];
+                    const it = key ? inventoryItems.find(x => x.key === key) : null;
+                    equipped[slot] = it ? it.id : null;
+                });
+            }
+            if (h.tree) selectSkillTree(h.tree, true);
+            if (typeof h.gold === 'number') gold = h.gold;
+            if (h.cons) CONSUMABLES.forEach(c => { consumables[c.id] = h.cons[c.id] || 0; });
+            if (Array.isArray(h.slots)) consumSlots = h.slots.slice(0, 2);
+            recalcMaxHpByEquip();
+            player.hp = player.maxHp;
+            player.mp = player.maxMp;
+            player.stamina = player.maxStamina;
+            try { renderConsumableHUD(); } catch (e) {}
+            updateHUD();
+        }
+
+        // ----- 지역 선택 화면 (록맨식) -----
+        function advUpdateModeCard() {
+            const el = document.getElementById('mode-best-adventure');
+            if (!el) return;
+            advLoadProgress();
+            const n = advClearedCount();
+            const finalDone = !!advProgress.cleared[ADV_FINAL_ID];
+            el.textContent = finalDone ? '올 클리어! · 재도전 가능' : (n > 0 ? `${n} / ${ADV_STAGE_ORDER.length} 지역 클리어${advFinalUnlocked() ? ' · 최종 지역 해금' : ''}` : '새 모험을 시작해 보세요');
+            el.classList.toggle('empty', n === 0 && !finalDone);
+        }
+
+        function openAdventureSelect() {
+            try {
+                openAdventureSelectCore();
+            } catch (err) {
+                console.error('모험 모드 지역 선택 오류:', err);
+                advSelectActive = false;
+                const el = document.getElementById('adv-select-overlay');
+                if (el) el.style.display = 'none';
+                try { showFullscreenToast('지역 선택 오류: ' + (err && err.message ? err.message : err)); } catch (e) {}
+                openModeSelect(modeSelectFromMenu);
+            }
+        }
+        function openAdventureSelectCore() {
+            hideMenuStageOverlays('adv');
+            advLoadProgress();
+            advSelectActive = true;
+            isPaused = true;
+            const list = advStageList();
+            const firstOpen = list.findIndex(id => advIsUnlocked(id) && !advProgress.cleared[id]);
+            advSelectIndex = firstOpen >= 0 ? firstOpen : 0;
+            advResetArmedAt = 0;
+            advRenderSelect();
+            const el = document.getElementById('adv-select-overlay');
+            if (el) el.style.display = 'flex';
+            try { playSound('slash'); } catch (_) {}
+            // v2.2.2: 임시 화면 진단 배너 제거. 지역 선택창은 위의 고정 크기 CSS로 표시한다.
+            // 첫 입장 시 프롤로그
+            if (!advProgress.prologue) {
+                advProgress.prologue = true;
+                advSaveProgress();
+                setTimeout(() => { if (advSelectActive) advShowStory(ADV_PROLOGUE, null, { title: 'PROLOGUE', color: '#fcd477' }); }, 120);
+            }
+        }
+
+        function advRenderSelect() {
+            const grid = document.getElementById('adv-grid');
+            if (!grid) return;
+            const list = advStageList();
+            grid.innerHTML = list.map((id, idx) => {
+                const st = ADV_STAGES[id];
+                const unlocked = advIsUnlocked(id);
+                const cleared = !!advProgress.cleared[id];
+                const cls = 'adv-tile' + (idx === advSelectIndex ? ' selected' : '') + (cleared ? ' cleared' : '') + (unlocked ? '' : ' locked') + (st.final ? ' final' : '');
+                const status = !unlocked ? '🔒 LOCKED' : (cleared ? '✔ CLEAR' : 'READY');
+                return `<button type="button" class="${cls}" data-idx="${idx}" onclick="advSelectTile(${idx})" style="--adv-color:${st.color}">`
+                    + `<canvas width="48" height="48" data-boss="${st.boss}"></canvas>`
+                    + `<span class="adv-tile-name">${unlocked ? st.name : '? ? ?'}</span>`
+                    + `<span class="adv-tile-status">${status}</span></button>`;
+            }).join('');
+            grid.querySelectorAll('canvas[data-boss]').forEach(cv => { try { paintSpriteToCanvas(cv, cv.dataset.boss); } catch (e) {} });
+            advRenderDetail();
+        }
+
+        function advRenderDetail() {
+            const box = document.getElementById('adv-detail');
+            const btn = document.getElementById('adv-go-btn');
+            const list = advStageList();
+            const id = list[advSelectIndex];
+            const st = ADV_STAGES[id];
+            if (!box || !st) return;
+            const unlocked = advIsUnlocked(id);
+            const def = EQUIP_DEF_MAP[st.reward];
+            const cleared = !!advProgress.cleared[id];
+            if (!unlocked) {
+                box.innerHTML = `<div class="adv-d-title" style="color:#64748b">? ? ?</div><div class="adv-d-desc">다섯 지역의 수호자를 모두 쓰러뜨리면 던전 최심부로 가는 길이 열립니다. (${advClearedCount()} / ${ADV_STAGE_ORDER.length})</div>`;
+                if (btn) { btn.disabled = true; btn.textContent = '잠김'; }
+                return;
+            }
+            box.innerHTML = `<div class="adv-d-title" style="color:${st.color}">${st.name} <span class="adv-d-en">${st.en}</span></div>`
+                + `<div class="adv-d-desc">${st.desc}</div>`
+                + `<div class="adv-d-meta">수호자 <b style="color:${st.color}">${st.bossName}</b> · 방 ${st.rooms.length}개 · 클리어 보상 <b style="color:#fcd477">${def ? def.name : '장비'}</b></div>`;
+            if (btn) { btn.disabled = false; btn.textContent = cleared ? '재도전 ▶' : '출발 ▶'; }
+        }
+
+        function advSelectTile(idx) {
+            if (!advSelectActive) return;
+            const list = advStageList();
+            if (idx < 0 || idx >= list.length) return;
+            const changed = idx !== advSelectIndex;
+            advSelectIndex = idx;
+            advRenderSelect();
+            if (changed) { try { playSound('slash'); } catch (_) {} }
+        }
+        function advMoveSelect(dx, dy) {
+            if (!advSelectActive) return;
+            const n = advStageList().length;
+            let idx = advSelectIndex;
+            if (dx) idx = (idx + dx + n) % n;
+            if (dy) idx = Math.max(0, Math.min(n - 1, idx + dy * 3));
+            advSelectTile(idx);
+        }
+        function advConfirmSelect() {
+            if (!advSelectActive || performance.now() < uiTransitionLockUntil) return;
+            const id = advStageList()[advSelectIndex];
+            if (!id || !advIsUnlocked(id)) { try { playSound('hit'); } catch (_) {} return; }
+            advStartStage(id);
+        }
+        function advResetProgress() {
+            const now = performance.now();
+            const btn = document.getElementById('adv-reset-btn');
+            if (!advResetArmedAt || now - advResetArmedAt > 3000) {
+                advResetArmedAt = now;
+                if (btn) btn.textContent = '정말 삭제? 한 번 더 누르세요';
+                return;
+            }
+            advResetArmedAt = 0;
+            advProgress = { cleared: {}, seen: {}, prologue: true, finalAnnounced: false, hero: null };
+            advSaveProgress();
+            if (btn) btn.textContent = '처음부터 새로 시작';
+            advSelectIndex = 0;
+            advRenderSelect();
+            showFullscreenToast('모험 기록을 초기화했습니다.');
+        }
+        function closeAdventureSelectToModeSelect() {
+            if (!advSelectActive || advStoryActive) return;
+            advSelectActive = false;
+            const el = document.getElementById('adv-select-overlay');
+            if (el) el.style.display = 'none';
+            uiTransitionLockUntil = performance.now() + 220;
+            openModeSelect(modeSelectFromMenu);
+        }
+
+        // ----- 스토리 대사창 (탭/Enter로 넘기기, ESC로 건너뛰기) -----
+        function advShowStory(lines, onDone, opts) {
+            opts = opts || {};
+            advStory = { lines: lines.slice(), idx: 0, typed: 0, timer: 0, done: false, onDone: onDone || null, title: opts.title || '', color: opts.color || '#fcd477' };
+            advStoryActive = true;
+            isPaused = true;
+            uiTransitionLockUntil = performance.now() + 250;
+            const el = document.getElementById('adv-story-overlay');
+            if (el) el.style.display = 'flex';
+            const t = document.getElementById('adv-story-title');
+            if (t) { t.textContent = advStory.title; t.style.color = advStory.color; }
+            advStoryTick();
+        }
+        function advStoryTick() {
+            if (!advStoryActive || !advStory) return;
+            const full = advStory.lines[advStory.idx] || '';
+            const txt = document.getElementById('adv-story-text');
+            if (advStory.typed < full.length) {
+                advStory.typed = Math.min(full.length, advStory.typed + 1);
+                if (advStory.typed % 3 === 0) { try { playSound('slash'); } catch (_) {} }
+            }
+            if (txt) txt.textContent = full.slice(0, advStory.typed);
+            const cont = document.getElementById('adv-story-next');
+            if (cont) cont.style.visibility = advStory.typed >= full.length ? 'visible' : 'hidden';
+            const pg = document.getElementById('adv-story-page');
+            if (pg) pg.textContent = `${advStory.idx + 1} / ${advStory.lines.length}`;
+            clearTimeout(advStory.timer);
+            if (advStory.typed < full.length) advStory.timer = setTimeout(advStoryTick, 32);
+        }
+        function advStoryNext() {
+            if (!advStoryActive || !advStory || performance.now() < uiTransitionLockUntil) return;
+            const full = advStory.lines[advStory.idx] || '';
+            if (advStory.typed < full.length) { advStory.typed = full.length; advStoryTick(); return; }
+            advStory.idx++;
+            advStory.typed = 0;
+            if (advStory.idx >= advStory.lines.length) { advStoryClose(); return; }
+            advStoryTick();
+        }
+        function advStoryClose() {
+            if (!advStory) return;
+            clearTimeout(advStory.timer);
+            const cb = advStory.onDone;
+            advStory = null;
+            advStoryActive = false;
+            const el = document.getElementById('adv-story-overlay');
+            if (el) el.style.display = 'none';
+            uiTransitionLockUntil = performance.now() + 250;
+            if (cb) cb();
+        }
+        function advStorySkip() { if (advStoryActive) advStoryClose(); }
+
+        // ----- 지역 시작 / 방 구성 -----
+        function advClearField() {
+            enemies = [];
+            projectiles = [];
+            enemyProjectiles = [];
+            hazardZones = [];
+            lightningBolts = [];
+            bossScythes = [];
+            firePillars = [];
+            lingeringPools = [];
+            poolBubbles = [];
+            blackHoles = [];
+            eliteBlasts = [];
+            iceWalls = [];
+            floorPixelRemains = [];
+            goldDrops = [];
+            foodDrops = [];
+            treasureChests = [];
+            waveSlashes = [];
+            lightningLines = [];
+            delayedBlasts = [];
+            clearInkBlind();
+            if (merchant && !merchantShopOpen) merchant = null;
+        }
+
+        function advStartStage(id) {
+            const st = ADV_STAGES[id];
+            if (!st || !advIsUnlocked(id)) return;
+            tryEnterMobileFullscreen();
+            forceCloseBossLoadout();
+            hideMenuStageOverlays('game');
+            modeSelectFromMenu = false;
+            advSelectActive = false;
+            const sel = document.getElementById('adv-select-overlay');
+            if (sel) sel.style.display = 'none';
+            closeLobby();
+            setGameMode('adventure');
+            advRestoreHero(advProgress.hero);
+            advRun = { stageId: id, room: 0, waveIdx: 0, state: 'fight', portal: null, props: [], tier: advClearedCount(), busy: false, bossPos: null, timer: 0 };
+            advBeginRoom(0);
+            const go = () => advShowReady(st);
+            if (!advProgress.seen[id]) {
+                advProgress.seen[id] = true;
+                advSaveProgress();
+                advShowStory(st.intro, go, { title: `${st.name} · ${st.en}`, color: st.color });
+            } else {
+                go();
+            }
+        }
+
+        function advShowReady(st) {
+            readyPromptActive = true;
+            isPaused = true;
+            uiTransitionLockUntil = performance.now() + 420;
+            const titleEl = document.getElementById('ready-mode-title');
+            if (titleEl) titleEl.innerHTML = `<span style="color:${st.color}">${st.name}</span>`;
+            const rp = document.getElementById('ready-prompt-overlay');
+            if (rp) rp.style.display = 'flex';
+        }
+
+        function advRng(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0; a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+        function advGenProps(st, roomIdx) {
+            let seed = 7919 * (roomIdx + 3);
+            for (let i = 0; i < st.id.length; i++) seed = (seed * 31 + st.id.charCodeAt(i)) >>> 0;
+            const rnd = advRng(seed);
+            const props = [];
+            const count = Math.round(WORLD_WIDTH * WORLD_HEIGHT / 42000);
+            for (let i = 0; i < count; i++) {
+                const x = 80 + rnd() * (WORLD_WIDTH - 160);
+                const y = 90 + rnd() * (WORLD_HEIGHT - 180);
+                // 전투 중앙·출발점·출구 앞은 비워 둔다
+                if (Math.hypot(x - WORLD_WIDTH / 2, y - WORLD_HEIGHT / 2) < 230) continue;
+                if (Math.hypot(x - WORLD_WIDTH / 2, y - (WORLD_HEIGHT - 150)) < 150) continue;
+                if (Math.abs(x - WORLD_WIDTH / 2) < 110 && y < 230) continue;
+                const r = rnd();
+                props.push({ kind: r < 0.42 ? 'tall' : (r < 0.8 ? 'flat' : 'spark'), x, y, s: 0.8 + rnd() * 0.7, ph: rnd() * 6.28 });
+            }
+            return props;
+        }
+
+        function advBeginRoom(idx) {
+            const st = ADV_STAGES[advRun.stageId];
+            const room = st.rooms[idx];
+            const isBossRoom = !!room.bosses;
+            advRun.room = idx;
+            advRun.waveIdx = 0;
+            advRun.state = 'fight';
+            advRun.portal = null;
+            advRun.busy = false;
+            advRun.bossPos = null;
+            advRun.timer = 0;
+            WORLD_WIDTH = isBossRoom ? 1360 : 1800;
+            WORLD_HEIGHT = isBossRoom ? 1020 : 1300;
+            advClearField();
+            advRun.props = advGenProps(st, idx);
+            player.x = WORLD_WIDTH / 2;
+            player.y = WORLD_HEIGHT - 150;
+            player.invuln = Math.max(player.invuln, 1.2);
+            {   // 일시정지 중에도 방이 올바르게 보이도록 카메라를 바로 맞춘다
+                const cz = getCameraZoom(), vw = width / cz, vh = height / cz;
+                camera.x = vw >= WORLD_WIDTH ? (WORLD_WIDTH - vw) / 2 : Math.max(0, Math.min(WORLD_WIDTH - vw, player.x - vw / 2));
+                camera.y = vh >= WORLD_HEIGHT ? (WORLD_HEIGHT - vh) / 2 : Math.max(0, Math.min(WORLD_HEIGHT - vh, player.y - vh / 2));
+            }
+            if (isBossRoom) { player.hp = player.maxHp; player.mp = player.maxMp; player.stamina = player.maxStamina; }
+            // 체크포인트: 방 시작 시점의 용병 상태를 저장 (사망 시 여기서 재도전)
+            advProgress.hero = advCaptureHero();
+            advSaveProgress();
+            if (isBossRoom) {
+                advSpawnBosses(st, room);
+            } else {
+                advSpawnWave(st, room.waves[0]);
+            }
+            updateHUD();
+        }
+
+        function advScaleEnemy(en, extra) {
+            const t = advRun ? advRun.tier : 0;
+            const hpMul = (1 + t * 0.14) * (extra || 1);
+            const dmgMul = 1 + t * 0.05;
+            en.maxHp = Math.max(1, Math.round(en.maxHp * hpMul));
+            en.hp = en.maxHp;
+            en.dmg = Math.round(en.dmg * dmgMul);
+        }
+        function advPickSpawn(minDist) {
+            for (let k = 0; k < 40; k++) {
+                const x = 120 + Math.random() * (WORLD_WIDTH - 240);
+                const y = 120 + Math.random() * (WORLD_HEIGHT * 0.68 - 120);
+                if (Math.hypot(x - player.x, y - player.y) >= minDist) return { x, y };
+            }
+            return { x: WORLD_WIDTH * (Math.random() < 0.5 ? 0.25 : 0.75), y: 150 };
+        }
+        function advSpawnWave(st, types) {
+            const room = st.rooms[advRun.room];
+            types.forEach(t => {
+                const p = advPickSpawn(380);
+                spawnEnemy(t, p.x, p.y);
+                const en = enemies[enemies.length - 1];
+                if (en) advScaleEnemy(en, 1);
+                spawnParticles(p.x, p.y, st.color, 8, 110);
+            });
+            const total = room.waves.length;
+            advBanner(`WAVE ${advRun.waveIdx + 1} / ${total}`, `${st.name} · ROOM ${advRun.room + 1} / ${st.rooms.length}`, st.color);
+            playSound('heavy');
+            updateHUD();
+        }
+        function advSpawnBosses(st, room) {
+            const list = room.bosses;
+            list.forEach((bType, i) => {
+                const bx = list.length === 1 ? WORLD_WIDTH / 2 : WORLD_WIDTH * (i === 0 ? 0.3 : 0.7);
+                spawnEnemy(bType, bx, 230);
+                const en = enemies[enemies.length - 1];
+                if (en) advScaleEnemy(en, (room.bossScale || 1) * (st.final && list.length === 1 ? 1.2 : 1));
+            });
+            advBanner('⚠ WARNING ⚠', room.title || (list.length === 1 ? `${ADV_STAGES[advRun.stageId].bossName} 출현!` : '수호자들이 나타났다!'), '#f43f5e');
+            screenShake = Math.max(screenShake, 8);
+            playSound('heavy');
+        }
+
+        // ----- 진행 업데이트 (매 프레임, update() 안에서 호출) -----
+        function advUpdate(dt) {
+            if (!advRun || advRun.busy) return;
+            const st = ADV_STAGES[advRun.stageId];
+            const room = st.rooms[advRun.room];
+            const boss = enemies.find(e => e.isBoss);
+            if (boss) advRun.bossPos = { x: boss.x, y: boss.y };
+
+            if (advRun.state === 'fight') {
+                if (enemies.length > 0) return;
+                if (room.bosses) {
+                    advRun.state = 'boss_down';
+                    advRun.timer = 1.8;
+                    advBanner('GUARDIAN DOWN!', room.bosses.length > 1 ? '수호자의 잔영을 물리쳤다' : `${st.bossName} 격파!`, '#facc15');
+                    playSound('levelup');
+                    return;
+                }
+                if (advRun.waveIdx + 1 < room.waves.length) {
+                    advRun.waveIdx++;
+                    advSpawnWave(st, room.waves[advRun.waveIdx]);
+                    return;
+                }
+                // 방 클리어 → 출구 포탈 열림
+                advRun.state = 'door';
+                advOpenPortal('next');
+                const heal = Math.round(player.maxHp * 0.35);
+                player.hp = Math.min(player.maxHp, player.hp + heal);
+                player.mp = player.maxMp;
+                advBanner('ROOM CLEAR!', '위쪽 포탈로 이동하세요', st.color);
+                playSound('levelup');
+                spawnParticles(player.x, player.y, '#facc15', 20, 160);
+                if (advRun.room === 0 && !merchant) {
+                    if (spawnMerchant(true) && merchant) { merchant.life = 120; merchant.maxLife = 120; }
+                }
+                // 체크포인트 갱신(레벨·장비 반영)
+                advProgress.hero = advCaptureHero();
+                advSaveProgress();
+                updateHUD();
+                return;
+            }
+
+            if (advRun.state === 'door') {
+                advPortalFx(st);
+                const p = advRun.portal;
+                if (p && Math.hypot(player.x - p.x, player.y - p.y) < 52) advEnterNextRoom();
+                return;
+            }
+
+            if (advRun.state === 'boss_down') {
+                advRun.timer -= dt;
+                if (advRun.timer > 0) return;
+                const isFinalRoom = advRun.room === st.rooms.length - 1;
+                if (!isFinalRoom) {
+                    // 중간 보스방(최종 지역의 잔영전): 바로 포탈
+                    advRun.state = 'door';
+                    advOpenPortal('next');
+                    player.hp = player.maxHp; player.mp = player.maxMp;
+                    advProgress.hero = advCaptureHero();
+                    advSaveProgress();
+                    return;
+                }
+                advProgress.cleared[st.id] = true;
+                advSaveProgress();
+                player.hp = player.maxHp; player.mp = player.maxMp; player.stamina = player.maxStamina;
+                advRun.state = 'reward';
+                advRun.timer = 0.4;
+                advRun.popupShown = false;
+                const def = EQUIP_DEF_MAP[st.reward];
+                if (def) {
+                    const bp = advRun.bossPos || { x: WORLD_WIDTH / 2, y: 260 };
+                    spawnParticles(bp.x, bp.y, '#facc15', 26, 200);
+                }
+                return;
+            }
+
+            if (advRun.state === 'reward') {
+                if (chestPopupOpen) return;
+                if (!advRun.popupShown) {
+                    advRun.timer -= dt;
+                    if (advRun.timer > 0) return;
+                    advRun.popupShown = true;
+                    if (EQUIP_DEF_MAP[st.reward]) { openChestPopup(st.reward); return; }
+                }
+                // 상자 팝업이 닫힌 뒤: 성장 상태를 저장하고 귀환 포탈을 연다
+                advRun.state = 'boss_done';
+                advProgress.hero = advCaptureHero();
+                advSaveProgress();
+                advOpenPortal('exit');
+                advBanner('REGION CLEAR!', '귀환 포탈로 이동하세요', st.color);
+                updateHUD();
+                return;
+            }
+
+            if (advRun.state === 'boss_done') {
+                advPortalFx(st);
+                const p = advRun.portal;
+                if (p && Math.hypot(player.x - p.x, player.y - p.y) < 52) advFinishStage();
+            }
+        }
+
+        function advOpenPortal(kind) {
+            advRun.portal = { x: WORLD_WIDTH / 2, y: 128, kind, t: 0 };
+            shockwaves.push({ x: advRun.portal.x, y: advRun.portal.y, r: 8, maxR: 110, color: kind === 'exit' ? '#facc15' : '#38bdf8', life: 0.5, maxLife: 0.5 });
+        }
+        function advPortalFx(st) {
+            const p = advRun.portal;
+            if (!p) return;
+            p.t += 0.016;
+            if (Math.random() < 0.35) spawnParticles(p.x + (Math.random() - 0.5) * 50, p.y + 24, p.kind === 'exit' ? '#fde047' : st.color, 1, 40);
+        }
+        function advFade(mid) {
+            let el = document.getElementById('adv-fade');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'adv-fade';
+                document.body.appendChild(el);
+            }
+            advRun.busy = true;
+            el.style.opacity = '1';
+            setTimeout(() => {
+                try { mid(); } catch (e) { console.error('모험 모드 전환 오류:', e); }
+                setTimeout(() => { el.style.opacity = '0'; if (advRun) advRun.busy = false; }, 120);
+            }, 380);
+        }
+        function advEnterNextRoom() {
+            if (!advRun || advRun.busy) return;
+            const st = ADV_STAGES[advRun.stageId];
+            const next = advRun.room + 1;
+            if (next >= st.rooms.length) return;
+            try { playSound('magic'); } catch (_) {}
+            advFade(() => advBeginRoom(next));
+        }
+        function advFinishStage() {
+            if (!advRun || advRun.busy) return;
+            const st = ADV_STAGES[advRun.stageId];
+            try { playSound('magic'); } catch (_) {}
+            advFade(() => {
+                const lines = st.clear.slice();
+                if (st.final) lines.push(...ADV_ENDING);
+                else if (advFinalUnlocked() && !advProgress.finalAnnounced) {
+                    advProgress.finalAnnounced = true;
+                    advSaveProgress();
+                    lines.push('다섯 수호자가 모두 쓰러졌다. 던전 최심부, 「심해의 심장」으로 가는 길이 열렸다!');
+                }
+                isPaused = true;
+                advShowStory(lines, () => { advRun = null; openAdventureSelect(); }, { title: `${st.name} 클리어`, color: st.color });
+            });
+        }
+
+        // ----- 사망 후: 방 재도전 / 지역 선택으로 -----
+        function showAdventureDefeat() {
+            hordeGameOver = true;
+            clearInkBlind();
+            const st = advRun ? ADV_STAGES[advRun.stageId] : null;
+            const overlay = document.createElement('div');
+            overlay.id = 'horde-game-over';
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,8,12,.86);backdrop-filter:blur(3px);';
+            overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;">`
+                + `<div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">용병이 쓰러졌다</div>`
+                + `<div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">${st ? `<span style="color:${st.color};font-weight:800">${st.name}</span> · ROOM ${advRun.room + 1} / ${st.rooms.length}<br>` : ''}방 시작 시점에서 다시 도전할 수 있습니다.</div>`
+                + `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">`
+                + `<button onclick="advRetryRoom()" style="padding:9px 20px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">방 다시하기</button>`
+                + `<button onclick="advLeaveToSelect()" style="padding:9px 20px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">지역 선택</button>`
+                + `</div></div>`;
+            document.body.appendChild(overlay);
+        }
+        function advRetryRoom() {
+            const o = document.getElementById('horde-game-over');
+            if (o) o.remove();
+            hordeGameOver = false;
+            hordeDeathTimer = null;
+            if (!advRun) return;
+            advRestoreHero(advProgress.hero);
+            advBeginRoom(advRun.room);
+            isPaused = false;
+            lastTime = performance.now();
+        }
+        function advLeaveToSelect() {
+            const o = document.getElementById('horde-game-over');
+            if (o) o.remove();
+            hordeGameOver = false;
+            hordeDeathTimer = null;
+            advRun = null;
+            enemies = [];
+            openAdventureSelect();
+        }
+
+        // ----- 연출: 배너 -----
+        function advBanner(title, sub, color) {
+            const old = document.getElementById('stage-clear-banner');
+            if (old) old.remove();
+            const el = document.createElement('div');
+            el.id = 'stage-clear-banner';
+            el.innerHTML = `<div style="padding:14px 26px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid ${color};box-shadow:0 0 0 3px #1c2433,0 0 28px ${color}55,0 14px 36px #000;image-rendering:pixelated;">`
+                + `<div style="font-size:clamp(20px,5vw,32px);font-weight:900;letter-spacing:.08em;color:${color};text-shadow:3px 3px #000">${title}</div>`
+                + `<div style="margin-top:5px;font-size:clamp(11px,2.6vw,13px);font-weight:800;color:#e2e8f0;">${sub || ''}</div></div>`;
+            document.body.appendChild(el);
+            setTimeout(() => { if (el.parentNode) el.remove(); }, 1900);
+        }
+
+        // ----- 배경 렌더링 (지역별 팔레트 · 포탈 · 출구 아치) -----
+        function drawAdventureBackdrop(viewW, viewH) {
+            const st = advRun ? ADV_STAGES[advRun.stageId] : null;
+            const pal = st ? st.pal : { edge: '#101010', floor: '#1b1b22', tile: '#20202a', line: 'rgba(255,255,255,0.08)', torch: '#f97316', torch2: '#fde047', shape: 'rock', c: ['#444', '#777', '#aaa'], flat: ['#333', '#444'], spark: '#fff', sparkDir: 1 };
+            const now = performance.now();
+            ctx.fillStyle = pal.edge;
+            ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+            ctx.fillStyle = pal.floor;
+            ctx.fillRect(36, 36, WORLD_WIDTH - 72, WORLD_HEIGHT - 72);
+            // 체커 타일 (화면에 보이는 범위만)
+            const T = 80;
+            const x0 = Math.max(40, Math.floor(camera.x / T) * T), x1 = Math.min(WORLD_WIDTH - 40, camera.x + viewW + T);
+            const y0 = Math.max(40, Math.floor(camera.y / T) * T), y1 = Math.min(WORLD_HEIGHT - 40, camera.y + viewH + T);
+            ctx.fillStyle = pal.tile;
+            for (let gx = x0; gx < x1; gx += T) {
+                for (let gy = y0; gy < y1; gy += T) {
+                    if (((gx / T) + (gy / T)) % 2 === 0) ctx.fillRect(gx, gy, Math.min(T, WORLD_WIDTH - 40 - gx), Math.min(T, WORLD_HEIGHT - 40 - gy));
+                }
+            }
+            ctx.strokeStyle = pal.line;
+            ctx.lineWidth = 2;
+            for (let gx = x0; gx < x1; gx += T) { ctx.beginPath(); ctx.moveTo(gx, 36); ctx.lineTo(gx, WORLD_HEIGHT - 36); ctx.stroke(); }
+            for (let gy = y0; gy < y1; gy += T) { ctx.beginPath(); ctx.moveTo(36, gy); ctx.lineTo(WORLD_WIDTH - 36, gy); ctx.stroke(); }
+
+            // 소품 (충돌 없음, 장식)
+            const props = advRun ? advRun.props : [];
+            for (let i = 0; i < props.length; i++) {
+                const p = props[i];
+                if (p.x < camera.x - 60 || p.x > camera.x + viewW + 60 || p.y < camera.y - 80 || p.y > camera.y + viewH + 60) continue;
+                const px = Math.floor(p.x), py = Math.floor(p.y);
+                if (p.kind === 'flat') {
+                    const w = Math.round(46 * p.s), h = Math.round(18 * p.s);
+                    const glow = 0.55 + Math.sin(now / 520 + p.ph) * 0.25;
+                    ctx.globalAlpha = 0.85; ctx.fillStyle = pal.flat[1]; ctx.fillRect(px - w / 2, py - h / 2, w, h);
+                    ctx.globalAlpha = glow; ctx.fillStyle = pal.flat[0]; ctx.fillRect(px - w / 2 + 6, py - h / 2 + 4, w - 12, Math.max(4, h - 10));
+                    ctx.globalAlpha = 1;
+                } else if (p.kind === 'spark') {
+                    const cyc = ((now / 1400 + p.ph) % 1);
+                    const sy = py - pal.sparkDir * cyc * 46;
+                    ctx.globalAlpha = Math.sin(cyc * Math.PI) * 0.9;
+                    ctx.fillStyle = pal.spark;
+                    ctx.fillRect(px + Math.sin(now / 600 + p.ph) * 5, sy, 4, 4);
+                    ctx.globalAlpha = 1;
+                } else {
+                    const s = p.s;
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(px - 16 * s, py + 12 * s, 32 * s, 6);
+                    const c = pal.c;
+                    if (pal.shape === 'crystal') {
+                        ctx.fillStyle = c[0]; ctx.fillRect(px - 10 * s, py - 6 * s, 20 * s, 20 * s);
+                        ctx.fillStyle = c[1]; ctx.fillRect(px - 7 * s, py - 20 * s, 14 * s, 16 * s);
+                        ctx.fillStyle = c[2]; ctx.fillRect(px - 3 * s, py - 32 * s, 6 * s, 14 * s); ctx.fillRect(px - 5 * s, py - 18 * s, 3 * s, 10 * s);
+                    } else if (pal.shape === 'tomb') {
+                        ctx.fillStyle = c[0]; ctx.fillRect(px - 14 * s, py - 10 * s, 28 * s, 24 * s);
+                        ctx.fillStyle = c[1]; ctx.fillRect(px - 11 * s, py - 14 * s, 22 * s, 6 * s); ctx.fillRect(px - 11 * s, py - 8 * s, 22 * s, 20 * s);
+                        ctx.fillStyle = c[2]; ctx.fillRect(px - 2 * s, py - 6 * s, 4 * s, 14 * s); ctx.fillRect(px - 6 * s, py - 2 * s, 12 * s, 4 * s);
+                    } else if (pal.shape === 'reed') {
+                        for (let k = -1; k <= 1; k++) {
+                            const sway = Math.sin(now / 700 + p.ph + k) * 2;
+                            ctx.fillStyle = c[1]; ctx.fillRect(px + k * 7 * s + sway, py - 26 * s, 4 * s, 38 * s);
+                            ctx.fillStyle = c[2]; ctx.fillRect(px + k * 7 * s + sway, py - 30 * s, 5 * s, 8 * s);
+                        }
+                        ctx.fillStyle = c[0]; ctx.fillRect(px - 16 * s, py + 6 * s, 32 * s, 8 * s);
+                    } else if (pal.shape === 'pillar') {
+                        ctx.fillStyle = c[0]; ctx.fillRect(px - 14 * s, py + 2 * s, 28 * s, 12 * s);
+                        ctx.fillStyle = c[1]; ctx.fillRect(px - 9 * s, py - 26 * s, 18 * s, 30 * s);
+                        ctx.fillStyle = c[2]; ctx.fillRect(px - 12 * s, py - 30 * s, 24 * s, 6 * s); ctx.fillRect(px - 3 * s, py - 20 * s, 3 * s, 18 * s);
+                    } else {
+                        ctx.fillStyle = c[0]; ctx.fillRect(px - 18 * s, py - 4 * s, 36 * s, 18 * s);
+                        ctx.fillStyle = c[1]; ctx.fillRect(px - 13 * s, py - 14 * s, 26 * s, 14 * s);
+                        ctx.fillStyle = c[2]; ctx.fillRect(px - 7 * s, py - 18 * s, 12 * s, 6 * s);
+                    }
+                }
+            }
+
+            // 외곽 성벽 · 모서리 횃불
+            ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 18;
+            ctx.strokeRect(27, 27, WORLD_WIDTH - 54, WORLD_HEIGHT - 54);
+            const flick = Math.sin(now * 0.015) * 3;
+            [[76, 76], [WORLD_WIDTH - 76, 76], [76, WORLD_HEIGHT - 76], [WORLD_WIDTH - 76, WORLD_HEIGHT - 76]].forEach(([tx, ty]) => {
+                ctx.fillStyle = '#3f3f46'; ctx.fillRect(tx - 14, ty - 14, 28, 28);
+                ctx.fillStyle = pal.torch; ctx.fillRect(tx - 8, ty - 10 - flick * 0.4, 16, 16);
+                ctx.fillStyle = pal.torch2; ctx.fillRect(tx - 4, ty - 6 - flick * 0.6, 8, 8);
+            });
+
+            // 출구 아치 + 포탈
+            const gx = WORLD_WIDTH / 2, gy = 74;
+            const open = !!(advRun && advRun.portal);
+            ctx.fillStyle = '#27272f'; ctx.fillRect(gx - 64, gy - 34, 22, 84); ctx.fillRect(gx + 42, gy - 34, 22, 84); ctx.fillRect(gx - 64, gy - 44, 128, 18);
+            ctx.fillStyle = open ? pal.torch2 : '#52525b'; ctx.fillRect(gx - 64, gy - 44, 128, 4);
+            if (!open) { ctx.fillStyle = '#111118'; ctx.fillRect(gx - 42, gy - 26, 84, 76); ctx.fillStyle = '#3f3f46'; for (let b = 0; b < 4; b++) ctx.fillRect(gx - 38 + b * 22, gy - 26, 6, 76); }
+            if (open) {
+                const p = advRun.portal;
+                const pulse = 0.5 + Math.sin(now / 220) * 0.5;
+                const col = p.kind === 'exit' ? '#facc15' : (st ? st.color : '#38bdf8');
+                const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 70);
+                g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(0.4, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.globalAlpha = 0.55 + pulse * 0.3; ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 70, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+                ctx.fillStyle = col;
+                for (let k = 0; k < 12; k++) {
+                    const a = now / 700 + k * (Math.PI / 6);
+                    const rr = 34 + pulse * 6;
+                    ctx.fillRect(Math.floor(p.x + Math.cos(a) * rr) - 3, Math.floor(p.y + Math.sin(a) * rr * 0.9) - 3, 6, 6);
+                }
+                ctx.fillStyle = '#fff'; ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+                ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillStyle = '#000'; ctx.fillText(p.kind === 'exit' ? '귀환 ▲' : '다음 방 ▲', p.x + 1, p.y + 79);
+                ctx.fillStyle = '#fff'; ctx.fillText(p.kind === 'exit' ? '귀환 ▲' : '다음 방 ▲', p.x, p.y + 78);
+            }
         }
 
         // ===== 일시정지 상태 자동 보정 =====
@@ -13987,7 +15057,7 @@
         }
 
         function anyBlockingUiOpen() {
-            if (lobbyActive || titleScreenActive || modeSelectActive || bossDifficultyActive || readyPromptActive || loadoutPopupOpen) return true;
+            if (lobbyActive || titleScreenActive || modeSelectActive || bossDifficultyActive || readyPromptActive || loadoutPopupOpen || advSelectActive || advStoryActive) return true;
             if (hordeGameOver || hordeVictory || finalGameOverActive) return true;
             return isOverlayOpen('menu-modal') ||
                    isOverlayOpen('monster-modal') ||
@@ -14021,7 +15091,7 @@
             } catch (err) {
                 // 한 프레임의 예외가 requestAnimationFrame 루프를 영구히 끊지 않도록 방어
                 gameLoopErrorCount++;
-                if (gameLoopErrorCount <= 3) console.error('게임 루프 오류:', err);
+                if (gameLoopErrorCount <= 3) { console.error('게임 루프 오류:', err); try { showFullscreenToast('게임 오류: ' + (err && err.message ? err.message : err)); } catch (_) {} }
                 try {
                     if (typeof ctx.reset === 'function') ctx.reset();
                     else ctx.setTransform(1, 0, 0, 1, 0, 0);
