@@ -16596,7 +16596,7 @@
                 slide: { vx: 0, vy: 0 },
                 current: { phase: 'idle', timer: 3.2, angle: 0 },
                 poisonTick: 0,
-                river: null, snow: null, crater: null, craters: [],
+                river: null, snow: null, crater: null, craters: [], bossSpot: isBoss ? { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT * 0.40 } : null,
                 fireballs: [], embers: [], snowballs: []
             };
             const startPt = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 150, 70);
@@ -16607,6 +16607,8 @@
                 if (Math.hypot(x - gatePt.x, y - gatePt.y) < 250) return false;          // 포탈 앞
                 if (Math.hypot(x - WORLD_WIDTH / 2, y - WORLD_HEIGHT / 2) < 170) return false; // 중앙
                 if (hz.river && Math.abs(y - hz.river.y) < hz.river.half + 34) return false;   // 강물
+                // v2.5.0 : 보스가 서는 자리에는 장판·함정·분화구를 놓지 않는다
+                if (hz.bossSpot && Math.hypot(x - hz.bossSpot.x, y - hz.bossSpot.y) < 250) return false;
                 // v2.5.0 : 분화구 위에는 장판·함정을 겹쳐 놓지 않는다
                 if (hz.craters && hz.craters.length) {
                     for (let i = 0; i < hz.craters.length; i++) {
@@ -16677,14 +16679,17 @@
                 const craterCount = isBoss ? 2 : 3;
                 const craterCycle = 8.6;
                 hz.craters = [];
-                const craterSpots = [advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT * 0.5, 140)];
-                for (let k = 1; k < craterCount; k++) {
-                    for (let tries = 0; tries < 120; tries++) {
+                const centerSpot = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT * 0.5, 140);
+                const craterSpots = [];
+                if (!(hz.bossSpot && Math.hypot(centerSpot.x - hz.bossSpot.x, centerSpot.y - hz.bossSpot.y) < 320)) craterSpots.push(centerSpot);
+                for (let k = craterSpots.length; k < craterCount; k++) {
+                    for (let tries = 0; tries < 160; tries++) {
                         const x = 150 + rnd() * (WORLD_WIDTH - 300);
                         const y = 170 + rnd() * (WORLD_HEIGHT - 380);
                         if (!advInRoom(x, y, 150)) continue;
                         if (Math.hypot(x - startPt.x, y - startPt.y) < 340) continue;
                         if (Math.hypot(x - gatePt.x, y - gatePt.y) < 300) continue;
+                        if (hz.bossSpot && Math.hypot(x - hz.bossSpot.x, y - hz.bossSpot.y) < 300) continue;
                         let ok = true;
                         for (let i = 0; i < craterSpots.length; i++) {
                             if (Math.hypot(craterSpots[i].x - x, craterSpots[i].y - y) < 380) { ok = false; break; }
