@@ -14928,7 +14928,8 @@
                 pal: { edge: '#07182a', floor: '#11405f', tile: '#154c70', line: 'rgba(56,189,248,0.17)', torch: '#22d3ee', torch2: '#a5f3fc', shape: 'pillar', c: ['#134e4a', '#2a8a86', '#99f6e4'], flat: ['#0e4a6a', '#1d6f96'], spark: '#a5f3fc', sparkDir: -1 },
                 rooms: [
                     { waves: [['merman', 'merman', 'merman', 'gargoyle', 'gargoyle'], ['merman', 'merman', 'merman', 'mage', 'mage', 'minotaur']] },
-                    { bosses: ['death_knight', 'hydra'], bossScale: 0.6, title: '수호자의 잔영' },
+                    // v2.5.0 : 보스는 마지막 보스방에서만 — 잔영 보스전을 일반 바다 몹 웨이브로 교체
+                    { waves: [['merman'], ['merman']] },
                     { bosses: ['tentacle'] }
                 ],
                 intro: ['별처럼 갈라진 심해 신전. 바다 밑에서 거대한 심장이 뛰고 있다.', '그 심장을 지키는 촉수의 주인, 텐타클이 몸을 일으킨다.'],
