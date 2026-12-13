@@ -2088,7 +2088,7 @@
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
         const GAME_BUILD_VERSION = 'v3.0.5';
-        const GAME_BUILD_NUMBER = '20261214.3';
+        const GAME_BUILD_NUMBER = '20261214.4';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -10659,13 +10659,14 @@
             const cMain = color || '#34d399';
             const cGlow = cMain === '#34d399' ? '#d1fae5' : '#ffffff';
             const n = light ? 3 : 4;
+            const spread = light ? 0.10 : 0.13;                        // 침 사이 각도 — 도트 1칸 이상 벌어지게
             const spikes = [];
             for (let i = 0; i < n; i++) {
                 const f = n > 1 ? (i / (n - 1)) - 0.5 : 0;            // -0.5 ~ 0.5
                 spikes.push({
-                    ang: angle + f * 0.16 + (Math.random() - 0.5) * 0.03,
-                    len: length * (0.86 + Math.random() * 0.18 - Math.abs(f) * 0.08),
-                    off: f * 7 + (Math.random() - 0.5) * 2
+                    ang: angle + f * spread * 2 + (Math.random() - 0.5) * 0.02,
+                    len: length * (0.92 + Math.random() * 0.12 - Math.abs(f) * 0.16),
+                    off: 0
                 });
             }
             thrustEffects.push({ x, y: y - 6, angle, length, color: cMain, spikes, life: 0.24, maxLife: 0.24 });
@@ -11301,32 +11302,33 @@
                 const taper = 0.42 + k * 0.58;                        // 역방향 스케일링: 처음이 가장 길고 앞으로 갈수록 사그라든다
                 ctx.globalAlpha = Math.min(1, k * 2.0);
                 const spikes = (th.spikes && th.spikes.length) ? th.spikes : [{ ang: th.angle, len: th.length, off: 0 }];
-                spikes.forEach(sp => {
+                spikes.forEach((sp, si) => {
                     const ang = (sp.ang == null) ? th.angle : sp.ang;
                     const px = Math.cos(ang), py = Math.sin(ang);
                     const nx = -py, ny = px;
                     const len = (sp.len || th.length) * taper;
                     const ox = th.x + nx * (sp.off || 0), oy = th.y + ny * (sp.off || 0);
-                    // 1) 민트빛 잔상 — 침 양옆을 얇게 감싸는 한 겹
-                    for (let d = 8; d <= len * 0.82; d += 5) {
-                        const sx = ox + px * d, sy = oy + py * d;
-                        fxPixel(sx + nx * 2.2, sy + ny * 2.2, th.color);
-                        fxPixel(sx - nx * 2.2, sy - ny * 2.2, th.color);
+                    const flick = Math.floor((th.maxLife - th.life) * 40) + si;
+                    // 1) 민트빛 잔상 — 침 바로 옆 한 줄(도트 1칸)로 따라붙는 잔상
+                    for (let d = 10; d <= len * 0.9; d += 4) {
+                        if (fxHash(d * 0.37 + si * 3.1, flick) < 0.35) continue;
+                        fxPixel(ox + px * d + nx * FX_PX, oy + py * d + ny * FX_PX, th.color);
+                        if (d < len * 0.45) fxPixel(ox + px * d - nx * FX_PX, oy + py * d - ny * FX_PX, th.color);
                     }
-                    // 2) 흰색 코어 — 침 한가운데를 끝까지 꿰뚫는 심지
-                    for (let d = 3; d <= len; d += 3) {
+                    // 2) 흰색 코어 — 침 한가운데를 끝까지 꿰뚫는 심지 (도트 1칸 두께)
+                    for (let d = 4; d <= len; d += 4) {
                         fxPixel(ox + px * d, oy + py * d, '#ffffff');
                     }
-                    // 3) 바늘 팁 — 코어 끝에서 더 뻗어나오는 뾰족한 끝
+                    // 3) 뾰족한 바늘 팁 — 코어 끝에서 두 칸 더 뻗어나가며 사라진다
                     const tipX = ox + px * len, tipY = oy + py * len;
-                    for (let d = 0; d <= 6; d += 2) {
-                        fxPixel(tipX + px * d, tipY + py * d, '#ffffff');
-                    }
-                    fxPixel(tipX + px * 8, tipY + py * 8, th.color);
-                    // 4) 끝이 가장 밝게 점멸 — 찌르는 순간의 날카로운 하이라이트
-                    fxPixel(tipX + nx, tipY + ny, '#ffffff');
-                    fxPixel(tipX - nx, tipY - ny, '#ffffff');
+                    fxPixel(tipX + px * 4, tipY + py * 4, '#ffffff');
+                    fxPixel(tipX + px * 6, tipY + py * 6, '#ffffff');
+                    fxPixel(tipX + px * 10 + nx * 2, tipY + py * 10 + ny * 2, th.color);
                 });
+                // 4) 시작점 — 침이 한꺼번에 박히는 자리의 밝은 심지
+                const bxp = Math.cos(th.angle), byp = Math.sin(th.angle);
+                fxPixel(th.x + bxp * 4, th.y + byp * 4, '#ffffff');
+                fxPixel(th.x + bxp * 4 - byp * FX_PX, th.y + byp * 4 + bxp * FX_PX, '#d1fae5');
                 ctx.globalAlpha = 1;
             });
             // 파동검 검기 : 시안 파티클 파도
