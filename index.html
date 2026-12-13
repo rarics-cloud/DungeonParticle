@@ -3571,46 +3571,63 @@
         //   짧은 픽셀 발톱이 허공에 자라난다(전조가 끝나면 그대로 할퀴는 궤적이 된다).
         function drawChimeraScratchCharge(en) {
             const charge = Math.max(0, Math.min(1, 1 - Math.max(0, en.chimeraScratchWindup || 0) / 0.42));
-            const pulse = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 70));
+            const now = performance.now();
+            const pulse = 0.55 + 0.45 * Math.abs(Math.sin(now / 70));
             const sa = en.chimeraScratchAngle || 0;
             const R = en.radius || 46;
+            const pawX = R * 1.02;      // 몸통 바깥에 디딘 앞발
+            const pawY = 6;
             ctx.save();
             ctx.translate(en.x, en.y);
             ctx.rotate(sa);
-            ctx.scale(1, 0.62);   // 바닥 원근에 맞춰 조금 눌러 그린다
-            const pawX = R * 0.78;
-            const pawY = R * 0.20;
+            ctx.save();
+            ctx.scale(1, 0.66);         // 바닥 원근에 맞춰 조금 눌러 그린다
+            // 앞발 밑 금빛 열기 — 발톱이 모이는 자리가 땅에서 달아오른다
+            ctx.globalAlpha = (0.10 + 0.20 * charge) * pulse;
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.ellipse(pawX, pawY, 44 + charge * 22, 26 + charge * 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = (0.16 + 0.26 * charge) * pulse;
+            ctx.beginPath();
+            ctx.ellipse(pawX, pawY, 26 + charge * 12, 15 + charge * 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // 허공에 모여드는 금빛·주황 불꽃 스파크 (바깥에서 앞발로 빨려든다)
+            for (let i = 0; i < 14; i++) {
+                const a = i * 0.63 + now / 220;
+                const rr = (62 - charge * 40) * (0.55 + 0.45 * ((i % 4) / 3));
+                const sx = pawX + Math.cos(a) * rr;
+                const sy = pawY + Math.sin(a) * rr * 0.85;
+                ctx.globalAlpha = (0.4 + 0.6 * charge) * (0.55 + 0.45 * Math.sin(now / 110 + i));
+                ctx.fillStyle = i % 3 === 0 ? '#fdba74' : (i % 3 === 1 ? '#fbbf24' : '#fde68a');
+                ctx.fillRect(Math.floor(sx) - 1, Math.floor(sy) - 1, 4, 4);
+            }
             // 앞발 코어 — 점점 밝아지는 금빛 덩어리
-            ctx.globalAlpha = (0.35 + 0.55 * charge) * pulse;
+            ctx.globalAlpha = (0.45 + 0.5 * charge) * pulse;
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(Math.floor(pawX - 12), Math.floor(pawY - 12), 24, 24);
             ctx.fillStyle = '#fbbf24';
             ctx.fillRect(Math.floor(pawX - 8), Math.floor(pawY - 8), 16, 16);
             ctx.fillStyle = '#fff7ed';
             ctx.fillRect(Math.floor(pawX - 4), Math.floor(pawY - 4), 8, 8);
-            // 허공에 모여드는 금빛·주황 불꽃 스파크
-            for (let i = 0; i < 10; i++) {
-                const a = i * 0.63 + performance.now() / 240;
-                const rr = (54 - charge * 36) * (0.55 + 0.45 * ((i % 4) / 3));
-                const sx = pawX + Math.cos(a) * rr;
-                const sy = pawY + Math.sin(a) * rr * 0.8;
-                ctx.globalAlpha = (0.35 + 0.6 * charge) * (0.6 + 0.4 * Math.sin(performance.now() / 120 + i));
-                ctx.fillStyle = i % 3 === 0 ? '#fdba74' : (i % 3 === 1 ? '#fbbf24' : '#fde68a');
-                ctx.fillRect(Math.floor(sx), Math.floor(sy), 3, 3);
-            }
             // 앞쪽으로 자라나는 세 줄 발톱 빛 — 바닥 범위가 아니라 발톱 자체의 궤적
             for (let k = 0; k < 3; k++) {
-                const off = (k - 1) * 12;
-                const len = 16 + charge * 44;
-                ctx.globalAlpha = (0.30 + 0.55 * charge) * pulse;
-                ctx.fillStyle = k === 1 ? '#fde68a' : '#fdba74';
-                for (let i = 0; i < 5; i++) {
-                    const f = i / 4;
-                    const bx = pawX + 6 + f * len;
-                    const by = pawY + off * (1 - f * 0.35) - f * 6;
-                    const sz = Math.max(2, Math.round(4 - f * 1.5));
+                const off = (k - 1) * 14;
+                const len = 18 + charge * 46;
+                ctx.globalAlpha = (0.35 + 0.6 * charge) * pulse;
+                for (let i = 0; i < 6; i++) {
+                    const f = i / 5;
+                    const bx = pawX + 8 + f * len;
+                    const by = pawY + off * (1 - f * 0.30) - f * 7;
+                    const sz = Math.max(2, Math.round(5 - f * 2));
+                    ctx.fillStyle = k === 1 ? '#fde68a' : '#fdba74';
                     ctx.fillRect(Math.floor(bx), Math.floor(by), sz, sz);
+                    ctx.fillStyle = '#fffbeb';
+                    ctx.fillRect(Math.floor(bx), Math.floor(by), 1, 1);
                 }
             }
             ctx.globalAlpha = 1;
+            ctx.restore();
             ctx.restore();
         }
 
@@ -3626,52 +3643,71 @@
             const windup = W.phase === 'windup';
             const prog = windup ? Math.max(0, Math.min(1, 1 - W.t / 0.34)) : Math.max(0, Math.min(1, 1 - W.t / 0.24));
             const whip = windup ? 0 : prog;
+            // 꼬리 마디 위치 계산 — 전조에는 등 위로 치켜들고, 채찍에는 뒤쪽 부채꼴을 쓸 듯 휜다
+            const N = 9;
+            const pts = [];
+            for (let i = 1; i <= N; i++) {
+                const f = i / N;
+                let ang = rear;
+                if (windup) ang += Math.sin(t * 18 + i * 0.8) * 0.05 * prog;
+                else ang += (f - 0.5) * Math.PI * 0.84 * (1 - whip) * ((i % 2) ? 1 : 0.85);
+                const dist = (10 + f * 62) * K * 2.0;
+                let bx = Math.cos(ang) * dist;
+                let by = Math.sin(ang) * dist * 0.62;
+                if (windup) by -= (f * f) * 52 * prog;     // 등 위로 치켜들기
+                else by -= (1 - whip) * f * 30;
+                pts.push({ x: bx, y: by, f });
+            }
             ctx.save();
             ctx.translate(cx, cy);
             if (!windup) {
                 // 채찍 궤적 — 뒤쪽 부채꼴을 쓸고 지나가는 초록 잔상
                 ctx.globalAlpha = 0.42 * (1 - whip * 0.55);
                 ctx.strokeStyle = '#a3e635';
-                ctx.lineWidth = 6;
+                ctx.lineWidth = 8;
                 ctx.beginPath();
-                ctx.arc(0, 4, (en.radius || 46) + 58, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
+                ctx.arc(0, 4, (en.radius || 46) + 56, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
                 ctx.stroke();
                 ctx.globalAlpha = 0.85 * (1 - whip * 0.6);
                 ctx.strokeStyle = '#ecfccb';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(0, 4, (en.radius || 46) + 58, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
+                ctx.arc(0, 4, (en.radius || 46) + 56, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
                 ctx.stroke();
+            } else {
+                // 전조 — 꼬리 둘레에 번지는 초록 독기
+                ctx.globalAlpha = (0.10 + 0.18 * prog) * (0.7 + 0.3 * Math.sin(t * 9));
+                ctx.fillStyle = '#65a30d';
+                ctx.beginPath();
+                ctx.ellipse(pts[N - 1].x * 0.6, pts[N - 1].y * 0.6 + 6, 54 + prog * 18, 34 + prog * 10, 0, 0, Math.PI * 2);
+                ctx.fill();
             }
-            // 꼬리 마디 — 뒤쪽으로 뻗되, 전조에는 위로 치켜들고 채찍에는 부채꼴을 쓸듯 휜다
-            const N = 9;
-            for (let i = 1; i <= N; i++) {
-                const f = i / N;
-                let ang = rear;
-                if (windup) ang += Math.sin(t * 18 + i * 0.8) * 0.05 * prog;
-                else ang += (f - 0.5) * Math.PI * 0.84 * (1 - whip) * 1.0 * ((i % 2) ? 1 : 0.85);
-                const dist = (10 + f * 62) * K * 2.0;
-                let bx = Math.cos(ang) * dist;
-                let by = Math.sin(ang) * dist * 0.62;
-                if (windup) by -= (f * f) * 46 * prog;     // 등 위로 치켜들기
-                else by -= (1 - whip) * f * 30;
-                const sz = Math.max(2, (6 - i * 0.42) * K);
-                ctx.globalAlpha = 0.95;
-                ctx.fillStyle = i % 3 === 0 ? '#3f6212' : (i % 3 === 1 ? '#65a30d' : '#a3e635');
-                ctx.fillRect(Math.floor(bx) - Math.ceil(sz / 2), Math.floor(by) - Math.ceil(sz / 2), Math.ceil(sz), Math.ceil(sz));
-                if (i === N) {
-                    // 꼬리 끝 — 전조에는 모인 독방울, 채찍에는 밝은 타격점
-                    ctx.fillStyle = windup ? '#bef264' : '#ecfccb';
-                    ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 3, 7, 7);
-                    if (windup) {
-                        for (let k = 0; k < 5; k++) {
-                            const a2 = t * 8 + k * 1.26;
-                            const rr = (26 - prog * 18) * (0.5 + 0.5 * ((k % 3) / 2));
-                            ctx.globalAlpha = 0.5 + 0.4 * prog;
-                            ctx.fillStyle = k % 2 ? '#a3e635' : '#bef264';
-                            ctx.fillRect(Math.floor(bx + Math.cos(a2) * rr), Math.floor(by + Math.sin(a2) * rr * 0.8), 3, 3);
-                        }
-                    }
+            // 꼬리 — 어두운 테두리 위에 밝은 비늘을 얹어 어두운 바닥에서도 또렷하게
+            for (let i = 0; i < N; i++) {
+                const p = pts[i];
+                const sz = Math.max(3, (7 - p.f * 2.6) * K * 1.55);
+                ctx.globalAlpha = 0.55;
+                ctx.fillStyle = '#1a2e05';
+                ctx.fillRect(Math.floor(p.x - sz / 2) - 1, Math.floor(p.y - sz / 2) - 1, Math.ceil(sz) + 2, Math.ceil(sz) + 2);
+                ctx.globalAlpha = 0.98;
+                ctx.fillStyle = windup
+                    ? (i % 2 ? '#a3e635' : '#bef264')
+                    : (i % 2 ? '#a3e635' : '#65a30d');
+                ctx.fillRect(Math.floor(p.x - sz / 2), Math.floor(p.y - sz / 2), Math.ceil(sz), Math.ceil(sz));
+            }
+            // 꼬리 끝 — 전조에는 모인 독방울, 채찍에는 밝은 타격점
+            const tip = pts[N - 1];
+            ctx.fillStyle = windup ? '#bef264' : '#ecfccb';
+            ctx.fillRect(Math.floor(tip.x) - 4, Math.floor(tip.y) - 4, 9, 9);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.floor(tip.x) - 1, Math.floor(tip.y) - 1, 3, 3);
+            if (windup) {
+                for (let k = 0; k < 7; k++) {
+                    const a2 = t * 8 + k * 0.9;
+                    const rr = (30 - prog * 20) * (0.45 + 0.55 * ((k % 3) / 2));
+                    ctx.globalAlpha = 0.5 + 0.45 * prog;
+                    ctx.fillStyle = k % 2 ? '#a3e635' : '#ecfccb';
+                    ctx.fillRect(Math.floor(tip.x + Math.cos(a2) * rr), Math.floor(tip.y + Math.sin(a2) * rr * 0.8), 3, 3);
                 }
             }
             ctx.globalAlpha = 1;
