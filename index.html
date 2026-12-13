@@ -2013,8 +2013,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.5.4';
-        const GAME_BUILD_NUMBER = '20261213.10';
+        const GAME_BUILD_VERSION = 'v2.6.0';
+        const GAME_BUILD_NUMBER = '20261213.11';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3353,30 +3353,45 @@
                 // v2.5.2 : 바닥 부채꼴·테두리 범위 표시를 제거해 브레스 화염 파티클이 가려지지 않게 한다.
                 //          방향 전조는 본체 기 모으기 발광(스프라이트 점멸·입가 불티)이 맡는다.
                 if (S === 'breath_fire') {
-                    // 이글이글 타오르는 불꽃 덩어리 — 픽셀 입자로 채운다
-                    for (let i = 0; i < 150; i++) {
+                    // v2.6.0 : 훨씬 진하고 두꺼운 다층 화염 스트림 — 빨강 외곽 → 주황 → 노랑 → 흰 심지
+                    for (let i = 0; i < 240; i++) {
                         const a = (Math.random() * 2 - 1) * half;
-                        const t = Math.pow(Math.random(), 0.6);
-                        const rr = 20 + t * reach;
-                        const w = 4 + Math.random() * 12 * (1 - 0.35 * t);
-                        ctx.globalAlpha = (0.30 + Math.random() * 0.55) * (1 - 0.45 * t);
-                        ctx.fillStyle = FIRE[Math.floor(Math.random() * FIRE.length)];
-                        ctx.fillRect(Math.floor(Math.cos(a) * rr - w / 2), Math.floor(Math.sin(a) * rr * 0.92 - w / 2), w, w);
+                        const t = Math.pow(Math.random(), 0.5);
+                        const rr = 16 + t * reach;
+                        const w = 5 + Math.random() * 14 * (1 - 0.3 * t);
+                        ctx.globalAlpha = (0.55 + Math.random() * 0.42) * (1 - 0.28 * t);
+                        ctx.fillStyle = t < 0.22 ? (Math.random() < 0.5 ? '#b91c1c' : '#dc2626')
+                            : (t < 0.55 ? (Math.random() < 0.5 ? '#ea580c' : '#f97316')
+                            : (Math.random() < 0.6 ? '#fbbf24' : '#fde047'));
+                        ctx.fillRect(Math.floor(Math.cos(a) * rr - w / 2), Math.floor(Math.sin(a) * rr * 0.92 - w / 2), Math.round(w), Math.round(w));
                     }
-                    // 길게 뻗는 불줄기
-                    for (let i = 0; i < 16; i++) {
-                        const a = (Math.random() * 2 - 1) * half * 0.85;
-                        const len = 30 + Math.random() * reach * 0.7;
-                        ctx.globalAlpha = 0.35 + Math.random() * 0.4;
-                        ctx.fillStyle = Math.random() < 0.5 ? '#fde047' : '#fb923c';
-                        for (let d = 24; d < len; d += 12) {
-                            ctx.fillRect(Math.floor(Math.cos(a) * d) - 2, Math.floor(Math.sin(a) * d * 0.92) - 2, 5, 5);
+                    // 굵은 불줄기 3겹 — 입에서 뻗어나가는 두꺼운 띠
+                    for (let i = 0; i < 34; i++) {
+                        const a = (Math.random() * 2 - 1) * half * 0.72;
+                        const spread = 6 + Math.random() * 16;
+                        const len = 24 + Math.random() * reach * 0.92;
+                        const layer = i % 4;
+                        ctx.globalAlpha = 0.6 + Math.random() * 0.3;
+                        ctx.fillStyle = layer === 0 ? '#7f1d1d' : (layer === 1 ? '#ea580c' : (layer === 2 ? '#fbbf24' : '#fef3c7'));
+                        for (let d = 20; d < len; d += 9) {
+                            const taper = Math.max(0.3, 1 - d / (reach * 1.15));
+                            const ww = Math.max(3, spread * taper * (layer === 3 ? 0.45 : 0.8));
+                            ctx.fillRect(Math.floor(Math.cos(a) * d - ww / 2), Math.floor(Math.sin(a) * d * 0.92 - ww / 2), Math.round(ww), Math.round(ww));
                         }
                     }
-                    // 입 앞 흰 심지
-                    ctx.globalAlpha = 0.8;
+                    // 입 앞 흰 심지 — 꽉 찬 코어
+                    ctx.globalAlpha = 0.92;
                     ctx.fillStyle = '#fff7ed';
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 40 + Math.random() * 14, -half * 0.34, half * 0.34); ctx.closePath(); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 46 + Math.random() * 16, -half * 0.4, half * 0.4); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = '#fef3c7';
+                    ctx.beginPath(); ctx.arc(0, 0, 30 + Math.random() * 10, -half * 0.3, half * 0.3); ctx.closePath(); ctx.fill();
+                    // 불티가 사방으로 — 파티클 질감 강화
+                    const aim = en.skAimAngle || 0;
+                    for (let i = 0; i < 3; i++) {
+                        const a = aim + (Math.random() * 2 - 1) * half * 0.9;
+                        const d = 40 + Math.random() * reach * 0.9;
+                        spawnFlameParticles(cx + Math.cos(a) * d, cy - 14 + Math.sin(a) * d * 0.9, 16, 1);
+                    }
                 }
                 ctx.globalAlpha = 1;
                 ctx.restore();
@@ -6365,7 +6380,8 @@
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
                 hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0, tentGrabTimer: 0,
                 poisonTimer: 0, poisonTickTimer: 0, burnTimer: 0, burnTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, comboBuffTimer: 0,
-                justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 30
+                justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 30,
+                frozen: false, moveInputX: 0, moveInputY: 0
             });
             resetCombo(); // v2.1 : 판이 바뀌면 콤보도 0부터
             // v1.8 : 소모품 수량·상인·버프 초기화 (장착 슬롯은 유지)
@@ -6580,6 +6596,11 @@
         // ==========================================
         function performDash() {
             if (isPaused || player.dashCooldown > 0 || player.dashTimer > 0) return;
+            if (player.frozen) {
+                // v2.6.0 : 얼음에 갇힌 동안에는 회피로 빠져나갈 수 없다 — 흔들어서 깨야 한다
+                addFloatingText(player.x, player.y - 36, '얼음에 갇혔다! 좌우로 흔들어 탈출!', '#bae6fd');
+                return;
+            }
             if ((player.frostSlowTimer || 0) > 0) {
                 ctx.save();
                 ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
@@ -10618,7 +10639,10 @@
             }
 
             const mag = Math.hypot(ix, iy);
-            if (player.dashTimer <= 0 && (player.attackLockTimer || 0) <= 0 && (player.hitStaggerTimer || 0) <= 0 && (player.snareTimer || 0) <= 0 && mag > 0.05) {
+            // v2.6.0 : 동결(설산) 흔들기 판정이 입력 방향을 읽을 수 있게 매 프레임 기록
+            player.moveInputX = mag > 0.05 ? ix / mag : 0;
+            player.moveInputY = mag > 0.05 ? iy / mag : 0;
+            if (player.dashTimer <= 0 && (player.attackLockTimer || 0) <= 0 && (player.hitStaggerTimer || 0) <= 0 && (player.snareTimer || 0) <= 0 && !player.frozen && mag > 0.05) {
                 ix /= mag;
                 iy /= mag;
                 const frostMult = (player.frostSlowTimer || 0) > 0 ? (hasEquip('frost_armor') ? 0.80 : 0.55) : 1;
@@ -14809,6 +14833,9 @@
             // v2.0.3 : 텐타클에 감긴 동안 촉수 링 앞쪽 반을 플레이어 위에 덧그린다
             drawTentacleGrabOverlay();
 
+            // v2.6.0 : 모험 기믹 오버레이 (설산 얼음 감옥 · 늪 진흙손 · 화산 용암손)
+            if (gameMode === 'adventure') { try { drawAdvHazardOverlay(performance.now()); } catch (e) { advReportError('hazard-overlay', e); } }
+
             // 검기: 도트 픽셀 호(arc)가 휘둘러지며 사라지는 이펙트
             slashEffects.forEach(s => {
                 const k = s.life / s.maxLife;
@@ -16229,9 +16256,9 @@
                 camera.y = vh >= WORLD_HEIGHT ? (WORLD_HEIGHT - vh) / 2 : Math.max(0, Math.min(WORLD_HEIGHT - vh, player.y - vh / 2));
             }
             if (isBossRoom) { player.hp = player.maxHp; player.mp = player.maxMp; player.stamina = player.maxStamina; }
-            // 체크포인트: 방 시작 시점의 용병 상태를 저장 (사망 시 여기서 재도전)
-            advProgress.hero = advCaptureHero();
-            advSaveProgress();
+            // v2.6.0 : 방 시작 체크포인트는 '런 메모리'에만 둔다.
+            // 영구 저장(advProgress.hero)은 오직 스테이지 보스방 클리어 때만 한다.
+            advRun.roomCheckpoint = advCaptureHero();
             if (isBossRoom) {
                 advSpawnBosses(st, room);
             } else {
@@ -16244,8 +16271,10 @@
         // 레벨당 체력 +7% · 공격력 +3% · 이동속도 +1.5%
         function advScaleEnemy(en, extra) {
             const t = advRun ? advRun.tier : 0;
-            const lvSteps = Math.max(0, Math.min(player.lv || 1, en.isBoss ? 40 : 25) - 1);
-            const hpMul = (1 + t * 0.18 + lvSteps * 0.07) * (extra || 1);
+            // v2.6.0 : 모험 보스는 캐릭터 레벨 +3 기준으로 계산하고 체력 ×1.4 (Lv.40 상한 유지)
+            const effLv = en.isBoss ? ((player.lv || 1) + 3) : (player.lv || 1);
+            const lvSteps = Math.max(0, Math.min(effLv, en.isBoss ? 40 : 25) - 1);
+            const hpMul = (1 + t * 0.18 + lvSteps * 0.07) * (extra || 1) * (en.isBoss ? 1.4 : 1);
             const dmgMul = 1 + t * 0.08 + lvSteps * 0.03;
             en.maxHp = Math.max(1, Math.round(en.maxHp * hpMul));
             en.hp = en.maxHp;
@@ -16352,9 +16381,8 @@
                 if (advRun.room === 0 && !merchant) {
                     if (spawnMerchant(true) && merchant) { merchant.life = 120; merchant.maxLife = 120; }
                 }
-                // 체크포인트 갱신(레벨·장비 반영)
-                advProgress.hero = advCaptureHero();
-                advSaveProgress();
+                // v2.6.0 : 방 클리어 시점도 런 메모리 체크포인트만 갱신 (미클리어 성장 영구 저장 금지)
+                advRun.roomCheckpoint = advCaptureHero();
                 updateHUD();
                 return;
             }
@@ -16376,11 +16404,12 @@
                     advHazDisarm();
                     advOpenPortal('next');
                     player.hp = player.maxHp; player.mp = player.maxMp;
-                    advProgress.hero = advCaptureHero();
-                    advSaveProgress();
+                    advRun.roomCheckpoint = advCaptureHero();
                     return;
                 }
                 advProgress.cleared[st.id] = true;
+                // v2.6.0 : 스테이지(보스방) 클리어 시점에만 레벨·성장을 영구 저장한다
+                advProgress.hero = advCaptureHero();
                 advSaveProgress();
                 player.hp = player.maxHp; player.mp = player.maxMp; player.stamina = player.maxStamina;
                 advRun.state = 'reward';
@@ -16492,7 +16521,9 @@
             hordeGameOver = false;
             hordeDeathTimer = null;
             if (!advRun) return;
-            advRestoreHero(advProgress.hero);
+            // v2.6.0 : 사망 시 런 메모리 체크포인트(직전 방 시작 상태)로 복원.
+            // 없으면 마지막으로 클리어한 스테이지의 영구 저장 상태를 쓴다.
+            advRestoreHero(advRun.roomCheckpoint || advProgress.hero);
             advBeginRoom(advRun.room);
             isPaused = false;
             lastTime = performance.now();
@@ -17068,6 +17099,7 @@
             if (kind === 'ice') return { body: ['#4f8fbd', '#5aa0cc', '#3f7ba6', '#6fb6da'], rim: ['#c8f4ff', '#0a1c2a'], glint: '#ffffff' };
             if (kind === 'poison') return { body: ['#3a1560', '#4c1d95', '#5b21b6', '#6d28d9'], rim: ['#e9d5ff', '#140a26'], glint: '#f5f3ff' };
             if (kind === 'mire') return { body: ['#3a2a14', '#46331a', '#523d1f', '#5f4623'], rim: ['#c9a227', '#120b04'], glint: '#f0d98a' };
+            if (kind === 'lavaslab') return { body: ['#7f1d1d', '#b91c1c', '#ea580c', '#f97316'], rim: ['#fde047', '#1a0704'], glint: '#fff7ed' };
             return { body: ['#7f1d1d', '#b91c1c', '#d33b1c', '#ea580c'], rim: ['#ffe066', '#150404'], glint: '#fff7ed' };
         }
 
@@ -17154,6 +17186,19 @@
                     if (r > 0.955 && !nearOut) { g.fillStyle = pal.glint; g.fillRect(x + 1, y + 1, 4, 4); }
                 }
             }
+            // v2.6.0 : 용암판 — 표면에 이글거리는 용암 균열과 밝은 심지
+            if (kind === 'lavaslab' && innerCells.length) {
+                for (let i = 0; i < 34; i++) {
+                    const pick = innerCells[Math.floor(dpHash(i, 13, 53) * innerCells.length)];
+                    const px = (pick % cols) * cell, py = Math.floor(pick / cols) * cell;
+                    const hot = dpHash(i, 19, 59) > 0.45;
+                    g.fillStyle = hot ? '#fbbf24' : '#ea580c';
+                    g.globalAlpha = 0.55 + dpHash(i, 23, 61) * 0.4;
+                    g.fillRect(px + 1, py + 1, 4, 4);
+                    if (dpHash(i, 29, 67) > 0.7) { g.fillStyle = '#fef3c7'; g.fillRect(px + 2, py + 2, 2, 2); }
+                }
+                g.globalAlpha = 1;
+            }
             // 얼음 : 합집합 표면을 가로지르는 금 간 자국
             if (kind === 'ice' && innerCells.length) {
                 g.strokeStyle = 'rgba(230,247,255,0.5)';
@@ -17184,6 +17229,7 @@
             advHaz = null;
             advEnvSpeedMult = 1;
             advPlayerOnIce = false;
+            if (player) player.frozen = false;
         }
 
         // v2.5.2 : 화산 불기둥 자리 고르기 — 발동할 때마다 맵의 새 자리로 옮긴다.
@@ -17217,7 +17263,9 @@
         function advHazInit(st, roomIdx) {
             const room = st.rooms[roomIdx];
             const isBoss = !!room.bosses;
-            const rnd = advRng(4093 * (roomIdx + 5) + st.id.length * 977);
+            // v2.6.0 : 함정·장판 배치를 매 방 진입마다 새로 뽑는다 (고정 시드 → Math.random).
+            // 출발점·게이트·보스 자리 안전반경은 아래 safeSpot이 그대로 지킨다.
+            const rnd = () => Math.random();
             const hz = {
                 kind: st.id, active: true, t: 0,
                 zones: [], traps: [], statues: [], waves: [],
@@ -17225,7 +17273,9 @@
                 current: { phase: 'idle', timer: 3.2, angle: 0 },
                 poisonTick: 0,
                 river: null, snow: null, crater: null, craters: [], bossSpot: isBoss ? { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT * 0.40 } : null,
-                fireballs: [], embers: [], snowballs: []
+                fireballs: [], embers: [], snowballs: [],
+                mudHands: [], lavaHands: [],
+                freeze: { idle: 0, active: false, shakes: 0, lastDirX: 0, lastDirY: 0, lastShakeAt: 0, immune: 0, lastX: 0, lastY: 0, jitter: 0 }
             };
             const startPt = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 150, 70);
             const gatePt = (advRun && advRun.gate) ? advRun.gate : advRoomPoint(WORLD_WIDTH / 2, 160, 70);
@@ -17347,6 +17397,8 @@
                     hz.craters.push({ x: p.x, y: p.y, r: 100, state: 'idle', timer: 1.6 + i * stagger + rnd() * 0.4, cycle: craterCycle, flash: 0, phase: i });
                 });
                 hz.crater = hz.craters[0];   // 이전 코드 호환용 참조
+                // v2.6.0 : 용암판 — 설산 빙판처럼 합집합 블롭으로 깔리고, 밟으면 화상이 걸린다
+                for (let i = 0; i < (isBoss ? 2 : 3); i++) addZone('lavaslab', (isBoss ? 118 : 142) + rnd() * 46, 300);
                 const nCrack = isBoss ? 1 : 3;
                 for (let i = 0; i < nCrack; i++) {
                     addZone('lava', 74 + rnd() * 18, 210);   // 바닥 용암 틈 (연출용)
@@ -17393,6 +17445,13 @@
             }
             // v2.5.0 : 같은 종류 장판을 하나의 합집합 실루엣으로 1회 베이킹
             try { hz.zoneGroups = []; advHazBakeZoneGroups(hz); } catch (e) { hz.zoneGroups = []; advReportError('zone-bake', e); }
+            // v2.6.0 : 진흙손 / 용암손 — 각 장판의 가장자리에서 손이 뻗어 나온다 (직접 데미지 없음)
+            const makeHands = (kind) => hz.zones.filter(z => z.kind === kind).map((z, i) => ({
+                zone: z, state: 'idle', t: 0, cd: 2.4 + i * 1.3, ax: z.x, ay: z.y, tx: z.x, ty: z.y,
+                ph: Math.random() * 6.28, tip: 0, reached: 0
+            }));
+            if (st.id === 'swamp') hz.mudHands = makeHands('mire');
+            if (st.id === 'fire') hz.lavaHands = makeHands('lavaslab');
             advHaz = hz;
             advEnvSpeedMult = 1;
             return hz;
@@ -17415,6 +17474,11 @@
             else if (advHaz.crater) { advHaz.crater.state = 'idle'; advHaz.crater.timer = 99999; }
             advEnvSpeedMult = 1;
             advPlayerOnIce = false;
+            // v2.6.0 : 방 클리어 시 동결·진흙손·용암손을 즉시 해제한다
+            player.frozen = false;
+            if (advHaz.freeze) { advHaz.freeze.active = false; advHaz.freeze.idle = 0; advHaz.freeze.shakes = 0; }
+            if (advHaz.mudHands) advHaz.mudHands.forEach(h => { h.state = 'idle'; h.tip = 0; h.reached = 0; h.t = 99999; h.cd = 99999; });
+            if (advHaz.lavaHands) advHaz.lavaHands.forEach(h => { h.state = 'idle'; h.tip = 0; h.reached = 0; h.t = 99999; h.cd = 99999; });
         }
 
         // 순간 공격 피해 — damagePlayer를 거쳐 대시 무적 흘리기(저스트 회피)가 인정된다
@@ -17447,7 +17511,7 @@
             if (!hz.active) return;
 
             const px = player.x, py = player.y;
-            let onIce = false, inPoison = false, inMire = false;
+            let onIce = false, inPoison = false, inMire = false, inLava = false;
 
             // --- 지속 장판 ---
             for (let i = 0; i < hz.zones.length; i++) {
@@ -17477,6 +17541,15 @@
                         if (Math.random() < 0.24) {
                             spawnParticles(px + (Math.random() - 0.5) * 30, py + 14, Math.random() < 0.5 ? '#6b7a3a' : '#3f4a24', 1, 26, { gravity: 50, groundY: py + 20, bounces: 0 });
                         }
+                    }
+                } else if (z.kind === 'lavaslab') {
+                    // v2.6.0 : 용암판 — 밟고 있는 동안 화상이 계속 갱신된다 (직접 판정과 그린 실루엣 동일)
+                    if (advZoneContains(z, px, py, -2)) {
+                        inLava = true;
+                        player.burnTimer = Math.max(player.burnTimer || 0, 1.2);
+                        if (!player.burnTickTimer || player.burnTickTimer <= 0) player.burnTickTimer = 0.7;
+                        if (Math.random() < 0.5) spawnFlameParticles(px + (Math.random() - 0.5) * 26, py + 12, 16, 1);
+                        if (Math.random() < 0.28) spawnParticles(px + (Math.random() - 0.5) * 30, py + 10, Math.random() < 0.5 ? '#fde047' : '#fb923c', 1, 46, { gravity: -40, groundY: py - 20, bounces: 0 });
                     }
                 }
             }
@@ -17874,6 +17947,9 @@
                 }
             }
 
+            // --- v2.6.0 : 늪 진흙손 · 화산 용암손 · 설산 동결 ---
+            try { advSpecialGimmicks(dt, hz, px, py); } catch (e) { advReportError('gimmick', e); }
+
             // --- 빙판 관성 적용 ---
             const damp = 1 / (1 + (onIce ? 1.1 : 4.8) * dt);
             hz.slide.vx *= damp;
@@ -17886,6 +17962,148 @@
             }
             player.x = Math.max(24, Math.min(WORLD_WIDTH - 24, player.x));
             player.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, player.y));
+        }
+
+        // =====================================================================
+        // v2.6.0 : 늪 진흙손 · 화산 용암손 · 설산 동결
+        // - 손 계열은 직접 데미지 없음: 전조 → 뻗기 → 늪/용암 쪽으로 끌기 → 쿨타임
+        // - 동결: 설산에서 2.2초 가만히 있으면 얼음 감옥, 좌우 흔들기 6회로 탈출
+        // =====================================================================
+        function advHandEdgePoint(z, x, y) {
+            const ang = Math.atan2((y - z.y) / ADV_HAZ_FLAT, x - z.x);
+            const rr = advZoneRadiusAt(z, ang);
+            return { x: z.x + Math.cos(ang) * rr * 0.94, y: z.y + Math.sin(ang) * rr * ADV_HAZ_FLAT * 0.94, ang: ang };
+        }
+        function advUpdateHands(dt, hz, list, kind) {
+            if (!list || !list.length) return;
+            const now = performance.now();
+            const wet = kind === 'lava' ? '#fb923c' : '#86efac';
+            for (let i = 0; i < list.length; i++) {
+                const h = list[i];
+                const z = h.zone;
+                if (!z) continue;
+                if (h.state === 'idle') {
+                    h.cd -= dt;
+                    if (Math.random() < 0.10) {
+                        const e = advHandEdgePoint(z, z.x + (Math.random() - 0.5) * z.r, z.y + (Math.random() - 0.5) * z.r * ADV_HAZ_FLAT);
+                        spawnParticles(e.x, e.y, Math.random() < 0.5 ? wet : (kind === 'lava' ? '#fde047' : '#3f4a24'), 1, 22, { gravity: -12, groundY: e.y, bounces: 0 });
+                    }
+                    if (h.cd <= 0 && !player.frozen && advRun && advRun.state === 'fight') {
+                        const d = advEllipseDist(player.x, player.y, z.x, z.y);
+                        if (d < z.r + 125 && d > z.r * 0.45) {
+                            const e = advHandEdgePoint(z, player.x, player.y);
+                            h.ax = e.x; h.ay = e.y;
+                            h.tx = player.x; h.ty = player.y;
+                            h.state = 'warn'; h.t = 0.55; h.tip = 0; h.reached = 0;
+                            for (let k = 0; k < 7; k++) {
+                                spawnParticles(h.ax + (Math.random() - 0.5) * 24, h.ay + (Math.random() - 0.5) * 10, wet, 1, 34, { gravity: -30, groundY: h.ay, bounces: 0 });
+                            }
+                            try { playSound(kind === 'lava' ? 'rumble' : 'magic'); } catch (e) {}
+                        } else {
+                            h.cd = 0.9;
+                        }
+                    }
+                } else if (h.state === 'warn') {
+                    h.t -= dt;
+                    if (Math.random() < 0.7) spawnParticles(h.ax + (Math.random() - 0.5) * 30, h.ay + 4, Math.random() < 0.5 ? wet : '#fde68a', 1, 42, { gravity: -40, groundY: h.ay + 4, bounces: 0 });
+                    if (h.t <= 0) {
+                        h.state = 'reach'; h.t = 0.22;
+                        if (Math.random() < 0.6) { h.tx = player.x; h.ty = player.y; }
+                    }
+                } else if (h.state === 'reach') {
+                    h.t -= dt;
+                    h.tip = Math.min(1, 1 - Math.max(0, h.t) / 0.22);
+                    const tipx = h.ax + (h.tx - h.ax) * h.tip;
+                    const tipy = h.ay + (h.ty - h.ay) * h.tip;
+                    if (Math.random() < 0.6) spawnParticles(tipx, tipy, wet, 1, 50, { gravity: 60, groundY: h.ay, bounces: 0 });
+                    if (!h.reached && Math.hypot(tipx - player.x, tipy - player.y) < 36 && player.dashTimer <= 0) {
+                        h.reached = 1; h.state = 'grab'; h.t = 0.5; h.tip = 1;
+                        addFloatingText(player.x, player.y - 42, kind === 'lava' ? '용암손에 끌린다!' : '진흙손에 끌린다!', kind === 'lava' ? '#fdba74' : '#fde68a');
+                        screenShake = Math.max(screenShake, 4);
+                        try { playSound('hit'); } catch (e) {}
+                    } else if (h.t <= 0) {
+                        h.state = 'retract'; h.t = 0.24;
+                    }
+                } else if (h.state === 'grab') {
+                    // 직접 데미지 없음 — 늪/용암 안쪽으로 끌어당긴다
+                    h.t -= dt;
+                    h.tip = 1;
+                    h.tx = player.x; h.ty = player.y;
+                    const dx = z.x - player.x, dy = z.y - player.y;
+                    const dd = Math.hypot(dx, dy) || 1;
+                    player.x += (dx / dd) * 150 * dt;
+                    player.y += (dy / dd) * 150 * dt;
+                    if (Math.random() < 0.8) spawnParticles(player.x + (Math.random() - 0.5) * 18, player.y + 10, wet, 1, 40, { gravity: 40, groundY: player.y + 16, bounces: 1 });
+                    if (h.t <= 0 || Math.hypot(player.x - z.x, player.y - z.y) < z.r * 0.4) { h.state = 'retract'; h.t = 0.26; }
+                } else if (h.state === 'retract') {
+                    h.t -= dt;
+                    h.tip = Math.max(0, h.t / 0.26);
+                    if (h.t <= 0) { h.state = 'idle'; h.cd = 4.8 + Math.random() * 2.4; h.tip = 0; h.reached = 0; }
+                }
+                // 쿨타임 중에도 장판 가장자리에 이따금 거품
+                if (h.state !== 'idle' || h.cd > 0) { if (Math.random() < 0.06) spawnParticles(h.ax + (Math.random() - 0.5) * 20, h.ay, wet, 1, 18, { gravity: -8, groundY: h.ay, bounces: 0 }); }
+            }
+        }
+        function advUpdateFreeze(dt, hz, px, py) {
+            const fz = hz.freeze;
+            if (!fz) return;
+            if (player.frozen) {
+                fz.jitter = Math.max(0, fz.jitter - dt * 3);
+                const inx = player.moveInputX || 0, iny = player.moveInputY || 0;
+                const mag = Math.hypot(inx, iny);
+                const now = performance.now();
+                if (mag > 0.45 && now - (fz.lastShakeAt || 0) > 110) {
+                    const dot = inx * (fz.lastDirX || 0) + iny * (fz.lastDirY || 0);
+                    if (dot < 0.55) {
+                        fz.lastShakeAt = now; fz.lastDirX = inx; fz.lastDirY = iny;
+                        fz.shakes++;
+                        fz.jitter = 1;
+                        spawnParticles(player.x + (Math.random() - 0.5) * 34, player.y - 12 + Math.random() * 30, Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc', 4, 100, { gravity: 150, groundY: player.y + 20, bounces: 1 });
+                        screenShake = Math.max(screenShake, 2.2);
+                        try { playSound('hit'); } catch (e) {}
+                        if (fz.shakes >= 6) {
+                            // 탈출 : 짧은 동결 면역 쿨타임
+                            player.frozen = false;
+                            fz.active = false; fz.immune = 3.6; fz.idle = 0; fz.shakes = 0;
+                            fz.lastX = px; fz.lastY = py;
+                            spawnParticles(player.x, player.y - 8, '#e0f2fe', 22, 190, { gravity: 120, groundY: player.y + 22, bounces: 2 });
+                            spawnParticles(player.x, player.y - 8, '#7dd3fc', 14, 150, { gravity: 100, groundY: player.y + 20, bounces: 1 });
+                            shockwaves.push({ x: player.x, y: player.y, r: 6, maxR: 90, color: '#bae6fd', life: 0.32, maxLife: 0.32 });
+                            screenShake = Math.max(screenShake, 6);
+                            try { playSound('levelup'); } catch (e) {}
+                            addFloatingText(player.x, player.y - 52, '얼음 탈출!', '#e0f2fe');
+                        }
+                    }
+                }
+                if (Math.random() < 0.22) spawnParticles(player.x + (Math.random() - 0.5) * 36, player.y + (Math.random() - 0.6) * 34, '#e0f2fe', 1, 26, { gravity: 90, groundY: player.y + 20, bounces: 0 });
+                return;
+            }
+            if (fz.immune > 0) fz.immune -= dt;
+            const moved = Math.hypot(px - (fz.lastX || px), py - (fz.lastY || py));
+            const busy = moved > Math.max(1.2, 90 * dt) || player.dashTimer > 0 || (player.attackTimer || 0) > 0 || (player.hitStaggerTimer || 0) > 0;
+            if (!busy && fz.immune <= 0 && advRun && advRun.state === 'fight') fz.idle += dt;
+            else fz.idle = Math.max(0, fz.idle - dt * 3);
+            fz.lastX = px; fz.lastY = py;
+            if (fz.idle > 0.55 && Math.random() < 0.35) spawnParticles(px + (Math.random() - 0.5) * 24, py + 16, '#bae6fd', 1, 20, { gravity: -12, groundY: py + 16, bounces: 0 });
+            if (fz.idle >= 2.2) {
+                player.frozen = true;
+                fz.active = true; fz.shakes = 0; fz.jitter = 1;
+                fz.lastShakeAt = performance.now() + 220;
+                fz.lastDirX = 0; fz.lastDirY = 0;
+                player.dir = 'idle';
+                spawnParticles(px, py - 8, '#e0f2fe', 18, 160, { gravity: 90, groundY: py + 22, bounces: 1 });
+                spawnParticles(px, py - 8, '#7dd3fc', 10, 120, { gravity: 70, groundY: py + 20, bounces: 1 });
+                shockwaves.push({ x: px, y: py + 8, r: 5, maxR: 74, color: '#bae6fd', life: 0.3, maxLife: 0.3 });
+                screenShake = Math.max(screenShake, 5);
+                try { playSound('heavy'); } catch (e) {}
+                addFloatingText(px, py - 48, '얼음에 갇혔다! 좌우로 흔들어!', '#bae6fd');
+            }
+        }
+        function advSpecialGimmicks(dt, hz, px, py) {
+            if (hz.kind === 'swamp') advUpdateHands(dt, hz, hz.mudHands, 'mud');
+            if (hz.kind === 'fire') advUpdateHands(dt, hz, hz.lavaHands, 'lava');
+            if (hz.kind === 'frost') advUpdateFreeze(dt, hz, px, py);
+            else if (player.frozen) player.frozen = false;
         }
 
         // =====================================================================
@@ -17908,6 +18126,22 @@
                     }
                 }
                 hz._lastPY = player.y;
+                // v2.6.0 : 일반 몹도 강물 밴드로 걸어 들어가지 못한다 (다리 위로만 통과).
+                // 보스는 스킬(도약·돌진)로 뚫고 지나갈 수 있도록 이 판정에서 제외한다.
+                for (let i = 0; i < enemies.length; i++) {
+                    const en = enemies[i];
+                    if (!en || en.isBoss) continue;
+                    const airborne = (en.skJumpH || 0) > 0.02 || (en.merLeapH || 0) > 0.02 || (en.tentJumpH || 0) > 0.02 || (en.swoopTimer || 0) > 0;
+                    if (airborne) continue;
+                    const pad = Math.max(10, (en.radius || 14) * 0.45);
+                    if (Math.abs(en.y - r.y) >= r.half + pad) { en._riverLY = en.y; continue; }
+                    const onBridge = r.bridges.some(b => Math.abs(en.x - b.x) < b.w / 2 - 8);
+                    if (onBridge) { en._riverLY = en.y; continue; }
+                    const side = (en._riverLY === undefined || en._riverLY <= r.y) ? -1 : 1;
+                    en.y = r.y + side * (r.half + pad + 2);
+                    en._riverLY = en.y;
+                    if (Math.random() < 0.12) spawnParticles(en.x, en.y + (side < 0 ? -8 : 8), '#7dd3fc', 1, 36, { gravity: 90, groundY: en.y + 14, bounces: 1 });
+                }
             }
             // 2) 숲 나무 소품 : 줄기만 단단하다 (수풀·장식은 통과)
             if (hz && hz.kind === 'forest' && advRun.props && advRun.props.length) {
@@ -18636,54 +18870,83 @@
                 ctx.fillRect(px + r * 0.3, py - r * 0.45, 3, 3);
             });
         }
-
         // 화산 분화구 · 불덩이 · 불씨 장판
+        // v2.6.0 : 매끈한 벡터 원 → 거친 도트 픽셀 구덩이 + 이글거리는 파티클 질감으로 새로 그린다
         function drawAdvVolcano(now) {
             if (!advHaz) return;
             const crs = (advHaz.craters && advHaz.craters.length) ? advHaz.craters : (advHaz.crater ? [advHaz.crater] : []);
+            const boil = Math.floor(now / 130);
             crs.forEach(cr => {
                 const px = Math.floor(cr.x), py = Math.floor(cr.y), r = cr.r;
-                // 분화구 테두리 — 바닥과 확실히 구분되는 어두운 테 + 발광 링
-                ctx.globalAlpha = 0.9;
-                ctx.fillStyle = '#120704';
-                ctx.beginPath(); ctx.ellipse(px, py, r + 8, (r + 8) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 1;
-                ctx.fillStyle = '#1b0d07';
-                ctx.beginPath(); ctx.ellipse(px, py, r, r * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-                for (let i = 0; i < 64; i++) {
-                    const a = (i / 64) * Math.PI * 2;
-                    const q = dpHash(i, 3, 71);
-                    ctx.fillStyle = q > 0.6 ? '#4a2a1a' : (q > 0.3 ? '#37200f' : '#26160b');
-                    ctx.fillRect(Math.floor(px + Math.cos(a) * r) - 5, Math.floor(py + Math.sin(a) * r * ADV_HAZ_FLAT) - 5, 11, 10);
-                    if (q > 0.85) { ctx.fillStyle = '#f97316'; ctx.fillRect(Math.floor(px + Math.cos(a) * r) - 2, Math.floor(py + Math.sin(a) * r * ADV_HAZ_FLAT) - 2, 4, 4); }
-                }
-                const pulse = 0.5 + 0.5 * Math.sin(now / 260 + (cr.phase || 0));
                 const warn = cr.state === 'warn' ? Math.max(0, cr.timer / 1.15) : 0;
-                ctx.globalAlpha = 0.85;
-                ctx.fillStyle = '#7f1d1d';
-                ctx.beginPath(); ctx.ellipse(px, py, r * 0.72, r * 0.72 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = warn > 0 ? '#fb923c' : '#b91c1c';
-                ctx.beginPath(); ctx.ellipse(px, py, r * 0.58 + pulse * 3 + warn * 14, (r * 0.58 + pulse * 3 + warn * 14) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = warn > 0 ? '#fde047' : '#f97316';
-                ctx.beginPath(); ctx.ellipse(px, py, r * 0.34 + pulse * 2 + warn * 10, (r * 0.34 + pulse * 2 + warn * 10) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#fef9c3';
-                ctx.beginPath(); ctx.ellipse(px - 6, py - 4, r * 0.14 + pulse * 2, (r * 0.14 + pulse * 2) * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 1;
-                if (Math.random() < 0.9) spawnFlameParticles(px + (Math.random() - 0.5) * r * 0.7, py - 6, 18, 1);
+                const CELL = 7;
+                // 1) 거친 화산암 테두리 — 크기가 제각각인 픽셀 덩어리
+                for (let i = 0; i < 78; i++) {
+                    const a = (i / 78) * Math.PI * 2;
+                    const q = dpHash(i, 3, 71);
+                    const rr = r * (0.94 + q * 0.2);
+                    const w = 8 + q * 8, h = 7 + q * 6;
+                    const bx = Math.floor(px + Math.cos(a) * rr - w / 2);
+                    const by = Math.floor(py + Math.sin(a) * rr * ADV_HAZ_FLAT - h / 2);
+                    ctx.fillStyle = q > 0.78 ? '#4a2a1a' : (q > 0.4 ? '#2a160c' : '#1b0d07');
+                    ctx.fillRect(bx, by, Math.round(w), Math.round(h));
+                    if (q > 0.86) { ctx.fillStyle = warn > 0 ? '#fbbf24' : '#f97316'; ctx.fillRect(bx + 2, by + 2, 3, 3); }
+                }
+                // 2) 움푹 파인 구덩이 — 도트 격자와 끓는 용암 픽셀
+                const R = Math.ceil(r / CELL);
+                for (let gy = -R; gy <= R; gy++) {
+                    for (let gx = -R; gx <= R; gx++) {
+                        const d = Math.hypot(gx * CELL, gy * CELL) / r;
+                        if (d > 0.9) continue;
+                        const x = px + gx * CELL, y = py + gy * CELL * ADV_HAZ_FLAT;
+                        const hq = dpHash(gx, gy, 73);
+                        let col;
+                        if (d < 0.62) {
+                            const wave = Math.sin(now / 170 + gx * 0.5 + gy * 0.4) + (dpHash(gx + boil, gy - boil, 79) - 0.5) * 1.1;
+                            col = wave > 0.75 ? '#fef3c7' : (wave > 0.15 ? '#fbbf24' : (wave > -0.5 ? '#f97316' : (hq > 0.5 ? '#dc2626' : '#b91c1c')));
+                        } else {
+                            col = hq > 0.7 ? '#3a2114' : (hq > 0.35 ? '#2a160c' : '#1b0d07');
+                        }
+                        ctx.fillStyle = col;
+                        ctx.fillRect(Math.floor(x), Math.floor(y), CELL, CELL);
+                    }
+                }
+                // 3) 폭발 예고 — 구덩이 전체가 노랗게 부글부글 끓어오른다
+                if (warn > 0) {
+                    ctx.globalAlpha = 0.20 + warn * 0.5;
+                    for (let gy = -R; gy <= R; gy += 2) {
+                        for (let gx = -R; gx <= R; gx += 2) {
+                            const d = Math.hypot(gx * CELL, gy * CELL) / r;
+                            if (d > 0.58 + warn * 0.18) continue;
+                            ctx.fillStyle = Math.sin(now / 70 + gx + gy) > 0 ? '#fde047' : '#fb923c';
+                            ctx.fillRect(Math.floor(px + gx * CELL), Math.floor(py + gy * CELL * ADV_HAZ_FLAT), CELL + 1, CELL + 1);
+                        }
+                    }
+                    ctx.globalAlpha = 1;
+                }
+                // 4) 이글거리는 불티
+                if (Math.random() < 0.9) spawnFlameParticles(px + (Math.random() - 0.5) * r * 0.8, py - 8, 20, 1);
+                if (warn > 0 && Math.random() < 0.6) spawnFlameParticles(px + (Math.random() - 0.5) * r, py - 14, 26, 2);
             });
+            // 불덩이 — 둥근 원 대신 이글거리는 도트 덩어리
             (advHaz.fireballs || []).forEach(fb => {
-                const cx = Math.floor(fb.x), cy = Math.floor(fb.y), fr = fb.r;
-                ctx.globalAlpha = 0.35; ctx.fillStyle = '#7f1d1d';
-                ctx.beginPath(); ctx.ellipse(cx, cy + fr * 0.7, fr * 0.9, fr * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+                const cx = Math.floor(fb.x), cy = Math.floor(fb.y), fr = Math.max(6, fb.r);
+                ctx.globalAlpha = 0.32; ctx.fillStyle = '#1b0d07';
+                ctx.fillRect(cx - Math.round(fr * 0.9), cy + Math.round(fr * 0.62), Math.round(fr * 1.8), Math.max(3, Math.round(fr * 0.35)));
                 ctx.globalAlpha = 1;
-                ctx.fillStyle = '#dc2626';
-                ctx.beginPath(); ctx.arc(cx, cy, fr, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#f97316';
-                ctx.beginPath(); ctx.arc(cx, cy - 1, fr * 0.72, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#fde047';
-                ctx.beginPath(); ctx.arc(cx, cy - 2, fr * 0.42, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#fef9c3';
-                ctx.fillRect(cx - 3, cy - 3, 6, 6);
+                const step = 5;
+                for (let yy = -fr; yy <= fr; yy += step) {
+                    for (let xx = -fr; xx <= fr; xx += step) {
+                        const d = Math.hypot(xx, yy) / fr;
+                        if (d > 1) continue;
+                        const q = dpHash(Math.floor(cx + xx), Math.floor(cy + yy), 83);
+                        const flick = Math.sin(now / 60 + xx * 0.3 + yy * 0.2) > 0;
+                        ctx.fillStyle = d > 0.78 ? (q > 0.5 ? '#b91c1c' : '#7f1d1d')
+                            : (d > 0.48 ? (flick ? '#f97316' : '#ea580c')
+                            : (d > 0.24 ? '#fbbf24' : '#fef3c7'));
+                        ctx.fillRect(cx + xx, cy + yy, step, step);
+                    }
+                }
             });
             (advHaz.embers || []).forEach(em => {
                 const k = Math.min(1, em.life / 0.6);
@@ -18701,17 +18964,175 @@
                 ctx.beginPath(); ctx.ellipse(em.x, em.y, rr, rr * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = '#b91c1c';
                 ctx.beginPath(); ctx.ellipse(em.x, em.y, rr * 0.7, rr * 0.7 * ADV_HAZ_FLAT, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 0.8 * k + 0.2;
-                for (let i = 0; i < 6; i++) {
-                    const a = i * 1.05 + now / 400;
-                    const d = rr * (0.25 + 0.5 * dpHash(i, 2, em.r));
-                    ctx.fillStyle = i % 2 ? '#fbbf24' : '#f97316';
-                    ctx.fillRect(Math.floor(em.x + Math.cos(a) * d), Math.floor(em.y + Math.sin(a) * d * ADV_HAZ_FLAT), 5, 4);
+                // 거친 도트 균열 — 매끈한 원 대신 각진 픽셀 조각
+                const cells = Math.max(10, Math.round(rr / 5));
+                for (let i = 0; i < cells; i++) {
+                    const a = (i / cells) * Math.PI * 2 + now / 900;
+                    const dd = rr * (0.25 + 0.62 * dpHash(i, 2, em.r));
+                    const bx = Math.floor(em.x + Math.cos(a) * dd), by = Math.floor(em.y + Math.sin(a) * dd * ADV_HAZ_FLAT);
+                    ctx.fillStyle = i % 3 === 0 ? '#fef3c7' : (i % 3 === 1 ? '#fbbf24' : '#f97316');
+                    ctx.fillRect(bx, by, 5, 4);
+                    if (i % 2 === 0) ctx.fillRect(bx + 5, by + 3, 3, 3);
                 }
                 ctx.globalAlpha = 1;
             });
         }
 
+        // v2.6.0 : 진흙손 · 용암손 — 장판 가장자리에서 뻗어 나오는 픽셀 팔/손 (플레이어 위 레이어)
+        function drawAdvGrabHands(now) {
+            if (!advHaz) return;
+            const sets = [[advHaz.mudHands, 'mud'], [advHaz.lavaHands, 'lava']];
+            sets.forEach(function (pair) {
+                const list = pair[0], kind = pair[1];
+                if (!list || !list.length) return;
+                const pal = kind === 'lava'
+                    ? { dark: '#1b0d07', body: '#7f1d1d', edge: '#b91c1c', hot: '#f97316', core: '#fde047', glint: '#fef3c7' }
+                    : { dark: '#120b04', body: '#3f2c14', edge: '#5f4623', hot: '#6b7a3a', core: '#a3e635', glint: '#d9f99d' };
+                for (let hi = 0; hi < list.length; hi++) {
+                    const h = list[hi];
+                    if (!h.zone) continue;
+                    const ax = h.ax, ay = h.ay;
+                    // 장판 가장자리 웅덩이
+                    ctx.globalAlpha = 0.8;
+                    ctx.fillStyle = pal.dark;
+                    ctx.fillRect(Math.floor(ax) - 13, Math.floor(ay) - 4, 26, 9);
+                    ctx.fillStyle = pal.body;
+                    ctx.fillRect(Math.floor(ax) - 9, Math.floor(ay) - 3, 18, 6);
+                    for (let k = 0; k < 5; k++) {
+                        const a = now / 300 + k * 1.3 + h.ph;
+                        const bx = Math.floor(ax + Math.cos(a) * (8 + k * 2));
+                        const by = Math.floor(ay + Math.sin(a) * 2 - (kind === 'lava' ? (now / 90 + k * 7) % 18 : (now / 200 + k * 5) % 10));
+                        ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(now / 120 + k));
+                        ctx.fillStyle = k % 2 ? pal.hot : pal.core;
+                        ctx.fillRect(bx, by, 4, 4);
+                    }
+                    ctx.globalAlpha = 1;
+                    if (h.state === 'idle') continue;
+                    if (h.state === 'warn') {
+                        const k = 1 - Math.max(0, h.t) / 0.55;
+                        dpPixelRing(ax, ay, 10 + k * 24, kind === 'lava' ? '#fb923c' : '#a3e635', 8, 4, 0.3 + 0.55 * k, 0.7);
+                        continue;
+                    }
+                    if (h.tip <= 0.01) continue;
+                    const tipx = ax + (h.tx - ax) * h.tip;
+                    const tipy = ay + (h.ty - ay) * h.tip;
+                    const dx = tipx - ax, dy = tipy - ay;
+                    const len = Math.hypot(dx, dy);
+                    if (len < 5) continue;
+                    const ux = dx / len, uy = dy / len;
+                    // 팔 — 마디별 픽셀 블록이 흔들리며 뻗는다
+                    const n = Math.max(1, Math.ceil(len / 7));
+                    for (let i = 0; i <= n; i++) {
+                        const t = i / n;
+                        const wob = Math.sin(now / 95 + t * 7 + h.ph) * (kind === 'lava' ? 2.2 : 3.2) * t;
+                        const bx = ax + dx * t - uy * wob;
+                        const by = ay + dy * t + ux * wob;
+                        const w = 14 - Math.abs(0.5 - t) * 8;
+                        ctx.globalAlpha = 0.96;
+                        ctx.fillStyle = pal.dark;
+                        ctx.fillRect(Math.floor(bx) - Math.round(w / 2) - 2, Math.floor(by) - Math.round(w / 2) - 2, Math.round(w) + 4, Math.round(w) + 4);
+                        ctx.fillStyle = i % 2 ? pal.body : pal.edge;
+                        ctx.fillRect(Math.floor(bx) - Math.round(w / 2), Math.floor(by) - Math.round(w / 2), Math.round(w), Math.round(w));
+                        ctx.fillStyle = pal.hot;
+                        ctx.fillRect(Math.floor(bx + ux * 1),Math.floor(by + uy * 1), 4, 4);
+                        if (i % 3 === 0) { ctx.fillStyle = pal.core; ctx.fillRect(Math.floor(bx), Math.floor(by), 2, 2); }
+                    }
+                    // 손 — 갈퀴 픽셀 (잡으면 오므림)
+                    const ang = Math.atan2(dy, dx);
+                    ctx.save();
+                    ctx.translate(Math.floor(tipx), Math.floor(tipy));
+                    ctx.rotate(ang);
+                    const grip = h.state === 'grab';
+                    ctx.fillStyle = pal.dark;
+                    ctx.fillRect(-9, -11, 22, 22);
+                    ctx.fillStyle = pal.body;
+                    ctx.fillRect(-7, -9, 18, 18);
+                    ctx.fillStyle = pal.edge;
+                    ctx.fillRect(-5, -6, 12, 12);
+                    ctx.fillStyle = pal.hot;
+                    const fl = grip ? 5 : 12;
+                    for (let f = -1; f <= 1; f++) {
+                        ctx.fillRect(6, f * 6 - 2, fl, 4);
+                        ctx.fillRect(6 + fl, f * 6 - 3, 3, 6);
+                    }
+                    ctx.fillStyle = pal.glint;
+                    ctx.fillRect(-3, -6, 3, 3);
+                    ctx.restore();
+                    ctx.globalAlpha = 1;
+                }
+            });
+        }
+
+        // v2.6.0 : 설산 동결 — 경고 게이지/서리 맺힘 → 얼음 감옥(흔들면 금이 간다)
+        function drawAdvFreezeOverlay(now) {
+            if (!advHaz || advHaz.kind !== 'frost' || !advHaz.freeze) return;
+            const fz = advHaz.freeze;
+            const px = player.x, py = player.y;
+            if (!player.frozen) {
+                if (fz.idle <= 0.3) return;
+                const k = Math.min(1, fz.idle / 2.2);
+                // 발치에 자라나는 서리 결정
+                for (let i = 0; i < 14; i++) {
+                    const a = i * 0.45 + fz.idle;
+                    const rr = 8 + k * 26 * (0.4 + dpHash(i, 1, 29));
+                    ctx.globalAlpha = 0.22 + k * 0.55;
+                    ctx.fillStyle = i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#bae6fd' : '#7dd3fc');
+                    ctx.fillRect(Math.floor(px + Math.cos(a) * rr), Math.floor(py + 18 + Math.sin(a) * rr * 0.4), 3, 3);
+                }
+                // 머리 위 경고 게이지 — 픽셀 링이 시계방향으로 채워진다
+                const gy = py - 58;
+                const segs = 16;
+                for (let i = 0; i < segs; i++) {
+                    const a = -Math.PI / 2 + (i / segs) * Math.PI * 2;
+                    const on = i / segs <= k;
+                    ctx.globalAlpha = on ? 0.95 : 0.25;
+                    ctx.fillStyle = on ? (k > 0.8 ? '#f87171' : (k > 0.5 ? '#bae6fd' : '#38bdf8')) : '#1e293b';
+                    ctx.fillRect(Math.floor(px + Math.cos(a) * 18) - 1, Math.floor(gy + Math.sin(a) * 10) - 1, 3, 3);
+                }
+                ctx.globalAlpha = 1;
+                return;
+            }
+            // 동결 — 픽셀 얼음 감옥
+            const jx = Math.sin(now / 28) * (1.2 + fz.jitter * 2.4);
+            const bx = Math.floor(px + jx), by = Math.floor(py);
+            ctx.save();
+            for (let yy = -52; yy <= 26; yy += 5) {
+                for (let xx = -26; xx <= 26; xx += 5) {
+                    const d = Math.abs(xx) / 26 + Math.max(0, (yy + 52)) / 78 * 0.5;
+                    if (d > 1.05) continue;
+                    const q = dpHash(Math.floor(xx / 5), Math.floor(yy / 5), 97);
+                    ctx.globalAlpha = 0.36 + q * 0.28;
+                    ctx.fillStyle = q > 0.78 ? '#ffffff' : (q > 0.46 ? '#bae6fd' : (q > 0.2 ? '#7dd3fc' : '#38bdf8'));
+                    ctx.fillRect(bx + xx, by + yy, 5, 5);
+                }
+            }
+            ctx.globalAlpha = 0.92;
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(bx - 30, by - 56, 60, 4);
+            ctx.fillRect(bx - 30, by + 25, 60, 4);
+            ctx.fillRect(bx - 30, by - 56, 4, 85);
+            ctx.fillRect(bx + 26, by - 56, 4, 85);
+            // 흔든 횟수만큼 금이 간다
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < Math.min(6, fz.shakes); i++) {
+                const sx = bx - 18 + i * 7, sy = by - 40 + (i % 3) * 12;
+                ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 7, sy + 12); ctx.lineTo(sx + 2, sy + 24); ctx.stroke();
+            }
+            ctx.globalAlpha = 0.85 + 0.15 * Math.sin(now / 160);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('좌우로 흔들어 탈출! ' + Math.min(6, fz.shakes) + ' / 6', bx, by - 66);
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+        function drawAdvHazardOverlay(now) {
+            if (!advHaz) return;
+            const t = now || performance.now();
+            drawAdvFreezeOverlay(t);
+            drawAdvGrabHands(t);
+        }
         function drawAdvHazards(viewW, viewH) {
             if (!advHaz) return;
             const now = performance.now();
@@ -18752,16 +19173,70 @@
                     }
                     ctx.globalAlpha = 1;
                 } else if (z.kind === 'mire') {
-                    // 진흙 늪 : 보글거리는 물방울 · 거품
-                    for (let k = 0; k < 6; k++) {
-                        const t = ((now * 0.0007 + k * 0.21 + z.ph) % 1);
+                    // v2.6.0 : 진흙 늪 — 꿀렁꿀렁 부풀었다 터지는 큰 거품 + 잔물방울
+                    for (let k = 0; k < 7; k++) {
+                        const cyc = 1.1 + dpHash(k, 3, z.seed) * 1.4;
+                        const t = ((now * 0.001 / cyc + k * 0.137 + z.ph) % 1);
+                        const ang = k * 2.399 + z.ph;
+                        const rr = z.r * 0.74 * Math.sqrt(0.06 + t * 0.92);
+                        const bx = z.x + Math.cos(ang) * rr;
+                        const by = z.y + Math.sin(ang) * rr * ADV_HAZ_FLAT;
+                        const rad = 3 + t * 9;
+                        if (t > 0.82) {
+                            // 터지는 순간 — 거품 테두리 픽셀이 사방으로
+                            ctx.globalAlpha = (1 - t) * 1.8;
+                            ctx.fillStyle = '#86efac';
+                            for (let q = 0; q < 8; q++) {
+                                const a = (q / 8) * Math.PI * 2;
+                                ctx.fillRect(Math.floor(bx + Math.cos(a) * (rad + 3)) - 1, Math.floor(by + Math.sin(a) * (rad + 3) * 0.8) - 1, 4, 3);
+                            }
+                        } else {
+                            ctx.globalAlpha = 0.55 + t * 0.35;
+                            for (let yy = -rad; yy <= rad; yy += 4) {
+                                for (let xx = -rad; xx <= rad; xx += 4) {
+                                    if (Math.hypot(xx, yy) > rad) continue;
+                                    const hq = dpHash(Math.floor(bx + xx), Math.floor(by + yy), z.seed + 7);
+                                    ctx.fillStyle = hq > 0.72 ? '#7c8a3a' : (hq > 0.4 ? '#5f4623' : '#4a3a1c');
+                                    ctx.fillRect(Math.floor(bx + xx), Math.floor(by + yy), 4, 4);
+                                }
+                            }
+                            ctx.fillStyle = '#a3e635';
+                            ctx.fillRect(Math.floor(bx - rad * 0.3), Math.floor(by - rad * 0.45), 3, 3);
+                        }
+                    }
+                    // 잔물방울
+                    for (let k = 0; k < 8; k++) {
+                        const t = ((now * 0.0009 + k * 0.19 + z.ph) % 1);
                         const ang = k * 1.7 + z.ph;
-                        const rr = z.r * 0.78 * Math.sqrt(t);
+                        const rr = z.r * 0.82 * Math.sqrt(t);
                         ctx.globalAlpha = 0.3 * (1 - t) + 0.1;
-                        ctx.fillStyle = k % 2 ? '#5b6b2e' : '#3f4a24';
-                        ctx.fillRect(Math.floor(z.x + Math.cos(ang) * rr), Math.floor(z.y + Math.sin(ang) * rr * ADV_HAZ_FLAT), 6, 4);
+                        ctx.fillStyle = k % 2 ? '#6b7a3a' : '#3f4a24';
+                        ctx.fillRect(Math.floor(z.x + Math.cos(ang) * rr), Math.floor(z.y + Math.sin(ang) * rr * ADV_HAZ_FLAT), 5, 4);
                     }
                     ctx.globalAlpha = 1;
+                } else if (z.kind === 'lavaslab') {
+                    // v2.6.0 : 용암판 — 이글거리는 균열·솟는 불티·부글거리는 용암 방울
+                    for (let k = 0; k < 9; k++) {
+                        const t = ((now * 0.0011 + k * 0.17 + z.ph) % 1);
+                        const ang = k * 2.1 + z.ph;
+                        const rr = z.r * (0.2 + 0.7 * Math.sqrt(t));
+                        ctx.globalAlpha = 0.35 + 0.5 * (1 - t);
+                        ctx.fillStyle = k % 3 === 0 ? '#fde047' : (k % 3 === 1 ? '#fb923c' : '#f97316');
+                        ctx.fillRect(Math.floor(z.x + Math.cos(ang) * rr), Math.floor(z.y + Math.sin(ang) * rr * ADV_HAZ_FLAT - t * 14), 4, 4);
+                    }
+                    for (let k = 0; k < 4; k++) {
+                        const t = ((now * 0.0008 + k * 0.31 + z.ph) % 1);
+                        const bx = z.x + Math.sin(k * 2.4 + z.ph) * z.r * 0.55;
+                        const by = z.y + Math.cos(k * 1.9 + z.ph) * z.r * 0.32 * ADV_HAZ_FLAT;
+                        const rad = 4 + t * 10;
+                        ctx.globalAlpha = 0.35 + t * 0.45;
+                        ctx.fillStyle = '#f97316';
+                        ctx.fillRect(Math.floor(bx - rad), Math.floor(by - rad * 0.6), Math.round(rad * 2), Math.max(3, Math.round(rad * 0.9)));
+                        ctx.fillStyle = '#fde047';
+                        ctx.fillRect(Math.floor(bx - rad * 0.4), Math.floor(by - rad * 0.4), Math.max(3, Math.round(rad * 0.7)), Math.max(2, Math.round(rad * 0.5)));
+                    }
+                    ctx.globalAlpha = 1;
+                    if (Math.random() < 0.5) spawnFlameParticles(z.x + (Math.random() - 0.5) * z.r * 1.1, z.y + (Math.random() - 0.5) * z.r * 0.5, 12, 1);
                 } else if (z.kind === 'lava') {
                     for (let k = 0; k < 5; k++) {
                         const t = ((now * 0.0016 + k * 0.33 + z.ph) % 1);
@@ -18774,14 +19249,24 @@
                 }
             }
 
-            // 함정 — 바닥 대비 마커를 먼저 깔고 그 위에 함정을 그린다
-            for (let i = 0; i < hz.traps.length; i++) {
-                const tr = hz.traps[i];
-                if (!vis(tr.x, tr.y, tr.r + 160)) continue;
-                // v2.5.2 : 대기(idle) 중에는 범위선을 미리 깔지 않는다 — 함정 본체만 보인다
-                //          독꽃은 예고·발동 중에도 노란 범위선을 그리지 않는다(본체 점멸만)
-                if (tr.state !== 'idle' && tr.kind !== 'flower' && !tr.line) advTrapFloorMark(tr.x, tr.y, tr.r * 0.92, advTrapHue(tr.kind), tr.state, tr.ph, now);
-                drawAdvTrap(tr, now);
+            // v2.6.0 : 바닥 연출(눈덩이·분화구·불덩이·불씨 장판)을 함정보다 먼저 깔아
+            // 불기둥이 다른 장판 아래로 가려지지 않게 한다.
+            if (hz.snowballs && hz.snowballs.length) drawAdvSnowballs(now);
+            if (hz.crater) drawAdvVolcano(now);
+
+            // 함정 — 바닥 대비 마커를 먼저 깔고 그 위에 함정을 그린다.
+            // 1패스: 일반 함정 → 2패스: 불기둥(항상 최상위 레이어)
+            for (let pass = 0; pass < 2; pass++) {
+                for (let i = 0; i < hz.traps.length; i++) {
+                    const tr = hz.traps[i];
+                    const isPillar = tr.kind === 'pillar';
+                    if ((pass === 0) === isPillar) continue;
+                    if (!vis(tr.x, tr.y, tr.r + 160)) continue;
+                    // v2.5.2 : 대기(idle) 중에는 범위선을 미리 깔지 않는다 — 함정 본체만 보인다
+                    //          독꽃은 예고·발동 중에도 노란 범위선을 그리지 않는다(본체 점멸만)
+                    if (tr.state !== 'idle' && tr.kind !== 'flower' && !tr.line) advTrapFloorMark(tr.x, tr.y, tr.r * 0.92, advTrapHue(tr.kind), tr.state, tr.ph, now);
+                    drawAdvTrap(tr, now);
+                }
             }
             // 석상 · 저주 파동
             for (let i = 0; i < hz.statues.length; i++) {
@@ -18793,9 +19278,6 @@
             for (let i = 0; i < hz.waves.length; i++) drawCurseWave(hz.waves[i], now);
             // 해류
             if (hz.kind === 'heart' && hz.active) drawDeepCurrent(hz.current, now, viewW, viewH);
-            // v2.4.0 : 설산 큰 눈덩이 · 화산 분화구/불덩이/불씨 장판
-            if (hz.snowballs && hz.snowballs.length) drawAdvSnowballs(now);
-            if (hz.crater) drawAdvVolcano(now);
         }
 
         // ----- 배경 렌더링 (지역별 팔레트 · 포탈 · 출구 아치) -----
