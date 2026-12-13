@@ -2030,8 +2030,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.0.1';
-        const GAME_BUILD_NUMBER = '20261213.18';
+        const GAME_BUILD_VERSION = 'v3.0.2';
+        const GAME_BUILD_NUMBER = '20261213.19';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3353,7 +3353,9 @@
 
         function drawBossLifeFx(en, cx, cy, scale, vis, layer) {
             const t = vis.t, seed = vis.seed;
-            const dir = (player && en.x > player.x) ? -1 : 1; // 바라보는 방향
+            // v3.0.2 : 키메라는 실제로 바라보는 방향(chimeraFacing)으로 몸과 꼬리를 돌린다 — 등 뒤 판정과 화면이 일치한다
+            const chimeraFlip = en.isChimera && en.chimeraFacing != null ? (Math.cos(en.chimeraFacing) < 0 ? -1 : 1) : null;
+            const dir = chimeraFlip != null ? chimeraFlip : ((player && en.x > player.x) ? -1 : 1); // 바라보는 방향
             const K = scale / 4.6;
             ctx.save();
             if (layer === 'back') {
@@ -3374,16 +3376,20 @@
                 }
                 // ---- 키메라 : 등에 펼친 날개 퍼덕임 + 뒤로 뻗은 독사 꼬리 ----
                 if (en.isChimera) {
-                    const flap = Math.sin(t * 4.6 + seed);
+                    // v3.0.2 : 180° 할퀴기 전조 동안 날개를 확 펼쳐 어깨 위로 치켜든다 (끝 것은 금빛)
+                    const windSpread = (en.chimeraScratchWindup || 0) > 0
+                        ? Math.max(0, Math.min(1, 1 - Math.max(0, en.chimeraScratchWindup) / 0.42))
+                        : 0;
+                    const flap = Math.sin(t * 4.6 + seed) * (1 - windSpread * 0.6);
                     for (const sgn of [-1, 1]) {
                         for (let i = 0; i < 6; i++) {
-                            const wx = cx + sgn * (30 + i * 8) * K;
-                            const wy = cy - (16 + i * 3) * K + flap * (5 + i * 1.6) * K;
+                            const wx = cx + sgn * (30 + i * 8 * (1 + windSpread * 0.6)) * K;
+                            const wy = cy - (16 + i * 3) * K - windSpread * (10 + i * 4.4) * K + flap * (5 + i * 1.6) * K;
                             ctx.globalAlpha = 0.92;
-                            ctx.fillStyle = i === 0 ? '#5b3a1a' : (i < 3 ? '#78502b' : (i < 5 ? '#b88a52' : '#e8c58a'));
-                            ctx.fillRect(Math.floor(wx), Math.floor(wy), Math.ceil(10 * K), Math.ceil((12 + i * 2) * K));
+                            ctx.fillStyle = i === 0 ? '#5b3a1a' : (i < 3 ? '#78502b' : (i < 5 ? '#b88a52' : (windSpread > 0.35 ? '#fbbf24' : '#e8c58a')));
+                            ctx.fillRect(Math.floor(wx), Math.floor(wy), Math.ceil(10 * K), Math.ceil((12 + i * 2 + windSpread * 8) * K));
                             if (i > 1) {
-                                ctx.fillStyle = '#e8c58a';
+                                ctx.fillStyle = windSpread > 0.5 ? '#fde68a' : '#e8c58a';
                                 ctx.fillRect(Math.floor(wx), Math.floor(wy), Math.ceil(10 * K), 2);
                             }
                         }
@@ -3450,8 +3456,8 @@
                     }
                     ctx.globalAlpha = 1;
                 }
-                // ---- 키메라 : 독사 꼬리 꿈틀 + 독탄 3×3연사 전조 ----
-                if (en.isChimera) {
+                // ---- 키메라 : 독사 꼬리 꿈틀 + 독탄 3×3연사 전조 (v3.0.2 : 후방 채찍 중에는 전용 연출이 꼬리를 그린다) ----
+                if (en.isChimera && !en.chimeraTailWhip) {
                     const poison = en.chimeraPoison;
                     const telegraph = poison && poison.phase === 'telegraph';
                     const firing = poison && poison.phase === 'fire';
@@ -3557,6 +3563,118 @@
                     ctx.restore();
                 }
             }
+            ctx.restore();
+        }
+
+        // ===== v3.0.2 : 키메라 할퀴기 전조 — 바닥 각도기 대신 앞발에 불꽃 발톱이 모이는 모션 =====
+        //   바닥에는 아무 범위도 그리지 않는다. 정면으로 치켜든 앞발에 금빛·주황 스파크가 모이고
+        //   짧은 픽셀 발톱이 허공에 자라난다(전조가 끝나면 그대로 할퀴는 궤적이 된다).
+        function drawChimeraScratchCharge(en) {
+            const charge = Math.max(0, Math.min(1, 1 - Math.max(0, en.chimeraScratchWindup || 0) / 0.42));
+            const pulse = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 70));
+            const sa = en.chimeraScratchAngle || 0;
+            const R = en.radius || 46;
+            ctx.save();
+            ctx.translate(en.x, en.y);
+            ctx.rotate(sa);
+            ctx.scale(1, 0.62);   // 바닥 원근에 맞춰 조금 눌러 그린다
+            const pawX = R * 0.78;
+            const pawY = R * 0.20;
+            // 앞발 코어 — 점점 밝아지는 금빛 덩어리
+            ctx.globalAlpha = (0.35 + 0.55 * charge) * pulse;
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(Math.floor(pawX - 8), Math.floor(pawY - 8), 16, 16);
+            ctx.fillStyle = '#fff7ed';
+            ctx.fillRect(Math.floor(pawX - 4), Math.floor(pawY - 4), 8, 8);
+            // 허공에 모여드는 금빛·주황 불꽃 스파크
+            for (let i = 0; i < 10; i++) {
+                const a = i * 0.63 + performance.now() / 240;
+                const rr = (54 - charge * 36) * (0.55 + 0.45 * ((i % 4) / 3));
+                const sx = pawX + Math.cos(a) * rr;
+                const sy = pawY + Math.sin(a) * rr * 0.8;
+                ctx.globalAlpha = (0.35 + 0.6 * charge) * (0.6 + 0.4 * Math.sin(performance.now() / 120 + i));
+                ctx.fillStyle = i % 3 === 0 ? '#fdba74' : (i % 3 === 1 ? '#fbbf24' : '#fde68a');
+                ctx.fillRect(Math.floor(sx), Math.floor(sy), 3, 3);
+            }
+            // 앞쪽으로 자라나는 세 줄 발톱 빛 — 바닥 범위가 아니라 발톱 자체의 궤적
+            for (let k = 0; k < 3; k++) {
+                const off = (k - 1) * 12;
+                const len = 16 + charge * 44;
+                ctx.globalAlpha = (0.30 + 0.55 * charge) * pulse;
+                ctx.fillStyle = k === 1 ? '#fde68a' : '#fdba74';
+                for (let i = 0; i < 5; i++) {
+                    const f = i / 4;
+                    const bx = pawX + 6 + f * len;
+                    const by = pawY + off * (1 - f * 0.35) - f * 6;
+                    const sz = Math.max(2, Math.round(4 - f * 1.5));
+                    ctx.fillRect(Math.floor(bx), Math.floor(by), sz, sz);
+                }
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        // ===== v3.0.2 : 키메라 독사 꼬리 후방 채찍 그리기 =====
+        //   전조 : 등 뒤로 감겼던 꼬리가 치켜올라 초록 꿈틀 + 초록 독방울이 모인다.
+        //   채찍 : 뒤쪽 부채꼴을 빠르게 쓸고 지나가는 초록 궤적.
+        function drawChimeraTailWhipFx(en, cx, cy, scale, vis) {
+            const W = en.chimeraTailWhip;
+            if (!W) return;
+            const t = vis ? vis.t : performance.now() / 1000;
+            const K = scale / 4.6;
+            const rear = (en.chimeraFacing || 0) + Math.PI;
+            const windup = W.phase === 'windup';
+            const prog = windup ? Math.max(0, Math.min(1, 1 - W.t / 0.34)) : Math.max(0, Math.min(1, 1 - W.t / 0.24));
+            const whip = windup ? 0 : prog;
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (!windup) {
+                // 채찍 궤적 — 뒤쪽 부채꼴을 쓸고 지나가는 초록 잔상
+                ctx.globalAlpha = 0.42 * (1 - whip * 0.55);
+                ctx.strokeStyle = '#a3e635';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(0, 4, (en.radius || 46) + 58, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
+                ctx.stroke();
+                ctx.globalAlpha = 0.85 * (1 - whip * 0.6);
+                ctx.strokeStyle = '#ecfccb';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 4, (en.radius || 46) + 58, rear - Math.PI * 0.42, rear + Math.PI * 0.42);
+                ctx.stroke();
+            }
+            // 꼬리 마디 — 뒤쪽으로 뻗되, 전조에는 위로 치켜들고 채찍에는 부채꼴을 쓸듯 휜다
+            const N = 9;
+            for (let i = 1; i <= N; i++) {
+                const f = i / N;
+                let ang = rear;
+                if (windup) ang += Math.sin(t * 18 + i * 0.8) * 0.05 * prog;
+                else ang += (f - 0.5) * Math.PI * 0.84 * (1 - whip) * 1.0 * ((i % 2) ? 1 : 0.85);
+                const dist = (10 + f * 62) * K * 2.0;
+                let bx = Math.cos(ang) * dist;
+                let by = Math.sin(ang) * dist * 0.62;
+                if (windup) by -= (f * f) * 46 * prog;     // 등 위로 치켜들기
+                else by -= (1 - whip) * f * 30;
+                const sz = Math.max(2, (6 - i * 0.42) * K);
+                ctx.globalAlpha = 0.95;
+                ctx.fillStyle = i % 3 === 0 ? '#3f6212' : (i % 3 === 1 ? '#65a30d' : '#a3e635');
+                ctx.fillRect(Math.floor(bx) - Math.ceil(sz / 2), Math.floor(by) - Math.ceil(sz / 2), Math.ceil(sz), Math.ceil(sz));
+                if (i === N) {
+                    // 꼬리 끝 — 전조에는 모인 독방울, 채찍에는 밝은 타격점
+                    ctx.fillStyle = windup ? '#bef264' : '#ecfccb';
+                    ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 3, 7, 7);
+                    if (windup) {
+                        for (let k = 0; k < 5; k++) {
+                            const a2 = t * 8 + k * 1.26;
+                            const rr = (26 - prog * 18) * (0.5 + 0.5 * ((k % 3) / 2));
+                            ctx.globalAlpha = 0.5 + 0.4 * prog;
+                            ctx.fillStyle = k % 2 ? '#a3e635' : '#bef264';
+                            ctx.fillRect(Math.floor(bx + Math.cos(a2) * rr), Math.floor(by + Math.sin(a2) * rr * 0.8), 3, 3);
+                        }
+                    }
+                }
+            }
+            ctx.globalAlpha = 1;
             ctx.restore();
         }
 
@@ -8385,6 +8503,63 @@
             if (P.shots >= 3) en.chimeraPoison = null;
         }
 
+        // ===== v3.0.2 : 키메라 독사 꼬리 후방 채찍 =====
+        //   플레이어가 등 뒤에 바짝 붙어 있으면 꼬리가 짧게 겹쳤다가 치켜올라(0.34초 전조),
+        //   뒤쪽 부채꼴을 휙 후려진다. 피해 + 중독 + 가벼운 넉백, 쿨타임 4.2초.
+        function updateChimeraTailWhip(en, dt, rate) {
+            const W = en.chimeraTailWhip;
+            if (!W) return;
+            W.t -= dt * rate;
+            if (W.phase === 'windup') {
+                // 전조 : 꼬리가 등 뒤로 몸에 감겼다가 치켜올라 초록 독방울을 모은다
+                if (Math.random() < 0.75) {
+                    const rear = (en.chimeraFacing || 0) + Math.PI;
+                    const a = rear + (Math.random() - 0.5) * 1.0;
+                    const rr = 42 + Math.random() * 44;
+                    emitSpark(en.x + Math.cos(a) * rr * 0.7, en.y - 22 + Math.sin(a) * rr * 0.35,
+                        -Math.cos(a) * 42, -Math.sin(a) * 30 - 26,
+                        Math.random() < 0.5 ? '#a3e635' : '#bef264', 0.26 + Math.random() * 0.16, 3);
+                }
+                if (W.t <= 0) {
+                    W.phase = 'whip';
+                    W.t = 0.24;
+                    chimeraTailWhipStrike(en);
+                }
+                return;
+            }
+            if (W.t <= 0) en.chimeraTailWhip = null;
+        }
+
+        function chimeraTailWhipStrike(en) {
+            const rear = (en.chimeraFacing || 0) + Math.PI;
+            const HALF = Math.PI * 0.42;    // 뒤쪽 부채꼴 (좌우 약 75°)
+            const RANGE = 156;
+            for (let k = 0; k < 14; k++) {
+                const a = rear + (k / 13 - 0.5) * 2 * HALF;
+                spawnParticles(en.x + Math.cos(a) * 52, en.y - 4 + Math.sin(a) * 32, k % 2 ? '#65a30d' : '#bef264', 2, 190, { gravity: 240, groundY: en.y + 10, bounces: 1 });
+            }
+            shockwaves.push({ x: en.x + Math.cos(rear) * 38, y: en.y - 4 + Math.sin(rear) * 28, r: 16, maxR: RANGE, color: '#a3e635', life: 0.26, maxLife: 0.26 });
+            try { playSound('slash'); } catch (e) {}
+            screenShake = Math.max(screenShake, 6);
+            const ddx = player.x - en.x, ddy = player.y - en.y;
+            const d = Math.hypot(ddx, ddy);
+            if (d > RANGE) return;
+            let diff = Math.atan2(ddy, ddx) - rear;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            if (Math.abs(diff) > HALF) return;
+            const hpBefore = player.hp;
+            damagePlayer(Math.max(1, Math.round(en.dmg * 0.82)), en.x, en.y);
+            if (player.hp >= hpBefore) return;
+            player.poisonDmg = Math.max(player.poisonDmg || 0, Math.max(1, Math.round(player.maxHp * 0.006)));
+            player.poisonTimer = Math.max(player.poisonTimer || 0, 3.4);
+            player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
+            const kbAng = Math.atan2(player.y - en.y, player.x - en.x);
+            player.kbVx = (player.kbVx || 0) + Math.cos(kbAng) * 150;
+            player.kbVy = (player.kbVy || 0) + Math.sin(kbAng) * 150;
+            addFloatingText(player.x, player.y - 40, '🐍 독사 꼬리 채찍! 중독', '#a3e635');
+        }
+
         // ===== v2.0.3 머맨 : 착지 정면 130° 부채꼴 물보라 =====
         function mermanLandSplash(en) {
             const ang = en.merLeapAngle || 0;
@@ -12373,6 +12548,20 @@
                 if ((en.teleTimer || 0) > 0) en.teleTimer = Math.max(0, en.teleTimer - dt);
                 if ((en.meleeCd || 0) > 0) en.meleeCd = Math.max(0, en.meleeCd - dt);
                 if ((en.chimeraScratchWindup || 0) > 0) en.chimeraScratchWindup = Math.max(0, en.chimeraScratchWindup - dt);
+                // v3.0.2 : 키메라가 실제로 바라보는 방향 — 후방 꼬리 판정과 그리는 방향의 기준.
+                //   급습·할퀴기 전조·독탄 중에는 방향을 고정해, 파고들거나 돌아간 플레이어가 '등 뒤'에 남는다.
+                if (en.isChimera) {
+                    if (en.chimeraFacing == null) en.chimeraFacing = Math.atan2(player.y - en.y, player.x - en.x);
+                    if ((en.chimeraTailCd || 0) > 0) en.chimeraTailCd = Math.max(0, en.chimeraTailCd - dt);
+                    if ((en.chimeraScratchWindup || 0) <= 0 && !en.chimeraTailWhip && !en.chimeraPoison && (en.chimeraLungeTimer || 0) <= 0) {
+                        const wantA = Math.atan2(player.y - en.y, player.x - en.x);
+                        let dA = wantA - en.chimeraFacing;
+                        while (dA > Math.PI) dA -= Math.PI * 2;
+                        while (dA < -Math.PI) dA += Math.PI * 2;
+                        const maxTurnA = 2.6 * dt;   // 초당 약 150°까지만 돈다
+                        en.chimeraFacing += Math.max(-maxTurnA, Math.min(maxTurnA, dA));
+                    }
+                }
                 if ((en.hitTintTimer || 0) > 0) en.hitTintTimer = Math.max(0, en.hitTintTimer - dt);
                 if (en.slowTimer > 0) en.slowTimer -= dt;
                 if (en.staggerTimer > 0) en.staggerTimer = Math.max(0, en.staggerTimer - dt);
@@ -12470,6 +12659,7 @@
                     || (en.dkDashState && en.dkDashState !== 'none')
                     || (en.chimeraLungeTimer || 0) > 0
                     || !!en.chimeraPoison
+                    || !!en.chimeraTailWhip
                     || (en.hydraState && en.hydraState !== 'idle')
                     || (en.tentState && en.tentState !== 'idle')
                     || (en.isSalamanderKing && en.skState && en.skState !== 'idle')
@@ -12652,6 +12842,11 @@
                         en.vx = 0; en.vy = 0;
                         updateChimeraPoisonVolley(en, dt, rate);
                         resolveObstacleCollision(en, en.radius);
+                    } else if (en.chimeraTailWhip) {
+                        // v3.0.2 : 후방 독사 꼬리 채찍 — 짧은 전조 뒤 뒤쪽 부채꼴을 후려친다
+                        en.vx = 0; en.vy = 0;
+                        updateChimeraTailWhip(en, dt, rate);
+                        resolveObstacleCollision(en, en.radius);
                     } else if (en.chimeraLungeTimer > 0) {
                         en.chimeraLungeTimer -= dt;
                         const lx0 = en.x, ly0 = en.y;
@@ -12670,8 +12865,23 @@
                             en.x += (dx / dist) * spd * dt;
                             en.y += (dy / dist) * spd * dt;
                         }
+                        // v3.0.2 : 등 뒤에 바짝 붙으면 독사 꼬리가 짧은 전조 뒤 후방 부채꼴을 채찍질한다 (쿨타임)
+                        if (dist <= 152 && (en.chimeraTailCd || 0) <= 0) {
+                            let rearDiff = Math.atan2(dy, dx) - ((en.chimeraFacing || 0) + Math.PI);
+                            while (rearDiff > Math.PI) rearDiff -= Math.PI * 2;
+                            while (rearDiff < -Math.PI) rearDiff += Math.PI * 2;
+                            if (Math.abs(rearDiff) <= Math.PI * 0.62) {
+                                en.chimeraTailWhip = { phase: 'windup', t: 0.34 };
+                                en.chimeraTailCd = 4.2;
+                                en.chimeraActionCd = Math.max(en.chimeraActionCd, 1.6);
+                                startAttackTelegraph(en, 0.34);
+                                addFloatingText(en.x, en.y - 74, '독사 꼬리가 뒤를 노린다!', '#a3e635');
+                                spawnParticles(en.x, en.y - 8, '#a3e635', 8, 130);
+                                try { playSound('rumble'); } catch (e) {}
+                            }
+                        }
                         en.chimeraActionCd -= dt * rate;
-                        if (en.chimeraActionCd <= 0 && dist < 620) {
+                        if (!en.chimeraTailWhip && en.chimeraActionCd <= 0 && dist < 620) {
                             // 거리별 후보에서 뽑고, 직전 패턴만 연속으로는 쓰지 않는다
                             const pool = [];
                             if (dist > 95) pool.push(0);       // 급습 — 달려들 거리가 있을 때
@@ -12704,9 +12914,10 @@
                                 startAttackTelegraph(en, 0.45);
                                 addFloatingText(en.x, en.y - 62, '독사 꼬리가 치켜올라온다!', '#a3e635');
                             } else {
-                                // 패턴 3: 180° 할퀴기 — 전조 0.42초 동안 바닥 반원 범위가 또렷하게 점멸한다
+                                // 패턴 3: 180° 할퀴기 — 전조 0.42초 동안 날개를 펼쳐 치켜들고 앞발에 불꽃 발톱을 모은다
+                                //   v3.0.2 : 바닥 부채꼴 각도기/점선 선분 제거 — 모션과 점멸·느낌표로만 예고한다
                                 en.chimeraActionCd = 2.6;
-                                en.chimeraScratchAngle = aimAng;
+                                en.chimeraScratchAngle = (en.chimeraFacing != null ? en.chimeraFacing : aimAng);
                                 en.chimeraScratchWindup = 0.42;
                                 startEnemyWindup(en, 0.42, () => {
                                     en.chimeraScratchWindup = 0;
@@ -14642,7 +14853,8 @@
                     // 음식은 골드가 나오지 않은 경우에만 낮은 확률로 드롭한다.
                     const strength = Math.max(0, Math.min(1, ((en.dmg || 8) - 8) / 22));
                     const goldChance = en.isBoss ? 0.90 : (0.55 + strength * 0.15);
-                    const dropsGold = Math.random() < goldChance;
+                    // v3.0.2 : 소환 몹은 골드 드롭 없음 (경험치와 함께 보상 0)
+                    const dropsGold = !en.noReward && Math.random() < goldChance;
                     if (dropsGold) {
                         const goldAmount = en.isBoss
                             ? (100 + Math.floor(Math.random() * 101))
@@ -14662,7 +14874,10 @@
                     //   player.exp 를 올리는 경로는 이 한 곳뿐이므로, 기존 가드를 그대로 유지하면 경험치가 오르지 않는다.
                     if (gameMode !== 'boss_rush' && player.lv < 50) {
                         // 대량 웨이브에서도 40웨이브 전후에 레벨 50에 도달하도록 처치당 경험치를 조정.
-                        player.exp += gameMode === 'horde' ? (en.isBoss ? 45 : ((en.isRush || en.isMinion) ? 2.4 : 5.7)) : (en.isBoss ? 120 : 20);
+                        // v3.0.2 : 비석 소환 몹(망령·밴시)은 경험치 0 — 방 기본 웨이브 몹만 정상 지급
+                        if (!en.noReward) {
+                            player.exp += gameMode === 'horde' ? (en.isBoss ? 45 : ((en.isRush || en.isMinion) ? 2.4 : 5.7)) : (en.isBoss ? 120 : 20);
+                        }
                     }
                     let gainedLevels = 0;
                     while (player.lv < 50 && player.exp >= player.nextExp) {
@@ -15877,8 +16092,9 @@
                 const bossX = en.x + staggerShakeX + slitherX;
                 const bossY = en.y + yOffset + (bossVis ? bossVis.bob : 0);
                 if (bossVis) {
+                    const bossFlip = en.isChimera && en.chimeraFacing != null ? (Math.cos(en.chimeraFacing) < 0) : (en.x > player.x);
                     drawBossLifeFx(en, bossX, bossY, drawScale, bossVis, 'back');
-                    drawBossSpriteSquash(sprite, bossX, bossY, drawScale * bossVis.sx, drawScale * bossVis.sy, en.x > player.x, en.flash > 0 || teleBlink, true, bossVis.rot);
+                    drawBossSpriteSquash(sprite, bossX, bossY, drawScale * bossVis.sx, drawScale * bossVis.sy, bossFlip, en.flash > 0 || teleBlink, true, bossVis.rot);
                 } else {
                     // v2.10.0 : 밴시 — 거리 기반 반투명(급습 0.12 → 근접 0.95) + 흘러내리는 잿빛 머리카락 잔상
                     if (en.isBanshee) {
@@ -15904,6 +16120,8 @@
                 // v2.9.0 : 심연의 군주 양손(공허 건틀릿) — 몸 앞에 그려 모션이 잘 보이게 한다
                 if (en.isAbyssLord) { try { drawAbyssLordHands(en, performance.now()); } catch (e) { console.error('abyss-hands:', e); } }
                 if (bossVis) drawBossLifeFx(en, bossX, bossY, drawScale, bossVis, 'front');
+                // v3.0.2 : 키메라 후방 독사 꼬리 채찍 연출
+                if (en.isChimera && en.chimeraTailWhip) drawChimeraTailWhipFx(en, bossX, bossY, drawScale, bossVis);
                 // 전조 표시 : 머리 위 흰색 느낌표 + 바닥 경고 링
                 if (teleActive) {
                     const blinkNow = Math.floor(performance.now() / 85) % 2 === 0;
@@ -16231,48 +16449,9 @@
                         }
                     }
 
-                    // v2.9.2 : 키메라 180° 할퀴기 전조 — 바닥 반원 범위가 또렷하게 점멸한다
-                    if (en.type === 'chimera' && (en.chimeraScratchWindup || 0) > 0 && (en.windupTimer || 0) > 0) {
-                        const sa = en.chimeraScratchAngle || 0;
-                        // v2.9.2 : prog를 0~1로 고정 — 다른 윈드업 타이머가 길어도 음수 반경으로 그리기가 터지지 않는다
-                        const prog = Math.max(0, Math.min(1, 1 - Math.max(0, en.windupTimer || 0) / Math.max(0.01, en.chimeraScratchWindup)));
-                        const pulse = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 80));
-                        ctx.save();
-                        ctx.translate(en.x, en.y);
-                        ctx.rotate(sa);
-                        // 할퀴는 180° 반원 — 앞쪽 절반이 곧 피해 범위
-                        ctx.globalAlpha = 0.14 + 0.16 * prog;
-                        ctx.fillStyle = '#fbbf24';
-                        ctx.beginPath();
-                        ctx.arc(0, 0, 148, -Math.PI / 2, Math.PI / 2);
-                        ctx.closePath();
-                        ctx.fill();
-                        ctx.globalAlpha = 0.5 + 0.4 * pulse;
-                        ctx.strokeStyle = '#fff7ed';
-                        ctx.lineWidth = 3;
-                        ctx.setLineDash([9, 6]);
-                        ctx.beginPath();
-                        ctx.arc(0, 0, 148 * (0.5 + 0.5 * prog), -Math.PI / 2, Math.PI / 2);
-                        ctx.stroke();
-                        ctx.setLineDash([]);
-                        // 세 줄 손톱 호 — 곧 지나갈 궤적
-                        for (let k = 0; k < 3; k++) {
-                            const rr = 92 + k * 24;
-                            ctx.globalAlpha = (0.22 + 0.32 * pulse) * (0.5 + 0.5 * prog);
-                            ctx.strokeStyle = k === 1 ? '#fbbf24' : '#fdba74';
-                            ctx.lineWidth = 2;
-                            ctx.beginPath();
-                            ctx.arc(0, 0, rr, -Math.PI * 0.47, Math.PI * 0.47);
-                            ctx.stroke();
-                        }
-                        ctx.globalAlpha = 0.7 * pulse;
-                        ctx.fillStyle = '#fff7ed';
-                        for (let k = 0; k < 9; k++) {
-                            const ka = -Math.PI / 2 + (k / 8) * Math.PI;
-                            ctx.fillRect(Math.floor(Math.cos(ka) * 148) - 2, Math.floor(Math.sin(ka) * 148) - 2, 4, 4);
-                        }
-                        ctx.globalAlpha = 1;
-                        ctx.restore();
+                    // v3.0.2 : 키메라 180° 할퀴기 — 바닥 각도기/점선 선분을 없애고 날개를 편 앞발 불꽃 발톱으로 예고한다
+                    if (en.isChimera && (en.chimeraScratchWindup || 0) > 0) {
+                        drawChimeraScratchCharge(en);
                     }
 
                     // v2.10.0 : 낫을 높이 들어 올리는 전조 모션 — 머리 위로 치켜든 대낫 + 보랏빛 충전 링
@@ -19591,7 +19770,8 @@
                         const sp = advRoomPoint(tb.x + Math.cos(a) * rr, tb.y + Math.sin(a) * rr * 0.7, 34);
                         spawnEnemy(type, sp.x, sp.y);
                         const en = enemies[enemies.length - 1];
-                        if (en) { en.summoned = true; advScaleEnemy(en, 0.9); }
+                        // v3.0.2 : 비석에서 소환된 몹은 경험치·골드 0 — 비석을 살려 두고 무한 파밍하는 악용 차단
+                        if (en) { en.summoned = true; en.noReward = true; advScaleEnemy(en, 0.9); }
                         spawnParticles(sp.x, sp.y, '#c4b5fd', 10, 120, { groundY: sp.y + 12, bounces: 1 });
                         spawnParticles(tb.x, tb.y - 40, '#a855f7', 8, 110, { groundY: tb.y + 12, bounces: 1 });
                         addFloatingText(tb.x, tb.y - 76, type === 'banshee' ? '밴시 소환!' : '망령 소환!', '#ddd6fe');
@@ -19637,22 +19817,15 @@
                     if (Math.random() < 0.5) spawnParticles(p.x, p.y + 8, Math.random() < 0.5 ? '#94a3b8' : '#e2e8f0', 1, 46, { gravity: 70, groundY: p.y + 16, bounces: 0 });
                     if (sc.pos < sc.a - 24 || sc.pos > sc.b + 24) {
                         sc.pos = Math.max(sc.a, Math.min(sc.b, sc.pos));
-                        // v3.0.1 : 레인 끝 벽에 박힌 채 잠깐 머문다 (박혀 있는 동안에도 접촉 피격)
+                        // v3.0.1 : 레인 끝 벽에 박힌 채 잠깐 머문다
+                        // v3.0.2 : 박혀 멈춰 있는 동안은 피격 없음 — 큰 낫은 날아가며 지나갈 때(sweep)만 벤다
                         sc.state = 'hold';
                         sc.timer = 0.45;
                         spawnParticles(p.x, p.y, '#cbd5e1', 12, 140, { groundY: p.y + 10, bounces: 2 });
                     }
                 } else if (sc.state === 'hold') {
                     sc.timer -= dt;
-                    const hp2 = advCryptLanePoint(sc, sc.pos);
-                    const perp2 = sc.axis === 'h' ? Math.abs(py - sc.fixed) / ADV_HAZ_FLAT : Math.abs(px - sc.fixed) / ADV_HAZ_FLAT;
-                    const along2 = sc.axis === 'h' ? px : py;
-                    if (perp2 < 34 && Math.abs(along2 - sc.pos) < 50 && sc.hitCd <= 0) {
-                        sc.hitCd = 0.9;
-                        advHazDamage(sc.dmg, hp2.x, hp2.y);
-                        screenShake = Math.max(screenShake, 6);
-                        spawnParticles(hp2.x, hp2.y, '#e2e8f0', 8, 130, { groundY: hp2.y + 10, bounces: 1 });
-                    }
+                    // v3.0.2 : 벽에 박혀 정지한 0.45초 동안은 접촉 피격 판정 없음 (sweep 중에만 피격)
                     if (sc.timer <= 0) {
                         sc.state = 'idle';
                         sc.timer = 2.4 + Math.random() * 1.8;
