@@ -2013,8 +2013,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v2.8.0';
-        const GAME_BUILD_NUMBER = '20261213.13';
+        const GAME_BUILD_VERSION = 'v2.9.0';
+        const GAME_BUILD_NUMBER = '20261213.14';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2874,41 +2874,50 @@
                 '..eww..wwe..',
                 '...e....e...'
             ],
+            // v2.9.0 : 20×20 리뉴얼 — 풍성한 갈기 사자 얼굴·앞발 + 등에 펼친 박쥐 날개 + 뒤로 뻗은 초록 독사 꼬리
             chimera: [
-                '......ss..ss..',
-                '.....ssRRss...',
-                '....ss....ss..',
-                '...ss..MM..MM.',
-                '..ss.MMHHMM..M',
-                '.ss.MMHSSHHMMM',
-                '..bbMMMRRMMRR.',
-                '.bbbMMMMMMMMMM',
-                'bb.bbbbMMMM.MM',
-                'bb.bbbbmmmm.mm',
-                '.b..bb....mm.m',
-                '....bb....mm..'
+            '....ss........ss....',
+            '..ssmss......ssmss..',
+            '.ssmsss......sssmss.',
+            'sssmssss....ssssmsss',
+            'smmmsbbbbbbsssmmmsss',
+            'sssmsbbbbbbbbbbsmsss',
+            '.sssbbbbbbbbbbbbsss.',
+            '..ssbbbmmmmmmbbbss..',
+            '...sbbmmRRmmRRmmbb..',
+            '....bbmmmnnnnmmmbb..',
+            '....bbmmmWWWWmmmbb..',
+            '....bbbmmmmmmmmbbb..',
+            '.....bbbbbbbbbb.pjp.',
+            '....bbbbbbbbbbbbpjp.',
+            '...bbbbbbbbbbbbpjp..',
+            '..bbbbbbbbbbbbpjpb..',
+            '..bbbbbbbbbbbpRpbbbb',
+            '..bbbbbbbbbbbbbbbbbb',
+            '...mmm..mmmm..mmm...',
+            '..mmmm..mmmm..mmmm..',
             ],
             death_knight: [
-                '............hhh.....',
-                '........hhhhhW......',
-                '......hh.AAAAAhC....',
-                '....hh.........C....',
-                '...W...........BC...',
-                '.....AAAAAAAA..BC...',
-                '.....NhhhhhhN..BC...',
-                '.....NNXhhXNN..BC...',
-                '....NNhNWWNhN..BC...',
-                '.C.cNNAAAAAAAN.BC...',
-                'ccrccNNNNNNNNhhBC...',
-                'cCccNNNNNNNNNNhhC...',
-                'ccccNNAArrAANN.BC...',
-                'Crcc.NAAAAAAN..BC...',
-                'ccc..NYNNNNYN..BC...',
-                'ccC...NN..NN...BC...',
-                '.ccc..NN..NN...BC...',
-                '..cc..AA..AA...BC...',
-                '......NN..NN...BC...',
-                '.....AAA..AAA..BC...',
+            '...........hhhhhhhAh',
+            '........hhhAAAAAAAAh',
+            '......hhAAAAAAAAAAAh',
+            '....hhhhAAAAAAA..hAh',
+            '.....NNNNNNNNNN...Ah',
+            '....NhhhhhhhhhhN..Ah',
+            '.....NNNNNNNNNN...Ah',
+            '.hh..NXXNhhNXXN.hhAh',
+            'hAAA.NNNNNNNNNAAAhAh',
+            'hAAAANWWNWWNWAAAAAAh',
+            'hAAAAAANNNNNNAAAAAAh',
+            '.AAAAAAA.NNAAAAAAAAh',
+            'cAAAAAAArrAAAAAAAcAh',
+            'ccAAAAAArrAAAAAAccAh',
+            'cccAAAAAAAAAAAAcccAh',
+            'cccAAAAAAAAAAAAcccAh',
+            'ccAAAAAACAAAAAAAccAh',
+            'ccAAAANNNNNNAAAAccAh',
+            'ccAAANN..NNNAAAcc.Ah',
+            'hhhAAA......AAAhhhAh',
             ],
             minotaur: [
                 '.a..........a.',
@@ -3538,6 +3547,115 @@
             }
         }
 
+        // =====================================================================
+        // v2.9.0 : 심연의 군주 양손 — 공허 건틀릿 픽셀 손 + 스킬/휘두름 모션
+        //   평소: 몸 양옆에서 둥실 / 스킬 예고: 머리 위로 치켜들고 손끝에 공허 에너지 응집
+        //   근접(잡기·궤도): 양옆으로 확 펼쳤다가 안쪽으로 휘두르며 보라·시안 손톱 궤적
+        // =====================================================================
+        const ABYSS_HAND_SPRITE = [
+            '.LLLLL.',
+            'LVVVVVL',
+            'LVV!VVL',
+            'LVVVVVL',
+            '.LVVVL.',
+            '.L.V.L.',
+            '^.^.^.^'
+        ];
+        function drawAbyssHandPixels(cx, cy, ang, px) {
+            const sp = ABYSS_HAND_SPRITE;
+            const rows = sp.length, cols = sp[0].length;
+            const cs = Math.cos(ang), sn = Math.sin(ang);
+            const half = px / 2;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const col = PALETTE[sp[r][c]];
+                    if (!col) continue;
+                    const lx = (c - (cols - 1) / 2) * px;
+                    const ly = (r - (rows - 1) / 2) * px;
+                    ctx.fillStyle = col;
+                    ctx.fillRect(Math.floor(cx + lx * cs - ly * sn - half), Math.floor(cy + lx * sn + ly * cs - half), px, px);
+                }
+            }
+        }
+        function drawAbyssLordHands(en, now) {
+            if (!en || en.hp <= 0) return;
+            const R = en.radius || 46;
+            const t = now / 1000;
+            const bob = Math.sin(t * 2.2) * 3;
+            const gs = en.abyssGrabState || 'none';
+            let tRaise = 0, tSpread = 0, tSwing = 0, tGrab = 0;
+            if (gs === 'windup') tSpread = 1;
+            else if (gs === 'reach') { tSwing = 0.85; tSpread = 0.55; }
+            else if (gs === 'hold' || gs === 'throw') tGrab = 1;
+            else if ((en.abyssOrbitTimer || 0) > 0) { tSpread = 0.9; tSwing = 0.45; }
+            else if ((en.windupTimer || 0) > 0 || (en.abyssCastTimer || 0) > 0) tRaise = 1;
+            const lerp = (v, target) => v + (target - v) * 0.22;
+            en.abyssHandRaise = lerp(en.abyssHandRaise || 0, tRaise);
+            en.abyssHandSpread = lerp(en.abyssHandSpread || 0, tSpread);
+            en.abyssHandSwing = lerp(en.abyssHandSwing || 0, tSwing);
+            en.abyssHandGrab = lerp(en.abyssHandGrab || 0, tGrab);
+            const raise = en.abyssHandRaise, spread = en.abyssHandSpread, swing = en.abyssHandSwing, grab = en.abyssHandGrab;
+            const gAng = en.abyssGrabAngle || 0;
+            const px = Math.max(3, Math.round((en.scale || 3.9) * 1.05));
+            for (let s = -1; s <= 1; s += 2) {
+                let hx = en.x + s * (R * 1.12 + 4);
+                let hy = en.y + 4 + bob * s;
+                let ang = -s * 0.28;
+                if (spread > 0.01) {
+                    hx += s * (R * 0.85) * spread;
+                    hy -= 10 * spread;
+                    ang = ang * (1 - spread) + s * (Math.PI / 2) * 0.62 * spread;
+                }
+                if (raise > 0.01) {
+                    hx += s * (-R * 0.55) * raise;
+                    hy += (-R * 1.15 - 18) * raise;
+                    ang = ang * (1 - raise) + (Math.PI - s * 0.22) * raise;
+                }
+                if (grab > 0.01) {
+                    const gx = en.x + Math.cos(gAng) * (en.abyssGrabReachDist || 0);
+                    const gy = en.y + Math.sin(gAng) * (en.abyssGrabReachDist || 0);
+                    hx = hx * (1 - grab) + (gx + s * 7) * grab;
+                    hy = hy * (1 - grab) + gy * grab;
+                    ang = ang * (1 - grab) + (gAng - Math.PI / 2) * grab;
+                }
+                // 휘두름 잔상 (뒤로 흐르는 손 그림자)
+                if (swing > 0.06) {
+                    for (let k = 2; k >= 1; k--) {
+                        ctx.globalAlpha = (0.30 - k * 0.09) * swing;
+                        drawAbyssHandPixels(hx - s * k * 9, hy - k * 3, ang - s * k * 0.34, px);
+                    }
+                    ctx.globalAlpha = 1;
+                }
+                drawAbyssHandPixels(hx, hy, ang, px);
+                // 손톱 끝 좌표 (로컬 +y 방향)
+                const tipX = hx - Math.sin(ang) * (3.6 * px);
+                const tipY = hy + Math.cos(ang) * (3.6 * px);
+                if (raise > 0.25) {
+                    // 머리 위로 치켜들 때 손끝에 보라·시안 공허 에너지가 모인다
+                    for (let i = 0; i < 6; i++) {
+                        const a2 = (i / 6) * Math.PI * 2 + t * 3.2;
+                        const rr = 9 + Math.sin(t * 5 + i) * 4;
+                        ctx.globalAlpha = 0.3 + 0.5 * raise;
+                        ctx.fillStyle = i % 2 ? '#c084fc' : '#67e8f9';
+                        ctx.fillRect(Math.floor(tipX + Math.cos(a2) * rr), Math.floor(tipY + Math.sin(a2) * rr), 4, 4);
+                    }
+                    ctx.globalAlpha = 0.55 * raise;
+                    ctx.fillStyle = '#a5f3fc';
+                    ctx.fillRect(Math.floor(tipX - 2), Math.floor(tipY - 2), 5, 5);
+                }
+                if (swing > 0.2) {
+                    // 안쪽으로 휘두르는 손톱/에너지 궤적
+                    for (let i = 0; i < 4; i++) {
+                        const a2 = ang + (i - 1.5) * 0.3;
+                        ctx.globalAlpha = (0.5 - i * 0.07) * swing;
+                        ctx.fillStyle = i % 2 ? '#c084fc' : '#67e8f9';
+                        ctx.fillRect(Math.floor(hx + Math.cos(a2) * 16), Math.floor(hy + Math.sin(a2) * 16), 5, 5);
+                    }
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
+
         // ===== v2.0 : 텐타클(거대 갑오징어) 보스 전용 다리·전조·파도 렌더링 =====
         // v2.0.1 : 패턴 1 긴 다리 뻗기 사거리(그리기 길이 = 타격 판정 거리)
         const LASH_REACH = 290;
@@ -3940,7 +4058,7 @@
             // 무기 5종
             { key: 'wave_sword', name: '파동검', type: 'weapon', icon: 'dp-e-wave', effect: '3타마다 전방 관통 파동 검기 (85% 피해)', desc: '기본 베기 3타마다 전방 260px를 관통하는 시안 파동 검기를 날린다.' },
             { key: 'rapier', name: '레이피어', type: 'weapon', icon: 'dp-e-rapier', effect: '길게 찌르기 · 피해 1.5배 · 직선 관통', desc: '부채꼴 베기 대신 앞으로 길게 찌른다. 사거리 +55%, 폭은 좁고 피해 1.5배, 뒷줄까지 관통한다.' },
-            { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', effect: '360도 원형 베기 · 범위 +15% · 공격속도 -57%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 2.35배(0.28초 → 약 0.66초)로 길어져 묵직하게 휘두른다.' },
+            { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', effect: '360도 원형 베기 · 범위 +15% · 공격속도 -69%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 3.25배(0.28초 → 약 0.91초)로 길어져 아주 묵직하게 휘두른다.' },
             { key: 'resonance_sword', name: '공명 마검', type: 'weapon', icon: 'dp-e-resonance', effect: 'Z·X 적중 0.5초 뒤 2차 폭발 (40% · 90px)', desc: '보라 검기. Z·X 스킬이 적중한 자리에 0.5초 뒤 반경 90px 파티클 폭발이 터져 원 피해의 40%를 준다.' },
             { key: 'chain_sword', name: '연쇄 번개검', type: 'weapon', icon: 'dp-e-chain', effect: '적중 시 연쇄 번개 3회 (65/45/30%)', desc: '일렉트릭 옐로우 검기. 기본 베기·스킬 적중 시 주변 적에게 최대 3회 연쇄 번개가 튀고 일반 몹을 0.45초 경직시킨다.' },
             // 방어구 5종
@@ -6742,7 +6860,8 @@
             player.attackTimer = atkDur;
             // v1.9 : 공격속도 — 광란의 팔찌 +12% · 광전사의 갑옷 +10% · 전환의 코어 +10%
             let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
-            if (weaponKey === 'greatsword') atkCd *= 2.35; // v1.9.2 : 광전사 대검 기본 쿨타임 2.35배 (0.28초 → 약 0.66초) 묵직한 공속
+            // v2.9.0 : 광전사 대검 기본 쿨타임 3.25배 (0.28초 → 약 0.91초) — 여전히 빠르다는 피드백으로 2.35 → 3.25
+            if (weaponKey === 'greatsword') atkCd *= 3.25;
             player.attackCooldown = Math.max(0.10, atkCd);
             player.swingAngle = Math.atan2(player.facingY, player.facingX);
             playSound('slash');
@@ -7239,7 +7358,7 @@
             merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
             electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
             abyss_lord:   { hp: 680, speed: 30, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
-            chimera:      { hp: 820, speed: 56, radius: 46, dmg: 26, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
+            chimera:      { hp: 820, speed: 56, radius: 46, dmg: 26, scale: 3.8, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
             death_knight: { hp: 880, speed: 35, radius: 46, dmg: 28, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
             frost_queen:  { hp: 850, speed: 48, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
             hydra:        { hp: 960, speed: 40, radius: 70, dmg: 27, scale: 9.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
@@ -11008,13 +11127,15 @@
                             damagePlayer(hz.dmg, hz.x, hz.y);
                         }
                     } else if (hz.type === 'lightning') {
-                        lightningBolts.push({ x: hz.x, y: hz.y, life: 0.26, maxLife: 0.26 });
-                        shockwaves.push({ x: hz.x, y: hz.y, r: 6, maxR: hz.radius * 1.15, color: '#facc15', life: 0.24, maxLife: 0.24 });
-                        spawnParticles(hz.x, hz.y, '#fef08a', 18, 220, { groundY: hz.y + 10, bounces: 2 });
-                        spawnParticles(hz.x, hz.y, '#ffffff', 10, 170, { groundY: hz.y + 10, bounces: 1 });
-                        spawnParticles(hz.x, hz.y, '#38bdf8', 8, 150, { groundY: hz.y + 10, bounces: 1 });
+                        lightningBolts.push({ x: hz.x, y: hz.y, life: 0.3, maxLife: 0.3, seed: Math.random() * 100 });
+                        shockwaves.push({ x: hz.x, y: hz.y, r: 6, maxR: hz.radius * 1.25, color: '#c084fc', life: 0.28, maxLife: 0.28 });
+                        // v2.9.0 : 착탄 픽셀 스파크 폭발 대폭 강화 (보라·시안·흰)
+                        spawnParticles(hz.x, hz.y, '#c084fc', 24, 260, { groundY: hz.y + 10, bounces: 2 });
+                        spawnParticles(hz.x, hz.y, '#ffffff', 18, 230, { groundY: hz.y + 10, bounces: 2 });
+                        spawnParticles(hz.x, hz.y, '#67e8f9', 18, 210, { groundY: hz.y + 10, bounces: 1 });
+                        spawnParticles(hz.x, hz.y, '#38bdf8', 10, 170, { groundY: hz.y + 10, bounces: 1 });
                         playSound('lightning');
-                        screenShake = Math.max(screenShake, 6);
+                        screenShake = Math.max(screenShake, 8);
                         if (Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + 12) {
                             damagePlayer(hz.dmg, hz.x, hz.y);
                         }
@@ -12624,6 +12745,7 @@
                     // 3) 기존 원형 광역기 & 무차별 낙뢰
                     const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate(en);
                     if (en.abyssOrbitHitCd > 0) en.abyssOrbitHitCd = Math.max(0, en.abyssOrbitHitCd - dt);
+                    if (en.abyssCastTimer > 0) en.abyssCastTimer = Math.max(0, en.abyssCastTimer - dt);
                     if (en.abyssGrabCd > 0) en.abyssGrabCd = Math.max(0, en.abyssGrabCd - dt * rate);
 
                     if (en.abyssGrabState !== 'none') {
@@ -12833,6 +12955,7 @@
                                         dmg: 20
                                     });
                                 }
+                                en.abyssCastTimer = 1.05;   // v2.9.0 : 양손을 머리 위로 치켜드는 구간
                                 playSound('lightning');
                             } else {
                                 // 패턴 3: 낙뢰만 단독으로 무차별 낙하
@@ -12849,6 +12972,7 @@
                                         dmg: 22
                                     });
                                 }
+                                en.abyssCastTimer = 1.05;   // v2.9.0 : 양손을 머리 위로 치켜드는 구간
                                 playSound('lightning');
                             }
                         }
@@ -14188,23 +14312,81 @@
                 ctx.restore();
             });
 
-            // 낙뢰 시각 이펙트
+            // 낙뢰 시각 이펙트 — v2.9.0 : 굵은 다중 분기 지그재그(흰 코어 + 보라/시안 광휘) + 착탄 픽셀 스파크 폭발
             lightningBolts.forEach(lb => {
+                const k = Math.max(0, Math.min(1, lb.life / lb.maxLife));
+                const seed = lb.seed || 1;
+                const bx = lb.x, by = lb.y;
+                const topY = by - 300;
+                const dHash = (n) => { const s2 = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s2 - Math.floor(s2); };
                 ctx.save();
-                ctx.globalAlpha = lb.life / lb.maxLife;
-                ctx.strokeStyle = '#fef08a';
-                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                // (1) 줄기 3겹 — 넓은 보라 광휘 → 시안 → 흰 코어 (살짝 서로 어긋난 갈래)
+                const stems = [
+                    { w: 17, col: 'rgba(168, 85, 247, 0.30)' },
+                    { w: 9, col: 'rgba(103, 232, 249, 0.55)' },
+                    { w: 3, col: 'rgba(255, 255, 255, 0.95)' }
+                ];
+                for (let si = 0; si < stems.length; si++) {
+                    const st = stems[si];
+                    ctx.strokeStyle = st.col;
+                    ctx.lineWidth = st.w;
+                    ctx.globalAlpha = k * (si === 2 ? 1 : 0.85);
+                    for (let b = -1; b <= 1; b++) {
+                        if (b !== 0 && dHash(b * 7.7 + seed) < 0.4) continue;
+                        ctx.beginPath();
+                        const pts = 9;
+                        for (let i = 0; i <= pts; i++) {
+                            const t = i / pts;
+                            const jag = (dHash(i * 5.1 + seed + b * 3.3) - 0.5) * (26 + Math.abs(b) * 14);
+                            const xx = bx + jag * (1 - t * 0.35) + b * 7 * (1 - t) + Math.sin(t * 9 + seed) * 4;
+                            const yy = topY + (by - topY) * t;
+                            if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+                        }
+                        ctx.stroke();
+                    }
+                }
+                // (2) 갈라지는 곁가지 2~3개
+                for (let br = 0; br < 3; br++) {
+                    if (br > 0 && dHash(br * 4.4 + seed) < 0.25) continue;
+                    const t0 = 0.32 + dHash(br * 8.1 + seed) * 0.4;
+                    const dirS = br === 0 ? 1 : (br === 1 ? -1 : (dHash(seed + 3) < 0.5 ? 1 : -1));
+                    const sx0 = bx + (dHash(t0 * 9 + seed) - 0.5) * 18;
+                    const sy0 = topY + (by - topY) * t0;
+                    const len = 44 + dHash(br * 2.7 + seed) * 46;
+                    ctx.strokeStyle = br === 0 ? 'rgba(192, 132, 252, 0.75)' : 'rgba(103, 232, 249, 0.7)';
+                    ctx.lineWidth = 7;
+                    ctx.globalAlpha = k * 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(sx0, sy0);
+                    let cx2 = sx0, cy2 = sy0;
+                    for (let i = 1; i <= 4; i++) {
+                        cx2 += dirS * len * 0.3 + (dHash(i * 2.3 + seed + br) - 0.5) * 16;
+                        cy2 += len * 0.27;
+                        ctx.lineTo(cx2, cy2);
+                    }
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+                }
+                // (3) 착탄 지점 — 흰 섬광 + 보라·시안·흰 픽셀 스파크가 사방으로 팡팡
+                const burst = 1 - k;
+                ctx.globalAlpha = k * 0.9;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
                 ctx.beginPath();
-                ctx.moveTo(lb.x - 8, lb.y - 260);
-                ctx.lineTo(lb.x + 12, lb.y - 160);
-                ctx.lineTo(lb.x - 10, lb.y - 80);
-                ctx.lineTo(lb.x, lb.y);
-                ctx.stroke();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(lb.x, lb.y, 18, 0, Math.PI * 2);
+                ctx.arc(bx, by, 10 + burst * 14, 0, Math.PI * 2);
                 ctx.fill();
+                for (let i = 0; i < 20; i++) {
+                    const a = dHash(i * 3.1 + seed) * Math.PI * 2;
+                    const n = dHash(i * 7.9 + seed * 2.2);
+                    const d = 8 + n * (46 + burst * 78);
+                    const size = n > 0.78 ? 6 : (n > 0.45 ? 4 : 3);
+                    ctx.globalAlpha = Math.max(0, (0.55 + n * 0.45) * k);
+                    ctx.fillStyle = n < 0.38 ? '#ffffff' : (n < 0.72 ? '#c084fc' : '#67e8f9');
+                    ctx.fillRect(Math.floor(bx + Math.cos(a) * d - size / 2), Math.floor(by + Math.sin(a) * d * 0.62 - size / 2), size, size);
+                }
                 ctx.restore();
             });
 
@@ -14488,6 +14670,8 @@
                 const teleActive = (en.teleTimer || 0) > 0;
                 const teleBlink = teleActive && Math.floor(performance.now() / 85) % 2 === 0;
                 drawPixelSprite(sprite, en.x + staggerShakeX + slitherX, en.y + yOffset, drawScale, en.x > player.x, en.flash > 0 || teleBlink);
+                // v2.9.0 : 심연의 군주 양손(공허 건틀릿) — 몸 앞에 그려 모션이 잘 보이게 한다
+                if (en.isAbyssLord) { try { drawAbyssLordHands(en, performance.now()); } catch (e) { console.error('abyss-hands:', e); } }
                 // 전조 표시 : 머리 위 흰색 느낌표 + 바닥 경고 링
                 if (teleActive) {
                     const blinkNow = Math.floor(performance.now() / 85) % 2 === 0;
@@ -15311,6 +15495,9 @@
             ctx.globalAlpha = 1;
 
             ctx.restore();
+
+            // v2.9.0 : 바다 조류 예고 배너 · 방향별 화면 물결 파동 (화면 좌표계)
+            if (gameMode === 'adventure') { try { drawSeaCurrentOverlay(performance.now()); } catch (e) { advReportError('sea-current-overlay', e); } }
 
             // 모든 기기에서 맵 경계가 아닌 플레이어와의 거리로 안개를 계산한다.
             // 모바일은 작은 화면에 맞춰 시야 반경을 줄이고, 안개가 화면 안에서 자연스럽게 드러나도록 조정한다.
@@ -17439,7 +17626,7 @@
                 kind: st.id, active: true, t: 0, isBossRoom: isBoss,
                 zones: [], traps: [], statues: [], waves: [],
                 slide: { vx: 0, vy: 0 },
-                current: { phase: 'idle', timer: 3.2, angle: 0 },
+                current: { phase: 'idle', timer: 3.2, angle: 0, dir: 0, half: 0, waveT: -1, waveDur: 0.62 },
                 poisonTick: 0,
                 river: null, snow: null, crater: null, craters: [], bossSpot: isBoss ? { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT * 0.40 } : null,
                 fireballs: [], embers: [], snowballs: [],
@@ -17618,7 +17805,30 @@
                     });
                 }
                 // v2.8.0 : 바다 전용 3) 밀물썰물 — 맵 가장자리 밴드까지 물이 차오르고 빠진다
-                hz.tide = { phase: 'low', timer: 3.6, depth: 0, maxDepth: isBoss ? 152 : 212, field: null };
+                // v2.9.0 : 가장자리만 차면 중앙에 서 있을 때 안 밟게 되므로 중간 저지대 웅덩이도 함께 잠긴다
+                hz.tide = { phase: 'low', timer: 3.6, depth: 0, maxDepth: isBoss ? 152 : 212, field: null, pools: [] };
+                {
+                    const nPool = isBoss ? 2 : 3;
+                    for (let k = 0; k < nPool; k++) {
+                        for (let tries = 0; tries < 90; tries++) {
+                            const x = WORLD_WIDTH * (0.22 + rnd() * 0.56);
+                            const y = WORLD_HEIGHT * (0.26 + rnd() * 0.46);
+                            const r = (isBoss ? 92 : 108) + rnd() * 30;
+                            if (!advInRoom(x, y, r + 44)) continue;
+                            if (Math.hypot(x - startPt.x, y - startPt.y) < 240 + r) continue;
+                            if (Math.hypot(x - gatePt.x, y - gatePt.y) < 190 + r) continue;
+                            if (hz.bossSpot && Math.hypot(x - hz.bossSpot.x, y - hz.bossSpot.y) < 210 + r) continue;
+                            let ok = true;
+                            for (let q = 0; q < hz.tide.pools.length; q++) {
+                                const op = hz.tide.pools[q];
+                                if (Math.hypot(op.x - x, (op.y - y) / 0.72) < (op.r + r) * 0.92) { ok = false; break; }
+                            }
+                            if (!ok) continue;
+                            hz.tide.pools.push({ x: x, y: y, r: r, ph: rnd() * 6.28 });
+                            break;
+                        }
+                    }
+                }
                 try { advBakeTideField(hz.tide); } catch (e) { hz.tide.field = null; advReportError('tide-field', e); }
                 // v2.8.0 : 바다 전용 4) 물고기떼 — 보스방은 더 자주 지나간다
                 hz.fish = { timer: isBoss ? 2.4 : 5.0, warn: 0, warnDir: null, schools: [], hitCd: 0 };
@@ -17937,32 +18147,60 @@
             }
 
             // --- v2.8.0 : 심해 해류 (물결 파티클 + 방향 화살표 예고 → 한 방향으로 밀림) ---
+            //     v2.9.0 : 맵 전체 → 절반 구역으로 제한. 흐름과 나란한 축으로 맵을 반 가른다
+            //             (좌→우/우→좌 흐름 = 위·아래 절반, 위→아래/아래→위 흐름 = 왼·오른쪽 절반)
             if (hz.kind === 'heart') {
                 const cur = hz.current;
                 cur.timer -= dt;
                 if (cur.phase === 'idle' && cur.timer <= 0) {
-                    cur.phase = 'tele'; cur.timer = 1.15;
+                    cur.phase = 'tele'; cur.timer = 1.25;   // v2.9.0 : 배너를 읽을 수 있게 예고 1.15 → 1.25초
                     cur.dir = Math.floor(Math.random() * 4);
                     cur.angle = [0, Math.PI / 2, Math.PI, -Math.PI / 2][cur.dir];
+                    cur.half = Math.random() < 0.5 ? 0 : 1;
+                    cur.waveT = -1;
                     try { playSound('rumble'); } catch (e) {}
                 } else if (cur.phase === 'tele') {
-                    // 예고 중 : 밀릴 방향 쪽으로 물결 파티클이 미리 흘러간다
+                    // 예고 중 : 해당 절반 구역 안에만 물결 파티이 미리 흘러간다
+                    const z = advCurrentZone(cur);
                     if (Math.random() < 0.75) {
-                        const cx = player.x + (Math.random() - 0.5) * 340;
-                        const cy = player.y + (Math.random() - 0.5) * 240;
+                        const cx = Math.max(z.x + 20, Math.min(z.x + z.w - 20, player.x + (Math.random() - 0.5) * 340));
+                        const cy = Math.max(z.y + 20, Math.min(z.y + z.h - 20, player.y + (Math.random() - 0.5) * 240));
                         spawnParticles(cx, cy, Math.random() < 0.5 ? '#a5f3fc' : '#38bdf8', 1, 40,
                             { gravity: 0, groundY: cy + 6, bounces: 0 });
                     }
-                    if (cur.timer <= 0) { cur.phase = 'push'; cur.timer = 1.6; }
+                    if (cur.timer <= 0) { cur.phase = 'push'; cur.timer = 1.6; cur.waveT = 0; cur.waveDur = 0.95; cur.waveSeed = Math.random() * 100; }
                 } else if (cur.phase === 'push') {
-                    if (player.dashTimer <= 0 && !player.bubbled) {
+                    // v2.9.0 : 발동 순간 그 방향 끝에서 반대편으로 화면을 쓸고 가는 울렁울렁 물결
+                    if (cur.waveT >= 0 && cur.waveT <= (cur.waveDur || 0.62) + 0.25) cur.waveT += dt;
+                    // 절반 구역 안에 있을 때만 쓸린다 — 반대편 잔잔한 절반으로 피하면 안 밀린다
+                    const z = advCurrentZone(cur);
+                    const inZone = player.x >= z.x && player.x <= z.x + z.w && player.y >= z.y && player.y <= z.y + z.h;
+                    cur.playerInZone = inZone;
+                    if (inZone && player.dashTimer <= 0 && !player.bubbled) {
                         player.x += Math.cos(cur.angle) * 118 * dt;
                         player.y += Math.sin(cur.angle) * 118 * dt;
                     }
-                    if (Math.random() < 0.6) {
+                    if (inZone && Math.random() < 0.6) {
                         spawnParticles(player.x - Math.cos(cur.angle) * 26 + (Math.random() - 0.5) * 24,
                             player.y - Math.sin(cur.angle) * 26 + (Math.random() - 0.5) * 18,
                             Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc', 1, 46, { gravity: -20, groundY: player.y + 10, bounces: 0 });
+                    }
+                    // 파도 앞머리의 물보라 — 화면 파동과 같은 자리에서 실제 물보라 파티클도 튄다
+                    if (cur.waveT >= 0 && cur.waveT <= (cur.waveDur || 0.95)) {
+                        const zp = advCurrentZone(cur);
+                        const wq = Math.min(1, cur.waveT / (cur.waveDur || 0.95));
+                        const horizFlow = (cur.dir === 0 || cur.dir === 2);
+                        const alongSpan = horizFlow ? zp.w : zp.h;
+                        const perpSpan = horizFlow ? zp.h : zp.w;
+                        const dAlong = -(alongSpan / 2) + wq * alongSpan;
+                        const zcx = zp.x + zp.w / 2, zcy = zp.y + zp.h / 2;
+                        const cax = Math.cos(cur.angle), cay = Math.sin(cur.angle);
+                        for (let k = 0; k < 2; k++) {
+                            const sp2 = (Math.random() - 0.5) * perpSpan;
+                            const wx2 = zcx + cax * dAlong - cay * sp2;
+                            const wy2 = zcy + cay * dAlong + cax * sp2;
+                            spawnParticles(wx2, wy2, Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc', 1, 44, { gravity: -26, groundY: wy2 + 10, bounces: 0 });
+                        }
                     }
                     if (cur.timer <= 0) { cur.phase = 'idle'; cur.timer = 4.4; }
                 }
@@ -18346,6 +18584,28 @@
         function advTideEdgeAt(x, depth, t) {
             return depth + Math.sin(x / 42 + t * 1.7) * 6;
         }
+        // v2.9.0 : 중간 저지대 웅덩이 — 림에서 안쪽으로 들어간 깊이(px). 0 이하면 웅덩이 밖.
+        // 베이킹(10px 격자)과 플레이어 판정이 같은 식을 써서 보이는 물 경계 = 느려지는 곳이 된다.
+        function advTidePoolFieldAt(x, y) {
+            const td = advHaz && advHaz.tide;
+            if (!td || !td.pools || !td.pools.length) return 0;
+            let best = 0;
+            for (let i = 0; i < td.pools.length; i++) {
+                const p = td.pools[i];
+                const dx = x - p.x, dy = (y - p.y) / 0.72;   // 땅에 눌린 타원형 물웅덩이
+                const d = Math.hypot(dx, dy);
+                if (d < 0.001 || d >= p.r * 1.25) continue;
+                const ang = Math.atan2(dy, dx);
+                const rr = p.r * (1 + Math.sin(ang * 3 + p.ph) * 0.13 + Math.sin(ang * 5 - p.ph * 1.7) * 0.07);
+                if (d < rr) best = Math.max(best, rr - d);
+            }
+            return best;
+        }
+        // 밀물 수위만큼 웅덩이 중심→림 순서로 차오른다 (depth 0이면 완전히 빠짐)
+        function advTidePoolFill(depth, maxDepth) {
+            const f = Math.max(0, Math.min(1, depth / Math.max(1, maxDepth)));
+            return (1 - f) * 58;
+        }
 
         // 10px 격자 거리장 1회 베이킹 — 매 프레임 다각형 거리를 다시 재지 않고 물 밴드를 칠한다
         function advBakeTideField(tide) {
@@ -18355,6 +18615,7 @@
             const rows = Math.ceil(WORLD_HEIGHT / cell) + 1;
             const data = new Int16Array(cols * rows);
             const inside = new Uint8Array(cols * rows);
+            const pool = new Int16Array(cols * rows);
             for (let ry = 0; ry < rows; ry++) {
                 for (let cx = 0; cx < cols; cx++) {
                     const wx = cx * cell + cell / 2, wy = ry * cell + cell / 2;
@@ -18367,9 +18628,10 @@
                         inside[i] = 1;
                         data[i] = Math.max(0, Math.min(30000, Math.round(Math.min(wx - 24, wy - 24, WORLD_WIDTH - 24 - wx, WORLD_HEIGHT - 24 - wy))));
                     }
+                    if (tide.pools && tide.pools.length) pool[i] = Math.min(30000, Math.round(advTidePoolFieldAt(wx, wy)));
                 }
             }
-            tide.field = { cell: cell, cols: cols, rows: rows, data: data, inside: inside };
+            tide.field = { cell: cell, cols: cols, rows: rows, data: data, inside: inside, pool: pool };
         }
 
         // 픽셀 물방울(구체) — 테두리 픽셀 + 옅은 내부 + 하이라이트
@@ -18529,10 +18791,13 @@
                     addFloatingText(player.x, player.y - 74, '썰물 — 물이 빠졌다!', '#a5f3fc');
                 }
             }
-            // 잠긴 구간 : 피해 없이 이속만 68% (그려지는 경계와 같은 파형으로 판정)
+            // 잠긴 구간 : 피해 없이 이속만 68% (그려지는 경계와 같은 파형·같은 웅덩이 식으로 판정)
             if (td.depth > 8) {
                 const edge = advTideEdgeAt(px, td.depth, hz.t);
-                if (advInRoom(px, py, 0) && advTideDistAt(px, py) < edge) {
+                const poolThr = advTidePoolFill(td.depth, td.maxDepth);
+                const inEdge = advInRoom(px, py, 0) && advTideDistAt(px, py) < edge;
+                const inPool = advTidePoolFieldAt(px, py) > poolThr;
+                if (inEdge || inPool) {
                     advEnvSpeedMult = Math.min(advEnvSpeedMult, 0.68);
                     if (Math.random() < 0.4) {
                         spawnParticles(px + (Math.random() - 0.5) * 26, py + 12 + Math.random() * 8,
@@ -18544,6 +18809,19 @@
         }
 
         // --- 4) 물고기떼 ---
+        // v2.9.0 : 4줄 넓은 어군 대열 — 줄마다 5~6마리, 살짝씩 어긋난 자연스러운 편대 (총 22마리)
+        const ADV_FISH_ROWS = 4;
+        const ADV_FISH_SLOTS = (() => {
+            const slots = [];
+            const rowCount = [6, 5, 6, 5];
+            for (let r = 0; r < ADV_FISH_ROWS; r++) {
+                const lane = (r - (ADV_FISH_ROWS - 1) / 2) * 27;   // 줄 간격 (수직 방향)
+                for (let c = 0; c < rowCount[r]; c++) {
+                    slots.push({ row: r, lane: lane, along: c * 22 + (r % 2) * 9 + r * 3 });
+                }
+            }
+            return slots;
+        })();
         function advSeaCrossRoute() {
             // 방을 가로지르는 직선 경로 — 방 안쪽 점을 지나게 뽑는다
             let a = Math.random() * Math.PI * 2;
@@ -18576,7 +18854,7 @@
                 if (fh.warn <= 0 && w) {
                     fh.schools.push({
                         x0: w.sx, y0: w.sy, dx: w.dx, dy: w.dy, len: w.len,
-                        speed: 420 + Math.random() * 60, t: 0, count: 13, ph: Math.random() * 6.28
+                        speed: 420 + Math.random() * 60, t: 0, count: ADV_FISH_SLOTS.length, ph: Math.random() * 6.28
                     });
                     fh.timer = (hz.isBossRoom ? 3.0 : 6.0) + Math.random() * (hz.isBossRoom ? 1.6 : 3.0);
                     fh.warnDir = null;
@@ -18590,7 +18868,6 @@
                     fh.timer = 99999;   // 예고가 끝나면 실제 쿨타임으로 다시 채운다
                 }
             }
-            const fishLen = 13 * 22;
             for (let si = fh.schools.length - 1; si >= 0; si--) {
                 const sc = fh.schools[si];
                 sc.t += dt;
@@ -18601,10 +18878,12 @@
                         { gravity: -16, groundY: hy + 6, bounces: 0 });
                 }
                 if (fh.hitCd <= 0 && !player.bubbled) {
-                    for (let k = 0; k < 6; k++) {
-                        const d0 = travel - (k / 5) * fishLen;
-                        const fx = sc.x0 + sc.dx * d0;
-                        const fy = sc.y0 + sc.dy * d0;
+                    const nx = -sc.dy, ny = sc.dx;
+                    for (let k = 0; k < ADV_FISH_SLOTS.length; k++) {
+                        const sl = ADV_FISH_SLOTS[k];
+                        const d0 = travel - sl.along;
+                        const fx = sc.x0 + sc.dx * d0 + nx * sl.lane;
+                        const fy = sc.y0 + sc.dy * d0 + ny * sl.lane;
                         if (Math.hypot(px - fx, py - fy) < 32) {
                             fh.hitCd = 0.9;
                             advHazDamage(7, fx, fy);
@@ -18682,6 +18961,7 @@
             const cx1 = Math.min(f.cols - 1, Math.ceil((camera.x + viewW) / cell) + 1);
             const ry0 = Math.max(0, Math.floor(camera.y / cell) - 1);
             const ry1 = Math.min(f.rows - 1, Math.ceil((camera.y + viewH) / cell) + 1);
+            const poolThr = advTidePoolFill(td.depth, td.maxDepth);
             let lastBucket = -1;
             for (let ry = ry0; ry <= ry1; ry++) {
                 for (let cx = cx0; cx <= cx1; cx++) {
@@ -18690,8 +18970,16 @@
                     const wx = cx * cell + cell / 2;
                     const edge = advTideEdgeAt(wx, td.depth, hz.t);
                     const d = f.data[i];
-                    if (d > edge) continue;
-                    const bucket = d < td.depth * 0.34 ? 0 : (d < td.depth * 0.67 ? 1 : 2);
+                    const pd = f.pool ? f.pool[i] : 0;
+                    let bucket = -1;
+                    if (d <= edge) {
+                        bucket = d < td.depth * 0.34 ? 0 : (d < td.depth * 0.67 ? 1 : 2);
+                    } else if (pd > poolThr) {
+                        // v2.9.0 : 중간 웅덩이 수면 — 림 쪽이 진하고 안쪽이 밝게
+                        const pn = Math.min(1, (pd - poolThr) / 42);
+                        bucket = pn < 0.34 ? 0 : (pn < 0.72 ? 1 : 2);
+                    }
+                    if (bucket < 0) continue;
                     if (bucket !== lastBucket) {
                         ctx.globalAlpha = [0.48, 0.36, 0.25][bucket];
                         ctx.fillStyle = ADV_SEA_WATER_COL[bucket];
@@ -18700,7 +18988,7 @@
                     ctx.fillRect(cx * cell, ry * cell, cell, cell);
                 }
             }
-            // 파도 경계 거품선 — 밝은 시안 점선이 물결을 따라 흔들린다
+            // 파도 경계 거품선 — 밝은 시안 점선이 물결을 따라 흔들린다 (가장자리 밴드 + 웅덩이 림)
             for (let ry = ry0; ry <= ry1; ry++) {
                 for (let cx = cx0; cx <= cx1; cx++) {
                     const i = ry * f.cols + cx;
@@ -18708,7 +18996,12 @@
                     const wx = cx * cell + cell / 2;
                     const edge = advTideEdgeAt(wx, td.depth, hz.t);
                     const d = f.data[i];
-                    if (d > edge || d <= edge - 12) continue;
+                    const pd = f.pool ? f.pool[i] : 0;
+                    if (d <= edge) {
+                        if (d <= edge - 12) continue;
+                    } else if (pd > poolThr) {
+                        if (pd - poolThr > 11) continue;
+                    } else continue;
                     ctx.globalAlpha = 0.55 + 0.35 * Math.abs(Math.sin(cx * 0.8 + now / 240));
                     ctx.fillStyle = Math.sin(cx * 0.6 + now / 300) > 0 ? '#e0f2fe' : '#a5f3fc';
                     ctx.fillRect(cx * cell, ry * cell, cell, 4);
@@ -18722,7 +19015,9 @@
                 if (!f.inside[i]) continue;
                 const wx = cx * cell + cell / 2;
                 const edge = advTideEdgeAt(wx, td.depth, hz.t);
-                if (f.data[i] > edge - 6) continue;
+                const pd = f.pool ? f.pool[i] : 0;
+                const wet = (f.data[i] <= edge - 6) || (pd > poolThr + 6);
+                if (!wet) continue;
                 const tw = Math.sin(now / 420 + k * 1.7);
                 if (tw < 0.55) continue;
                 ctx.globalAlpha = (tw - 0.55) * 0.9;
@@ -18754,16 +19049,21 @@
             for (let si = 0; si < fh.schools.length; si++) {
                 const sc = fh.schools[si];
                 const travel = sc.speed * sc.t;
-                for (let k = 0; k < sc.count; k++) {
-                    const off = k * 22;
-                    const wob = Math.sin(now / 120 + k * 0.9 + sc.ph) * 8;
-                    const fx = sc.x0 + sc.dx * (travel - off) - sc.dy * wob;
-                    const fy = sc.y0 + sc.dy * (travel - off) + sc.dx * wob * 0.6 - 12;
-                    if (fx < camera.x - 30 || fx > camera.x + viewW + 30 || fy < camera.y - 30 || fy > camera.y + viewH + 30) continue;
-                    const flip = sc.dx >= 0 ? 1 : -1;
+                const nx = -sc.dy, ny = sc.dx;   // 진행 방향의 수직 (줄 간격 방향)
+                const flip = sc.dx >= 0 ? 1 : -1;
+                for (let k = 0; k < ADV_FISH_SLOTS.length; k++) {
+                    const sl = ADV_FISH_SLOTS[k];
+                    const off = travel - sl.along;
+                    const wob = Math.sin(now / 120 + k * 0.9 + sc.ph) * 7 + Math.sin(now / 260 + k * 0.41) * 3;
+                    const lane = sl.lane + wob;
+                    const fx = sc.x0 + sc.dx * off + nx * lane;
+                    const fy = sc.y0 + sc.dy * off + ny * lane * 0.6 - 12;
+                    if (fx < camera.x - 34 || fx > camera.x + viewW + 34 || fy < camera.y - 34 || fy > camera.y + viewH + 34) continue;
                     const bx = Math.floor(fx), by = Math.floor(fy);
+                    // 줄마다 밝기를 살짝 달리해 4줄이 뭉개지지 않고 대열로 읽히게 한다
+                    const rowTone = sl.row === 0 ? 0 : (sl.row === 1 ? 1 : (sl.row === 2 ? 2 : 1));
                     ctx.globalAlpha = 0.95;
-                    ctx.fillStyle = k % 3 === 0 ? '#155e75' : (k % 3 === 1 ? '#0e7490' : '#0891b2');
+                    ctx.fillStyle = rowTone === 0 ? '#155e75' : (rowTone === 1 ? '#0e7490' : '#0891b2');
                     ctx.fillRect(bx - 6, by - 3, 12, 6);
                     ctx.fillStyle = '#a5f3fc';
                     ctx.fillRect(bx - 4, by + 1, 8, 2);
@@ -19450,17 +19750,35 @@
             dpPixelRing(w.x, w.y, Math.max(6, w.r - 8), '#e9d5ff', 16, 3, 0.2 + 0.35 * k);
         }
 
+        // v2.9.0 : 조류가 부는 절반 구역 (흐름과 나란한 축으로 맵을 반 가른다)
+        function advCurrentZone(cur) {
+            const horiz = (cur.dir === 0 || cur.dir === 2);
+            if (horiz) return { x: 0, y: cur.half === 0 ? 0 : WORLD_HEIGHT / 2, w: WORLD_WIDTH, h: WORLD_HEIGHT / 2 };
+            return { x: cur.half === 0 ? 0 : WORLD_WIDTH / 2, y: 0, w: WORLD_WIDTH / 2, h: WORLD_HEIGHT };
+        }
+        function advCurrentZoneLabel(cur) {
+            const dirTxt = ['좌→우', '위→아래', '우→좌', '아래→위'][cur.dir] || '우→좌';
+            const horiz = (cur.dir === 0 || cur.dir === 2);
+            const zoneTxt = horiz ? (cur.half === 0 ? '위쪽 절반' : '아래쪽 절반')
+                : (cur.half === 0 ? '왼쪽 절반' : '오른쪽 절반');
+            return zoneTxt + ' · ' + dirTxt + ' 조류가 몰려온다!';
+        }
+
         function drawDeepCurrent(cur, now, viewW, viewH) {
             if (cur.phase === 'idle') return;
             const dirX = Math.cos(cur.angle), dirY = Math.sin(cur.angle);
             const strong = cur.phase === 'push';
             const cols = strong ? ['#e0f2fe', '#7dd3fc'] : ['#38bdf8', '#a5f3fc'];
+            // v2.9.0 : 조류는 해당 절반 구역 안에서만 흐른다
+            const z = advCurrentZone(cur);
+            const spanX = Math.max(60, z.w - 80), spanY = Math.max(60, z.h - 80);
             for (let i = 0; i < 26; i++) {
                 const t = (now / 700 + i * 0.37) % 1;
-                const bx = 90 + ((i * 71) % (WORLD_WIDTH - 180));
-                const by = 90 + ((i * 137) % (WORLD_HEIGHT - 180));
+                const bx = z.x + 40 + ((i * 71) % spanX);
+                const by = z.y + 40 + ((i * 137) % spanY);
                 const x = bx + dirX * (t * 70 - 35);
                 const y = by + dirY * (t * 70 - 35);
+                if (x < z.x || x > z.x + z.w || y < z.y || y > z.y + z.h) continue;
                 if (x < camera.x - 20 || x > camera.x + viewW + 20 || y < camera.y - 20 || y > camera.y + viewH + 20) continue;
                 ctx.globalAlpha = (strong ? 0.55 : 0.3) * Math.sin(t * Math.PI);
                 ctx.fillStyle = cols[i % 2];
@@ -19468,17 +19786,259 @@
                 ctx.fillRect(Math.floor(x + dirX * 6), Math.floor(y + dirY * 6), 4, 3);
             }
             ctx.globalAlpha = 1;
-            // 밀려나는 방향 표시 (화면 중앙 기준 큰 화살표 파티클)
+        }
+
+        // =====================================================================
+        // v2.9.0 : 조류쓸림 — 절반 구역 표시 + 화면 상단 비차단 배너 + 울렁울렁 물결 파동
+        // =====================================================================
+        function drawSeaCurrentOverlay(now) {
+            const hz = advHaz;
+            if (!hz || hz.kind !== 'heart' || !hz.active || !hz.current) return;
+            const cur = hz.current;
             if (cur.phase === 'tele') {
-                const ax = camera.x + viewW / 2, ay = camera.y + viewH / 2;
-                ctx.globalAlpha = 0.35 + 0.25 * Math.sin(now / 90);
-                ctx.fillStyle = '#a5f3fc';
-                for (let i = 0; i < 3; i++) {
-                    const d = 40 + i * 26;
-                    ctx.fillRect(Math.floor(ax + dirX * d - 8), Math.floor(ay + dirY * d - 6), 16, 12);
-                }
-                ctx.globalAlpha = 1;
+                drawSeaCurrentZoneEdge(now, cur, 1);
+                drawSeaCurrentBanner(now, cur);
+            } else if (cur.phase === 'push') {
+                drawSeaCurrentZoneEdge(now, cur, 0.5);
+                if (cur.waveT >= 0) drawSeaCurrentWave(now, cur);
             }
+        }
+
+        // 조류가 부는 절반 구역 경계 — 물빛 틴트 + 분할선의 울렁이는 시안 물결선
+        function drawSeaCurrentZoneEdge(now, cur, a) {
+            const z = advCurrentZone(cur);
+            const cz = getCameraZoom();
+            const zx = (z.x - camera.x) * cz, zy = (z.y - camera.y) * cz;
+            const zw = z.w * cz, zh = z.h * cz;
+            const horiz = (cur.dir === 0 || cur.dir === 2);
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 0.07 * a;
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(zx, zy, zw, zh);
+            // 맵 중앙 쪽 분할선
+            const lineY = cur.half === 0 ? zy + zh : zy;
+            const lineX = cur.half === 0 ? zx + zw : zx;
+            const pulse = 0.55 + 0.45 * Math.abs(Math.sin(now / 180));
+            ctx.globalAlpha = Math.min(1, 0.85 * a * pulse + 0.1);
+            ctx.fillStyle = '#0b2a3a';
+            if (horiz) ctx.fillRect(zx, Math.round(lineY) - 3, zw, 6);
+            else ctx.fillRect(Math.round(lineX) - 3, zy, 6, zh);
+            ctx.fillStyle = '#67e8f9';
+            const len = horiz ? zw : zh;
+            for (let s = 0; s < len; s += 10) {
+                const wv = Math.sin(s / 34 + now / 150) * 4;
+                if (horiz) ctx.fillRect(Math.round(zx + s), Math.round(lineY - 2 + wv), 10, 3);
+                else ctx.fillRect(Math.round(lineX - 2 + wv), Math.round(zy + s), 3, 10);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        function drawSeaCurrentBanner(now, cur) {
+            const W = width, H = height;
+            if (!(W > 1 && H > 1)) return;
+            const tLeft = Math.max(0, cur.timer || 0);
+            const rise = Math.min(1, Math.max(0, (1.25 - tLeft) / 0.16));   // 쓱 커지며 등장
+            const fade = Math.min(1, Math.max(0, tLeft / 0.2));             // 끝나기 전 자연스럽게 사라짐
+            const alpha = Math.min(rise, fade);
+            if (alpha <= 0.01) return;
+            const pulse = 0.5 + 0.5 * Math.sin(now / 105);
+            const label = advCurrentZoneLabel(cur);
+            let fs = Math.max(13, Math.min(28, Math.round(Math.min(W / 20, H / 8))));
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            // 좁은 화면에서도 한 줄로 다 들어오게 글자를 줄여 가며 맞춘다
+            let tw = 0;
+            for (let k = 0; k < 8; k++) {
+                ctx.font = `bold ${fs}px "Noto Sans KR", sans-serif`;
+                tw = ctx.measureText(label).width;
+                const need = Math.round(fs * 0.8) * 2 + Math.round(9 * Math.max(2, Math.round(fs / 8))) + tw + Math.round(fs * 1.9) + fs * 0.5;
+                if (need <= W - 16 || fs <= 11) break;
+                fs -= 2;
+            }
+            const padX = Math.round(fs * 0.8);
+            const iconW = Math.round(9 * Math.max(2, Math.round(fs / 8)));
+            const arrowW = Math.round(fs * 1.9);
+            const bh = Math.round(fs * 1.9);
+            let bw = Math.round(padX * 2 + iconW + tw + arrowW + fs * 0.5);
+            if (bw > W - 8) bw = W - 8;
+            const bx = Math.round(W / 2 - bw / 2);
+            const cy = Math.round(Math.max(64, H * 0.30));
+            const by = Math.round(cy - bh / 2);
+            ctx.globalAlpha = alpha;
+            // 어두운 반투명 필 + 두꺼운 외곽선 (모달이 아니라 게임을 가리지 않는 배너)
+            ctx.fillStyle = 'rgba(3, 16, 26, 0.84)';
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = '#062b3c';
+            ctx.fillRect(bx, by, bw, 3);
+            ctx.fillRect(bx, by + bh - 3, bw, 3);
+            ctx.fillRect(bx, by, 3, bh);
+            ctx.fillRect(bx + bw - 3, by, 3, bh);
+            ctx.fillStyle = `rgba(103, 232, 249, ${0.55 + 0.4 * pulse})`;
+            ctx.fillRect(bx + 3, by + 3, bw - 6, 2);
+            ctx.fillRect(bx + 3, by + bh - 5, bw - 6, 2);
+            ctx.fillRect(bx + 3, by + 3, 2, bh - 6);
+            ctx.fillRect(bx + bw - 5, by + 3, 2, bh - 6);
+            // 픽셀 파도 아이콘 (시스템 이모지 대신 도트 파형)
+            const u = Math.max(2, Math.round(fs / 8));
+            const ix = bx + padX;
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const wy = Math.sin((c / 8) * Math.PI * 2 + r * 0.9 - now / 260) * u * 0.9;
+                    ctx.fillStyle = r === 1 ? '#e0f2fe' : '#38bdf8';
+                    ctx.fillRect(Math.round(ix + c * u), Math.round(cy + (r - 1) * u * 1.5 + wy), u + 1, u);
+                }
+            }
+            // 문구 (살짝 그림자를 깔아 한 번 더 대비)
+            const tx = Math.round(ix + 9 * u + fs * 0.55);
+            ctx.fillStyle = 'rgba(0, 12, 20, 0.9)';
+            ctx.fillText(label, tx + 2, cy + 2);
+            ctx.fillStyle = `rgb(${240 + Math.round(15 * pulse)}, 253, 255)`;
+            ctx.fillText(label, tx, cy);
+            // 진행 방향 화살표
+            const ax = Math.round(bx + bw - padX - arrowW * 0.45);
+            ctx.save();
+            ctx.translate(ax, cy);
+            ctx.rotate(cur.angle);
+            const a = Math.max(6, Math.round(fs * 0.62));
+            const shaftH = Math.max(3, Math.round(a * 0.34));
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(-a, -Math.round(shaftH / 2), Math.round(a * 1.15), shaftH);
+            for (let i = 0; i < 4; i++) {
+                const hh = Math.round(a * (1 - i * 0.21));
+                ctx.fillRect(Math.round(a * 0.1 + i * a * 0.26), -Math.round(hh / 2), Math.max(2, Math.round(a * 0.3)), hh);
+            }
+            ctx.restore();
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        // v2.9.0 : 조류 파동 — 텐타클 360° 파도(v2.0.2) 스타일의 다층 청록·하늘 파도 덩어리 +
+        //          흰 포말 테두리 + 뒤로 바스라지며 튀는 물보라. 절반 구역을 한쪽 끝→반대편으로 쓸고 지나간다.
+        function drawSeaCurrentWave(now, cur) {
+            const W = width, H = height;
+            if (!(W > 1 && H > 1)) return;
+            const dur = cur.waveDur || 0.95;
+            const p = cur.waveT / dur;
+            if (p < 0 || p > 1.15) return;
+            const ux = Math.cos(cur.angle), uy = Math.sin(cur.angle);
+            const vx = -uy, vy = ux;
+            const horiz = Math.abs(ux) > 0.5;
+            const z = advCurrentZone(cur);
+            const cz = getCameraZoom();
+            const zx = (z.x - camera.x) * cz, zy = (z.y - camera.y) * cz;
+            const zw = z.w * cz, zh = z.h * cz;
+            const spanAlong = horiz ? zw : zh;
+            const spanPerp = horiz ? zh : zw;
+            const cx = zx + zw / 2, cy = zy + zh / 2;
+            const dFront = -(spanAlong / 2 + 130) + p * (spanAlong + 260);
+            const q = Math.max(0, Math.min(1, cur.waveT / (dur * 1.55)));
+            const breakup = Math.max(0, Math.min(1, (q - 0.30) / 0.7));
+            const seed = cur.waveSeed || 0;
+            const lifeLeft = Math.max(0, 1 - q);
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.beginPath();
+            ctx.rect(zx - 2, zy - 2, zw + 4, zh + 4);
+            ctx.clip();
+            const segs = Math.max(28, Math.round(spanPerp / 9));
+            const put = (px, py, s) => ctx.fillRect(Math.floor(px - s / 2), Math.floor(py - s / 2), s, s);
+            const crestAt = (sp) => dFront + Math.sin(sp / 52 + now / 150 + seed) * 13
+                + Math.sin(sp / 19 - now / 230 + seed * 2.1) * 4.5;
+            const at = (d, sp) => [cx + ux * d + vx * sp, cy + uy * d + vy * sp];
+            // (1) 뒤따르는 잔물결 두 줄 — 파도 뒤를 청록 물결이 따라간다
+            for (let band = 0; band < 2; band++) {
+                for (let i = 0; i < segs; i++) {
+                    const sp = (i / (segs - 1) - 0.5) * spanPerp;
+                    const n = dpHash01(i * 3.1 + seed * 2.3 + band * 7.7);
+                    if (dpHash01(i * 1.7 + seed + band * 3.3) < breakup * 0.85) continue;
+                    const d = crestAt(sp) - (44 + band * 26) + (n - 0.5) * (6 + breakup * 18);
+                    const pt = at(d, sp);
+                    ctx.globalAlpha = (0.2 + n * 0.32) * (0.45 + lifeLeft * 0.55);
+                    ctx.fillStyle = n < 0.4 ? '#0e7490' : (n < 0.75 ? '#0284c7' : '#22d3ee');
+                    put(pt[0], pt[1], n > 0.8 ? 5 : 4);
+                }
+            }
+            // (2) 파도 몸통 — 앞머리 뒤로 두꺼운 5겹 물벽. 덩어리째 뜯기며 부서진다
+            const rows = [
+                [-30, 7, '#0c7b96', '#1190ac'],
+                [-21, 7, '#0e7490', '#0284c7'],
+                [-13, 7, '#0ea5e9', '#0284c7'],
+                [-6, 6, '#38bdf8', '#0ea5e9'],
+                [1, 6, '#7dd3fc', '#38bdf8']
+            ];
+            const chunk = 7;
+            const holeN = 0.6 * breakup;
+            for (let i = 0; i < segs; i++) {
+                const sp = (i / (segs - 1) - 0.5) * spanPerp;
+                const n = dpHash01(i * 2.9 + seed * 1.3);
+                const chunkN = dpHash01(Math.floor(i / chunk) * 2.3 + seed * 1.7);
+                if (chunkN < holeN) continue;
+                if (breakup > 0.35 && dpHash01(i * 5.7 + seed * 0.7) < (breakup - 0.35) * 0.45) continue;
+                const fray = (n - 0.5) * (2 + breakup * 20);
+                const swell = 1 + Math.sin(sp / 40 + seed * 3 + now / 260) * 0.35 * (1 - breakup * 0.5);
+                const bandAlpha = (0.55 + n * 0.45) * (0.4 + lifeLeft * 0.6);
+                const base = crestAt(sp);
+                for (let k = 0; k < rows.length; k++) {
+                    if (breakup > 0.08 && dpHash01(Math.floor(i / chunk) * (3.7 + k * 1.3) + seed * 4.4 + k) < holeN * (0.25 + k * 0.1)) continue;
+                    const row = rows[k];
+                    const d = base + (row[0] + fray) * swell;
+                    const pt = at(d, sp);
+                    ctx.globalAlpha = bandAlpha;
+                    ctx.fillStyle = n < 0.45 ? row[2] : row[3];
+                    put(pt[0], pt[1], row[1]);
+                }
+            }
+            // (2b) 물마루 흰 테 — 앞머리를 따라 이어지는 거품 (뜯긴 덩어리에서는 끊긴다)
+            for (let i = 0; i < segs; i++) {
+                const sp = (i / (segs - 1) - 0.5) * spanPerp;
+                const chunkN = dpHash01(Math.floor(i / chunk) * 2.3 + seed * 1.7);
+                if (chunkN < holeN) continue;
+                const n = dpHash01(i * 8.3 + seed * 2.1);
+                if (n < 0.3) continue;
+                const d = crestAt(sp) + 3 + (n - 0.5) * (3 + breakup * 10);
+                const pt = at(d, sp);
+                ctx.globalAlpha = (0.6 + n * 0.4) * (0.5 + lifeLeft * 0.5);
+                ctx.fillStyle = n < 0.62 ? '#ffffff' : '#e0f2fe';
+                put(pt[0], pt[1], n > 0.8 ? 6 : 4);
+            }
+            // (3) 흰 포말 덩어리 — 물마루에 겹겹이 부풀어 오르는 거품
+            for (let i = 0; i < segs; i++) {
+                const sp = (i / (segs - 1) - 0.5) * spanPerp;
+                const n = dpHash01(i * 6.1 + seed * 3.3);
+                const chunkN = dpHash01(Math.floor(i / chunk) * 5.1 + seed * 2.9);
+                if (chunkN < holeN * 0.8) continue;
+                const glint = 0.5 + 0.5 * Math.sin(sp / 34 + seed * 4 + q * 8 + now / 130);
+                if (glint < 0.12 + breakup * 0.4) continue;
+                if (n < breakup * (0.12 + 0.4 * dpHash01(i * 9.4 + seed))) continue;
+                const puffs = glint > 0.7 ? 4 : (glint > 0.4 ? 3 : 2);
+                for (let k = 0; k < puffs; k++) {
+                    const dq = dpHash01(i * (11.3 + k * 3.7) + seed * 5.1);
+                    const d = crestAt(sp) + 6 + k * 5 + (dq - 0.5) * (5 + breakup * 16);
+                    const sp2 = sp + (dq - 0.5) * 10;
+                    const pt = at(d, sp2);
+                    ctx.globalAlpha = (0.45 + dq * 0.5) * (0.45 + lifeLeft * 0.55);
+                    ctx.fillStyle = dq < 0.68 ? '#ffffff' : '#e0f2fe';
+                    put(pt[0], pt[1], dq > 0.88 ? 6 : (dq > 0.5 ? 5 : 4));
+                }
+            }
+            // (4) 뒤로 바스라지며 튀는 물보라 — 파도 뒤·앞으로 흩어지는 파편
+            const bits = Math.round(segs * 1.1 * (0.25 + breakup));
+            for (let i = 0; i < bits; i++) {
+                const n = dpHash01(i * 17.3 + seed * 6.1);
+                const sp = (dpHash01(i * 13.7 + seed * 7.9) - 0.5) * spanPerp;
+                const back = dpHash01(i * 21.1 + seed * 3.7);      // 0=앞, 1=뒤
+                const d = crestAt(sp) + (back < 0.35 ? 14 + back * 60 : -(10 + back * 60)) + (n - 0.5) * 16;
+                const pt = at(d, sp + (n - 0.5) * 26);
+                ctx.globalAlpha = (0.2 + n * 0.45) * (1 - breakup * 0.3);
+                ctx.fillStyle = n < 0.44 ? '#ffffff' : (n < 0.76 ? '#e0f2fe' : '#7dd3fc');
+                put(pt[0], pt[1], n > 0.78 ? 4 : 3);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
         }
 
         // 숲의 강물 : 픽셀 물결 + 흐르는 거품 + 나무다리 (강물은 다리로만 건넌다)
