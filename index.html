@@ -3017,26 +3017,28 @@
                 '..::::::::..',
                 '.::::::::::.'
             ],
-            // v2.5.0 샐러맨더킹 — 도마뱀 머리 + 사람 상반신 + 불꽃 하체 + 삼지창
+            // v2.5.0 샐러맨더킹 — 도마뱀 머리 + 사람 상반신 + 불꽃 하체 (삼지창은 코드로 그린다)
             salamander_king: [
-                '........(((F....]...',
-                '.......F(((F...]]]..',
-                '.......F((JF...SSS..',
-                '......)))))))..SSS..',
-                '......)EJ((JE)..b...',
-                '......))[[[[))..b...',
-                '......[][[[][[..b...',
-                '......))))))))..b...',
-                '......)))))()...b...',
-                '....((()([[()(((b...',
-                '....((((([[(((((b...',
-                '....(()(([[(((()b...',
-                '....(()(([[(()(.b...',
-                '....(((.(((..((SS...',
-                '...F(((((FF(((((F...',
-                '...F(FFF(FF((FF(F...',
-                '...FJFJJ(J(FJJFFJ...',
-                '...FJFJ((]((JJJFJ...'
+                '......FF((FF........',
+                '......FFJ(FF........',
+                '......FF((FF))......',
+                '......))))))))).....',
+                '.....))EJ(((JE).....',
+                '.....)))[[[[[)).....',
+                '......)[[[[[[[......',
+                '.....)))))))))).....',
+                '...))))())))(())))..',
+                '...(())(([[(()))((..',
+                '...((()(([[(())(((..',
+                '..((((((([[((()(()..',
+                '..((()((([[(((((()..',
+                '....(())(((())((....',
+                '...((((.(((((((((...',
+                '..F((F(((FF(((F((F..',
+                '..F((FJFFFFFFFFF(F..',
+                '..F(FFJJ(J(FJJFF(FF.',
+                '.FF(FJJJ(](JJJJF(FF.',
+                '.FFFFJJ((]((JJJFFFF.'
             ]
         };
 
@@ -3206,28 +3208,29 @@
                 ctx.save();
                 ctx.translate(tx, ty);
                 ctx.rotate(ang);
-                const L = 92 * (sc || 1);
-                for (let d = -L * 0.42; d < L * 0.5; d += 8) {
-                    ctx.fillStyle = (Math.floor(d / 8) % 2 === 0) ? '#7a4a24' : '#5c3517';
-                    ctx.fillRect(-3, Math.floor(d), 6, 8);
+                const L = 112 * (sc || 1);
+                // 자루
+                for (let d = -L * 0.42; d < L * 0.54; d += 8) {
+                    ctx.fillStyle = (Math.floor(d / 8) % 2 === 0) ? '#8a5a2c' : '#6b4220';
+                    ctx.fillRect(-4, Math.floor(d), 8, 8);
                 }
                 // 창날 받침
                 ctx.fillStyle = '#334155';
-                ctx.fillRect(-13, -L * 0.42 - 6, 26, 6);
-                // 세 갈래
-                ctx.fillStyle = '#cbd5e1';
-                ctx.fillRect(-3, -L * 0.42 - 26, 6, 22);
-                ctx.fillRect(-14, -L * 0.42 - 22, 5, 18);
-                ctx.fillRect(9, -L * 0.42 - 22, 5, 18);
+                ctx.fillRect(-17, -L * 0.42 - 8, 34, 8);
+                // 세 갈래 창날
+                ctx.fillStyle = '#dbe3ec';
+                ctx.fillRect(-4, -L * 0.42 - 36, 8, 30);
+                ctx.fillRect(-18, -L * 0.42 - 30, 7, 24);
+                ctx.fillRect(11, -L * 0.42 - 30, 7, 24);
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(-2, -L * 0.42 - 30, 4, 6);
-                ctx.fillRect(-13, -L * 0.42 - 26, 3, 6);
-                ctx.fillRect(10, -L * 0.42 - 26, 3, 6);
-                // 불티가 묻은 창날
+                ctx.fillRect(-3, -L * 0.42 - 44, 6, 9);
+                ctx.fillRect(-17, -L * 0.42 - 37, 5, 9);
+                ctx.fillRect(12, -L * 0.42 - 37, 5, 9);
+                // 창날에 묻은 불티
                 ctx.fillStyle = '#fb923c';
-                ctx.fillRect(-1, -L * 0.42 - 12, 2, 6);
-                ctx.fillRect(-12, -L * 0.42 - 8, 2, 5);
-                ctx.fillRect(10, -L * 0.42 - 8, 2, 5);
+                ctx.fillRect(-1, -L * 0.42 - 20, 3, 9);
+                ctx.fillRect(-15, -L * 0.42 - 14, 3, 7);
+                ctx.fillRect(12, -L * 0.42 - 14, 3, 7);
                 ctx.restore();
             };
 
@@ -3348,8 +3351,15 @@
                 }
             }
 
-            // 삼지창은 스프라이트가 이미 손에 들고 있다(중복 방지).
-            // 던진 삼지창(위 4번)만 별도로 그린다.
+            // ---- 5) 손에 든 삼지창 (스프라이트에는 삼지창이 없으므로 여기서 그린다) ----
+            if (!sp) {
+                const A = en.skAimAngle || 0;
+                const holdForward = (S === 'slash_windup' || S === 'slash_strike' || S === 'breath_windup' || S === 'breath_fire');
+                const ang = holdForward ? A + Math.PI / 2 : side * 0.5;
+                const hx = cx + (holdForward ? Math.cos(A) * 34 : side * 44);
+                const hy = cy + (holdForward ? Math.sin(A) * 34 + 2 : 8);
+                drawTrident(hx, hy, ang, 1);
+            }
         }
 
         // ===== v2.0 : 텐타클(거대 갑오징어) 보스 전용 다리·전조·파도 렌더링 =====
@@ -7044,7 +7054,7 @@
             hydra:        { hp: 960, speed: 40, radius: 54, dmg: 27, scale: 6.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
             tentacle:     { hp: 1080, speed: 25, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
             // v2.5.0 : 샐러맨더킹 — 7보스 중 최상위 이동속도(62) · 불꽃 삼지창 4패턴 · 화상
-            salamander_king: { hp: 940, speed: 62, radius: 44, dmg: 27, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true }
+            salamander_king: { hp: 940, speed: 62, radius: 44, dmg: 27, scale: 6.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true }
         };
 
         function spawnEnemy(type, x, y) {
@@ -13785,8 +13795,9 @@
             }
             enemies.forEach(en => {
                 ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                const shadowOff = en.isSalamanderKing ? 50 : (en.isBoss ? 34 : 14);
                 ctx.beginPath();
-                ctx.ellipse(en.x, en.y + (en.isBoss ? 34 : 14), en.radius, en.radius * 0.4, 0, 0, Math.PI * 2);
+                ctx.ellipse(en.x, en.y + shadowOff, en.radius, en.radius * 0.4, 0, 0, Math.PI * 2);
                 ctx.fill();
 
                 const sprite = en.type === 'hydra'
@@ -13824,7 +13835,7 @@
                     ctx.lineWidth = 2;
                     ctx.setLineDash([5, 4]);
                     ctx.beginPath();
-                    ctx.ellipse(en.x, en.y + (en.isBoss ? 34 : 14), (en.radius || 16) + 14, ((en.radius || 16) + 14) * 0.4, 0, 0, Math.PI * 2);
+                    ctx.ellipse(en.x, en.y + (en.isSalamanderKing ? 50 : (en.isBoss ? 34 : 14)), (en.radius || 16) + 14, ((en.radius || 16) + 14) * 0.4, 0, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.setLineDash([]);
                     ctx.restore();
@@ -13926,7 +13937,7 @@
 
                 if (en.isBoss) {
                     const barW = 76;
-                    const barY = en.y - 48;
+                    const barY = en.y - (en.isSalamanderKing ? 84 : 48);
                     ctx.fillStyle = '#0f172a';
                     ctx.fillRect(en.x - barW / 2, barY, barW, 7);
                     ctx.fillStyle = '#f43f5e';
