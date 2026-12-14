@@ -365,7 +365,7 @@
             z-index: 14;
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 3px;
             width: min(42vw, 340px);
             pointer-events: none;
             image-rendering: pixelated;
@@ -374,23 +374,23 @@
         .boss-hp-row {
             display: flex;
             align-items: center;
-            gap: 4px;
-            padding: 2px 4px 2px 3px;
+            gap: 5px;
+            padding: 3px 5px 3px 4px;
             background: rgba(6, 9, 15, 0.74);
             border: 1px solid rgba(148, 163, 184, 0.34);
             box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.55);
         }
-        .boss-hp-face { width: 13px; height: 13px; flex: 0 0 13px; display: block; }
+        .boss-hp-face { width: 16px; height: 16px; flex: 0 0 16px; display: block; }
         .boss-hp-body { flex: 1 1 auto; min-width: 0; }
         .boss-hp-top {
             display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
-            font-size: 8px; font-weight: 900; line-height: 1; letter-spacing: .02em;
+            font-size: 10px; font-weight: 900; line-height: 1; letter-spacing: .02em;
             color: #e2e8f0; text-shadow: 1px 1px 0 #000; white-space: nowrap;
         }
         .boss-hp-top .boss-hp-name { overflow: hidden; text-overflow: ellipsis; }
         .boss-hp-top .boss-hp-pct { flex: 0 0 auto; color: #fca5a5; }
         .boss-hp-track {
-            position: relative; height: 5px; margin-top: 2px;
+            position: relative; height: 8px; margin-top: 2px;
             background: #131c2b; border: 1px solid rgba(148, 163, 184, 0.26); overflow: hidden;
         }
         .boss-hp-fill {
@@ -399,15 +399,15 @@
             transition: width .1s linear;
         }
         .boss-hp-fill::after {
-            content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+            content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
             background: rgba(255, 255, 255, 0.5);
         }
         @media screen and (max-height: 420px) {
             #boss-hp-hud { width: min(38vw, 300px); top: 1px; }
-            .boss-hp-row { padding: 1px 3px; gap: 3px; }
-            .boss-hp-track { height: 4px; margin-top: 1px; }
-            .boss-hp-top { font-size: 7px; }
-            .boss-hp-face { width: 11px; height: 11px; flex-basis: 11px; }
+            .boss-hp-row { padding: 2px 4px 2px 3px; gap: 3px; }
+            .boss-hp-track { height: 6px; margin-top: 2px; }
+            .boss-hp-top { font-size: 8px; }
+            .boss-hp-face { width: 13px; height: 13px; flex-basis: 13px; }
         }
     </style>
 <style>
@@ -1229,6 +1229,8 @@
         #tutorial-box .tut-skip-btn { font-size: 10px; padding: 2px 7px; }
         /* 튜토리얼 배너가 상단 중앙을 쓰는 동안 처치 수는 가린다 */
         body.tut-mode #kill-text { display: none !important; }
+        /* v3.3.2 : 모험모드는 상단 중앙 상시 박스(지역·ROOM·처치)를 쓰지 않는다 — 보스 HP 바만 남긴다 */
+        body.adv-mode #kill-text { display: none !important; }
         @media screen and (max-height: 520px), screen and (max-width: 768px) {
             #tutorial-box { top: 3px; width: min(96vw, 700px); padding: 5px 9px 6px; }
             #tutorial-box .tut-head { font-size: 11px; }
@@ -2268,8 +2270,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.1';
-        const GAME_BUILD_NUMBER = '20261214.15';
+        const GAME_BUILD_VERSION = 'v3.3.2';
+        const GAME_BUILD_NUMBER = '20261214.16';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -8410,6 +8412,8 @@
             if (tutBox) tutBox.style.display = mode === 'tutorial' ? 'block' : 'none';
             // v3.2.0 : 튜토리얼 배너가 켜지면 상단 중앙 처지 수 표시는 가린다 (배너와 겹지지 않게)
             try { document.body.classList.toggle('tut-mode', mode === 'tutorial'); } catch (e) {}
+            // v3.3.2 : 모험모드에서는 상단 중앙 상시 박스를 표시하지 않는다
+            try { document.body.classList.toggle('adv-mode', mode === 'adventure'); } catch (e) {}
             // v3.2.0 : 모험 상점 버튼은 모험모드에서만 보인다
             try { advShopButtonState(); } catch (e) {}
             // 상단 HUD: '몬스터 추가'는 튜토리얼 7단계(자유 연습장)에서만 표시
@@ -18824,6 +18828,44 @@
                 ctx.fillStyle = fog;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.restore();
+            } else if (gameMode === 'adventure' && advRun) {
+                // v3.3.2 : 모험모드 — 플레이어 중심 은은한 주변 안개(비네트).
+                // 호드모드처럼 반경 밖을 가리지 않고, 시야는 넉넉히 열어 두고 화면 가장자리만 옅게 어둡힌다.
+                // 먼 곳에서 날아오는 탄·낫·손 전조를 가리지 않도록 외곽 최대 알파를 낮게 유지한다.
+                const isSmallScreen = width < 768;
+                const playerScreenX = (player.x - camera.x) * camZoom;
+                const playerScreenY = (player.y - camera.y) * camZoom;
+                const clearRadius = isSmallScreen ? 130 : 200;
+                // 플레이어에서 가장 먼 화면 모서리까지를 안개 범위로 삼아 기기 크기와 무관하게 같은 구도로 보이게 한다
+                const farX = Math.max(playerScreenX, canvas.width - playerScreenX);
+                const farY = Math.max(playerScreenY, canvas.height - playerScreenY);
+                const fogRadius = Math.max(clearRadius + 80, Math.hypot(farX, farY) * 1.02);
+                const ast = advRun ? ADV_STAGES[advRun.stageId] : null;
+                const aroom = (ast && ast.rooms) ? ast.rooms[advRun.room] : null;
+                const bossRoom = !!(aroom && aroom.bosses);
+
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                const fog = ctx.createRadialGradient(
+                    playerScreenX, playerScreenY, clearRadius,
+                    playerScreenX, playerScreenY, fogRadius
+                );
+                fog.addColorStop(0, 'rgba(5, 8, 16, 0)');
+                if (bossRoom) {
+                    // 보스방은 일반 방의 1/3 수준 — 보스 패턴을 보며 싸우도록 시야를 크게 연다
+                    fog.addColorStop(0.55, 'rgba(5, 8, 16, 0.035)');
+                    fog.addColorStop(0.80, 'rgba(5, 8, 16, 0.09)');
+                    fog.addColorStop(1, 'rgba(5, 8, 16, 0.14)');
+                } else {
+                    fog.addColorStop(0.50, 'rgba(5, 8, 16, 0.10)');
+                    fog.addColorStop(0.78, 'rgba(5, 8, 16, 0.26)');
+                    fog.addColorStop(1, 'rgba(5, 8, 16, 0.40)');
+                }
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = fog;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.restore();
             }
 
             // v2.0 : 텐타클 먹물 디버프 — 화면을 짙게 덮지만 플레이어·적·전조 실루엣은 희미하게 보이게 남긴다
@@ -21026,10 +21068,11 @@
                     wall: { a: '#08180f', b: '#163023', c: '#20452f', d: '#061209' }
                 },
                 abyss: {
+                    // v3.3.2 : 바닥을 보라 계열에서 차가운 짙은 남색·청회색 석판으로 — 보라 외벽과 한눈에 구분된다
                     seed: 53, dot: DP_DOT, tile: DP_TILE, slab: 60,
-                    base: ['#2b2440', '#322a49', '#26203a', '#3a3152'], grout: '#1d1830', hi: '#443a5f', lo: '#1a152b',
-                    patch: ['#352c4a', '#241f34', '#413657', '#1f1b2e'],
-                    detail: 'void', spark: ['#e9d5ff', '#c084fc', '#a5f3fc'], rise: 18,
+                    base: ['#142033', '#1b2a42', '#223552', '#182740'], grout: '#0d1726', hi: '#2c4363', lo: '#0f1a2b',
+                    patch: ['#1a2c44', '#122033', '#24395a', '#162438'],
+                    detail: 'star', spark: ['#a5f3fc', '#bae6fd', '#e0f2fe'], rise: 18,
                     wall: { a: '#100a1d', b: '#2a1a46', c: '#3d2669', d: '#0a0614' }
                 },
                 heart: {
@@ -21175,6 +21218,14 @@
                     }
                     g.fillStyle = dpHash(i, 8, spec.seed) > 0.7 ? '#a855f7' : '#4c1d95';
                     g.fillRect(x + dot * 3, y, dot, dot);
+                } else if (spec.detail === 'star') {
+                    // v3.3.2 : 시공 석판 — 짧은 청회색 균열 + 차가운 별빛 점 (보라 외벽과 구분되도록 보라색은 쓰지 않는다)
+                    g.fillStyle = dpHash(i, 4, spec.seed) > 0.5 ? '#16263c' : '#1e3350';
+                    g.fillRect(x, y, 12, 4);
+                    g.fillRect(x + 4, y + 4, 6, dot);
+                    g.fillStyle = dpHash(i, 6, spec.seed) > 0.55 ? '#7dd3fc' : '#bae6fd';
+                    g.fillRect(x + dot * 2, y, dot, dot);
+                    if (dpHash(i, 8, spec.seed) > 0.6) { g.fillStyle = '#38bdf8'; g.fillRect(x + dot * 7, y + dot * 2, dot, dot); }
                 } else if (spec.detail === 'shell') {
                     g.fillStyle = '#1b5f80';
                     g.fillRect(x, y, 12, 4);
