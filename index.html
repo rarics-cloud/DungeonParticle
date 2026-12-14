@@ -23766,46 +23766,57 @@
             ctx.translate(hx, hy);
             ctx.scale(scX, scY);
             // v3.2.1 : 후광 테두리가 아니라 손 본체 자체를 밝은 산호 진홍으로 — 어두운 보라 맵과 완전 대비
-            ctx.fillStyle = '#ff5a6e';
-            ctx.globalAlpha = 0.32 + 0.20 * Math.sin(now / 90);
-            ctx.fillRect(-34, -36, 68, 62);
+            const glow = ctx.createRadialGradient(0, -4, 6, 0, -4, 54);
+            glow.addColorStop(0, 'rgba(255,70,96,0.50)');
+            glow.addColorStop(1, 'rgba(255,70,96,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath(); ctx.arc(0, -4, 54, 0, Math.PI * 2); ctx.fill();
             if (H.state === 'fall') {
-                ctx.globalAlpha = 0.5;
+                const lg = ctx.createLinearGradient(0, -150, 0, -14);
+                lg.addColorStop(0, 'rgba(255,255,255,0)');
+                lg.addColorStop(0.45, 'rgba(255,255,255,0.30)');
+                lg.addColorStop(1, 'rgba(255,143,161,0.85)');
+                ctx.fillStyle = lg;
+                ctx.fillRect(-5, -150, 10, 136);
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(-6, -150, 12, 120);
-                ctx.fillStyle = '#ff5a6e';
-                ctx.fillRect(-2, -150, 4, 120);
+                ctx.fillRect(-2, -70, 4, 56);
             }
             ctx.globalAlpha = 1;
-            // 손바닥 — 진한 진홍 외곽 + 밝은 산호 레드 본체
+            // 실루엣 — 진한 진홍 외곽 (손등 → 손바닥 → 네 손가락)
             ctx.fillStyle = '#4c0519';
-            ctx.fillRect(-28, -30, 56, 50);
-            ctx.fillStyle = '#e11d48';
-            ctx.fillRect(-24, -26, 48, 42);
-            ctx.fillStyle = '#fb7185';
-            ctx.fillRect(-20, -22, 40, 24);
-            ctx.fillStyle = '#fecdd3';
-            ctx.fillRect(-20, -24, 40, 4);
-            ctx.fillRect(-24, 10, 12, 4);
-            ctx.fillRect(12, 10, 12, 4);
-            // 손가락 + 백색 발톱 (내려찍는 동안 더 길게 뻗는다)
+            ctx.fillRect(-26, -34, 52, 7);
+            ctx.fillRect(-30, -28, 60, 38);
             const claw = (H.state === 'fall' || H.state === 'impact') ? 10 : 0;
             for (let f = 0; f < 4; f++) {
-                const fx = -22 + f * 13;
-                ctx.fillStyle = '#be123c';
-                ctx.fillRect(fx, 12, 10, 18 + claw);
-                ctx.fillStyle = '#fdba74';
-                ctx.fillRect(fx + 2, 12, 6, 12 + claw);
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(fx + 3, 24 + claw * 1.25, 5, 7);
+                const fx = -27 + f * 14;
+                ctx.fillRect(fx - 1, 8, 13, 26 + claw);
             }
-            // 눈 — 노란 불꽃 + 백색 코어
+            // 손바닥 본체 — 밝은 산호 레드
+            ctx.fillStyle = '#ff4d63';
+            ctx.fillRect(-23, -31, 46, 6);
+            ctx.fillRect(-27, -26, 54, 34);
+            ctx.fillStyle = '#ff9aa8';
+            ctx.fillRect(-23, -24, 38, 6);
+            ctx.fillRect(-27, -24, 8, 20);
+            ctx.fillStyle = '#d6183c';
+            ctx.fillRect(-27, 2, 54, 6);
+            // 손가락 — 길고 두툰 픽셀 + 백색 발톱 (내려칠 때 더 길게 뻗는다)
+            for (let f = 0; f < 4; f++) {
+                const fx = -27 + f * 14;
+                ctx.fillStyle = '#e8173f';
+                ctx.fillRect(fx, 10, 11, 24 + claw);
+                ctx.fillStyle = '#ff7d90';
+                ctx.fillRect(fx + 1, 10, 3, 22 + claw);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(fx + 1, 26 + claw, 9, 8);
+            }
+            // 눈 — 노란 발광 + 백색 코어
             ctx.fillStyle = '#fde047';
-            ctx.fillRect(-14, -16, 7, 5);
-            ctx.fillRect(7, -16, 7, 5);
+            ctx.fillRect(-16, -18, 10, 6);
+            ctx.fillRect(6, -18, 10, 6);
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-12, -16, 4, 3);
-            ctx.fillRect(9, -16, 4, 3);
+            ctx.fillRect(-14, -18, 5, 3);
+            ctx.fillRect(8, -18, 5, 3);
             ctx.restore();
             ctx.restore();
         }
@@ -25144,7 +25155,7 @@
                     if (len < 5) continue;
                     const ux = dx / len, uy = dy / len;
                     // 팔 — 마디별 픽셀 블록이 흔들리며 뻗는다
-                    const n = Math.max(1, Math.ceil(len / 7));
+                    const n = Math.max(1, Math.ceil(len / 5));
                     for (let i = 0; i <= n; i++) {
                         const t = i / n;
                         const wob = Math.sin(now / 95 + t * 7 + h.ph) * (kind === 'lava' ? 2.2 : 3.2) * t;
@@ -25166,25 +25177,45 @@
                     ctx.translate(Math.floor(tipx), Math.floor(tipy));
                     ctx.rotate(ang);
                     const grip = h.state === 'grab';
-                    // v3.2.1 : 손 본체를 1.35배로 키워 바닥에서 솟을 때 존재감이 확 살게 (밝은 후광 테두리 유지)
+                    // v3.2.1 : 손 본체를 1.35배로 키워 바닥에서 솟을 때 존재감이 확 살게
+                    //  밝은 후광은 통째로 칠하지 않고 실루엣 뒤 2px 림으로만 — 손 모양이 살아난다
                     ctx.fillStyle = pal.glint;
-                    ctx.globalAlpha = 0.45 + 0.3 * Math.sin(now / 95);
-                    ctx.fillRect(-15, -18, 36, 36);
+                    ctx.globalAlpha = 0.62 + 0.24 * Math.sin(now / 95);
+                    ctx.fillRect(-14, -18, 34, 34);
+                    ctx.fillRect(4, -13, 30, 12);
                     ctx.globalAlpha = 0.96;
+                    // 손목 (팔과 이어지는 부분)
                     ctx.fillStyle = pal.dark;
-                    ctx.fillRect(-12, -15, 30, 30);
+                    ctx.fillRect(-17, -9, 9, 18);
+                    // 손바닥 실루엣
+                    ctx.fillStyle = pal.dark;
+                    ctx.fillRect(-12, -16, 31, 31);
                     ctx.fillStyle = pal.body;
-                    ctx.fillRect(-9, -12, 24, 24);
+                    ctx.fillRect(-9, -13, 25, 25);
                     ctx.fillStyle = pal.edge;
-                    ctx.fillRect(-6, -8, 16, 16);
-                    ctx.fillStyle = pal.hot;
-                    const fl = grip ? 7 : 16;
+                    ctx.fillRect(-6, -9, 17, 17);
+                    // 손가락 3개 — 길고 두툰 픽셀 (잡으면 오므림)
+                    const fl = grip ? 8 : 15;
                     for (let f = -1; f <= 1; f++) {
-                        ctx.fillRect(8, f * 8 - 3, fl, 6);
-                        ctx.fillRect(8 + fl, f * 8 - 4, 4, 8);
+                        ctx.fillStyle = pal.dark;
+                        ctx.fillRect(7, f * 8 - 4, fl + 6, 8);
+                        ctx.fillStyle = pal.body;
+                        ctx.fillRect(8, f * 8 - 3, fl + 4, 6);
+                        ctx.fillStyle = pal.hot;
+                        ctx.fillRect(9, f * 8 - 2, fl, 3);
+                        ctx.fillStyle = pal.glint;
+                        ctx.fillRect(8 + fl + 2, f * 8 - 3, 3, 6);
                     }
+                    // 엄지 — 손바닥 위쪽으로 튼살 (손이 커진 느낌)
+                    ctx.fillStyle = pal.dark;
+                    ctx.fillRect(-2, -24, 12, 10);
+                    ctx.fillStyle = pal.body;
+                    ctx.fillRect(0, -22, 8, 7);
                     ctx.fillStyle = pal.glint;
-                    ctx.fillRect(-4, -8, 4, 4);
+                    ctx.fillRect(0, -22, 8, 2);
+                    // 손바닥 하이라이트
+                    ctx.fillStyle = pal.glint;
+                    ctx.fillRect(-4, -9, 4, 4);
                     ctx.restore();
                     ctx.globalAlpha = 1;
                 }
