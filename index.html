@@ -23782,41 +23782,44 @@
                 ctx.fillRect(-2, -70, 4, 56);
             }
             ctx.globalAlpha = 1;
-            // 실루엣 — 진한 진홍 외곽 (손등 → 손바닥 → 네 손가락)
+            // 실루엣 — 진한 진홍 외곽 (손등 → 손바닥 → 네 손가락, 손가락 길이는 가운데가 길다)
             ctx.fillStyle = '#4c0519';
-            ctx.fillRect(-26, -34, 52, 7);
-            ctx.fillRect(-30, -28, 60, 38);
+            ctx.fillRect(-22, -34, 44, 7);
+            ctx.fillRect(-27, -28, 54, 7);
+            ctx.fillRect(-30, -22, 60, 34);
             const claw = (H.state === 'fall' || H.state === 'impact') ? 10 : 0;
+            const fingerLen = [22, 30, 27, 19];
             for (let f = 0; f < 4; f++) {
                 const fx = -27 + f * 14;
-                ctx.fillRect(fx - 1, 8, 13, 26 + claw);
+                ctx.fillRect(fx - 1, 10, 13, fingerLen[f] - 2 + claw);
             }
             // 손바닥 본체 — 밝은 산호 레드
             ctx.fillStyle = '#ff4d63';
-            ctx.fillRect(-23, -31, 46, 6);
-            ctx.fillRect(-27, -26, 54, 34);
+            ctx.fillRect(-19, -31, 38, 5);
+            ctx.fillRect(-24, -25, 48, 5);
+            ctx.fillRect(-27, -20, 54, 30);
             ctx.fillStyle = '#ff9aa8';
-            ctx.fillRect(-23, -24, 38, 6);
-            ctx.fillRect(-27, -24, 8, 20);
+            ctx.fillRect(-19, -24, 34, 5);
+            ctx.fillRect(-27, -20, 7, 16);
             ctx.fillStyle = '#d6183c';
-            ctx.fillRect(-27, 2, 54, 6);
+            ctx.fillRect(-27, 4, 54, 6);
             // 손가락 — 길고 두툰 픽셀 + 백색 발톱 (내려칠 때 더 길게 뻗는다)
             for (let f = 0; f < 4; f++) {
                 const fx = -27 + f * 14;
                 ctx.fillStyle = '#e8173f';
-                ctx.fillRect(fx, 10, 11, 24 + claw);
+                ctx.fillRect(fx, 12, 11, fingerLen[f] + claw);
                 ctx.fillStyle = '#ff7d90';
-                ctx.fillRect(fx + 1, 10, 3, 22 + claw);
+                ctx.fillRect(fx + 1, 12, 3, fingerLen[f] - 2 + claw);
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(fx + 1, 26 + claw, 9, 8);
+                ctx.fillRect(fx + 1, 12 + fingerLen[f] - 8 + claw, 9, 8);
             }
             // 눈 — 노란 발광 + 백색 코어
             ctx.fillStyle = '#fde047';
-            ctx.fillRect(-16, -18, 10, 6);
-            ctx.fillRect(6, -18, 10, 6);
+            ctx.fillRect(-16, -16, 10, 6);
+            ctx.fillRect(6, -16, 10, 6);
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-14, -18, 5, 3);
-            ctx.fillRect(8, -18, 5, 3);
+            ctx.fillRect(-14, -16, 5, 3);
+            ctx.fillRect(8, -16, 5, 3);
             ctx.restore();
             ctx.restore();
         }
@@ -25154,22 +25157,37 @@
                     const len = Math.hypot(dx, dy);
                     if (len < 5) continue;
                     const ux = dx / len, uy = dy / len;
-                    // 팔 — 마디별 픽셀 블록이 흔들리며 뻗는다
-                    const n = Math.max(1, Math.ceil(len / 5));
+                    // 팔 — 외곽선 → 본체 → 하이라이트 순서로 겹처 그리는 매끈한 픽셀 팔
+                    const n = Math.max(1, Math.ceil(len / 6));
+                    const seg = [];
                     for (let i = 0; i <= n; i++) {
                         const t = i / n;
-                        const wob = Math.sin(now / 95 + t * 7 + h.ph) * (kind === 'lava' ? 2.2 : 3.2) * t;
+                        const wob = Math.sin(now / 95 + t * 7 + h.ph) * (kind === 'lava' ? 2.0 : 2.8) * t;
                         const bx = ax + dx * t - uy * wob;
                         const by = ay + dy * t + ux * wob;
                         const w = 17 - Math.abs(0.5 - t) * 9;
-                        ctx.globalAlpha = 0.96;
-                        ctx.fillStyle = pal.dark;
-                        ctx.fillRect(Math.floor(bx) - Math.round(w / 2) - 2, Math.floor(by) - Math.round(w / 2) - 2, Math.round(w) + 4, Math.round(w) + 4);
-                        ctx.fillStyle = i % 2 ? pal.body : pal.edge;
-                        ctx.fillRect(Math.floor(bx) - Math.round(w / 2), Math.floor(by) - Math.round(w / 2), Math.round(w), Math.round(w));
-                        ctx.fillStyle = pal.hot;
-                        ctx.fillRect(Math.floor(bx + ux * 1),Math.floor(by + uy * 1), 4, 4);
-                        if (i % 3 === 0) { ctx.fillStyle = pal.core; ctx.fillRect(Math.floor(bx), Math.floor(by), 2, 2); }
+                        seg.push([Math.floor(bx), Math.floor(by), Math.round(w)]);
+                    }
+                    ctx.globalAlpha = 0.96;
+                    ctx.fillStyle = pal.dark;
+                    for (let i = 0; i < seg.length; i++) {
+                        const s = seg[i], hw = Math.round(s[2] / 2);
+                        ctx.fillRect(s[0] - hw - 1, s[1] - hw - 1, s[2] + 2, s[2] + 2);
+                    }
+                    ctx.fillStyle = pal.body;
+                    for (let i = 0; i < seg.length; i++) {
+                        const s = seg[i], hw = Math.round(s[2] / 2);
+                        ctx.fillRect(s[0] - hw, s[1] - hw, s[2], s[2]);
+                    }
+                    ctx.fillStyle = pal.edge;
+                    for (let i = 0; i < seg.length; i += 3) {
+                        const s = seg[i], hw = Math.round(s[2] / 2);
+                        ctx.fillRect(s[0] - hw + 1, s[1] - hw, s[2] - 2, 2);
+                    }
+                    ctx.fillStyle = pal.hot;
+                    for (let i = 1; i < seg.length; i += 2) {
+                        const s = seg[i];
+                        ctx.fillRect(s[0] - 1, s[1] - 1, 3, 3);
                     }
                     // 손 — 갈퀴 픽셀 (잡으면 오므림)
                     const ang = Math.atan2(dy, dx);
@@ -25178,11 +25196,10 @@
                     ctx.rotate(ang);
                     const grip = h.state === 'grab';
                     // v3.2.1 : 손 본체를 1.35배로 키워 바닥에서 솟을 때 존재감이 확 살게
-                    //  밝은 후광은 통째로 칠하지 않고 실루엣 뒤 2px 림으로만 — 손 모양이 살아난다
+                    //  밝은 후광은 통째로 칠하지 않고 손바닥 둘레 1px 림으로만 — 손 모양이 살아난다
                     ctx.fillStyle = pal.glint;
-                    ctx.globalAlpha = 0.62 + 0.24 * Math.sin(now / 95);
-                    ctx.fillRect(-14, -18, 34, 34);
-                    ctx.fillRect(4, -13, 30, 12);
+                    ctx.globalAlpha = 0.55 + 0.22 * Math.sin(now / 95);
+                    ctx.fillRect(-13, -17, 33, 33);
                     ctx.globalAlpha = 0.96;
                     // 손목 (팔과 이어지는 부분)
                     ctx.fillStyle = pal.dark;
