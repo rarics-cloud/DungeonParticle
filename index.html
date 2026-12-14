@@ -2269,7 +2269,7 @@
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
         const GAME_BUILD_VERSION = 'v3.3.1';
-        const GAME_BUILD_NUMBER = '20261214.12';
+        const GAME_BUILD_NUMBER = '20261214.13';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -23745,6 +23745,8 @@
         }
 
         function advRiftOpen(R) {
+            // v3.3.1 : 손·박쥐 연출이 아직 끝나지 않았으면 새 문을 겹쳐 열지 않고 잠시 미룬다
+            if (R.hand || R.bats) { R.timer = 0.5; return; }
             const spot = advRiftSpot();
             let kind;
             // 같은 기믹이 두 번 연속 나오지 않게 한 번씩 번갈아 섞는다
@@ -23826,6 +23828,9 @@
                         H.hy = H.ty;
                         // v3.3.0 : 내려찍기 전 허공에 가로 차원문을 연다 (손이 그 안에서 빠져나온다)
                         H.airGate = { t: 0, openDur: 0.46, y: H.ty - 240, x: H.tx };
+                        // v3.3.1 : 위쪽 가로 문이 열리면 손은 그쪽으로 옮겨간 것이므로
+                        //           바닥/옆의 세로 차원문은 바로 닫는다 (문 두 개가 동시에 떠 있던 문제)
+                        advRiftClose(R);
                         try { playSound('magic'); } catch (e) {}
                     }
                 }
@@ -23867,15 +23872,49 @@
                     H.t = 0;
                     H.squash = 1;
                     const sx2 = H.tx, sy2 = H.ty;
-                    // 착지 — 충격파 · 먼지 · 바닥 파편 · 화면 흔들림
-                    shockwaves.push({ x: sx2, y: sy2, r: 16, maxR: 172, color: '#fb7185', life: 0.36, maxLife: 0.36 });
-                    shockwaves.push({ x: sx2, y: sy2, r: 8, maxR: 108, color: '#fff1f2', life: 0.24, maxLife: 0.24 });
-                    spawnParticles(sx2, sy2, '#fb7185', 30, 270, { groundY: sy2 + 14, bounces: 2 });
-                    spawnParticles(sx2, sy2, '#fff1f2', 14, 200);
-                    spawnParticles(sx2, sy2, '#6d658c', 18, 220, { gravity: 280, groundY: sy2 + 16, bounces: 2 });
+                    // v3.3.1 : 쾅! 착지 — 도트 충격파 링·파편·스파크·먼지·바닥 균열을 대폭 강화
+                    shockwaves.push({ x: sx2, y: sy2, r: 18, maxR: 196, color: '#ff4d63', life: 0.42, maxLife: 0.42 });
+                    shockwaves.push({ x: sx2, y: sy2, r: 12, maxR: 146, color: '#22d3ee', life: 0.34, maxLife: 0.34 });
+                    shockwaves.push({ x: sx2, y: sy2, r: 8, maxR: 104, color: '#e879f9', life: 0.28, maxLife: 0.28 });
+                    shockwaves.push({ x: sx2, y: sy2, r: 10, maxR: 118, color: '#ffffff', life: 0.22, maxLife: 0.22 });
+                    // 바닥에서 튀어 오르는 굵은 도트 파편 — 진홍 · 시안 · 마젠타 · 백색을 섞는다
+                    spawnParticles(sx2, sy2, '#ff4d63', 16, 420, { groundY: sy2 + 14, bounces: 4, gravity: 520 });
+                    spawnParticles(sx2, sy2, '#22d3ee', 14, 380, { groundY: sy2 + 12, bounces: 4, gravity: 500 });
+                    spawnParticles(sx2, sy2, '#e879f9', 14, 380, { groundY: sy2 + 12, bounces: 4, gravity: 500 });
+                    spawnParticles(sx2, sy2, '#ffffff', 12, 460, { groundY: sy2 + 16, bounces: 3, gravity: 560 });
+                    spawnParticles(sx2, sy2, '#6d658c', 18, 240, { gravity: 300, groundY: sy2 + 16, bounces: 2 });
+                    // 지면을 따라 사방으로 넓게 뻗는 스파크
+                    for (let sk = 0; sk < 36; sk++) {
+                        const sa = Math.random() * Math.PI * 2;
+                        const ss = 190 + Math.random() * 430;
+                        emitSpark(sx2, sy2 - 4, Math.cos(sa) * ss, Math.sin(sa) * ss * 0.42 - 110 - Math.random() * 170,
+                            sk % 4 === 0 ? '#ffffff' : (sk % 4 === 1 ? '#ff4d63' : (sk % 4 === 2 ? '#22d3ee' : '#e879f9')),
+                            0.26 + Math.random() * 0.30, Math.random() < 0.5 ? 3 : 4);
+                    }
+                    // 낮게 퍼지며 떠오르는 먼지 연기
+                    for (let du = 0; du < 18; du++) {
+                        const da = Math.random() * Math.PI * 2;
+                        const ds = 40 + Math.random() * 160;
+                        emitSpark(sx2 + Math.cos(da) * 20, sy2 + 6, Math.cos(da) * ds, -16 - Math.random() * 62,
+                            Math.random() < 0.5 ? '#3b2a5e' : '#6d658c', 0.5 + Math.random() * 0.4, Math.random() < 0.5 ? 4 : 6);
+                    }
+                    // 바닥 균열 — 착지점에서 방사형으로 갈라지는 어두운 흠 + 틈의 시안·마젠타 불티 (방을 나가면 사라진다)
+                    for (let cr2 = 0; cr2 < 12; cr2++) {
+                        const ca = (cr2 / 12) * Math.PI * 2 + Math.random() * 0.35;
+                        const clen = 48 + Math.random() * 98;
+                        for (let d2 = 8; d2 < clen; d2 += 7) {
+                            const jx = (Math.random() - 0.5) * 8, jy = (Math.random() - 0.5) * 5;
+                            const cxp = Math.max(12, Math.min(WORLD_WIDTH - 12, sx2 + Math.cos(ca) * d2 + jx));
+                            const cyp = Math.max(12, Math.min(WORLD_HEIGHT - 12, sy2 + 10 + Math.sin(ca) * d2 * 0.45 + jy));
+                            floorPixelRemains.push({ x: cxp, y: cyp, size: d2 % 14 < 7 ? 3 : 4, color: d2 < clen * 0.5 ? '#1a0d2b' : '#2a1a3d' });
+                            if (Math.random() < 0.32) floorPixelRemains.push({ x: cxp, y: cyp - 1, size: 2, color: Math.random() < 0.5 ? '#22d3ee' : '#e879f9' });
+                        }
+                    }
+                    trimFloorRemains(400);
                     addFloatingText(sx2, sy2 - 104, '쾅!', '#fda4af');
-                    screenShake = Math.max(screenShake, 15);
+                    screenShake = Math.max(screenShake, 22);
                     try { playSound('heavy'); } catch (e) {}
+                    try { playSound('rumble'); } catch (e) {}
                     if (Math.hypot(player.x - sx2, player.y - sy2) <= 136) {
                         if (player.invuln > 0) tryJustDodge();
                         else damagePlayer(isBoss ? 14 : 12, sx2, sy2);
@@ -23915,6 +23954,8 @@
             const hz = advHaz;
             if (!hz || !hz.riftFx || !hz.active) return;
             const R = hz.riftFx;
+            // v3.3.1 : 손 연출은 바닥 문이 닫힌 뒤에도 끝까지 이어져야 한다 (문 수명과 분리)
+            if (R.hand) advRiftHandUpdate(R, dt);
             if (!R.gate) {
                 R.timer -= dt;
                 if (R.timer <= 0) advRiftOpen(R);
@@ -23953,7 +23994,6 @@
                 }
                 if (B.t >= B.dur) { R.bats = null; advRiftClose(R); }
             }
-            if (R.hand) advRiftHandUpdate(R, dt);
         }
 
         // v3.2.0 : 무지개 회전 픽셀 소용돌이 — 어두운 보랏빛 시공던전 바닥에서도 한눈에 띄는 워프 이펙트
@@ -24383,6 +24423,48 @@
             ctx.fillRect(-14, -16, 5, 3);
             ctx.fillRect(8, -16, 5, 3);
             ctx.restore();
+            // v3.3.1 : 착지 버스트는 손을 다 그린 뒤 맨 위에 얹는다 — 큰 손바닥에 가려 파티클이 안 보이던 문제
+            if (H.state === 'impact' && H.t < 0.32) {
+                try { drawAdvSlamBurst(H.tx, H.ty, H.t / 0.32); } catch (e) { advReportError('slam-burst', e); }
+            }
+            ctx.restore();
+        }
+
+        // v3.3.1 : 괴물손 '쾅!' 착지 버스트 — 사방으로 뻗는 도트 파편 레이 + 지면 스컴 + 백색 코어
+        function drawAdvSlamBurst(x, y, p) {
+            const fade = 1 - Math.max(0, (p - 0.55) / 0.45);
+            const cols = ['#ff4d63', '#22d3ee', '#e879f9', '#ffffff'];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, fade);
+            // 1) 가운데 백색 코어 플래시와 십자 불티
+            if (p < 0.34) {
+                const cs = 4 + p * 26;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(Math.floor(x - cs / 2), Math.floor(y - cs / 2), cs, cs);
+                ctx.fillStyle = '#ffe4e6';
+                ctx.fillRect(Math.floor(x - 44 * p - 8), Math.floor(y - 3), 16, 6);
+                ctx.fillRect(Math.floor(x - 3), Math.floor(y - 44 * p - 8), 6, 16);
+            }
+            // 2) 사방으로 뻗는 도트 파편 레이 (지면 원근으로 납작하게)
+            const rays = 26;
+            for (let i = 0; i < rays; i++) {
+                const ang = (i / rays) * Math.PI * 2 + fxHash(i, 7) * 0.24;
+                const cc = Math.cos(ang), ss = Math.sin(ang) * 0.55;
+                const len = (34 + fxHash(i, 3) * 40) + p * (150 + fxHash(i, 11) * 90);
+                const dots = 2 + Math.floor(fxHash(i, 5) * 3);
+                for (let d = 0; d < dots; d++) {
+                    const rr = len - d * (7 + fxHash(i, d + 13) * 5);
+                    if (rr < 10) continue;
+                    fxPixel(x + cc * rr, y + 6 + ss * rr, cols[(i + d) % cols.length]);
+                    if (d === 0) fxPixel(x + cc * (rr - FX_PX), y + 6 + ss * (rr - FX_PX), '#ffffff');
+                }
+            }
+            // 3) 위로 솟는 도트 불티
+            for (let i = 0; i < 16; i++) {
+                const ang = -Math.PI / 2 + (fxHash(i, 23) - 0.5) * 2.2;
+                const rr = 20 + p * (90 + fxHash(i, 31) * 90);
+                fxPixel(x + Math.cos(ang) * rr * 0.9, y - 6 + Math.sin(ang) * rr, i % 3 === 0 ? '#ffffff' : cols[i % 3]);
+            }
             ctx.restore();
         }
 
