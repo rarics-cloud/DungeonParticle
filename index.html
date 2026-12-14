@@ -18831,6 +18831,7 @@
             } else if (gameMode === 'adventure' && advRun) {
                 // v3.3.3 : 모험모드 — 플레이어 중심 안개 강화.
                 //   시공던전 4개 섬 맵의 '섬 하나'(762×522px) 정도만 밝게 보이고, 그 바깥은 확실히 어두워진다.
+                //   밝은 원(월드 380px) 바깥 1.6배 지점에서 최대 농도에 도달하고, 그 밖은 같은 농도로 덮인다.
                 //   보스방은 보스 패턴을 보며 싸우도록 시야를 훨씬 넓히고 외곽 알파만 옅게 남긴다.
                 const playerScreenX = (player.x - camera.x) * camZoom;
                 const playerScreenY = (player.y - camera.y) * camZoom;
@@ -18841,13 +18842,11 @@
                 const clearWorld = bossRoom ? 640 : 380;
                 const clearRadius = Math.max(28, clearWorld * camZoom);
                 // 외곽 최대 알파 — 일반 방은 확실히 어둡게, 보스방은 일반 방의 1/4 수준(0.18)
-                const maxAlpha = bossRoom ? 0.18 : 0.78;
-                // 플레이어에서 가장 먼 화면 모서리까지를 안개 범위로 삼아 기기 크기와 무관하게 같은 구도로 보이게 한다
-                const farX = Math.max(playerScreenX, canvas.width - playerScreenX);
-                const farY = Math.max(playerScreenY, canvas.height - playerScreenY);
-                const fogRadius = Math.max(clearRadius * 1.35, Math.hypot(farX, farY) * 1.05);
-                // 밝은 원이 그라데이션에서 차지하는 비율 — 화면 크기가 달라도 안개 농도 구도가 같아진다
-                const litRatio = Math.max(0.08, Math.min(0.9, clearRadius / fogRadius));
+                const maxAlpha = bossRoom ? 0.18 : 0.80;
+                // 안개가 최대 농도에 닿는 반경 : 일반 방 1.6배(섬 바깥) · 보스방 2.2배(화면 대부분 밝게)
+                const fogRadius = clearRadius * (bossRoom ? 2.2 : 1.6);
+                const litRatio = 1 / (bossRoom ? 2.2 : 1.6);
+                const band = 1 - litRatio;
 
                 ctx.save();
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -18857,8 +18856,8 @@
                 );
                 fog.addColorStop(0, 'rgba(5, 8, 16, 0)');
                 fog.addColorStop(litRatio, 'rgba(5, 8, 16, 0)');
-                fog.addColorStop(litRatio + (1 - litRatio) * 0.42, 'rgba(5, 8, 16, ' + (maxAlpha * 0.42).toFixed(3) + ')');
-                fog.addColorStop(litRatio + (1 - litRatio) * 0.74, 'rgba(5, 8, 16, ' + (maxAlpha * 0.78).toFixed(3) + ')');
+                fog.addColorStop(litRatio + band * 0.45, 'rgba(5, 8, 16, ' + (maxAlpha * 0.45).toFixed(3) + ')');
+                fog.addColorStop(litRatio + band * 0.78, 'rgba(5, 8, 16, ' + (maxAlpha * 0.82).toFixed(3) + ')');
                 fog.addColorStop(1, 'rgba(5, 8, 16, ' + maxAlpha.toFixed(3) + ')');
                 ctx.globalAlpha = 1;
                 ctx.globalCompositeOperation = 'source-over';
