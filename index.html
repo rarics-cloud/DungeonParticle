@@ -9340,18 +9340,15 @@
             if (compact) {
                 const sR = status ? status.getBoundingClientRect() : null;
                 const rL = rightCtl ? rightCtl.getBoundingClientRect() : null;
-                let gapL = (sR && sR.width > 0) ? Math.round(sR.right) + 8 : 8;
-                let gapR = (rL && rL.width > 0) ? Math.round(rL.left) - 8 : vw - 8;
-                // 좌우 HUD 사이가 너무 좁으면 여백을 조금 양보해 최소 폭을 지킨다 (텍스트가 세로로 기는 것보다 낫다)
-                if (gapR - gapL < 220) {
-                    const need = Math.min(220, vw * 0.9) - (gapR - gapL);
-                    gapL = Math.max(6, gapL - need / 2);
-                    gapR = Math.min(vw - 6, gapR + need / 2);
-                }
-                const w = Math.max(180, Math.min(vw * 0.94, gapR - gapL));
+                const gapL = (sR && sR.width > 0) ? Math.round(sR.right) + 8 : 8;
+                const gapR = (rL && rL.width > 0) ? Math.round(rL.left) - 8 : vw - 8;
+                // 좌우 HUD 사이의 '빈 폭'만 쓴다 — HUD(특히 오른쪽 버튼)를 덮지 않는 것이 우선
+                const avail = Math.max(140, gapR - gapL);
+                const w = Math.max(160, Math.min(vw * 0.94, avail));
+                const left = Math.max(4, Math.min(vw - w - 4, Math.round(gapL + (gapR - gapL) / 2 - w / 2)));
                 el.style.width = Math.round(w) + 'px';
                 el.style.maxWidth = Math.round(w) + 'px';
-                el.style.left = Math.round(gapL + (gapR - gapL) / 2) + 'px';
+                el.style.left = Math.round(left + w / 2) + 'px';
                 el.style.top = '4px';
                 return;
             }
