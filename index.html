@@ -611,6 +611,11 @@
             gap: 16px;
         }
         /* v3.3.9 : Z·X 버튼 남은 쿨타임 숫자 — 게이지 위에 크고 선명하게 (공격·회피는 숫자 없이 게이지만) */
+        /* 쿨타임 숫자가 뜬 동안에는 버튼 글자를 흐리게 — 숫자가 또렷하게 읽히도록 */
+        #touch-btn-z.cd-active > span:not(.cd-num),
+        #touch-btn-x.cd-active > span:not(.cd-num) {
+            opacity: 0.16;
+        }
         .cd-num {
             position: absolute;
             left: 0;
@@ -17909,6 +17914,7 @@
                             //   HP/MP/스태미너 회복은 위 while 문에서 끝났고, 여기서는 띠리링! + 레벨업 burst 파티클만.
                             //   미사용 포인트는 캐릭터 머리 위 픽셀 'LEVEL UP!' 배지로 계속 알린다.
                             playSound('levelup');
+                            levelUpBadgeUntil = performance.now() + LEVELUP_BADGE_SHOW_MS;   // v3.3.9 : 5초만 표시
                             spawnLevelUpBeam(player.x, player.y);   // v2.5.4 : 하늘에서 흰 빛기둥
                             spawnParticles(player.x, player.y, '#facc15', 22, 180);
                             spawnParticles(player.x, player.y, '#ffffff', 12, 140);
@@ -18129,8 +18135,8 @@
         // ===== v2.5.4 : 파티클이 모여 만든 'LEVEL UP!' =====
         // 5x7 도트 글리프의 픽셀 하나하나를 '빛 입자'로 취급한다. 레벨업 순간 입자들이
         // 사방에서 날아와 글자 자리에 모이고, 그 뒤로는 제자리에서 미세하게 떨리며
-        // 금색·크림·흰색 사이를 오가며 반짝인다. 미사용 포인트가 있으면 계속 떠 있고,
-        // 포인트를 다 쓰면 즉시 사라진다.
+        // 금색·크림·흰색 사이를 오가며 반짝인다. v3.3.9 : 레벨업 순간부터 5초만 떠 있고
+        // 그 뒤에는 금빛 입자로 흩어져 사라진다(미사용 포인트는 상단 버튼 배지로 확인).
         const LEVELUP_GLYPH_W = 5;
         const LEVELUP_GLYPH_H = 7;
         const LEVELUP_GLYPHS = {
@@ -18154,6 +18160,9 @@
         let levelUpBadgeFormAt = 0;
         let levelUpBadgeFormKey = '';
         let levelUpBadgeWasActive = false;
+        // v3.3.9 : 배지는 레벨업 순간부터 5초만 — 이후엔 포인트가 남아 있어도 흩어져 사라진다
+        const LEVELUP_BADGE_SHOW_MS = 5000;
+        let levelUpBadgeUntil = 0;
 
         // 글리프를 '빛 입자 좌표 목록'으로 펼친다. 입자마다 반짝임 위상·속도·색을 다르게 준다.
         function getLevelUpBadgeDots() {
@@ -18209,14 +18218,35 @@
         // 모험·호드에서 미사용 포인트가 남아 있는 동안만 배지를 띄운다.
         // (판 시작 직후 Lv.1 기본 SP 1개는 '레벨업'이 아니므로 배지를 띄우지 않는다)
         function isLevelUpBadgeActive() {
+            // v3.3.9 : 레벨업 후 5초 동안만 반짝인다. 미사용 포인트는 우측 상단 스텟·스킬트리 버튼 배지가 알려 준다.
             return (gameMode === 'adventure' || gameMode === 'horde')
                 && player.lv > 1
-                && (player.statPoints > 0 || player.sp > 0);
+                && performance.now() < levelUpBadgeUntil;
         }
 
         function drawLevelUpBadge() {
             const now = performance.now();
             if (!isLevelUpBadgeActive()) {
+                if (levelUpBadgeWasActive) {
+                    // v3.3.9 : 5초가 끝나면 배지가 금빛 입자로 흩어져 사라진다
+                    const cy = player.y - 62;
+                    for (let i = 0; i < 20; i++) {
+                        particles.push({
+                            x: player.x + (Math.random() - 0.5) * 96,
+                            y: cy + (Math.random() - 0.5) * 22,
+                            vx: (Math.random() - 0.5) * 80,
+                            vy: -25 - Math.random() * 70,
+                            size: Math.random() < 0.5 ? 3 : 2,
+                            color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fde047' : '#fbbf24'),
+                            life: 0.5 + Math.random() * 0.35,
+                            maxLife: 0.85,
+                            isPixelShard: true,
+                            gravity: 24,
+                            groundY: player.y + 10,
+                            bouncesLeft: 0
+                        });
+                    }
+                }
                 if (levelUpBadgeSparks.length) levelUpBadgeSparks.length = 0;
                 levelUpBadgeNextSparkAt = 0;
                 levelUpBadgeWasActive = false;
@@ -20528,6 +20558,10 @@
             if (zNumEl) zNumEl.textContent = player.cdZ > 0.05 ? `${player.cdZ.toFixed(1)}s` : '';
             const xNumEl = document.getElementById('touch-cd-x-num');
             if (xNumEl) xNumEl.textContent = player.cdX > 0.05 ? `${player.cdX.toFixed(1)}s` : '';
+            const zBtnEl = document.getElementById('touch-btn-z');
+            if (zBtnEl) zBtnEl.classList.toggle('cd-active', player.cdZ > 0.05);
+            const xBtnEl = document.getElementById('touch-btn-x');
+            if (xBtnEl) xBtnEl.classList.toggle('cd-active', player.cdX > 0.05);
             document.getElementById('mp-bar').style.width = `${(player.mp / player.maxMp) * 100}%`;
             document.getElementById('stamina-bar').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
             document.getElementById('mp-text').textContent = `MP ${Math.floor(player.mp)} / ${player.maxMp}`;
