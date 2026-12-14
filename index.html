@@ -14563,8 +14563,6 @@
             updateConsumableEffects(dt);
             // v3.3.7 : 자동 물약 (HP 30% 이하일 때 HP 포션 자동 사용 · 1.5초 쿨)
             try { updateAutoPotion(dt); } catch (e) {}
-            // v3.3.10 : 해머 휘두름 예약 — 착지 순간에 파티클·판정이 함께 터진다
-            try { updateHammerSwings(dt); } catch (e) {}
             // v1.9 : 장비 이펙트 · 보물상자 · 장비 상인
             updateWaveSlashes(dt);
             updateEffectLines(dt);
@@ -14672,6 +14670,9 @@
                     player.dashAttackInvulnActive = false;
                 }
             }
+            // v3.3.10 : 해머 착지 판정 — 모션 타이머(attackTimer)를 먼저 깎은 뒤 같은 dt로 재야
+            //           “망치가 땅을 찍는 자세”와 피해·파티클이 정확히 같은 프레임에 터진다
+            try { updateHammerSwings(dt); } catch (e) {}
             if (player.attackCooldown > 0) player.attackCooldown -= dt;
             // v3.3.5 : 공격 버튼을 누르고 있는 동안 쿨타임마다 기본 공격을 이어서 낸다
             if (isAttackHeld() && player.hp > 0 && performance.now() >= modalCloseInputGuardUntil
