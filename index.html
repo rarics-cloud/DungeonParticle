@@ -9195,7 +9195,7 @@
                 // v2.9.1 : 아무것도 없는 빈 아레나에서 1단계 시작 — [건너뛰기]로 바로 7단계 자유 연습장
                 tutResetProgress();
                 renderConsumableHUD();
-                showFullscreenToast('튜토리얼: 빈 아레나에서 시작합니다. 안내에 따라 1~7단계를 익히거나 [건너뛰기]로 바로 자유 연습장으로 갈 수 있어요.');
+                showFullscreenToast('튜토리얼: 빈 아레나에서 시작합니다. 안내에 따라 1~8단계를 익히거나 [건너뛰기]로 바로 자유 연습장으로 갈 수 있어요.');
                 updateTutorialUI();
             } else if (mode === 'boss_rush') {
                 player.x = WORLD_WIDTH / 2;
@@ -9258,7 +9258,7 @@
             btn.setAttribute('aria-label', `스킬형 전환 (현재 ${info.name})`);
         }
 
-        // ===== v2.9.1 : 튜토리얼 단계 안내 (v3.2.0 : 직선탄 베어내기 5단계 추가 → 수업 1~7 + 자유 연습장 8) =====
+        // ===== v2.9.1 : 튜토리얼 단계 안내 (v3.3.9 : 상태이상·해머 스턴 단계 추가 → 수업 1~8 + 자유 연습장 9) =====
         const TUT_STEP_INFO = {
             1: { label: '1/8', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
             2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요.' },
@@ -13606,6 +13606,10 @@
         // ===== v3.3.7 : 자동 물약 (HP 30% 이하) =====
         //   퀵슬롯에 HP 포션이 있으면 그 슬롯으로, 없으면 인벤토리에서 꺼내 쓴다. 1.5초 내부 쿨타임.
         function autoUseHpPotion() {
+            // v3.3.9 : 자동 물약은 퀵슬롯에 HP 포션이 장착돼 있을 때만 나간다.
+            //   가방에만 있는 포션을 임의로 꺼내 쓰지 않는다(사용자 요청).
+            const slot = consumSlots.indexOf('hp_potion');
+            if (slot < 0) return false;
             if (isTutorialUnlimitedItems()) {
                 consumables.hp_potion = CONSUMABLE_MAX;
                 applyConsumableEffect('hp_potion');
@@ -13614,16 +13618,7 @@
                 return true;
             }
             if (getConsumableCount('hp_potion') <= 0) return false;
-            const slot = consumSlots.indexOf('hp_potion');
-            if (slot >= 0) {
-                useConsumable(slot);
-            } else {
-                consumables.hp_potion--;
-                applyConsumableEffect('hp_potion');
-                renderConsumableHUD();
-                const inv = document.getElementById('inventory-modal');
-                if (inv && !inv.classList.contains('hidden')) renderInventory();
-            }
+            useConsumable(slot);
             return true;
         }
         function updateAutoPotion(dt) {
@@ -13633,6 +13628,8 @@
             if (!player || !(player.maxHp > 0) || player.hp <= 0) return;
             if (player.hp / player.maxHp > 0.30) return;
             if (autoPotionCd > 0) return;
+            // v3.3.9 : 퀵슬롯에 HP 포션이 없으면 가방에 있어도 자동 복용하지 않는다
+            if (consumSlots.indexOf('hp_potion') < 0) return;
             if (getConsumableCount('hp_potion') <= 0) return;
             autoPotionCd = 1.5;
             const beforeHp = player.hp;
