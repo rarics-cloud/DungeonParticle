@@ -2936,10 +2936,10 @@
             '>': '#3f3f46', // 밴시 잿빛 긴 머리카락
             '/': '#ece9e6', // 밴시 찢어진 소복 드레스
             '_': '#8e8781', // 밴시 드레스 그림자/찢긴 자락
-            // v3.1.0 시공던전 신규몹 '뿔갑옷' — 속이 빈 판금. 불꽃은 기존 L·2·W 키, 뿔은 h·} 키를 그대로 쓴다
-            '|': '#151221', // 뿔갑옷 판금 외곽선/어두운 철
-            '\\': '#37304f', // 뿔갑옷 판금 중간톤
-            '"': '#6d658c'  // 뿔갑옷 판금 하이라이트
+            // v3.1.0 시공던전 신규몹 '망령 갑옷' — 속이 빈 판금. 불꽃은 기존 L·2·W 키, 뿔은 h·} 키를 그대로 쓴다
+            '|': '#151221', // 망령 갑옷 판금 외곽선/어두운 철
+            '\\': '#37304f', // 망령 갑옷 판금 중간톤
+            '"': '#6d658c'  // 망령 갑옷 판금 하이라이트
         };
 
         // ===== v3.0.6 : 주인공 도트 리뉴얼 (10×12) =====
@@ -3278,10 +3278,9 @@
                 '..._/.._/...',
                 '...._.._....'
             ],
-            // v3.2.0 : 시공던전 신규 일반몹 '뿔갑옷' 리뉴얼 (16×16)
-            //  투구 양옆에서 굵게 솟은 큰 뿔(h) + 어깨의 뿔·가시 장식 + 바이저 안 보랏빛 눈(2·1),
+            // v3.2.0 : 시공던전 신규 일반몹 '망령 갑옷' 도트 리뉴얼 (16×16) — 이름·키는 그대로
+            //  투구 양쪽에서 굵게 솟은 큰 뿔(h) + 어깨의 뿔·가시 장식 + 바이저 안 보랏빛 눈(2·1),
             //  판금 틈새로 새어 나오는 망령 불꽃(L·1·2) — 네모난 상자 느낌을 버린 중갑 기사 실루엣.
-            //  (키는 wraith_armor 그대로 — 세이브·도감·몹 풀 호환)
             wraith_armor: [
                 '..hh........hh..',
                 'hhh..........hhh',
@@ -7145,7 +7144,7 @@
             { type: 'spider',     name: '독거미',        cat: 'normal', tag: '독 / 도트 피해',    trait: '물리면 독이 오른다' },
             { type: 'wraith',     name: '망령',          cat: 'normal', tag: '저주',              trait: '저주로 공격력을 깎는다' },
             { type: 'banshee',    name: '밴시',          cat: 'normal', tag: '빠름 / 은신',        trait: '투명 급습, 근접하면 드러남' },
-            { type: 'wraith_armor', name: '뿔갑옷',      cat: 'normal', tag: '중갑 / 파편',      trait: '부서지면 안에서 망령이 나온다' },
+            { type: 'wraith_armor', name: '망령 갑옷',    cat: 'normal', tag: '탱커 / 파편',      trait: '부서지면 안에서 망령이 나온다' },
             { type: 'minotaur',   name: '미노타우루스',  cat: 'normal', tag: '도끼 / 부메랑',     trait: '부메랑 도끼를 던진다' },
             { type: 'mummy',      name: '미라',          cat: 'normal', tag: '속박',              trait: '붕대를 쏘아 묶는다' },
             { type: 'viper',      name: '독사',          cat: 'normal', tag: '독침 / 중독',       trait: '사행하며 독침을 쏜다' },
@@ -7615,7 +7614,7 @@
             const x = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x + Math.cos(angle) * dist));
             const y = Math.max(40, Math.min(WORLD_HEIGHT - 40, player.y + Math.sin(angle) * dist));
             spawnEnemy(type, x, y);
-            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', wraith_armor: '뿔갑옷', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
+            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', wraith_armor: '망령 갑옷', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
             addFloatingText(player.x, player.y - 45, `${names[type]} 소환!`, '#facc15');
             playSound('magic');
         }
@@ -8963,7 +8962,7 @@
             mummy:      { hp: 85,  speed: 24, radius: 18, dmg: 5,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
             viper:      { hp: 78,  speed: 56, radius: 18, dmg: 11, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
             gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
-            // v3.1.0 : 뿔갑옷 — 시공던전 전용 탱커. 느리지만 몹시 단단하고, 부서지면 속에서 망령이 나온다
+            // v3.1.0 : 망령 갑옷 — 시공던전 전용 탱커. 느리지만 몹시 단단하고, 부서지면 속에서 망령이 나온다
             wraith_armor: { hp: 265, speed: 33, radius: 28, dmg: 21, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
             merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
             electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
@@ -9000,7 +8999,7 @@
                 isMummy: !!stats.isMummy,
                 isViper: !!stats.isViper,
                 isGargoyle: !!stats.isGargoyle,
-                // v3.1.0 : 뿔갑옷 상태 — 전조 반짝 후 짧은 돌진 / 묵직한 내려찌기
+                // v3.1.0 : 망령 갑옷 상태 — 전조 반짝 후 짧은 돌진 / 묵직한 내려찌기
                 isWraithArmor: !!stats.isWraithArmor,
                 waState: 'idle',
                 waTimer: 0,
@@ -16040,7 +16039,7 @@
                             playSound('slash');
                     }
                 } else if (en.isWraithArmor) {
-                    // v3.1.0 : 뿔갑옷 — 묵직한 탱커. 전조 반짝 후 '짧은 돌진' 또는 '묵직한 내려찍기'
+                    // v3.1.0 : 망령 갑옷 — 묵직한 탱커. 전조 반짝 후 '짧은 돌진' 또는 '묵직한 내려찍기'
                     const rate = en.slowTimer > 0 ? 0.55 : 1;
                     en.waGlow = (en.waGlow || 0) + dt * 6;
                     if (en.waState === 'windup') {
@@ -16201,7 +16200,7 @@
                     }
                     enemies.splice(i, 1);
                     killCount++;
-                    // v3.1.0 : 뿔갑옷 — 판금 파편이 쨍그랑 부서지며 속에서 작은 망령 1마리가 나온다
+                    // v3.1.0 : 망령 갑옷 — 판금 파편이 쨍그랑 부서지며 속에서 작은 망령 1마리가 나온다
                     if (en.isWraithArmor) {
                         spawnParticles(en.x, en.y - 8, '#6d658c', 20, 230, { gravity: 160, groundY: en.y + 14, bounces: 2 });
                         spawnParticles(en.x, en.y - 12, '#a855f7', 16, 190);
