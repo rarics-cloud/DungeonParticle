@@ -610,6 +610,23 @@
         #touch-skill-cluster {
             gap: 16px;
         }
+        /* v3.3.9 : Z·X 버튼 남은 쿨타임 숫자 — 게이지 위에 크고 선명하게 (공격·회피는 숫자 없이 게이지만) */
+        .cd-num {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            text-align: center;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1;
+            color: #ffffff;
+            text-shadow: 0 0 2px #000, 2px 2px 0 rgba(0, 0, 0, 0.85);
+            pointer-events: none;
+            z-index: 20;
+            letter-spacing: -0.03em;
+        }
 
         #mode-select-overlay, #ready-prompt-overlay {
             position: fixed;
@@ -1155,6 +1172,16 @@
             font-size: 9px; font-weight: 900; line-height: 13px; text-align: center;
         }
         .consumable-slot .cs-count.zero { color: #f87171; border-color: #7f1d1d; }
+        /* v3.3.9 : 자동 물약이 터지면 퀵슬롯이 0.34초 하얗게 번쩍인다 */
+        @keyframes dp-potion-flash {
+            0%   { box-shadow: 0 0 0 0 rgba(255,255,255,0.95), inset 0 0 0 2px #ffffff; background: #f0fdf4; filter: brightness(2.2); }
+            55%  { box-shadow: 0 0 12px 4px rgba(52,211,153,0.85), inset 0 0 0 2px #a7f3d0; filter: brightness(1.7); }
+            100% { box-shadow: inset 0 0 0 1px #0a0f18, 0 2px 0 #05080d; filter: brightness(1); }
+        }
+        .consumable-slot.potion-flash {
+            animation: dp-potion-flash 0.34s ease-out 1;
+            border-color: #6ee7b7 !important;
+        }
         @media screen and (max-width: 768px) {
             #consumable-hud { gap: 3px; }
             #touch-consumable-row { gap: 11px !important; }
@@ -1629,6 +1656,18 @@
             <rect x="3" y="10" width="10" height="2" fill="#7f1d1d"/><rect x="7" y="12" width="2" height="3" fill="#4c1d1d"/><rect x="5" y="15" width="6" height="1" fill="#fca5a5"/>
             <rect class="px-spark-a" x="2" y="4" width="1" height="1" fill="#f87171"/><rect class="px-spark-b" x="13" y="5" width="1" height="1" fill="#fecaca"/><rect class="px-spark-a" x="12" y="12" width="1" height="1" fill="#ef4444"/>
         </symbol>
+        <!-- v3.3.9 : 전투 해머 — 묵직한 사각 쇠망치 헤드 + 나무 자루 -->
+        <symbol id="dp-w-hammer" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="3" y="2" width="10" height="5" fill="#94a3b8"/><rect x="3" y="2" width="10" height="1" fill="#cbd5e1"/>
+            <rect x="3" y="6" width="10" height="1" fill="#64748b"/>
+            <rect x="2" y="3" width="1" height="3" fill="#cbd5e1"/><rect x="13" y="3" width="1" height="3" fill="#475569"/>
+            <rect x="4" y="4" width="3" height="1" fill="#f59e0b"/><rect x="10" y="4" width="2" height="1" fill="#fbbf24"/>
+            <rect x="7" y="7" width="2" height="7" fill="#7c4a22"/><rect x="7" y="7" width="1" height="6" fill="#a16207"/>
+            <rect x="6" y="14" width="4" height="1" fill="#4a2d16"/>
+            <rect class="px-spark-a" x="2" y="8" width="1" height="1" fill="#fbbf24"/>
+            <rect class="px-spark-b" x="13" y="9" width="1" height="1" fill="#fde68a"/>
+            <rect class="px-spark-a" x="11" y="1" width="1" height="1" fill="#f59e0b"/>
+        </symbol>
         <symbol id="dp-e-resonance" viewBox="0 0 16 16" shape-rendering="crispEdges">
             <rect x="7" y="1" width="3" height="9" fill="#a855f7"/><rect x="7" y="1" width="1" height="8" fill="#e9d5ff"/><rect x="9" y="2" width="1" height="7" fill="#7e22ce"/>
             <rect x="8" y="4" width="1" height="1" fill="#f5d0fe"/><rect x="8" y="6" width="1" height="1" fill="#f5d0fe"/>
@@ -1943,7 +1982,7 @@
         <div class="tut-head">
             <svg class="dp-ico" style="width:14px;height:14px" aria-hidden="true"><use href="#dp-i-book"/></svg>
             <span class="tut-title">튜토리얼</span>
-            <span id="tutorial-step-count">1/7</span>
+            <span id="tutorial-step-count">1/8</span>
             <button type="button" id="btn-tut-skip" onclick="skipTutorial()" class="tut-skip-btn" title="바로 자유 연습장으로">건너뛰기 <span aria-hidden="true">»</span></button>
         </div>
         <div id="tutorial-step-text">1. 방향키(WASD)·좌측 터치패드로 이동하세요.</div>
@@ -2060,10 +2099,12 @@
                     <button id="touch-btn-z" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-cyan-600 to-blue-800 border-2 border-cyan-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
                         <div id="touch-cd-z" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
                         <span class="text-base font-black text-white relative z-10">Z</span>
+                        <span id="touch-cd-z-num" class="cd-num"></span>
                     </button>
                     <button id="touch-btn-x" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-indigo-900 border-2 border-purple-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
                         <div id="touch-cd-x" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
                         <span class="text-base font-black text-white relative z-10">X</span>
+                        <span id="touch-cd-x-num" class="cd-num"></span>
                     </button>
                 </div>
             </div>
@@ -2078,8 +2119,9 @@
                     <div id="touch-cd-dash" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
                     <span class="text-xs font-black text-white relative z-10">회피</span>
                 </button>
-                <button id="touch-btn-atk" class="btn-glow w-20 h-20 rounded-full bg-gradient-to-br from-rose-600 to-red-800 border-2 border-rose-300 shadow-xl flex flex-col items-center justify-center">
-                    <span class="text-sm font-black text-white">공격</span>
+                <button id="touch-btn-atk" class="btn-glow w-20 h-20 rounded-full bg-gradient-to-br from-rose-600 to-red-800 border-2 border-rose-300 shadow-xl flex flex-col items-center justify-center relative overflow-hidden">
+                    <div id="touch-cd-atk" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
+                    <span class="text-sm font-black text-white relative z-10">공격</span>
                 </button>
             </div>
         </div>
@@ -2400,8 +2442,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.8';
-        const GAME_BUILD_NUMBER = '20261214.22';
+        const GAME_BUILD_VERSION = 'v3.3.9';
+        const GAME_BUILD_NUMBER = '20261214.23';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2946,6 +2988,11 @@
                 sfxOsc('sawtooth', 150, 44, now, 0.34, 0.16);
                 sfxOsc('sine', 74, 38, now + 0.01, 0.36, 0.20);
                 sfxNoise(now, 0.30, 0.10, 'lowpass', 1100, 260);
+            } else if (weapon === 'war_hammer') {
+                // v3.3.9 : 전투 해머 : 공기를 갈라 내려찍는 묵직한 바람 — 낮게 깔린 둔기 스윙
+                sfxOsc('sawtooth', 195, 50, now, 0.30, 0.15);
+                sfxOsc('sine', 86, 40, now + 0.02, 0.34, 0.19);
+                sfxNoise(now, 0.24, 0.11, 'lowpass', 1500, 320);
             } else if (weapon === 'rapier') {
                 if (idx < 2) {
                     // 1·2타 : 가볍고 짧은 고음 쉭!
@@ -2987,6 +3034,12 @@
                 sfxNoise(now, 0.16, 0.20, 'lowpass', 1400, 220);
                 sfxOsc('sine', 96, 40, now, 0.30, 0.28);
                 sfxOsc('square', 160, 52, now + 0.005, 0.16, 0.14);
+            } else if (weapon === 'war_hammer') {
+                // v3.3.9 : 전투 해머 : 지면 강타 '쾅!' — 낮은 베이스 드럼 + 쇠가 쨍그랑 남는 잔향
+                sfxNoise(now, 0.22, 0.24, 'lowpass', 1200, 150);
+                sfxOsc('sine', 82, 34, now, 0.36, 0.32);
+                sfxOsc('square', 140, 48, now + 0.006, 0.18, 0.15);
+                sfxOsc('triangle', 1180, 620, now + 0.012, 0.16, 0.07);
             } else if (weapon === 'rapier') {
                 if (idx < 2) {
                     // 1·2타 : 가볍게 파고드는 퍽
@@ -3083,6 +3136,13 @@
                     osc2.connect(g2); g2.connect(audioCtx.destination);
                     osc2.start(now);
                     osc2.stop(now + 1.02);
+                } else if (type === 'autoheal') {
+                    // v3.3.9 : 자동 물약 — 에메랄드빛 '꿀꺽 + 띠링' (전투 타격음에 묻히지 않게 또렷하게)
+                    osc.disconnect(); gain.disconnect();
+                    sfxOsc('sine', 620, 940, now, 0.16, 0.22);
+                    sfxOsc('triangle', 930, 1420, now + 0.09, 0.24, 0.18);
+                    sfxNoise(now, 0.12, 0.06, 'bandpass', 1800, 3200);
+                    return;
                 } else if (type === 'magic') {
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(600, now);
@@ -5722,8 +5782,10 @@
             { key: 'leather_armor', name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', base: true, effect: '기본 방어구 · 추가 효과 없음', desc: '가볍게 몸을 감싸는 기본 가죽 갑옷.' },
             // 무기 5종
             { key: 'wave_sword', name: '파동검', type: 'weapon', icon: 'dp-e-wave', effect: '3타마다 전방 관통 파동 검기 (85% 피해)', desc: '기본 베기 3타마다 전방 260px를 관통하는 시안 파동 검기를 날린다.' },
-            { key: 'rapier', name: '레이피어', type: 'weapon', icon: 'dp-e-rapier', effect: '길게 찌르기 · 피해 1.5배 · 직선 관통', desc: '부채꼴 베기 대신 앞으로 길게 찌른다. 사거리 +55%, 폭은 좁고 피해 1.5배, 뒷줄까지 관통한다.' },
+            { key: 'rapier', name: '레이피어', type: 'weapon', icon: 'dp-e-rapier', effect: '길게 찌르기 · 피해 1.3배 · 직선 관통', desc: '부채꼴 베기 대신 앞으로 길게 찌른다. 사거리 +55%, 폭은 좁고 피해 1.3배(3연타 20/30/50%), 뒷줄까지 관통한다.' },
             { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', effect: '360도 원형 베기 · 범위 +15% · 공격속도 -69%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 3.25배(0.28초 → 약 0.91초)로 길어져 아주 묵직하게 휘두른다.' },
+            // v3.3.9 : 신규 무기 — 전방 지면 강타 + 기절(일반 1초 / 보스 3타 누적 0.7초)
+            { key: 'war_hammer', name: '전투 해머', type: 'weapon', icon: 'dp-w-hammer', price: 450, effect: '지면 강타 · 기절 (일반 1초 · 보스 3타 0.7초)', desc: '대검보다 묵직한 강철 해머. 전방 지면을 강타하여 일반 적을 1초간 기절시키고, 보스는 3타 누적 시 0.7초간 기절시킵니다.' },
             { key: 'resonance_sword', name: '공명 마검', type: 'weapon', icon: 'dp-e-resonance', effect: 'Z·X 적중 0.5초 뒤 2차 폭발 (40% · 90px)', desc: '보라 검기. Z·X 스킬이 적중한 자리에 0.5초 뒤 반경 90px 파티클 폭발이 터져 원 피해의 40%를 준다.' },
             { key: 'chain_sword', name: '연쇄 번개검', type: 'weapon', icon: 'dp-e-chain', effect: '적중 시 연쇄 번개 3회 (65/45/30%)', desc: '일렉트릭 옐로우 검기. 기본 베기·스킬 적중 시 주변 적에게 최대 3회 연쇄 번개가 튀고 일반 몹을 0.45초 경직시킨다.' },
             // 방어구 5종
@@ -5936,6 +5998,10 @@
         let tutTrainer = null;
         let tutMage = null;      // v3.2.0 : 직선탄 패링 연습용 메이지
         let tutStepOneSpawned = false;
+        // v3.3.9 : 상태이상 도트 · 전투 해머 스턴 연습 단계용 카운터/샌드백
+        let tutHammerMobStun = 0;
+        let tutHammerBossStun = 0;
+        let tutHammerSandbag = null;
 
         const player = {
             x: WORLD_WIDTH / 2,
@@ -9194,17 +9260,19 @@
 
         // ===== v2.9.1 : 튜토리얼 단계 안내 (v3.2.0 : 직선탄 베어내기 5단계 추가 → 수업 1~7 + 자유 연습장 8) =====
         const TUT_STEP_INFO = {
-            1: { label: '1/7', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
-            2: { label: '2/7', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요.' },
-            3: { label: '3/7', tip: '3. 한방 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
-            4: { label: '4/7', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
-            5: { label: '5/7', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
-            6: { label: '6/7', tip: '6. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
-            7: { label: '7/7', tip: '7. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
-            8: { label: '자유 연습장', tip: '8. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
+            1: { label: '1/8', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
+            2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요.' },
+            3: { label: '3/8', tip: '3. 한방 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
+            4: { label: '4/8', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
+            5: { label: '5/8', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
+            6: { label: '6/8', tip: '6. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
+            7: { label: '7/8', tip: '7. 적 머리 위 도트 = 상태이상(화상·서리·중독·혼란·공포·기절=노랑). 전투 해머로 잡몹은 1초 기절, 보스는 노란 스택 3개를 채우면 0.7초 기절! (스택은 4.5초 안에 이어 쳐야 유지)' },
+            8: { label: '8/8', tip: '8. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
+            9: { label: '자유 연습장', tip: '9. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
         };
-        const TUT_FREE_PLAY_STEP = 8;
-        const TUT_LAST_LESSON_STEP = 7;
+        const TUT_FREE_PLAY_STEP = 9;
+        const TUT_LAST_LESSON_STEP = 8;
+        const TUT_HAMMER_STEP = 7;   // v3.3.9 : 상태이상 도트 · 전투 해머 스턴 연습 단계
 
         function tutResetProgress() {
             tutStep = 1;
@@ -9225,6 +9293,9 @@
             tutTrainer = null;
             tutMage = null;
             tutStepOneSpawned = false;
+            tutHammerMobStun = 0;
+            tutHammerBossStun = 0;
+            tutHammerSandbag = null;
             // v3.3.6 : 처음부터 다시 시작하면 안내 배너를 반드시 다시 보여 준다
             try { updateTutorialBoxVisibility(); } catch (e) {}
         }
@@ -9317,6 +9388,26 @@
                 player.sp += 2;
                 addFloatingText(player.x, player.y - 58, 'LEVEL UP! 스텟 +5 · 스킬 +2', '#facc15');
                 updateHUD();
+            } else if (tutStep === TUT_HAMMER_STEP) {
+                // v3.3.9 : 상태이상 도트 + 전투 해머 스턴 연습 — 해머를 바로 끼워 준다
+                clearAllEnemies(true);
+                tutHammerMobStun = 0;
+                tutHammerBossStun = 0;
+                tutHammerSandbag = null;
+                const hammerItem = inventoryItems.find(it => it.key === 'war_hammer') || addEquipToInventory('war_hammer');
+                if (hammerItem) equipped.weapon = hammerItem.id;
+                // 화상·서리·중독이 걸린 연습 슬라임 — 머리 위 상태이상 도트를 눈으로 익힌다
+                const dotSlime = spawnEnemy('slime', player.x + 150, player.y - 70);
+                if (dotSlime) {
+                    dotSlime.hp = Math.round(dotSlime.hp * 5); dotSlime.maxHp = dotSlime.hp;
+                    dotSlime.burnTimer = 8; dotSlime.burnDmg = 2;
+                    dotSlime.chillTimer = 999; dotSlime.slowTimer = 999;
+                }
+                // 잡몹 1초 기절 확인용 고블린
+                const stunMob = spawnEnemy('goblin', player.x + 120, player.y + 74);
+                if (stunMob) { stunMob.hp = Math.round(stunMob.hp * 4); stunMob.maxHp = stunMob.hp; }
+                spawnTutHammerBoss();
+                addFloatingText(player.x, player.y - 54, '전투 해머 장착! 잡몹 1초 기절 · 보스 3타 0.7초 기절', '#fbbf24');
             } else if (tutStep === TUT_LAST_LESSON_STEP) {
                 clearAllEnemies(true);
                 // 슬롯이 비어 있으면 HP 포션을 1번 슬롯에 자동 장착해 바로 사용해 볼 수 있게 한다
@@ -9345,6 +9436,36 @@
             en.maxHp = en.hp;
             tutMage = en;
             return en;
+        }
+
+        // v3.3.9 : 7단계 전투 해머 스턴 연습용 보스 — 플레이어를 공격하지 않고 절대 죽지 않는 샌드백
+        //   (이 단계의 보스만 공격을 멈춘다. 자유 연습장 보스는 원래대로 정상 공격한다)
+        function spawnTutHammerBoss() {
+            const bx = Math.max(150, Math.min(WORLD_WIDTH - 150, player.x + 270));
+            const by = Math.max(130, Math.min(WORLD_HEIGHT - 130, player.y));
+            const en = spawnEnemy('death_knight', bx, by);
+            if (!en) return null;
+            en.tutSandbag = true;
+            en.name = '연습용 기사';
+            en.hp = 999999;
+            en.maxHp = 999999;
+            en.hammerStunStacks = 0;
+            en.hammerStunTimer = 0;
+            tutHammerSandbag = en;
+            return en;
+        }
+
+        // v3.3.9 : 해머 군중제어가 들어갈 때 호출 — 잡몹 1초 기절 + 보스 3타 스턴을 모두 해 보면 단계 완료
+        function onTutorialHammerCC(kind) {
+            if (gameMode !== 'tutorial' || tutStep !== TUT_HAMMER_STEP) return;
+            if (kind === 'mob') {
+                tutHammerMobStun++;
+                if (tutHammerMobStun === 1) addFloatingText(player.x, player.y - 72, '잡몹 1초 기절!', '#fde68a', 14);
+            } else if (kind === 'boss') {
+                tutHammerBossStun++;
+                addFloatingText(player.x, player.y - 84, '보스 3타 스턴!', '#fde047', 15);
+            }
+            if (tutHammerMobStun >= 1 && tutHammerBossStun >= 1) tutCompleteStep(TUT_HAMMER_STEP);
         }
 
         function onTutorialParry() {
@@ -9440,15 +9561,15 @@
         }
 
         function onTutorialEquipChanged() {
-            if (gameMode !== 'tutorial' || tutStep !== 7) return;
+            if (gameMode !== 'tutorial' || tutStep !== TUT_LAST_LESSON_STEP) return;
             tutEquipChanged++;
-            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(7);
+            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(TUT_LAST_LESSON_STEP);
         }
 
         function onTutorialConsumableUsed() {
-            if (gameMode !== 'tutorial' || tutStep !== 7) return;
+            if (gameMode !== 'tutorial' || tutStep !== TUT_LAST_LESSON_STEP) return;
             tutConsumableUsed++;
-            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(7);
+            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(TUT_LAST_LESSON_STEP);
         }
 
         // ==========================================
@@ -9513,6 +9634,7 @@
             wave_sword:      { color: '#22d3ee', glow: '#cffafe' },
             rapier:          { color: '#34d399', glow: '#d1fae5' },
             greatsword:      { color: '#ef4444', glow: '#fecaca' },
+            war_hammer:      { color: '#f59e0b', glow: '#fde68a' },
             resonance_sword: { color: '#a855f7', glow: '#e9d5ff' },
             chain_sword:     { color: '#facc15', glow: '#fef08a' }
         };
@@ -9582,11 +9704,11 @@
         }
 
         // ===== v3.0.5 : 레이피어 찌르기 3연타 =====
-        //   한 방에 1.5배를 꽂던 것을 3연타(총합 1.5배 동일)로 쪼갠다.
-        //   v3.3.5 : 균등 0.5배 × 3 → 1타 0.30배(20%) · 2타 0.45배(30%) · 3타 0.75배(50%)로 점점 강하게 (합 1.50배 유지)
+        //   한 방에 1.5배를 꽂던 것을 3연타(총합 동일)로 쪼갠다.
+        //   v3.3.9 : 총합 피해 1.5배 → 1.3배로 하향 — 1타 0.26배(20%) · 2타 0.39배(30%) · 3타 0.65배(50%)
         //   시차 0 / 55 / 110ms — 1·2타는 넉백 0이라 적이 밀리지 않고, 3타에만 기존 넉백이 들어간다.
         function rapierThrustCombo(x, y, angle, length, hitLen, halfWidth, baseDmg, finalKnockback, color) {
-            const hitMults = [0.30, 0.45, 0.75];
+            const hitMults = [0.26, 0.39, 0.65];
             const delays = [0, 55, 110];
             const last = delays.length - 1;
             // v3.3.5 : 조준 보정 ON이면 1타에서 맞춘 타겟을 기억해 3연타를 한 놈에게 집중한다
@@ -9629,6 +9751,78 @@
             });
         }
 
+        // v3.3.9 : 무기별 기본 공격 최대 쿨타임 — 공격 버튼 쿨타임 게이지가 이 값을 기준으로 차오른다
+        function basicAttackCooldownMax() {
+            const c1Lv = SKILL_UPGRADES.combo[0].lv;
+            let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
+            // v2.9.0 : 광전사 대검 3.25배(0.28 → 약 0.91초)
+            // v3.3.9 : 전투 해머 3.8배(0.28 → 약 1.06초) — 대검보다도 느린 진짜 한 방 무기
+            const wk = equipWeaponKey();
+            if (wk === 'greatsword') atkCd *= 3.25;
+            if (wk === 'war_hammer') atkCd *= 3.8;
+            return Math.max(0.10, atkCd);
+        }
+
+        // ===== v3.3.9 : 전투 해머 — 전방 지면 강타 · 기절 =====
+        //   일반 몹은 매 타 1.0초 기절, 보스는 머리 위 노란 스턴 스택을 최대 3개까지 쌓고
+        //   3타째에 0.7초 기절(그로기)이 터지며 스택이 리셋된다. 정예는 0.6초 경직.
+        //   마지막 타격 뒤 4.5초가 지나면 스택이 사라지고, 꺼지기 전 1초는 깜박인다.
+        const HAMMER_STUN_STACK_LIFE = 4.5;
+        const HAMMER_BOSS_STUN = 0.7;
+        const HAMMER_MOB_STUN = 1.0;
+        function hammerSlamFx(cx, cy, radius, power) {
+            shockwaves.push({ x: cx, y: cy, r: 10, maxR: radius * 0.92, color: '#f59e0b', life: 0.26, maxLife: 0.26 });
+            shockwaves.push({ x: cx, y: cy, r: 6, maxR: radius * 1.12, color: '#fde68a', life: 0.34, maxLife: 0.34 });
+            spawnParticles(cx, cy, '#f59e0b', 26, 210, { groundY: cy + 10, bounces: 2 });
+            spawnParticles(cx, cy, '#fde68a', 16, 165, { groundY: cy + 10, bounces: 2 });
+            spawnParticles(cx, cy, '#a16207', 14, 120, { groundY: cy + 12, bounces: 2 });
+            // 지면 균열 먼지 — 충격파 테두리를 따라 사방으로 튀는 픽셀 조각
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2 + Math.random() * 0.25;
+                const d = radius * (0.35 + Math.random() * 0.62);
+                spawnParticles(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.55, i % 2 ? '#78716c' : '#d6d3d1', 2, 95, { groundY: cy + 8, bounces: 1 });
+            }
+            screenShake = Math.max(screenShake, power || 7);
+            triggerVibration([26, 14]);
+            playSound('heavy');
+        }
+        function hammerApplyStun(cx, cy, radius) {
+            enemies.forEach(en => {
+                if (!en || en.hp <= 0) return;
+                if (Math.hypot(en.x - cx, en.y - cy) > radius + (en.radius || 0)) return;
+                if (en.isBoss) {
+                    en.hammerStunStacks = Math.min(3, (en.hammerStunStacks || 0) + 1);
+                    en.hammerStunTimer = HAMMER_STUN_STACK_LIFE;
+                    if (en.hammerStunStacks >= 3) {
+                        en.hammerStunStacks = 0;
+                        en.hammerStunTimer = 0;
+                        en.staggerTimer = Math.max(en.staggerTimer || 0, HAMMER_BOSS_STUN);
+                        addFloatingText(en.x, en.y - (en.isBoss ? 64 : 42), `${HAMMER_BOSS_STUN}초 기절!`, '#fde047', 17);
+                        spawnParticles(en.x, en.y, '#facc15', 22, 200);
+                        spawnParticles(en.x, en.y - 20, '#fde68a', 12, 150);
+                        shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 76, color: '#facc15', life: 0.28, maxLife: 0.28 });
+                        screenShake = Math.max(screenShake, 8);
+                        playSound('heavy');
+                        onTutorialHammerCC('boss');
+                    } else {
+                        addFloatingText(en.x, en.y - (en.isBoss ? 64 : 42), `스턴 ${en.hammerStunStacks}/3`, '#fde68a', 13);
+                        spawnParticles(en.x, en.y - 12, '#facc15', 6, 110);
+                    }
+                } else if (en.isElite) {
+                    // 정예는 스택 대신 짧은 경직만 — 스택 동그라미는 보스 머리 위에만 그린다
+                    en.staggerTimer = Math.max(en.staggerTimer || 0, 0.6);
+                    addFloatingText(en.x, en.y - 34, '0.6초 경직!', '#fbbf24', 13);
+                    spawnParticles(en.x, en.y - 10, '#facc15', 5, 95);
+                    onTutorialHammerCC('mob');
+                } else {
+                    en.staggerTimer = Math.max(en.staggerTimer || 0, HAMMER_MOB_STUN);
+                    addFloatingText(en.x, en.y - 30, '기절!', '#fbbf24', 13);
+                    spawnParticles(en.x, en.y - 10, '#facc15', 5, 95);
+                    onTutorialHammerCC('mob');
+                }
+            });
+        }
+
         function performBasicAttack() {
             if (isPaused || player.attackCooldown > 0) return;
             if (player.bubbled) return;   // v2.8.0 : 물방울 속에서는 휘두를 수 없다
@@ -9647,7 +9841,6 @@
             player.stamina -= atkCost;
             player.staminaRegenDelay = 0.22;
             updateHUD();
-            const c1Lv = SKILL_UPGRADES.combo[0].lv;
             const p1Lv = SKILL_UPGRADES.power[0].lv;
             const weaponKey = equipWeaponKey();
             const fx = weaponFx();
@@ -9655,7 +9848,8 @@
             const isDashAttack = player.dashAttackWindow > 0;
             player.dashAttackWindow = 0;
             // v1.9.2 : 광전사 대검은 한 번 휘두르는 모션 자체도 묵직하게
-            const atkDur = isDashAttack ? 0.26 : (weaponKey === 'greatsword' ? 0.30 : 0.22);
+            // v3.3.9 : 전투 해머는 대검보다도 더 묵직하게 (모션 0.34초)
+            const atkDur = isDashAttack ? 0.26 : (weaponKey === 'war_hammer' ? 0.34 : (weaponKey === 'greatsword' ? 0.30 : 0.22));
             if (isDashAttack) {
                 // 회피 공격 동안은 공격 모션이 끝날 때까지 무적 판정 유지
                 player.invuln = Math.max(player.invuln || 0, atkDur);
@@ -9663,14 +9857,12 @@
             } else {
                 player.dashAttackInvulnActive = false;
             }
-            player.attackLockTimer = isDashAttack ? 0.14 : (weaponKey === 'greatsword' ? 0.16 : 0.10);
+            player.attackLockTimer = isDashAttack ? 0.14 : (weaponKey === 'war_hammer' ? 0.18 : (weaponKey === 'greatsword' ? 0.16 : 0.10));
 
             player.attackTimer = atkDur;
             // v1.9 : 공격속도 — 광란의 팔찌 +12% · 광전사의 갑옷 +10% · 전환의 코어 +10%
-            let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
-            // v2.9.0 : 광전사 대검 기본 쿨타임 3.25배 (0.28초 → 약 0.91초) — 여전히 빠르다는 피드백으로 2.35 → 3.25
-            if (weaponKey === 'greatsword') atkCd *= 3.25;
-            player.attackCooldown = Math.max(0.10, atkCd);
+            // v3.3.9 : 무기별 쿨타임 계산을 basicAttackCooldownMax() 하나로 모아 쿨타임 게이지와 같은 값을 쓴다
+            player.attackCooldown = basicAttackCooldownMax();
             player.swingAngle = Math.atan2(player.facingY, player.facingX);
             // v3.3.6 : 무기별 휘두름음 (레이피어는 rapierThrustCombo 가 3연타마다 직접 울린다)
             if (weaponKey !== 'rapier') playSound('slash', { weapon: weaponKey });
@@ -9683,7 +9875,7 @@
             if (isDashAttack) {
                 const startX = player.x;
                 const startY = player.y;
-                const lungeDist = 48;
+                const lungeDist = weaponKey === 'war_hammer' ? 58 : 48;
                 player.x = Math.max(24, Math.min(WORLD_WIDTH - 24, player.x + Math.cos(player.swingAngle) * lungeDist));
                 player.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, player.y + Math.sin(player.swingAngle) * lungeDist));
                 resolveObstacleCollision(player, 14);
@@ -9691,10 +9883,29 @@
                 screenShake = Math.max(screenShake, 6);
                 triggerVibration([20, 15]);
 
-                if (weaponKey === 'rapier') {
-                    // v1.9.2 : 레이피어 회피 공격 = 긴 직선 관통 찌르기 (피해 1.5배)
+                if (weaponKey === 'war_hammer') {
+                    // v3.3.9 : 회피 공격 = 도약 스매시 — 살짝 뛰어올라 착지 지점에 반경 98px 충격파 (피해 1.65배)
+                    dmg = Math.round(dmg * 1.65);
+                    const landX = player.x, landY = player.y;
+                    // 도약 궤적 잔상 (포물선으로 띄우고 내려찍는 느낌)
+                    for (let i = 0; i <= 7; i++) {
+                        const t = i / 7;
+                        spawnParticles(
+                            startX + (landX - startX) * t,
+                            startY + (landY - startY) * t - Math.sin(t * Math.PI) * 30,
+                            i % 2 ? '#fde68a' : '#f59e0b', 2, 55
+                        );
+                    }
+                    slashEffects.push({
+                        x: landX, y: landY, angle: 0,
+                        radius: 98, life: 0.32, maxLife: 0.32, color: '#f59e0b', width: 30, fullCircle: true
+                    });
+                    hammerSlamFx(landX, landY, 98, 9);
+                    hitEnemiesInArc(landX, landY, 98, player.swingAngle, Math.PI * 2, dmg, 380);
+                    hammerApplyStun(landX, landY, 98);
+                } else if (weaponKey === 'rapier') {
                     // v3.0.5 : 휘두름(부채꼴 slashEffects)을 완전히 걷어냈다 — 대시 공격도 순수 직선 다중 침 찌르기만 남긴다.
-                    //          피해는 0.5배 × 3연타(총 1.5배), 1·2타는 넉백 0이라 밀리지 않고 3타까지 그 자리에서 맞는다.
+                    //          피해는 3연타(합 1.3배)로 나뉘고, 1·2타는 넉백 0이라 밀리지 않고 3타까지 그 자리에서 맞는다.
                     rapierThrustCombo(player.x, player.y, player.swingAngle, 132, 128, 18, dmg, 250, '#34d399');
                     shockwaves.push({ x: startX, y: startY, r: 8, maxR: 58, color: '#34d399', life: 0.2, maxLife: 0.2 });
                     spawnParticles(player.x + Math.cos(player.swingAngle) * 58, player.y + Math.sin(player.swingAngle) * 58, '#34d399', 16, 210);
@@ -9730,9 +9941,20 @@
                     spawnParticles(player.x, player.y, '#e0f2fe', 10, 170);
                     hitEnemiesInArc(player.x, player.y, 98, player.swingAngle, Math.PI * 0.85, dmg, 260);
                 }
+            } else if (weaponKey === 'war_hammer') {
+                // v3.3.9 : 전투 해머 기본 공격 — 바라보는 방향 52px 앞 지면을 반경 75px로 강타 (피해 1.5배)
+                dmg = Math.round(dmg * 1.5);
+                const slamX = player.x + Math.cos(player.swingAngle) * 52;
+                const slamY = player.y + Math.sin(player.swingAngle) * 52;
+                slashEffects.push({
+                    x: slamX, y: slamY, angle: 0,
+                    radius: 75, life: 0.30, maxLife: 0.30, color: '#f59e0b', width: 26, fullCircle: true
+                });
+                hammerSlamFx(slamX, slamY, 75, 7);
+                hitEnemiesInArc(slamX, slamY, 75, player.swingAngle, Math.PI * 2, dmg, 320);
+                hammerApplyStun(slamX, slamY, 75);
             } else if (weaponKey === 'rapier') {
-                // 레이피어 : 앞으로 길게 찌르기 (길이 +55%, 폭 좁게, 뒷줄까지 직선 관통)
-                // v3.0.5 : 0.5배 × 3연타(총 1.5배). 1·2타 넉백 0 → 3타에만 기존 넉백(140)이 들어간다.
+                // v3.3.9 : 3연타 합계 1.3배(0.26/0.39/0.65). 1·2타 넉백 0 → 3타에만 기존 넉백(140)이 들어간다.
                 rapierThrustCombo(player.x, player.y, player.swingAngle, 116, 110, 17, dmg, 140, fx.color);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 40, player.y + Math.sin(player.swingAngle) * 40, fx.color, 12, 190);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 96, player.y + Math.sin(player.swingAngle) * 96, fx.glow, 8, 120);
@@ -11387,8 +11609,10 @@
             }
         }
 
-        function addFloatingText(x, y, text, color) {
-            floatingTexts.push({ x, y, text, color, life: 0.7, vy: -40 });
+        function addFloatingText(x, y, text, color, size) {
+            const f = { x, y, text, color, life: 0.7, vy: -40 };
+            if (size) { f.size = size; f.life = 0.95; f.vy = -34; }
+            floatingTexts.push(f);
         }
 
         // v3.3.8 : 데미지 숫자는 튜토리얼 전용 — 실전 모드(호드·모험·보스 러시)는
@@ -12540,7 +12764,8 @@
                 if (used.has(d.key)) continue;
                 used.add(d.key);
                 const base = EQUIP_MERCHANT_BASE_PRICE;
-                const price = Math.max(400, Math.round((base * (0.9 + Math.random() * 0.2)) / 50) * 50);
+                const fixedPrice = equipDefPrice(d.key);
+                const price = fixedPrice > 0 ? fixedPrice : Math.max(400, Math.round((base * (0.9 + Math.random() * 0.2)) / 50) * 50);
                 stock.push({ defKey: d.key, price, sold: false });
             }
             const angle = Math.random() * Math.PI * 2;
@@ -13153,6 +13378,17 @@
                 c.beginPath(); c.moveTo(handX, handY + 8); c.lineTo(handX + (flip ? -16 : 16), handY - 16); c.stroke();
                 c.strokeStyle = fx.glow; c.lineWidth = 1.5;
                 c.beginPath(); c.moveTo(handX, handY + 6); c.lineTo(handX + (flip ? -14 : 14), handY - 14); c.stroke();
+            } else if (wk === 'war_hammer') {
+                // v3.3.9 : 전투 해머 실루엣 — 긴 자루 끝의 묵직한 사각 쇠망치 헤드
+                c.save();
+                c.translate(handX, handY);
+                c.rotate(flip ? 0.95 : -0.95);
+                c.fillStyle = '#7c4a22'; c.fillRect(-2, -2, 18, 4);
+                c.fillStyle = '#94a3b8'; c.fillRect(14, -9, 10, 18);
+                c.fillStyle = '#cbd5e1'; c.fillRect(14, -9, 10, 3);
+                c.fillStyle = '#64748b'; c.fillRect(22, -9, 2, 18);
+                c.fillStyle = '#f59e0b'; c.fillRect(16, -2, 5, 2);
+                c.restore();
             } else if (wk === 'rapier') {
                 c.strokeStyle = fx.glow; c.lineWidth = 2;
                 c.beginPath(); c.moveTo(handX, handY + 5); c.lineTo(handX + (flip ? -21 : 21), handY - 19); c.stroke();
@@ -13399,7 +13635,61 @@
             if (autoPotionCd > 0) return;
             if (getConsumableCount('hp_potion') <= 0) return;
             autoPotionCd = 1.5;
-            if (autoUseHpPotion()) addFloatingText(player.x, player.y - 76, '자동 물약!', '#fde68a');
+            const beforeHp = player.hp;
+            if (autoUseHpPotion()) {
+                const healed = Math.max(0, Math.round(player.hp - beforeHp));
+                showAutoPotionFeedback(healed);
+            }
+        }
+
+        // ===== v3.3.9 : 자동 물약 발동 3중 피드백 =====
+        //   미니앱 피드백 "물약이 써졌다는것 알수가없음" — 직접 누른 게 아니다 보니 알 길이 없었다.
+        //   ① 머리 위 큰 '자동 HP 포션! +N' ② 에메랄드 십자·빛무리 파티클 ③ 퀵슬롯 0.34초 점멸 + 전용 소리
+        function spawnAutoPotionCrossBurst() {
+            const cols = ['#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5'];
+            const n = 12 + Math.floor(Math.random() * 4);
+            for (let i = 0; i < n; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 12 + Math.random() * 24;
+                const big = i < 5 || Math.random() < 0.3;
+                healCrosses.push({
+                    x: player.x + Math.cos(ang) * rad,
+                    y: player.y - 20 + Math.sin(ang) * rad * 0.6,
+                    vx: Math.cos(ang) * 16,
+                    vy: -56 - Math.random() * 44,
+                    px: big ? 4 : 3,
+                    shape: HEAL_CROSS_SHAPES[big ? 1 : 0],
+                    delay: i * 0.04 + Math.random() * 0.05,
+                    t: 0,
+                    life: 0.6 + Math.random() * 0.32,
+                    color: cols[Math.floor(Math.random() * cols.length)],
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+        function flashConsumableQuickSlot() {
+            const slotIdx = consumSlots.indexOf('hp_potion');
+            const ids = slotIdx === 0 ? ['consumable-slot-m-0', 'consumable-slot-p-0']
+                : slotIdx === 1 ? ['consumable-slot-m-1', 'consumable-slot-p-1']
+                : ['consumable-slot-m-0', 'consumable-slot-m-1', 'consumable-slot-p-0', 'consumable-slot-p-1'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove('potion-flash');
+                void el.offsetWidth;   // 애니메이션 재시작
+                el.classList.add('potion-flash');
+                setTimeout(() => el.classList.remove('potion-flash'), 380);
+            });
+        }
+        function showAutoPotionFeedback(healed) {
+            if (!player || player.hp <= 0) return;
+            addFloatingText(player.x, player.y - 88, healed > 0 ? `자동 HP 포션! +${healed}` : '자동 HP 포션!', '#34d399', 20);
+            spawnAutoPotionCrossBurst();
+            spawnParticles(player.x, player.y, '#34d399', 16, 165);
+            spawnParticles(player.x, player.y - 14, '#a7f3d0', 10, 125);
+            shockwaves.push({ x: player.x, y: player.y, r: 8, maxR: 66, color: '#34d399', life: 0.34, maxLife: 0.34 });
+            playSound('autoheal');
+            flashConsumableQuickSlot();
         }
 
         function applyConsumableEffect(id) {
@@ -13549,7 +13839,8 @@
                         const d = pool[Math.floor(Math.random() * pool.length)];
                         if (used.has(d.key)) continue;
                         used.add(d.key);
-                        const price = Math.max(400, Math.round((EQUIP_MERCHANT_BASE_PRICE * (0.9 + Math.random() * 0.2)) / 50) * 50);
+                        const fixedPrice = equipDefPrice(d.key);
+                        const price = fixedPrice > 0 ? fixedPrice : Math.max(400, Math.round((EQUIP_MERCHANT_BASE_PRICE * (0.9 + Math.random() * 0.2)) / 50) * 50);
                         stock.push({ defKey: d.key, price, sold: false });
                     }
                 }
@@ -13917,7 +14208,14 @@
             return EQUIPMENT_DEFS.filter(d => !d.base && rewards.indexOf(d.key) < 0);
         }
         // 장비 값은 키에서 뽑은 고정값(기준가 ±10%, 50G 단위) — 열어볼 때마다 흔들리지 않게
+        // v3.3.9 : 전투 해머처럼 정의에 price 가 적힌 장비는 그 값을 쓴다
+        function equipDefPrice(key) {
+            const d = EQUIP_DEF_MAP[key];
+            return (d && typeof d.price === 'number') ? d.price : 0;
+        }
         function advShopItemPrice(key) {
+            const fixed = equipDefPrice(key);
+            if (fixed > 0) return fixed;
             let h = 0;
             for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 997;
             const k = 0.9 + ((h % 21) / 100);
@@ -15137,6 +15435,17 @@
                 if ((en.hitTintTimer || 0) > 0) en.hitTintTimer = Math.max(0, en.hitTintTimer - dt);
                 if (en.slowTimer > 0) en.slowTimer -= dt;
                 if (en.staggerTimer > 0) en.staggerTimer = Math.max(0, en.staggerTimer - dt);
+                // v3.3.9 : 전투 해머 스턴 스택 — 마지막 타격 뒤 4.5초가 지나면 사라진다
+                if ((en.hammerStunTimer || 0) > 0) {
+                    en.hammerStunTimer = Math.max(0, en.hammerStunTimer - dt);
+                    if (en.hammerStunTimer <= 0) en.hammerStunStacks = 0;
+                }
+                // v3.3.9 : 튜토리얼 해머 스턴 연습용 보스 — 제자리에 서서 공격하지 않는 샌드백
+                if (en.tutSandbag && en.hp > 0) {
+                    en.vx = 0; en.vy = 0;
+                    resolveObstacleCollision(en, en.radius);
+                    continue;
+                }
                 if (en.isElite && en.hp > 0) updateEliteTrait(en, dt);
 
                 if ((en.kbHitCd || 0) > 0) en.kbHitCd = Math.max(0, en.kbHitCd - dt);
@@ -19117,6 +19426,28 @@
                 const bossTitle = (en.isBoss && en.name) ? en.name : (en.type === 'hydra' ? '히드라' : (en.type === 'frost_queen' ? '서리여왕' : (en.type === 'chimera' ? '키메라' : (en.type === 'death_knight' ? '데스나이트' : (en.type === 'tentacle' ? '텐타클' : (en.type === 'fire_giant' ? '불꽃거인' : (en.type === 'salamander_king' ? '샐러맨더킹' : '심연의 군주')))))));
                     ctx.fillText(bossTitle, en.x, barY - 4);
 
+                    // v3.3.9 : 전투 해머 보스 스턴 스택 — ○ ○ ○ → ● ● ○ (4.5초 유지, 꺼지기 전 1초는 깜박임)
+                    if ((en.hammerStunStacks || 0) > 0 || (en.hammerStunTimer || 0) > 0) {
+                        const stacks = en.hammerStunStacks || 0;
+                        const remain = en.hammerStunTimer || 0;
+                        const blink = remain <= 1.0 && Math.floor(performance.now() / 110) % 2 === 0;
+                        const stackY = barY - 20;
+                        ctx.save();
+                        ctx.globalAlpha = blink ? 0.35 : 1;
+                        for (let s = 0; s < 3; s++) {
+                            const sx = en.x - 13 + s * 13;
+                            const on = s < stacks;
+                            ctx.beginPath();
+                            ctx.arc(sx, stackY, 4.5, 0, Math.PI * 2);
+                            ctx.fillStyle = on ? '#facc15' : 'rgba(15,23,42,0.78)';
+                            ctx.fill();
+                            ctx.lineWidth = 1.4;
+                            ctx.strokeStyle = on ? '#fef08a' : '#64748b';
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                    }
+
                     if (en.type === 'abyss_lord') {
                         // v1.9.5 : 궤도 구체 전조 — 돌 궤도(장판 반경 180 - 32 = 148)를 점선과 예고 구체로 미리 보여준다
                         if (en.abyssOrbitWindup && (en.windupTimer || 0) > 0) {
@@ -19396,6 +19727,42 @@
                         ctx.fillStyle = rfx.glow;
                         ctx.fillRect(grip + 11, -3.5, reach * 0.7, 1);
                         ctx.fillRect(grip + 11, 2.5, reach * 0.7, 1);
+                        ctx.globalAlpha = 1;
+                    }
+                } else if (heldWeapon === 'war_hammer') {
+                    // v3.3.9 : 전투 해머 — 위로 크게 들어올렸다가 전방 지면으로 찍는 묵직한 모션
+                    const prog = player.attackTimer > 0 ? Math.max(0, Math.min(1, 1 - player.attackTimer / 0.34)) : -1;
+                    if (prog >= 0) {
+                        const swing = prog < 0.35
+                            ? -1.55 * (prog / 0.35)
+                            : -1.55 + 2.75 * Math.min(1, (prog - 0.35) / 0.32);
+                        swordAngle += swing;
+                    } else {
+                        swordAngle -= 0.5;   // 대기 중에는 어깨에 걸친 자세
+                    }
+                    ctx.rotate(swordAngle);
+                    // 자루 (나무)
+                    ctx.fillStyle = '#7c4a22';
+                    ctx.fillRect(4, -2, 26, 4);
+                    ctx.fillStyle = '#a16207';
+                    ctx.fillRect(4, -2, 26, 1);
+                    ctx.fillStyle = '#4a2d16';
+                    ctx.fillRect(2, -3, 4, 6);
+                    // 묵직한 사각 쇠망치 헤드
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(28, -12, 15, 24);
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillRect(28, -12, 15, 4);
+                    ctx.fillRect(28, -12, 4, 24);
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillRect(39, -12, 4, 24);   // 바깥 타격면
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillRect(31, -5, 8, 3);     // 황금 띠 장식
+                    // 강타 순간의 황금 잔광
+                    if (prog >= 0.55 && prog <= 0.9) {
+                        ctx.globalAlpha = 0.55;
+                        ctx.fillStyle = '#fde68a';
+                        ctx.fillRect(26, -16, 22, 32);
                         ctx.globalAlpha = 1;
                     }
                 } else {
@@ -19921,29 +20288,60 @@
             // v2.5.0 : 열린 포탈(다음 방·귀환)도 같은 방식으로 화면 가장자리에 방향 안내
             drawAdvPortalIndicator();
 
-            // ===== v3.3.8 : HP 25% 이하 — 화면 가장자리가 두근거리는 붉은 비네트 경고 =====
-            //   실전 모드(호드·보스 러시·모험)에서만. 체력이 떨어질수록 더 진하고, 심장 박동처럼 부드럽게 고동친다.
+            // ===== v3.3.9 : HP 25% 이하 — 화면 테두리가 두근거리는 붉은 경고 프레임 =====
+            //   v3.3.8의 원형 그라데이션은 반경이 max(w,h)*0.70 이라 세로가 짧은 폰 화면(800×360)에서는
+            //   위아래 가장자리가 투명 구간에 들어가 전혀 보이지 않았다(미니앱 피드백 "전혀 표시안됨").
+            //   → 상·하·좌·우 가장자리에서 안쪽으로 40~56px 선형 그라데이션 + 네 모서리 빛무리 + 테두리 선으로
+            //     화면 비율과 상관없이 테두리가 항상 또렷하게 보이게 바꿨다. 박동도 바닥값(0.72)을 남겨
+            //     꺼지는 프레임 없이 부드럽게 고동친다.
             try {
                 const inBattle = !titleScreenActive && !lobbyActive && !advSelectActive && !hordeGameOver && !finalGameOverActive;
                 const hpRatio = player.maxHp > 0 ? player.hp / player.maxHp : 1;
                 if (inBattle && player.hp > 0 && hpRatio <= 0.25 &&
                     (gameMode === 'horde' || gameMode === 'boss_rush' || gameMode === 'adventure')) {
                     const nowMs = performance.now();
-                    const beat = Math.pow(Math.max(0, Math.sin((nowMs / 1450) * Math.PI * 2)), 4);   // 세게-약하게 두근
-                    const danger = Math.min(1, (0.25 - hpRatio) / 0.25);                             // 25% → 0% 로 갈수록 진하게
-                    const a = (0.22 + 0.26 * danger) * (0.62 + 0.38 * beat);
-                    const vg = ctx.createRadialGradient(
-                        width * 0.5, height * 0.5, Math.min(width, height) * (0.26 + 0.03 * beat),
-                        width * 0.5, height * 0.5, Math.max(width, height) * 0.70
-                    );
-                    vg.addColorStop(0, 'rgba(239,68,68,0)');
-                    vg.addColorStop(0.55, `rgba(239,68,68,${(a * 0.30).toFixed(3)})`);
-                    vg.addColorStop(0.82, `rgba(214,32,64,${(a * 0.70).toFixed(3)})`);
-                    vg.addColorStop(1, `rgba(180,16,54,${a.toFixed(3)})`);
+                    const beat = 0.5 + 0.5 * Math.sin((nowMs / 1450) * Math.PI * 2);   // 1.45초 주기 심장 박동
+                    const pulse = 0.72 + 0.28 * beat;                                 // 꺼지지 않게 바닥값 유지
+                    const danger = Math.min(1, (0.25 - hpRatio) / 0.25);               // 25% → 0% 로 갈수록 진하게
+                    const a = Math.min(0.92, (0.34 + 0.30 * danger) * pulse);
+                    const edge = Math.max(40, Math.min(56, Math.round(Math.min(width, height) * 0.16)));
+                    const deep = 'rgba(190,18,60,0)';
                     ctx.save();
                     ctx.setTransform(1, 0, 0, 1, 0, 0);
-                    ctx.fillStyle = vg;
-                    ctx.fillRect(0, 0, width, height);
+                    const top = ctx.createLinearGradient(0, 0, 0, edge);
+                    top.addColorStop(0, `rgba(220,38,38,${a.toFixed(3)})`);
+                    top.addColorStop(0.48, `rgba(214,32,64,${(a * 0.42).toFixed(3)})`);
+                    top.addColorStop(1, deep);
+                    ctx.fillStyle = top; ctx.fillRect(0, 0, width, edge);
+                    const bottom = ctx.createLinearGradient(0, height, 0, height - edge);
+                    bottom.addColorStop(0, `rgba(220,38,38,${a.toFixed(3)})`);
+                    bottom.addColorStop(0.48, `rgba(214,32,64,${(a * 0.42).toFixed(3)})`);
+                    bottom.addColorStop(1, deep);
+                    ctx.fillStyle = bottom; ctx.fillRect(0, height - edge, width, edge);
+                    const left = ctx.createLinearGradient(0, 0, edge, 0);
+                    left.addColorStop(0, `rgba(220,38,38,${a.toFixed(3)})`);
+                    left.addColorStop(0.48, `rgba(214,32,64,${(a * 0.42).toFixed(3)})`);
+                    left.addColorStop(1, deep);
+                    ctx.fillStyle = left; ctx.fillRect(0, 0, edge, height);
+                    const right = ctx.createLinearGradient(width, 0, width - edge, 0);
+                    right.addColorStop(0, `rgba(220,38,38,${a.toFixed(3)})`);
+                    right.addColorStop(0.48, `rgba(214,32,64,${(a * 0.42).toFixed(3)})`);
+                    right.addColorStop(1, deep);
+                    ctx.fillStyle = right; ctx.fillRect(width - edge, 0, edge, height);
+                    // 네 모서리에서 안쪽으로 번지는 붉은 빛무리
+                    const cornerR = edge * 2.1;
+                    [[0, 0], [width, 0], [0, height], [width, height]].forEach(([ccx, ccy]) => {
+                        const cg = ctx.createRadialGradient(ccx, ccy, 2, ccx, ccy, cornerR);
+                        cg.addColorStop(0, `rgba(239,68,68,${(a * 0.66).toFixed(3)})`);
+                        cg.addColorStop(0.55, `rgba(214,32,64,${(a * 0.24).toFixed(3)})`);
+                        cg.addColorStop(1, 'rgba(214,32,64,0)');
+                        ctx.fillStyle = cg;
+                        ctx.fillRect(ccx - cornerR, ccy - cornerR, cornerR * 2, cornerR * 2);
+                    });
+                    // 테두리 선 — 박동에 맞춰 알파가 오르내린다
+                    ctx.strokeStyle = `rgba(254,202,202,${(a * 0.72).toFixed(3)})`;
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(1.5, 1.5, Math.max(0, width - 3), Math.max(0, height - 3));
                     ctx.restore();
                 }
             } catch (e) { console.error('low-hp-vignette:', e); }
@@ -20114,15 +20512,25 @@
 
         function updateCooldownUI() {
             const tree = SKILL_TREES[currentTree];
-            const pctZ = (player.cdZ / tree.z.cd) * 100;
-            const pctX = (player.cdX / tree.x.cd) * 100;
-            const pctDash = (player.dashCooldown / 0.28) * 100;
+            const pctZ = Math.max(0, Math.min(100, (player.cdZ / tree.z.cd) * 100));
+            const pctX = Math.max(0, Math.min(100, (player.cdX / tree.x.cd) * 100));
+            const pctDash = Math.max(0, Math.min(100, (player.dashCooldown / 0.28) * 100));
+            // v3.3.9 : 공격 버튼도 무기별 기본 쿨타임(해머 1.06초 · 대검 0.91초 · 기본 0.28초) 기준으로 게이지가 차오른다
+            const atkMax = basicAttackCooldownMax();
+            const pctAtk = atkMax > 0 ? Math.max(0, Math.min(100, (player.attackCooldown / atkMax) * 100)) : 0;
             document.getElementById('pc-cd-z').style.height = `${pctZ}%`;
             document.getElementById('pc-cd-x').style.height = `${pctX}%`;
             document.getElementById('pc-cd-dash').style.height = `${pctDash}%`;
             document.getElementById('touch-cd-z').style.height = `${pctZ}%`;
             document.getElementById('touch-cd-x').style.height = `${pctX}%`;
             document.getElementById('touch-cd-dash').style.height = `${pctDash}%`;
+            const cdAtkEl = document.getElementById('touch-cd-atk');
+            if (cdAtkEl) cdAtkEl.style.height = `${pctAtk}%`;
+            // v3.3.9 : Z·X 스킬 버튼 가운데에 남은 쿨타임 초를 큼직하게 (2.4s / 1.1s)
+            const zNumEl = document.getElementById('touch-cd-z-num');
+            if (zNumEl) zNumEl.textContent = player.cdZ > 0.05 ? `${player.cdZ.toFixed(1)}s` : '';
+            const xNumEl = document.getElementById('touch-cd-x-num');
+            if (xNumEl) xNumEl.textContent = player.cdX > 0.05 ? `${player.cdX.toFixed(1)}s` : '';
             document.getElementById('mp-bar').style.width = `${(player.mp / player.maxMp) * 100}%`;
             document.getElementById('stamina-bar').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
             document.getElementById('mp-text').textContent = `MP ${Math.floor(player.mp)} / ${player.maxMp}`;
