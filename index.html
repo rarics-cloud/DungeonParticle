@@ -2454,8 +2454,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.12';
-        const GAME_BUILD_NUMBER = '20261215.2';
+        const GAME_BUILD_VERSION = 'v3.3.13';
+        const GAME_BUILD_NUMBER = '20261215.3';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4718,19 +4718,146 @@
         }
 
         // v2.1.1 : 보스 공격 패턴을 고정 순환 대신 무작위로 고른다.
-        // 바로 직전에 쓴 패턴(en.lastPattern)만 후보에서 빼서 같은 기술이 연속으로 도배되지 않게 한다.
+        // v3.3.13 : 직전 1개만 빼면 A→B→A→B 왕복이 생기므로 직전 2개(lastPattern·prevPattern)를 함께 기억한다.
+        //   - 바로 직전 패턴은 후보에서 제외
+        //   - 그 전 패턴(prevPattern)은 가중치 0.35로 낮춰 세 번째 패턴이 끼어들 여지를 만든다
+        function pickBossPatternFrom(en, pool) {
+            if (!pool || pool.length === 0) return 0;
+            if (pool.length === 1) {
+                en.prevPattern = en.lastPattern;
+                en.lastPattern = pool[0];
+                return pool[0];
+            }
+            let candidates = pool.filter(p => p !== en.lastPattern);
+            if (candidates.length === 0) candidates = pool.slice();
+            let total = 0;
+            const weights = candidates.map((p) => {
+                const w = (p === en.prevPattern) ? 0.35 : 1;
+                total += w;
+                return w;
+            });
+            let r = Math.random() * total;
+            let picked = candidates[candidates.length - 1];
+            for (let i = 0; i < candidates.length; i++) {
+                r -= weights[i];
+                if (r <= 0) { picked = candidates[i]; break; }
+            }
+            en.prevPattern = en.lastPattern;
+            en.lastPattern = picked;
+            return picked;
+        }
+
         // count : 이 보스가 가진 패턴 수(0 ~ count-1)
         function pickBossPattern(en, count) {
             const pool = [];
             for (let i = 0; i < count; i++) pool.push(i);
-            if (pool.length === 0) return 0;
-            let candidates = pool.length > 1
-                ? pool.filter(p => p !== en.lastPattern)
-                : pool;
-            if (candidates.length === 0) candidates = pool;
-            const picked = candidates[Math.floor(Math.random() * candidates.length)];
-            en.lastPattern = picked;
-            return picked;
+            return pickBossPatternFrom(en, pool);
+        }
+
+        // v3.3.13 : 히드라 머리 입 위치 (그리기와 동일한 오프셋) — 새 패턴의 이펙트 기준점
+        function mouthSpotOfHydraHead(en, h, HKin) {
+            const HK = ((en && en.scale) ? en.scale / 6.1 : 1.5);
+            const baseOffsets = [
+                { x: -22 * HK, y: -22 * HK },
+                { x: 0, y: -28 * HK },
+                { x: 22 * HK, y: -22 * HK }
+            ];
+            const baseAngles = [-0.48, 0, 0.48];
+            const off = baseOffsets[Math.max(0, Math.min(2, h | 0))];
+            const dirAng = (en && en.hydraBreathBase != null)
+                ? en.hydraBreathBase + baseAngles[Math.max(0, Math.min(2, h | 0))] * 0.35
+                : Math.atan2(player.y - en.y, player.x - en.x);
+            return {
+                x: en.x + off.x + Math.cos(dirAng) * 18 * HK,
+                y: en.y + off.y + Math.sin(dirAng) * 18 * HK
+            };
+        }
+
+        // v3.3.13 : 모험 방 모양(비사각형·섬)까지 고려한 좌표 보정
+        function bossClampSpot(x, y, pad) {
+            const P = pad || 60;
+            if (typeof advRoomShape !== 'undefined' && advRoomShape) {
+                try { return advRoomPoint(x, y, P); } catch (e) { /* 폴백 */ }
+            }
+            return {
+                x: Math.max(P, Math.min(WORLD_WIDTH - P, x)),
+                y: Math.max(P, Math.min(WORLD_HEIGHT - P, y))
+            };
+        }
+
+        // v3.3.13 : 보스가 깔아 둔 지속 장판(독 웅덩이·불꽃 길)을 짧게 남긴다
+        function spawnBossPool(kind, x, y, radius, life, dmgMul, en) {
+            if (lingeringPools.length >= 16) lingeringPools.shift();
+            const base = (en && en.dmg) ? en.dmg : 12;
+            lingeringPools.push({
+                kind,
+                owner: en || null,
+                x, y,
+                radius,
+                life, maxLife: life,
+                dmg: Math.max(2, Math.round(base * dmgMul)),
+                tickTimer: 0.25,
+                bubbleAccum: 0,
+                seed: Math.random() * 100
+            });
+        }
+
+        // v3.3.13 : 보스 사망·전투 종료 시 그 보스가 만든 판정과 예약된 연계를 즉시 걷어낸다.
+        //   (사후 피격·유령 연계·얼어붙은 패턴 상태 방지)
+        function clearBossArtifacts(en) {
+            if (!en) return;
+            for (let i = hazardZones.length - 1; i >= 0; i--) {
+                if (hazardZones[i] && hazardZones[i].owner === en) hazardZones.splice(i, 1);
+            }
+            for (let i = lingeringPools.length - 1; i >= 0; i--) {
+                if (lingeringPools[i] && lingeringPools[i].owner === en) lingeringPools.splice(i, 1);
+            }
+            for (let i = bossScythes.length - 1; i >= 0; i--) {
+                if (bossScythes[i] && bossScythes[i].owner === en) bossScythes.splice(i, 1);
+            }
+            if (typeof abyssEchoes !== 'undefined') {
+                for (let i = abyssEchoes.length - 1; i >= 0; i--) {
+                    if (abyssEchoes[i] && abyssEchoes[i].owner === en) abyssEchoes.splice(i, 1);
+                }
+            }
+            // 예약된 연계·상태 초기화
+            en.windupTimer = 0;
+            en.windupAction = null;
+            en.abyssChain = [];
+            en.abyssFollowTimer = 0;
+            en.abyssOrbitTimer = 0;
+            en.abyssOrbitPhase = 'none';
+            en.abyssActionCd = Math.max(en.abyssActionCd || 0, 1.2);
+            if (en.abyssGrabState && en.abyssGrabState !== 'none') {
+                en.abyssGrabState = 'none';
+                en.abyssGrabReachDist = 0;
+                en.abyssGrabbedPlayer = false;
+            }
+            en.dkDarkVolley = null;
+            en.dkDashState = 'none';
+            en.dkSpinAdvanceTimer = 0;
+            en.chimeraPoison = null;
+            en.chimeraTailWhip = null;
+            en.chimeraLeap = null;
+            en.chimeraRicochet = null;
+            en.hydraState = 'idle';
+            en.hydraHeadExt = [0, 0, 0];
+            en.hydraRelay = null;
+            en.skState = 'idle';
+            en.skSpear = null;
+            en.skJump = null;
+            en.skJumpH = 0;
+            en.skRing = null;
+            en.skPillar = null;
+            en.tentState = 'idle';
+            en.tentLashExt = [0, 0];
+            en.tentLashAngles = [0, Math.PI];
+            if (en.tentGrabState && en.tentGrabState !== 'none') {
+                en.tentGrabState = 'none';
+                en.tentGrabLeg = null;
+            }
+            en.frostCast = null;
+            en.frostLance = null;
         }
 
         // ===== v2.5.1 : 샐러맨더킹 착지·삼지창 박힘 공용 충격 연출 =====
@@ -5121,6 +5248,110 @@
                 en.abyssFollowPattern = Math.floor(Math.random() * 3);
                 en.abyssFollowTimer = 0.28;
             });
+        }
+
+        // ===== v3.3.13 : 심연의 군주 환영 교란 순간이동 =====
+        //   순간이동 후 플레이어 좌/우에 진짜 1명 + 보랏빛 가짜 환영 1개가 동시에 출현한다.
+        //   환영이 가짜 전조를 쓰는 사이 본체가 반대편에서 기습한다 (환영은 피해 없음).
+        function abyssEchoSummon(en) {
+            if (!en || en.hp <= 0) return;
+            // 사라지는 연출
+            spawnParticles(en.x, en.y, '#7c3aed', 22, 200);
+            spawnParticles(en.x, en.y, '#e9d5ff', 14, 170);
+            shockwaves.push({ x: en.x, y: en.y, r: 10, maxR: 96, color: '#a855f7', life: 0.28, maxLife: 0.28 });
+            const side = Math.random() < 0.5 ? 1 : -1;
+            const baseAng = Math.atan2(player.y - en.y, player.x - en.x);
+            const perp = baseAng + side * Math.PI * 0.5;
+            const realSpot = bossClampSpot(player.x + Math.cos(perp) * 150, player.y + Math.sin(perp) * 128, 72);
+            const echoSpot = bossClampSpot(player.x - Math.cos(perp) * 150, player.y - Math.sin(perp) * 128, 72);
+            en.x = realSpot.x;
+            en.y = realSpot.y;
+            en.abyssTpFlash = 0.6;
+            spawnParticles(en.x, en.y, '#c084fc', 24, 210);
+            spawnParticles(en.x, en.y, '#e9d5ff', 16, 180);
+            shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 120, color: '#c084fc', life: 0.32, maxLife: 0.32 });
+            // 가짜 환영 — 반투명 보랏빛, 가짜 전조만 쓰고 흩어진다
+            abyssEchoes.push({
+                owner: en,
+                x: echoSpot.x,
+                y: echoSpot.y,
+                face: Math.atan2(player.y - echoSpot.y, player.x - echoSpot.x),
+                life: 2.1,
+                maxLife: 2.1,
+                phase: 'windup',
+                t: 0.58
+            });
+            spawnParticles(echoSpot.x, echoSpot.y, '#7c3aed', 18, 180);
+            // 본체는 0.62초 침잠한 뒤 반대편에서 돌진 기습
+            en.abyssRush = { phase: 'charge', t: 0.62, ang: baseAng, hit: false, dashT: 0 };
+            en.abyssActionCd = 3.6;
+            en.abyssTpCd = 6.5;
+            try { playSound('magic'); } catch (e) {}
+        }
+
+        function updateAbyssRush(en, dt, rate) {
+            const R = en.abyssRush;
+            if (!R) return;
+            en.vx = 0;
+            en.vy = 0;
+            if (R.phase === 'charge') {
+                R.t -= dt * rate;
+                if (Math.random() < 0.8) {
+                    const a = Math.random() * Math.PI * 2;
+                    const rr = 18 + Math.random() * 30;
+                    spawnParticles(en.x + Math.cos(a) * rr, en.y - 10 + Math.sin(a) * rr * 0.7, Math.random() < 0.5 ? '#7c3aed' : '#67e8f9', 1, 70);
+                }
+                if (R.t <= 0) {
+                    R.phase = 'dash';
+                    R.t = 0.32;
+                    R.ang = Math.atan2(player.y - en.y, player.x - en.x);
+                    R.hit = false;
+                    startAttackTelegraph(en, 0.2);
+                    slashEffects.push({ x: en.x, y: en.y, angle: R.ang, radius: 96, life: 0.18, maxLife: 0.18, color: '#c084fc', width: 14, arcHalf: Math.PI / 3 });
+                    try { playSound('slash'); } catch (e) {}
+                }
+                return;
+            }
+            // dash — 반대편에서 빠르게 파고든다
+            R.t -= dt * rate;
+            en.x += Math.cos(R.ang) * 880 * dt * rate;
+            en.y += Math.sin(R.ang) * 880 * dt * rate;
+            en.x = Math.max(40, Math.min(WORLD_WIDTH - 40, en.x));
+            en.y = Math.max(40, Math.min(WORLD_HEIGHT - 40, en.y));
+            if (Math.random() < 0.9) spawnParticles(en.x, en.y, Math.random() < 0.5 ? '#7c3aed' : '#a855f7', 2, 130);
+            if (!R.hit && Math.hypot(player.x - en.x, player.y - en.y) <= 94) {
+                R.hit = true;
+                damagePlayer(Math.round(en.dmg * 1.05), en.x, en.y);
+                shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 104, color: '#c084fc', life: 0.26, maxLife: 0.26 });
+                screenShake = Math.max(screenShake, 9);
+            }
+            if (R.t <= 0) {
+                en.abyssRush = null;
+                en.abyssActionCd = Math.max(en.abyssActionCd || 0, 2.6);
+            }
+        }
+
+        // 환영 업데이트 — 가짜 전조가 끝나면 보랏빛으로 흩어진다 (피해 없음)
+        function updateAbyssEchoes(dt) {
+            for (let i = abyssEchoes.length - 1; i >= 0; i--) {
+                const ec = abyssEchoes[i];
+                ec.life -= dt;
+                if (ec.phase === 'windup') {
+                    ec.t -= dt;
+                    if (Math.random() < 0.7) {
+                        const a = Math.random() * Math.PI * 2;
+                        const rr = 22 + Math.random() * 46;
+                        spawnParticles(ec.x + Math.cos(a) * rr, ec.y - 12 + Math.sin(a) * rr * 0.7, Math.random() < 0.5 ? '#7c3aed' : '#c084fc', 1, 55);
+                    }
+                    if (ec.t <= 0) {
+                        ec.phase = 'fake';
+                        shockwaves.push({ x: ec.x, y: ec.y, r: 10, maxR: 156, color: '#7c3aed', life: 0.3, maxLife: 0.3 });
+                        spawnParticles(ec.x, ec.y, '#7c3aed', 16, 180);
+                        try { playSound('magic'); } catch (e) {}
+                    }
+                }
+                if (ec.life <= 0) abyssEchoes.splice(i, 1);
+            }
         }
 
         // v3.0.1 : 공허 순간이동 직후 즉각 후속 공격 연계
@@ -5576,7 +5807,8 @@
 
             // ---- 다리 5개 : 긴 다리 2(좌우) + 짧은 다리 3(가운데) ----
             const spinActive = state === 'spin_charge';
-            const lashStrike = (state === 'lash_strike' || state === 'lash_recover');
+            const lashStrike = (state === 'lash_strike' || state === 'lash_recover'
+                || state === 'tent_sweep' || state === 'tent_cross'); // v3.3.13 : 순차 쓸기 · 교차 협공도 뻗은 다리를 그린다
             const rootX = cx;
             const baseAngles = [
                 Math.PI * 0.5 - 0.78,
@@ -6153,6 +6385,7 @@
         let darkSlashes = [];       // v2.10.0 : 데스나이트 3갈래 3속도 어둠 검기
         let iceWalls = [];           // 서리여왕 소환 얼음벽 (이동 방해 장애물)
         let abyssThrowTrails = [];   // 심연의 군주 잡기 투척 궤적/잔상
+        let abyssEchoes = [];        // v3.3.13 : 심연의 군주 환영 교란 — 본체와 반대편에 서는 보랏빛 가짜 환영
         let particles = [];
         let floorPixelRemains = [];
         let slashEffects = [];
@@ -8536,6 +8769,7 @@
         }
 
         function clearAllEnemies(silent) {
+            enemies.forEach((en) => { if (en && en.isBoss) clearBossArtifacts(en); });
             enemies = [];
             enemyProjectiles = [];
             hazardZones = [];
@@ -8548,6 +8782,7 @@
             frostIceWaves = [];
             darkSlashes = [];
             abyssThrowTrails = [];
+            abyssEchoes = [];
             iceWalls = [];
             player.tentGrabTimer = 0;
             if (!silent) addFloatingText(player.x, player.y - 45, '모든 적 제거됨', '#94a3b8');
@@ -9813,7 +10048,8 @@
         //   시차 0 / 55 / 110ms — 1·2타는 넉백 0이라 적이 밀리지 않고, 3타에만 기존 넉백이 들어간다.
         //   v3.3.12 : 3연타 전체 경직 0(몹이 굳지 않고 계속 파고든다) · 1·2타 히트스톱 0 · 막타 히트스톱 0.025초
         function rapierThrustCombo(x, y, angle, length, hitLen, halfWidth, baseDmg, finalKnockback, color) {
-            const hitMults = [0.26, 0.39, 0.65];
+            // v3.3.13 : 3연타 총합 1.3배([0.26,0.39,0.65]) → 1.1배([0.22,0.33,0.55])
+            const hitMults = [0.22, 0.33, 0.55];
             const delays = [0, 55, 110];
             const last = delays.length - 1;
             // v3.3.5 : 조준 보정 ON이면 1타에서 맞춘 타겟을 기억해 3연타를 한 놈에게 집중한다
@@ -9850,7 +10086,8 @@
                     playSound('slash', { weapon: 'rapier', comboIdx: i });
                     // v3.3.12 : 1·2·3타 모두 경직 0 (몹이 얼거나 밀리지 않고 뚫고 들어온다)
                     //   1·2타는 히트스톱도 0 — 세계가 매 타 멈춰 몹이 얼어붙은 듯 보이던 원인을 없앤다. 막타만 0.025초
-                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0, { weapon: 'rapier', comboIdx: i, staggerMult: 0, hitStopMult: i === last ? 0.5 : 0 });
+                    // v3.3.13 : 1·2타는 치명타 없는 일반 타격(noCrit), 3타 막타만 치명타 확률 적용
+                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0, { weapon: 'rapier', comboIdx: i, staggerMult: 0, hitStopMult: i === last ? 0.5 : 0, noCrit: i < last });
                     if (i === last) screenShake = Math.max(screenShake, 3);
                 };
                 if (delay > 0) setTimeout(fire, delay);
@@ -9865,10 +10102,11 @@
             // v2.9.0 : 광전사 대검 3.25배(0.28 → 약 0.91초)
             // v3.3.11 : 전투 해머 3.8배 → 4.6배(0.28 → 약 1.29초) — 대검(0.91초)과 체감 차이가 확실한 묵직한 한 방
             // v3.3.12 : 레이피어 1.45배(0.28 → 약 0.406초) — 3연타(0.11초) 뒤 몹이 접근할 틈을 남긴다
+            // v3.3.13 : 레이피어 2.0배(0.28 → 0.560초) — 기본검 0.28초와 대검 0.91초의 중간 지점
             const wk = equipWeaponKey();
             if (wk === 'greatsword') atkCd *= 3.25;
             if (wk === 'war_hammer') atkCd *= 4.6;
-            if (wk === 'rapier') atkCd *= 1.45;
+            if (wk === 'rapier') atkCd *= 2.0;
             return Math.max(0.10, atkCd);
         }
 
@@ -10076,7 +10314,7 @@
                     });
                 } else if (weaponKey === 'rapier') {
                     // v3.0.5 : 휘두름(부채꼴 slashEffects)을 완전히 걷어냈다 — 대시 공격도 순수 직선 다중 침 찌르기만 남긴다.
-                    //          피해는 3연타(합 1.3배)로 나뉘고, 1·2타는 넉백 0이라 밀리지 않고 3타까지 그 자리에서 맞는다.
+                    //          피해는 3연타(합 1.1배, v3.3.13)로 나뉘고, 1·2타는 넉백 0이라 밀리지 않고 3타까지 그 자리에서 맞는다.
                     // v3.3.12 : 막타 넉백 250 → 120 (몹이 멀리 밀려나 접근하지 못하던 것 완화)
                     rapierThrustCombo(player.x, player.y, player.swingAngle, 132, 128, 18, dmg, 120, '#34d399');
                     shockwaves.push({ x: startX, y: startY, r: 8, maxR: 58, color: '#34d399', life: 0.2, maxLife: 0.2 });
@@ -10134,7 +10372,7 @@
                     dmg, knockback: 320, power: 7
                 });
             } else if (weaponKey === 'rapier') {
-                // v3.3.9 : 3연타 합계 1.3배(0.26/0.39/0.65). 1·2타 넉백 0 → 3타에만 넉백이 들어간다.
+                // v3.3.13 : 3연타 합계 1.1배(0.22/0.33/0.55). 1·2타 넉백 0·noCrit, 3타에만 넉백·치명타가 들어간다.
                 // v3.3.12 : 3타 넉백 140 → 75 (밀려나지 않고 붙어서 압박하게)
                 rapierThrustCombo(player.x, player.y, player.swingAngle, 116, 110, 17, dmg, 75, fx.color);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 40, player.y + Math.sin(player.swingAngle) * 40, fx.color, 12, 190);
@@ -10410,7 +10648,12 @@
                 const perp = Math.abs(-dx * uy + dy * ux);
                 if (along >= -8 && along <= length + en.radius && perp <= halfWidth + en.radius) {
                     // v3.3.11 : 타격별 경직 배율을 damageEnemy 까지 그대로 넘긴다 (레이피어 3연타 등)
-                    damageEnemy(en, damage, knockback, ox, oy, { kind: 'hit', staggerMult: (opts && typeof opts.staggerMult === 'number') ? opts.staggerMult : 1 });
+                    damageEnemy(en, damage, knockback, ox, oy, {
+                        kind: 'hit',
+                        staggerMult: (opts && typeof opts.staggerMult === 'number') ? opts.staggerMult : 1,
+                        // v3.3.13 : 레이피어 1·2타처럼 치명타를 막는 타격은 noCrit 을 그대로 넘긴다
+                        noCrit: !!(opts && opts.noCrit)
+                    });
                     hitAny = true;
                 }
             });
@@ -10487,7 +10730,8 @@
             // v2.1 : 콤보가 쌓이면 치명타 확률이 소소하게 오른다(최대 +8%)
             const comboCrit = Math.min(0.08, Math.max(0, comboCount - 2) * 0.002);
             const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + getCommonPassiveLv('cp3') * 0.01 + comboCrit);
-            const isCrit = Math.random() < critChance;
+            // v3.3.13 : opts.noCrit 이면 치명타 판정을 아예 돌리지 않는다 (레이피어 1·2타 등)
+            const isCrit = (opts && opts.noCrit) ? false : (Math.random() < critChance);
             const finalDmg = isCrit ? Math.round(hitDmg * 1.75) : hitDmg;
             let hpDmg = finalDmg;
             if (en.shield > 0) {
@@ -10706,6 +10950,25 @@
                 tentGrabHoldY: 0,
                 tentPatternIdx: 0,
                 lastPattern: -1, // v2.1.1 : 직전에 쓴 공격 패턴(무작위 선택에서 연속 중복 방지)
+                prevPattern: -1, // v3.3.13 : 그 전에 쓴 패턴 — A→B→A→B 왕복을 줄이는 가중치 기준
+                // v3.3.13 : 신규 보스 패턴 상태
+                chimeraLeap: null,
+                chimeraLeapH: 0,
+                chimeraRicochet: null,
+                chimeraRicochetCd: 0,
+                chimeraRecover: 0,
+                hydraRelay: null,
+                hydraBreathAngles: null,
+                hydraBreathCd: 0,
+                hydraBreathPoolT: 0,
+                dkWaveSlam: null,
+                dkRush: null,
+                frostCast: null,
+                frostLance: null,
+                skRing: null,
+                skPillar: null,
+                tentSeq: null,
+                abyssRush: null,
                 tentActionCd: 2.4,
                 tentState: 'idle',
                 tentTimer: 0,
@@ -10865,12 +11128,383 @@
             playSound('magic');
             P.shots++;
             P.cd = 0.34 + Math.random() * 0.05;
-            if (P.shots >= 3) en.chimeraPoison = null;
+            if (P.shots >= 3) {
+                en.chimeraPoison = null;
+                // v3.3.13 : 독탄을 흘리고 거리를 벌린 상대에게는 한 박자 쉬고 사선 튕김 급습으로 파고든다
+                const pdAfter = Math.hypot(player.x - en.x, player.y - en.y);
+                if (pdAfter > 190 && (en.chimeraRicochetCd || 0) <= 0) {
+                    en.chimeraRicochet = { phase: 'pause', t: 0.22, angle: 0 };
+                    en.chimeraRicochetCd = 9.0;
+                    en.chimeraActionCd = Math.max(en.chimeraActionCd || 0, 1.4);
+                }
+            }
         }
 
         // ===== v3.0.5 : 데스나이트 어둠 검기 3연발 =====
         //   예전에는 전조 한 번에 세 갈래를 한꺼번에 뿌렸다. 이제는 한 발씩 —
         //   발사 직전마다 플레이어의 '지금' 위치로 조준을 새로 잡고, 대낫을 휘두르는 모션과 함께 날린다.
+        // ===== v3.3.13 : 키메라 도약 포효 & 독 착지 =====
+        //   날개를 편 0.5초 전조 → 플레이어 근처로 포물선 도약 → 착지 충격파 + 2.5초 독 웅덩이 → 0.5초 후딜
+        function updateChimeraLeap(en, dt, rate) {
+            const L = en.chimeraLeap;
+            if (!L) return;
+            if (L.phase === 'windup') {
+                L.t -= dt * rate;
+                if (Math.random() < 0.95) {
+                    const sa = Math.random() * Math.PI * 2;
+                    const rr = 26 + Math.random() * 46;
+                    emitSpark(en.x + Math.cos(sa) * rr, en.y - 18 + Math.sin(sa) * rr * 0.6,
+                        -Math.cos(sa) * 30, -Math.sin(sa) * 26 - 60,
+                        Math.random() < 0.5 ? '#a3e635' : '#fbbf24', 0.26 + Math.random() * 0.22, 3);
+                }
+                if (L.t <= 0) {
+                    const c = bossClampSpot(player.x, player.y, 58);
+                    L.phase = 'leap';
+                    L.t = 0;
+                    L.dur = 0.42;
+                    L.sx = en.x; L.sy = en.y;
+                    L.tx = c.x; L.ty = c.y;
+                    shockwaves.push({ x: en.x, y: en.y + 12, r: 12, maxR: 96, color: '#a3e635', life: 0.3, maxLife: 0.3 });
+                    spawnParticles(en.x, en.y + 10, '#a3e635', 14, 180);
+                    try { playSound('heavy'); } catch (e) {}
+                    screenShake = Math.max(screenShake, 5);
+                }
+                return;
+            }
+            L.t += dt * rate;
+            const prog = Math.min(1, L.t / L.dur);
+            en.x = L.sx + (L.tx - L.sx) * prog;
+            en.y = L.sy + (L.ty - L.sy) * prog;
+            en.chimeraLeapH = Math.sin(prog * Math.PI);
+            if (Math.random() < 0.9) {
+                spawnParticles(en.x, en.y + 18 - en.chimeraLeapH * 22, Math.random() < 0.5 ? '#fbbf24' : '#a3e635', 2, 90);
+            }
+            if (prog >= 1) {
+                en.chimeraLeapH = 0;
+                en.chimeraLeap = null;
+                en.chimeraRecover = 0.5;
+                const land = bossClampSpot(en.x, en.y, 46);
+                en.x = land.x; en.y = land.y;
+                // 착지 충격파
+                shockwaves.push({ x: en.x, y: en.y + 10, r: 18, maxR: 128, color: '#fbbf24', life: 0.32, maxLife: 0.32 });
+                shockwaves.push({ x: en.x, y: en.y + 10, r: 10, maxR: 74, color: '#a3e635', life: 0.24, maxLife: 0.24 });
+                spawnParticles(en.x, en.y + 12, '#a3e635', 20, 210, { groundY: en.y + 16, bounces: 1 });
+                spawnParticles(en.x, en.y + 12, '#fbbf24', 14, 180);
+                // 2.5초 남는 작은 독 웅덩이
+                spawnBossPool('poison', en.x, en.y + 8, 62, 2.5, 0.22, en);
+                try { playSound('heavy'); } catch (e) {}
+                screenShake = Math.max(screenShake, 10);
+                if (Math.hypot(player.x - en.x, player.y - en.y) <= 118) {
+                    const hpB = player.hp;
+                    damagePlayer(Math.round(en.dmg * 0.9), en.x, en.y);
+                    if (player.hp < hpB) {
+                        player.poisonTimer = Math.max(player.poisonTimer, 2.6);
+                        player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
+                    }
+                }
+            }
+        }
+
+        // ===== v3.3.13 : 키메라 사선 튕김 급습 =====
+        //   독탄을 흘리고 거리를 벌리면 한 박자 쉬고 사선 각도로 튕기듯 날아든다 — 8방향 대각선으로 흘리면 피할 수 있다
+        function updateChimeraRicochet(en, dt, rate) {
+            const R = en.chimeraRicochet;
+            if (!R) return;
+            if (R.phase === 'pause') {
+                R.t -= dt * rate;
+                if (Math.random() < 0.6) spawnParticles(en.x + (Math.random() - 0.5) * 44, en.y + 14, '#a3e635', 1, 55);
+                if (R.t <= 0) {
+                    const base = Math.atan2(player.y - en.y, player.x - en.x);
+                    const side = Math.random() < 0.5 ? 1 : -1;
+                    R.angle = base + side * (0.62 + Math.random() * 0.2);
+                    R.phase = 'windup';
+                    R.t = 0.32;
+                    startAttackTelegraph(en, 0.32);
+                    for (let q = 0; q < 16; q++) {
+                        const dd = 30 + Math.random() * 150;
+                        emitSpark(en.x + Math.cos(R.angle) * dd, en.y + Math.sin(R.angle) * dd * 0.7,
+                            Math.cos(R.angle) * 90, Math.sin(R.angle) * 60 - 30,
+                            q % 2 ? '#a3e635' : '#ecfccb', 0.24 + Math.random() * 0.2, 3);
+                    }
+                    try { playSound('rumble'); } catch (e) {}
+                }
+                return;
+            }
+            R.t -= dt * rate;
+            if (R.t <= 0) {
+                en.chimeraRicochet = null;
+                en.chimeraLungeTimer = 0.42;
+                en.chimeraLungeVx = Math.cos(R.angle) * 700;
+                en.chimeraLungeVy = Math.sin(R.angle) * 700;
+                en.chimeraLungeBounce = true;
+                shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 78, color: '#a3e635', life: 0.26, maxLife: 0.26 });
+                try { playSound('slash'); } catch (e) {}
+            }
+        }
+
+        // ===== v3.3.13 : 데스나이트 3단 파동 참격 =====
+        //   안쪽 부채꼴 → 중간 고리 → 바깥 부채꼴로 범위가 순차 확장한다.
+        //   안으로 파고들거나(고리 비기) 바깥으로 빠지는(부채꼴 밖으로 횡이동) 판단을 요구한다.
+        function updateDeathKnightWaveSlam(en, dt, rate) {
+            const W = en.dkWaveSlam;
+            if (!W) return;
+            if (W.phase === 'windup') {
+                W.t -= dt * rate;
+                if (Math.random() < 0.9) {
+                    // 낫을 땅에 끌며 긁는 불티
+                    const a = W.baseAng + (Math.random() - 0.5) * 1.6;
+                    const rr = 30 + Math.random() * 60;
+                    emitSpark(en.x + Math.cos(a) * rr, en.y + 22 + Math.random() * 6,
+                        Math.cos(a) * 90, -40 - Math.random() * 60,
+                        Math.random() < 0.5 ? '#f43f5e' : '#fda4af', 0.26, 3);
+                }
+                if (W.t <= 0) {
+                    W.phase = 'waves';
+                    W.t = 0.9;
+                    W.cd = 0;
+                    W.step = 0;
+                    try { playSound('heavy'); } catch (e) {}
+                    screenShake = Math.max(screenShake, 7);
+                }
+                return;
+            }
+            if (W.phase === 'waves') {
+                W.t -= dt * rate;
+                W.cd -= dt * rate;
+                if (W.cd <= 0 && W.step < 3) {
+                    W.cd = 0.19;
+                    const sa = W.baseAng;
+                    const pd = Math.hypot(player.x - en.x, player.y - en.y);
+                    let dA = Math.atan2(player.y - en.y, player.x - en.x) - sa;
+                    while (dA > Math.PI) dA -= Math.PI * 2;
+                    while (dA < -Math.PI) dA += Math.PI * 2;
+                    if (W.step === 0) {
+                        // 1단 — 안쪽 부채꼴 (반경 122, 반각 58°)
+                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 122, life: 0.26, maxLife: 0.26, color: '#e2e8f0', width: 20, arcHalf: 58 * Math.PI / 180 });
+                        shockwaves.push({ x: en.x, y: en.y, r: 16, maxR: 122, color: '#f43f5e', life: 0.26, maxLife: 0.26 });
+                        spawnParticles(en.x + Math.cos(sa) * 70, en.y + Math.sin(sa) * 70, '#fda4af', 12, 170);
+                        if (pd <= 122 && Math.abs(dA) <= 58 * Math.PI / 180) damagePlayer(Math.round(en.dmg * 0.9), en.x, en.y);
+                        else tryJustDodge();
+                        try { playSound('slash'); } catch (e) {}
+                    } else if (W.step === 1) {
+                        // 2단 — 중간 고리 (190 ± 58) : 안쪽·바깥 모두 빈 고리
+                        shockwaves.push({ x: en.x, y: en.y, r: 132, maxR: 248, color: '#f43f5e', life: 0.3, maxLife: 0.3 });
+                        for (let k = 0; k < 26; k++) {
+                            const ka = Math.random() * Math.PI * 2;
+                            const kr = 150 + Math.random() * 98;
+                            spawnParticles(en.x + Math.cos(ka) * kr, en.y + Math.sin(ka) * kr * 0.85, Math.random() < 0.5 ? '#f43f5e' : '#fda4af', 1, 150);
+                        }
+                        if (Math.abs(pd - 190) <= 58) damagePlayer(Math.round(en.dmg * 0.95), en.x, en.y);
+                        else tryJustDodge();
+                        try { playSound('slash'); } catch (e) {}
+                    } else {
+                        // 3단 — 바깥 부채꼴 (반경 315, 반각 52°)
+                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 315, life: 0.3, maxLife: 0.3, color: '#f43f5e', width: 24, arcHalf: 52 * Math.PI / 180 });
+                        shockwaves.push({ x: en.x, y: en.y, r: 20, maxR: 315, color: '#f43f5e', life: 0.34, maxLife: 0.34 });
+                        for (let k = 0; k < 20; k++) {
+                            const ka = sa + (Math.random() - 0.5) * (104 * Math.PI / 180);
+                            const kr = 150 + Math.random() * 160;
+                            spawnParticles(en.x + Math.cos(ka) * kr, en.y + Math.sin(ka) * kr * 0.85, Math.random() < 0.5 ? '#c084fc' : '#fda4af', 1, 170);
+                        }
+                        if (pd <= 315 && Math.abs(dA) <= 52 * Math.PI / 180) damagePlayer(Math.round(en.dmg * 1.0), en.x, en.y);
+                        else tryJustDodge();
+                        try { playSound('heavy'); } catch (e) {}
+                        screenShake = Math.max(screenShake, 9);
+                    }
+                    W.step++;
+                }
+                if (W.t <= 0) {
+                    W.phase = 'recover';
+                    W.t = 0.6;   // 후딜 — 반격 기회
+                }
+                return;
+            }
+            // recover
+            W.t -= dt * rate;
+            if (W.t <= 0) en.dkWaveSlam = null;
+        }
+
+        // ===== v3.3.13 : 데스나이트 경로 봉쇄 낫 + 중앙 돌진 =====
+        function updateDeathKnightBlockRush(en, dt, rate) {
+            const R = en.dkRush;
+            if (!R) return;
+            R.t -= dt * rate;
+            if (!R.fired && R.t <= 0.34) {
+                R.fired = true;
+                const aimNow = Math.atan2(player.y - en.y, player.x - en.x);
+                en.dkRaiseTimer = 0.3;
+                startEnemyWindup(en, 0.3, () => {
+                    if (en.hp <= 0 || !en.dkRush) return;
+                    en.dkDashState = 'dash';
+                    en.dkDashTimer = 0.34;
+                    en.dkDashAngle = aimNow;
+                    en.dkDashHit = false;
+                    slashEffects.push({ x: en.x, y: en.y, angle: aimNow, radius: 92, life: 0.18, maxLife: 0.18, color: '#f43f5e', width: 12, arcHalf: Math.PI / 3 });
+                    try { playSound('heavy'); } catch (e) {}
+                });
+            }
+            if (R.t <= 0) {
+                en.dkRush = null;
+                en.dkDashState = (en.dkDashState === 'dash') ? 'dash' : (en.dkDashState || 'none');
+            }
+        }
+
+        // ===== v3.3.13 : 서리여왕 패턴 실행 =====
+        //   전조가 끝난 순간에 불린다. 기존 3패턴 + 신규 2패턴(빙결 포위 · 엇박자 서리 창)을 모두 여기서 처리한다.
+        function frostQueenCastStep(en, kind, FC) {
+            if (!en || en.hp <= 0) return;
+            const aimA = Math.atan2(player.y - en.y, player.x - en.x);
+            if (kind === 0) {
+                // 1 : 플레이어 방향 90° 콘 얼음파도
+                const count = 5;
+                const coneAngle = Math.PI * 0.5;
+                for (let k = 0; k < count; k++) {
+                    const frac = count > 1 ? (k / (count - 1)) - 0.5 : 0;
+                    const ang = aimA + frac * coneAngle;
+                    frostIceWaves.push({
+                        x: en.x + Math.cos(ang) * 32,
+                        y: en.y + Math.sin(ang) * 32,
+                        vx: Math.cos(ang) * 265,
+                        vy: Math.sin(ang) * 265,
+                        angle: ang,
+                        radius: 20,
+                        dmg: Math.round(en.dmg * 0.8),
+                        life: 1.75,
+                        hitCd: 0
+                    });
+                }
+                shockwaves.push({ x: en.x, y: en.y, r: 10, maxR: 95, color: '#38bdf8', life: 0.24, maxLife: 0.24 });
+                spawnParticles(en.x, en.y, '#bae6fd', 12, 150);
+                try { playSound('magic'); } catch (e) {}
+            } else if (kind === 1) {
+                // 2 : 블리자드 다발 — 하늘에서 떨어지는 서리 기둥이 그대로 전조
+                for (let b = 0; b < 7; b++) {
+                    const bx = b === 0
+                        ? player.x + (Math.random() - 0.5) * 90
+                        : player.x + (Math.random() - 0.5) * 440;
+                    const by = b === 0
+                        ? player.y + (Math.random() - 0.5) * 90
+                        : player.y + (Math.random() - 0.5) * 340;
+                    hazardZones.push({
+                        type: 'blizzard',
+                        owner: en,
+                        x: Math.max(40, Math.min(WORLD_WIDTH - 40, bx)),
+                        y: Math.max(40, Math.min(WORLD_HEIGHT - 40, by)),
+                        radius: 108,
+                        timer: 0.95,
+                        maxTimer: 0.95,
+                        dmg: Math.round(en.dmg * 0.85)
+                    });
+                }
+                try { playSound('magic'); } catch (e) {}
+            } else if (kind === 2) {
+                // 3 : 얼음벽 4개로 이동 방해
+                let placed = 0;
+                for (let attempt = 0; attempt < 16 && placed < 4; attempt++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const rad = 95 + Math.random() * 190;
+                    const wx = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x + Math.cos(ang) * rad));
+                    const wy = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y + Math.sin(ang) * rad));
+                    if (Math.hypot(wx - player.x, wy - player.y) < 58) continue;
+                    const horizontal = Math.random() < 0.5;
+                    iceWalls.push({
+                        x: wx,
+                        y: wy,
+                        w: horizontal ? 96 : 34,
+                        h: horizontal ? 34 : 96,
+                        hp: 45,
+                        maxHp: 45,
+                        flash: 0,
+                        life: 5.5,
+                        maxLife: 5.5,
+                        spawnAnim: 0
+                    });
+                    shockwaves.push({ x: wx, y: wy, r: 6, maxR: 54, color: '#bae6fd', life: 0.25, maxLife: 0.25 });
+                    spawnParticles(wx, wy, '#e0f2fe', 10, 120);
+                    placed++;
+                }
+                try { playSound('heavy'); } catch (e) {}
+            } else if (kind === 3) {
+                // 4 (v3.3.13) : 빙결 포위 → 중앙 블리자드
+                //   플레이어 주변 3면만 얼음벽으로 막고 탈출구 1면을 열어 둔 뒤, 그 안에 대형 블리자드를 예고한다
+                const gapIdx = Math.floor(Math.random() * 4);
+                const dirs = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+                dirs.forEach((d, i) => {
+                    const wx = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x + Math.cos(d) * 128));
+                    const wy = Math.max(40, Math.min(WORLD_HEIGHT - 40, player.y + Math.sin(d) * 128));
+                    if (i === gapIdx) {
+                        // 열린 1면 — 문가 가장자리에만 서리 결정이 떨린다
+                        for (let q = 0; q < 8; q++) {
+                            const off = (q < 4 ? -1 : 1) * 74;
+                            spawnParticles(wx + Math.cos(d + Math.PI / 2) * off, wy + Math.sin(d + Math.PI / 2) * off,
+                                Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc', 1, 45);
+                        }
+                        return;
+                    }
+                    const horiz = (i % 2 === 0);
+                    iceWalls.push({
+                        x: wx,
+                        y: wy,
+                        w: horiz ? 156 : 34,
+                        h: horiz ? 34 : 156,
+                        hp: 45,
+                        maxHp: 45,
+                        flash: 0,
+                        life: 5.0,
+                        maxLife: 5.0,
+                        spawnAnim: 0
+                    });
+                    shockwaves.push({ x: wx, y: wy, r: 6, maxR: 60, color: '#bae6fd', life: 0.25, maxLife: 0.25 });
+                    spawnParticles(wx, wy, '#e0f2fe', 8, 110);
+                });
+                // 그 안에 0.9초 뒤 큰 블리자드 (열린 1면으로 빠져나가거나 벽을 부순다)
+                hazardZones.push({
+                    type: 'blizzard',
+                    owner: en,
+                    x: Math.max(50, Math.min(WORLD_WIDTH - 50, player.x)),
+                    y: Math.max(50, Math.min(WORLD_HEIGHT - 50, player.y)),
+                    radius: 134,
+                    timer: 1.35,
+                    maxTimer: 1.35,
+                    dmg: Math.round(en.dmg * 0.95)
+                });
+                try { playSound('heavy'); } catch (e) {}
+                screenShake = Math.max(screenShake, 6);
+            } else if (kind === 4) {
+                // 5 (v3.3.13) : 엇박자 서리 창 — 십자(+) 4방 지금 → 0.4초 뒤 X자 4방
+                frostQueenIceLanceVolley(en, 'plus', aimA);
+                en.frostLance = { t: 0.4, base: aimA };
+            }
+        }
+
+        // 서리 창 4방 발사 — set : 'plus'(+자) | 'x'(X자)
+        function frostQueenIceLanceVolley(en, set, base) {
+            if (!en || en.hp <= 0) return;
+            const offs = set === 'x'
+                ? [Math.PI / 4, Math.PI * 3 / 4, Math.PI * 5 / 4, Math.PI * 7 / 4]
+                : [0, Math.PI / 2, Math.PI, Math.PI * 3 / 2];
+            offs.forEach((o) => {
+                const a = (base || 0) + o;
+                enemyProjectiles.push({
+                    x: en.x + Math.cos(a) * 38,
+                    y: en.y + Math.sin(a) * 38,
+                    vx: Math.cos(a) * 335,
+                    vy: Math.sin(a) * 335,
+                    radius: 9,
+                    dmg: Math.max(1, Math.round(en.dmg * 0.7)),
+                    life: 1.9,
+                    color: '#7dd3fc',
+                    applyFrost: true
+                });
+                for (let q = 0; q < 6; q++) {
+                    spawnParticles(en.x + Math.cos(a) * (40 + q * 12), en.y + Math.sin(a) * (40 + q * 12),
+                        Math.random() < 0.5 ? '#e0f2fe' : '#38bdf8', 1, 60);
+                }
+            });
+            try { playSound('magic'); } catch (e) {}
+            screenShake = Math.max(screenShake, 4);
+        }
+
         function updateDeathKnightDarkVolley(en, dt, rate) {
             const V = en.dkDarkVolley;
             if (!V) return;
@@ -11060,6 +11694,23 @@
         }
         // 뻗어 있는 다리에 플레이어가 닿았는지 매 프레임 검사한다.
         // 실제로 감겼을 때만 en.tentLashHit을 잠그므로, 처음 뻗는 순간을 피해도 계속 맞을 수 있다(패턴당 최대 1회 피격).
+        // v3.3.13 : 순차 쓸기·교차 협공에서 다리 하나의 판정 (감기는 대신 피해만)
+        function tentacleSingleLegHit(en, ang, ext) {
+            if ((player.tentGrabTimer || 0) > 0) return false;
+            const pts = tentacleLashPoints(en, ang, LASH_REACH * ext, 0.02 + 0.36 * ext * ext, 0);
+            for (let s = 0; s < pts.length; s++) {
+                const p = pts[s];
+                const rr = p.half + 16;
+                const ddx = player.x - p.x, ddy = player.y - p.y;
+                if (ddx * ddx + ddy * ddy <= rr * rr) {
+                    if (player.invuln > 0) { tryJustDodge(); return false; }
+                    damagePlayer(Math.round(en.dmg * 0.9), en.x, en.y);
+                    return true;
+                }
+            }
+            return false;
+        }
+
         function checkTentacleLashHit(en) {
             if (en.tentLashHit) return;
             if ((player.tentGrabTimer || 0) > 0) return; // 이미 감김·던짐 중
@@ -15172,6 +15823,10 @@
                             player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
                             addFloatingText(player.x, player.y - 38, '☠️ 중독!', '#a3e635');
                         }
+                        if (ep.applyFrost) {
+                            // v3.3.13 : 서리 창 — 맞으면 잠시 발이 얼어 느려진다
+                            player.frostSlowTimer = Math.max(player.frostSlowTimer || 0, 2.2);
+                        }
                         if (ep.applyCurse) {
                             player.curseTimer = Math.max(player.curseTimer, 4.5);
                             addFloatingText(player.x, player.y - 38, '👻 저주! (공격력 -35%)', '#c4b5fd');
@@ -15218,6 +15873,9 @@
                 }
                 if (fp.life <= 0) firePillars.splice(i, 1);
             }
+
+            // v3.3.13 : 심연의 군주 환영 업데이트 (가짜 전조 → 흩어짐)
+            updateAbyssEchoes(dt);
 
             // 보스 장판 (광역기 & 무차별 번개 & 거대 낫 타격범위 전조) 업데이트
             for (let i = hazardZones.length - 1; i >= 0; i--) {
@@ -15269,6 +15927,60 @@
                         });
                         playSound('slash');
                         screenShake = Math.max(screenShake, 7);
+                    } else if (hz.type === 'slam') {
+                        // v3.3.13 : 머리 강타 — 예고된 원형 범위를 내리친다
+                        const col = hz.color || '#a855f7';
+                        shockwaves.push({ x: hz.x, y: hz.y, r: 10, maxR: hz.radius * 1.15, color: col, life: 0.3, maxLife: 0.3 });
+                        shockwaves.push({ x: hz.x, y: hz.y, r: 6, maxR: hz.radius * 0.6, color: hz.color2 || '#ffffff', life: 0.2, maxLife: 0.2 });
+                        spawnParticles(hz.x, hz.y, col, 18, 220, { groundY: hz.y + 10, bounces: 1 });
+                        spawnParticles(hz.x, hz.y, hz.color2 || '#ffffff', 12, 190, { groundY: hz.y + 10, bounces: 1 });
+                        playSound('heavy');
+                        screenShake = Math.max(screenShake, 9);
+                        if (Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + 12) {
+                            damagePlayer(hz.dmg, hz.x, hz.y);
+                        }
+                    } else if (hz.type === 'scythe_wall') {
+                        // v3.3.13 : 경로 봉쇄 낫 — 예고된 두 갈래 날이 지나간다 (가운데 빈 틈이 돌진로)
+                        const reach2 = hz.reach || 260;
+                        const halfW2 = (hz.width || 54) / 2;
+                        slashEffects.push({
+                            x: hz.x, y: hz.y,
+                            angle: hz.angle,
+                            radius: reach2,
+                            life: 0.26, maxLife: 0.26,
+                            color: '#e2e8f0',
+                            width: 26,
+                            arcHalf: 0.06
+                        });
+                        for (let k = 0; k < 16; k++) {
+                            const dd = (k / 16) * reach2;
+                            const bxp = hz.x + Math.cos(hz.angle) * dd;
+                            const byp = hz.y + Math.sin(hz.angle) * dd;
+                            spawnParticles(bxp, byp, Math.random() < 0.5 ? '#f43f5e' : '#e2e8f0', 1, 90);
+                        }
+                        playSound('slash');
+                        screenShake = Math.max(screenShake, 6);
+                        // 선분 판정
+                        const vx2 = Math.cos(hz.angle), vy2 = Math.sin(hz.angle);
+                        const tproj = Math.max(0, Math.min(reach2, (player.x - hz.x) * vx2 + (player.y - hz.y) * vy2));
+                        const cx2 = hz.x + vx2 * tproj;
+                        const cy2 = hz.y + vy2 * tproj;
+                        if (Math.hypot(player.x - cx2, player.y - cy2) <= halfW2 + 12) {
+                            damagePlayer(hz.dmg || 26, hz.x, hz.y);
+                        }
+                    } else if (hz.type === 'donut') {
+                        // v3.3.13 : 공허 반전 폭발의 고리 — 안쪽이 빈 도넛 형태로 터짐
+                        const ir = hz.innerR || 0;
+                        const orr = hz.outerR || 260;
+                        shockwaves.push({ x: hz.x, y: hz.y, r: ir, maxR: orr, color: hz.color || '#c084fc', life: 0.34, maxLife: 0.34 });
+                        spawnParticles(hz.x, hz.y, hz.color || '#c084fc', 20, 240);
+                        spawnParticles(hz.x, hz.y, '#e9d5ff', 14, 210);
+                        playSound('heavy');
+                        screenShake = Math.max(screenShake, 10);
+                        const pd = Math.hypot(player.x - hz.x, player.y - hz.y);
+                        if (pd >= ir - 12 && pd <= orr + 12) {
+                            damagePlayer(hz.dmg || 26, hz.x, hz.y);
+                        }
                     }
                     hazardZones.splice(i, 1);
                 }
@@ -15643,7 +16355,8 @@
                 if (en.isChimera) {
                     if (en.chimeraFacing == null) en.chimeraFacing = Math.atan2(player.y - en.y, player.x - en.x);
                     if ((en.chimeraTailCd || 0) > 0) en.chimeraTailCd = Math.max(0, en.chimeraTailCd - dt);
-                    if ((en.chimeraScratchWindup || 0) <= 0 && !en.chimeraTailWhip && !en.chimeraPoison && (en.chimeraLungeTimer || 0) <= 0) {
+                    if ((en.chimeraRicochetCd || 0) > 0) en.chimeraRicochetCd = Math.max(0, en.chimeraRicochetCd - dt);
+                    if ((en.chimeraScratchWindup || 0) <= 0 && !en.chimeraTailWhip && !en.chimeraPoison && !en.chimeraLeap && !en.chimeraRicochet && (en.chimeraLungeTimer || 0) <= 0) {
                         const wantA = Math.atan2(player.y - en.y, player.x - en.x);
                         let dA = wantA - en.chimeraFacing;
                         while (dA > Math.PI) dA -= Math.PI * 2;
@@ -15932,17 +16645,140 @@
                         if (dx !== 0 || dy !== 0) en.hydraDashAngle = Math.atan2(dy, dx);
                         if (en.hydraTimer <= 0) {
                             en.hydraState = 'dash2';
-                            en.hydraTimer = 0.44;
+                            // v3.3.13 : 2차 돌진을 0.44s×580(≈255px) → 0.58s×680(≈394px)로 대폭 늘렸다
+                            en.hydraTimer = 0.58;
                             playSound('heavy');
                         }
                     } else if (en.hydraState === 'dash2') {
                         en.hydraTimer -= dt * rate;
-                        en.x += Math.cos(en.hydraDashAngle) * 580 * dt * rate;
-                        en.y += Math.sin(en.hydraDashAngle) * 580 * dt * rate;
+                        en.x += Math.cos(en.hydraDashAngle) * 680 * dt * rate;
+                        en.y += Math.sin(en.hydraDashAngle) * 680 * dt * rate;
                         if (Math.random() < 0.75) spawnParticles(en.x, en.y, Math.random() < 0.5 ? '#c084fc' : '#38bdf8', 2, 100);
+                        if (Math.random() < 0.35) {
+                            shockwaves.push({ x: en.x, y: en.y + 12, r: 8, maxR: 46, color: '#a855f7', life: 0.2, maxLife: 0.2 });
+                        }
                         if (en.hydraTimer <= 0) {
                             en.hydraState = 'idle';
                             en.hydraActionCd = 2.9;
+                        }
+                    } else if (en.hydraState === 'breath_windup') {
+                        // v3.3.13 : 3갈래 독 브레스 훑기 — 세 머리가 입을 벌리는 0.55초 전조
+                        en.vx = 0; en.vy = 0;
+                        en.hydraTimer -= dt * rate;
+                        const HKw = (en.scale || 9) / 9;
+                        for (let h = 0; h < 3; h++) {
+                            en.hydraHeadExt[h] = Math.max(0, en.hydraHeadExt[h] - dt * 220);
+                            if (Math.random() < 0.75) {
+                                const mo = mouthSpotOfHydraHead(en, h, HKw);
+                                spawnParticles(mo.x, mo.y, Math.random() < 0.5 ? '#a3e635' : '#c084fc', 1, 45);
+                            }
+                        }
+                        if (en.hydraTimer <= 0) {
+                            en.hydraState = 'breath_sweep';
+                            en.hydraTimer = 0.95;
+                            en.hydraBreathBase = Math.atan2(player.y - en.y, player.x - en.x);
+                            en.hydraBreathCd = 0;
+                            en.hydraBreathPoolT = 0;
+                            playSound('heavy');
+                            screenShake = Math.max(screenShake, 6);
+                        }
+                    } else if (en.hydraState === 'breath_sweep') {
+                        // 좌 → 우로 천천히 각도를 훑고 지나가는 3갈래 독 줄기
+                        en.vx = 0; en.vy = 0;
+                        en.hydraTimer -= dt * rate;
+                        const progB = Math.min(1, Math.max(0, 1 - Math.max(0, en.hydraTimer) / 0.95));
+                        const sweepOff = -0.34 + 0.68 * progB;
+                        const HKb = (en.scale || 9) / 9;
+                        const baseB = (en.hydraBreathBase != null) ? en.hydraBreathBase : 0;
+                        const streamAngs = [-0.5, 0, 0.5].map(o => baseB + sweepOff + o);
+                        en.hydraBreathAngles = streamAngs;
+                        const REACH = 330;
+                        for (let s = 0; s < 3; s++) {
+                            const a = streamAngs[s];
+                            for (let k = 0; k < 4; k++) {
+                                const rr = 46 + Math.random() * (REACH - 60);
+                                const bx = en.x + Math.cos(a) * rr;
+                                const by = en.y - 16 + Math.sin(a) * rr * 0.9;
+                                spawnParticles(bx, by, Math.random() < 0.45 ? '#a3e635' : (Math.random() < 0.6 ? '#65a30d' : '#d8b4fe'), 1, 70 + rr * 0.18);
+                            }
+                            if (Math.random() < 0.5) {
+                                const mo = mouthSpotOfHydraHead(en, s, HKb);
+                                spawnParticles(mo.x, mo.y, '#c084fc', 1, 40);
+                            }
+                        }
+                        // 독 늪을 줄기 아래에 남긴다 (2.5초) — 줄기 사이 빈 틈으로 빠져나가거나 뒤로 도망
+                        en.hydraBreathPoolT = (en.hydraBreathPoolT || 0) - dt * rate;
+                        if (en.hydraBreathPoolT <= 0) {
+                            en.hydraBreathPoolT = 0.3;
+                            for (let s = 0; s < 3; s++) {
+                                const a = streamAngs[s];
+                                [130, 250].forEach((rr) => {
+                                    const px = Math.max(30, Math.min(WORLD_WIDTH - 30, en.x + Math.cos(a) * rr));
+                                    const py = Math.max(30, Math.min(WORLD_HEIGHT - 30, en.y + Math.sin(a) * rr * 0.9));
+                                    spawnBossPool('poison', px, py, 44, 2.5, 0.18, en);
+                                });
+                            }
+                        }
+                        // 줄기 판정 — 닿아 있으면 0.28초 간격으로 독 피해
+                        en.hydraBreathCd = Math.max(0, (en.hydraBreathCd || 0) - dt);
+                        if (en.hydraBreathCd <= 0) {
+                            const pd = Math.hypot(player.x - en.x, player.y - en.y);
+                            if (pd <= REACH + 8) {
+                                const pAng = Math.atan2(player.y - (en.y - 16), player.x - en.x);
+                                let hitStream = false;
+                                for (let s = 0; s < 3; s++) {
+                                    let dA = pAng - streamAngs[s];
+                                    while (dA > Math.PI) dA -= Math.PI * 2;
+                                    while (dA < -Math.PI) dA += Math.PI * 2;
+                                    if (Math.abs(dA) <= 0.12) { hitStream = true; break; }
+                                }
+                                if (hitStream) {
+                                    en.hydraBreathCd = 0.28;
+                                    const hpB = player.hp;
+                                    damagePlayer(Math.max(1, Math.round(en.dmg * 0.34)), en.x, en.y);
+                                    if (player.hp < hpB) {
+                                        player.poisonTimer = Math.max(player.poisonTimer, 3.0);
+                                        player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
+                                    }
+                                }
+                            }
+                        }
+                        if (en.hydraTimer <= 0) {
+                            en.hydraState = 'idle';
+                            en.hydraActionCd = 3.2;
+                            en.hydraHeadExt = [0, 0, 0];
+                            en.hydraBreathAngles = null;
+                        }
+                    } else if (en.hydraState === 'relay_slam') {
+                        // v3.3.13 : 3머리 릴레이 강타 — 좌 → 우 → 중앙 0.35초 간격 순차 강타
+                        en.vx = 0; en.vy = 0;
+                        en.hydraTimer -= dt * rate;
+                        const R = en.hydraRelay;
+                        const HKr = (en.scale || 9) / 9;
+                        if (R) {
+                            // 각 머리가 자기 차례에 맞춰 바닥을 내리친다
+                            R.t = (R.t || 0) + dt * rate;
+                            const beats = [0.0, 0.35, 0.70];
+                            const heads = [0, 2, 1];
+                            for (let k = 0; k < 3; k++) {
+                                const dtb = R.t - beats[k];
+                                const ext = dtb >= 0 ? Math.max(0, 1 - Math.abs(dtb - 0.12) / 0.3) : 0;
+                                en.hydraHeadExt[heads[k]] = Math.max(0, ext) * 210 * HKr;
+                            }
+                            // 예고선 빛무리
+                            R.list.forEach((sp, k) => {
+                                const since = R.t - sp.at;
+                                if (since < -0.05 || since > 0.3) return;
+                                for (let q = 0; q < 2; q++) {
+                                    spawnParticles(sp.x + (Math.random() - 0.5) * 46, sp.y + (Math.random() - 0.5) * 26, Math.random() < 0.5 ? '#c084fc' : '#7dd3fc', 1, 70);
+                                }
+                            });
+                        }
+                        if (en.hydraTimer <= 0) {
+                            en.hydraState = 'idle';
+                            en.hydraActionCd = 3.0;
+                            en.hydraHeadExt = [0, 0, 0];
+                            en.hydraRelay = null;
                         }
                     } else {
                         if (dist > 88) {
@@ -15950,9 +16786,10 @@
                             en.y += (dy / dist) * spd * dt;
                         }
                         en.hydraActionCd -= dt * rate;
-                        if (en.hydraActionCd <= 0 && dist < 580 && dx !== 0 && dy !== 0) {
+                        if (en.hydraActionCd <= 0 && dist < 580 && (dx !== 0 || dy !== 0)) {
                             // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
-                            const pattern = pickBossPattern(en, 3);
+                            // v3.3.13 : 3 → 5패턴 (3갈래 독 브레스 훑기 · 3머리 릴레이 강타 추가)
+                            const pattern = pickBossPattern(en, 5);
                             const ang = Math.atan2(dy, dx);
                             if (pattern === 0) {
                                 // 패턴 1: 머리 1~3개 뻗어 호 범위 공격
@@ -15969,12 +16806,51 @@
                                 // 패턴 2: 포물선 보라색 독덩이
                                 en.hydraState = 'spit_windup';
                                 en.hydraTimer = 0.42;
-                            } else {
+                            } else if (pattern === 2) {
                                 // 패턴 3: 짧게 전진 -> 잠깐 멈춤 -> 엇박자 긴 돌진
                                 en.hydraDashAngle = ang;
                                 en.hydraState = 'dash_windup1';
                                 en.hydraTimer = 0.36;
                                 startAttackTelegraph(en, 0.36);
+                            } else if (pattern === 3) {
+                                // 패턴 4 (v3.3.13) : 3갈래 독 브레스 훑기 — 입을 벌리는 0.55초 전조 뒤 좌·중·우 줄기를 훑고 지나간다
+                                en.hydraBreathBase = ang;
+                                en.hydraState = 'breath_windup';
+                                en.hydraTimer = 0.55;
+                                en.hydraHeadExt = [0, 0, 0];
+                                startAttackTelegraph(en, 0.55);
+                                playSound('magic');
+                            } else {
+                                // 패턴 5 (v3.3.13) : 3머리 릴레이 강타 — 좌 → 우 → 중앙 0.35초 간격 순차 강타
+                                //   한 방향만 뛰면 다음 머리에 맞고, 박자에 맞춰 피하면 긴 후딜을 반격 기회로 준다
+                                const c = bossClampSpot(player.x, player.y, 50);
+                                const leftP = bossClampSpot(c.x - 108, c.y + 6, 40);
+                                const rightP = bossClampSpot(c.x + 108, c.y + 6, 40);
+                                const list = [
+                                    { x: leftP.x, y: leftP.y, at: 0.0 },
+                                    { x: rightP.x, y: rightP.y, at: 0.35 },
+                                    { x: c.x, y: c.y, at: 0.70 }
+                                ];
+                                list.forEach((sp) => {
+                                    hazardZones.push({
+                                        type: 'slam',
+                                        owner: en,
+                                        x: sp.x,
+                                        y: sp.y,
+                                        radius: 68,
+                                        timer: 0.55 + sp.at,
+                                        maxTimer: 0.55 + sp.at,
+                                        dmg: Math.round(en.dmg * 0.9),
+                                        color: '#a855f7',
+                                        color2: '#7dd3fc'
+                                    });
+                                });
+                                en.hydraState = 'relay_slam';
+                                en.hydraTimer = 1.45;
+                                en.hydraRelay = { t: 0, list };
+                                en.hydraHeadExt = [0, 0, 0];
+                                startAttackTelegraph(en, 0.4);
+                                playSound('rumble');
                             }
                         }
                     }
@@ -15994,6 +16870,21 @@
                         en.vx = 0; en.vy = 0;
                         updateChimeraTailWhip(en, dt, rate);
                         resolveObstacleCollision(en, en.radius);
+                    } else if (en.chimeraLeap) {
+                        // v3.3.13 : 도약 포효 & 독 착지 — 날개를 편 0.5초 전조 뒤 플레이어 근처로 도약한다
+                        en.vx = 0; en.vy = 0;
+                        updateChimeraLeap(en, dt, rate);
+                        resolveObstacleCollision(en, en.radius);
+                    } else if (en.chimeraRicochet) {
+                        // v3.3.13 : 사선 튕김 급습 (독탄 직후 거리를 벌리면 이어지는 연계)
+                        en.vx = 0; en.vy = 0;
+                        updateChimeraRicochet(en, dt, rate);
+                        resolveObstacleCollision(en, en.radius);
+                    } else if ((en.chimeraRecover || 0) > 0) {
+                        // 착지·급습 뒤 숨 고르는 후딜 — 반격 기회
+                        en.chimeraRecover = Math.max(0, en.chimeraRecover - dt * rate);
+                        en.vx = 0; en.vy = 0;
+                        if (Math.random() < 0.5) spawnParticles(en.x + (Math.random() - 0.5) * 40, en.y + 12, Math.random() < 0.5 ? '#a3e635' : '#d8b4fe', 1, 45);
                     } else if (en.chimeraLungeTimer > 0) {
                         en.chimeraLungeTimer -= dt;
                         const lx0 = en.x, ly0 = en.y;
@@ -16038,19 +16929,15 @@
                         }
                         en.chimeraActionCd -= dt * rate;
                         if (!en.chimeraTailWhip && en.chimeraActionCd <= 0 && dist < 620) {
-                            // 거리별 후보에서 뽑고, 직전 패턴만 연속으로는 쓰지 않는다
+                            // 거리별 후보에서 뽑고, 직전 2개 패턴은 가중치로 눌러 A→B→A→B 왕복을 줄인다 (v3.3.13)
                             const pool = [];
                             // v3.0.3 : 급습은 제대로 달려들 거리(220px 초과)에서만 — 근거리·나무 근처 제자리 번쩍 방지
                             if (dist > 220) pool.push(0);
                             // v3.0.3 : 할퀴기는 실제 타격 범위(152px)에 맞춰 185px까지만
                             if (dist <= 185) pool.push(2);
                             pool.push(1);                      // 독탄 — 거리 무관
-                            let pattern = pool[Math.floor(Math.random() * pool.length)];
-                            if (pattern === en.lastPattern && pool.length > 1) {
-                                const alt = pool.filter(p => p !== pattern);
-                                pattern = alt[Math.floor(Math.random() * alt.length)];
-                            }
-                            en.lastPattern = pattern;
+                            pool.push(3);                      // v3.3.13 : 도약 포효 & 독 착지 — 거리 무관(플레이어 근처로 날아간다)
+                            const pattern = pickBossPatternFrom(en, pool);
                             en.lastAimAngle = aimAng;
 
                             if (pattern === 0) {
@@ -16081,7 +16968,7 @@
                                 }
                                 screenShake = Math.max(screenShake, 2);
                                 try { playSound('rumble'); } catch (e) {}
-                            } else {
+                            } else if (pattern === 2) {
                                 // 패턴 3: 180° 할퀴기 — 전조 0.42초 동안 날개를 펼쳐 치켜들고 앞발에 불꽃 발톱을 모은다
                                 //   v3.0.2 : 바닥 부채꼴 각도기/점선 선분 제거 — 모션과 점멸·느낌표로만 예고한다
                                 en.chimeraActionCd = 2.6;
@@ -16117,6 +17004,21 @@
                                         }
                                     }
                                 });
+                            } else {
+                                // 패턴 4 (v3.3.13) : 도약 포효 & 독 착지 — 날개를 편 0.5초 전조 뒤 플레이어 근처로 도약,
+                                //   착지 충격파 + 2.5초 남는 작은 독 웅덩이, 후딜 0.5초
+                                en.chimeraActionCd = 3.2;
+                                en.chimeraLeap = { phase: 'windup', t: 0.5, dur: 0.42, sx: en.x, sy: en.y, tx: en.x, ty: en.y };
+                                en.chimeraScratchWindup = 0.5;
+                                startAttackTelegraph(en, 0.5);
+                                for (let q = 0; q < 22; q++) {
+                                    const wa = Math.random() * Math.PI * 2;
+                                    const rr = 30 + Math.random() * 40;
+                                    emitSpark(en.x + Math.cos(wa) * rr, en.y - 20 + Math.sin(wa) * rr * 0.6,
+                                        Math.cos(wa) * 40, -Math.sin(wa) * 30 - 70,
+                                        q % 2 ? '#a3e635' : '#fbbf24', 0.3 + Math.random() * 0.26, q % 3 === 0 ? 4 : 3);
+                                }
+                                try { playSound('rumble'); } catch (e) {}
                             }
                         }
                     }
@@ -16165,7 +17067,7 @@
                         }
                         en.skActionCd -= dt * rate;
                         if (en.skActionCd <= 0 && dist < 640 && (Math.abs(dx) + Math.abs(dy)) > 2) {
-                            const pat = pickBossPattern(en, 4);
+                            const pat = pickBossPattern(en, 6); // v3.3.13 : 화염 고리 질주 · 교대 화염 기둥 추가
                             en.skAimAngle = aimAng;
                             en.skSlashHit = false;
                             en.skDashHit = false;
@@ -16189,7 +17091,7 @@
                                 en.skState = 'throw_windup';
                                 en.skTimer = 0.4;
                                 startAttackTelegraph(en, 0.4);
-                            } else {
+                            } else if (pat === 3) {
                                 // 패턴 4 : 3연타 전진 베기
                                 en.skActionCd = 3.3;
                                 en.skState = 'slash_windup';
@@ -16198,6 +17100,35 @@
                                 en.skSlashHit = false;
                                 en.skAimAngle = aimAng;
                                 startAttackTelegraph(en, 0.3);
+                            } else if (pat === 4) {
+                                // 패턴 5 (v3.3.13) : 화염 고리 질주 — 삼지창 회전 전조 0.45초 뒤
+                                //   플레이어 주변을 크게 호를 그리며 달리며 바닥에 2.5초 타는 불꽃 길을 깖다
+                                en.skActionCd = 3.6;
+                                en.skState = 'ring_windup';
+                                en.skTimer = 0.45;
+                                en.skRing = {
+                                    phase: 'windup',
+                                    cx: player.x, cy: player.y,
+                                    r: Math.max(165, Math.min(255, dist)),
+                                    a0: Math.atan2(en.y - player.y, en.x - player.x),
+                                    dir: Math.random() < 0.5 ? 1 : -1,
+                                    t: 0, dur: 1.85, dropT: 0, hitCd: 0
+                                };
+                                startAttackTelegraph(en, 0.45);
+                                playSound('magic');
+                            } else {
+                                // 패턴 6 (v3.3.13) : 교대 화염 기둥 (+ / X) — 삼지창을 땅에 꽂는 전조 뒤
+                                //   십자(+) 또는 X자 4방향으로 화염 기둥이 터진다. 빈 45° 대각선으로 피하고 후딜 0.6초 반격
+                                en.skActionCd = 3.8;
+                                en.skState = 'pillar_windup';
+                                en.skTimer = 0.45;
+                                en.skPillar = {
+                                    cross: Math.random() < 0.5,
+                                    baseAng: Math.random() < 0.5 ? 0 : Math.PI / 4,
+                                    fired: false
+                                };
+                                startAttackTelegraph(en, 0.45);
+                                playSound('magic');
                             }
                         }
                     } else if (S === 'shot_windup') {
@@ -16531,6 +17462,126 @@
                                 flameBurst(en.x, en.y, 12, 160);
                             }
                         }
+                    } else if (S === 'ring_windup') {
+                        // v3.3.13 : 화염 고리 질주 전조 — 삼지창을 휘돌리며 달릴 궤도를 불티로 그린다
+                        en.vx = 0; en.vy = 0;
+                        en.skTimer -= dt * rate;
+                        en.skAngleSpin = (en.skAngleSpin || 0) + dt * 18;
+                        const RG = en.skRing;
+                        if (RG) {
+                            const a = (en.skAngleSpin) % (Math.PI * 2);
+                            flameBurst(en.x + Math.cos(a) * 34, en.y - 18 + Math.sin(a) * 22, 2, 90);
+                            // 달릴 원 둘레를 따라 불티가 미리 떨어진다
+                            for (let k = 0; k < 3; k++) {
+                                const ra = Math.random() * Math.PI * 2;
+                                const px2 = RG.cx + Math.cos(ra) * RG.r;
+                                const py2 = RG.cy + Math.sin(ra) * RG.r * 0.85;
+                                spawnParticles(px2, py2, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 40);
+                            }
+                        }
+                        if (en.skTimer <= 0) {
+                            en.skState = 'ring_dash';
+                            en.skRing.phase = 'dash';
+                            en.skRing.t = 0;
+                            en.skRing.dropT = 0;
+                            en.skRing.hitCd = 0;
+                            // 시작 위치를 원 위로 옮긴다
+                            en.x = en.skRing.cx + Math.cos(en.skRing.a0) * en.skRing.r;
+                            en.y = en.skRing.cy + Math.sin(en.skRing.a0) * en.skRing.r * 0.85;
+                            playSound('heavy');
+                            screenShake = Math.max(screenShake, 8);
+                        }
+                    } else if (S === 'ring_dash') {
+                        const RG = en.skRing;
+                        if (!RG) {
+                            en.skState = 'idle';
+                            en.skActionCd = 2.4;
+                        } else {
+                            RG.t += dt * rate;
+                            const progR = Math.min(1, RG.t / RG.dur);
+                            const angR = RG.a0 + RG.dir * Math.PI * 1.9 * progR;
+                            // v3.3.13 : 원 궤도에 물결을 줘 플레이어 쪽으로 파고들었다 빠지는 질주가 되게 한다
+                            const rNow = RG.r * (0.62 + 0.38 * Math.sin(progR * Math.PI * 3));
+                            const pxR = RG.cx + Math.cos(angR) * rNow;
+                            const pyR = RG.cy + Math.sin(angR) * rNow * 0.85;
+                            en.x = pxR; en.y = pyR;
+                            // 달리는 동안 불꽃 길 (2.5초)
+                            RG.dropT -= dt * rate;
+                            if (RG.dropT <= 0) {
+                                RG.dropT = 0.17;
+                                spawnBossPool('fire', pxR, pyR + 6, 38, 2.5, 0.2, en);
+                            }
+                            if (Math.random() < 0.9) {
+                                spawnFlameParticles(pxR, pyR + 6, 22, 2);
+                                emitSpark(pxR + (Math.random() - 0.5) * 20, pyR + 4, (Math.random() - 0.5) * 60, -50 - Math.random() * 60, FIRE_COLS[(Math.random() * FIRE_COLS.length) | 0], 0.24, 3);
+                            }
+                            RG.hitCd = Math.max(0, RG.hitCd - dt);
+                            if (RG.hitCd <= 0 && Math.hypot(player.x - pxR, player.y - pyR) <= 92) {
+                                RG.hitCd = 0.5;
+                                const hpB = player.hp;
+                                damagePlayer(Math.round(en.dmg * 0.8), pxR, pyR);
+                                if (player.hp < hpB) applyPlayerBurn(3.2);
+                            }
+                            if (progR >= 1) {
+                                en.skRing = null;
+                                en.skState = 'idle';
+                                en.skActionCd = 3.2;
+                                flameBurst(en.x, en.y, 16, 180);
+                            }
+                        }
+                    } else if (S === 'pillar_windup') {
+                        // v3.3.13 : 화염 기둥 전조 — 꽂은 삼지창에서 4방향 바닥이 노랗게 띨다
+                        en.vx = 0; en.vy = 0;
+                        en.skTimer -= dt * rate;
+                        const PL = en.skPillar;
+                        if (PL) {
+                            const offs = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+                            offs.forEach((o2) => {
+                                const a2 = PL.baseAng + o2;
+                                const dd = 60 + Math.random() * 220;
+                                spawnParticles(en.x + Math.cos(a2) * dd, en.y + Math.sin(a2) * dd * 0.85 + 6,
+                                    Math.random() < 0.5 ? '#fde047' : '#fb923c', 1, 55);
+                            });
+                            if (Math.random() < 0.7) spawnFlameParticles(en.x, en.y + 18, 18, 1);
+                        }
+                        if (en.skTimer <= 0) {
+                            en.skState = 'pillar_burst';
+                            en.skTimer = 0.6;   // 후딜 0.6초
+                            if (PL && !PL.fired) {
+                                PL.fired = true;
+                                const offs = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+                                offs.forEach((o2) => {
+                                    const a2 = PL.baseAng + o2;
+                                    firePillars.push({
+                                        x: en.x,
+                                        y: en.y + 4,
+                                        angle: a2,
+                                        length: 330,
+                                        halfWidth: 26,
+                                        dmg: Math.max(1, Math.round(en.dmg * 0.85)),
+                                        life: 0.55,
+                                        maxLife: 0.55,
+                                        hitCooldown: 0
+                                    });
+                                    for (let f = 0; f < 12; f++) {
+                                        const dd = 40 + Math.random() * 290;
+                                        spawnFlameParticles(en.x + Math.cos(a2) * dd, en.y + Math.sin(a2) * dd * 0.85 + 6, 20, 2);
+                                    }
+                                });
+                                salamanderImpact(en.x, en.y + 8, 1.1);
+                                playSound('heavy');
+                                screenShake = Math.max(screenShake, 12);
+                            }
+                        }
+                    } else if (S === 'pillar_burst') {
+                        en.vx = 0; en.vy = 0;
+                        en.skTimer -= dt * rate;
+                        if (en.skTimer <= 0) {
+                            en.skState = 'idle';
+                            en.skActionCd = 2.6;
+                            en.skPillar = null;
+                            flameBurst(en.x, en.y, 10, 150);
+                        }
                     }
                 } else if (en.isDeathKnight) {
                     // 데스나이트 보스 AI:
@@ -16567,6 +17618,14 @@
                     } else if (en.dkDarkVolley) {
                         // v3.0.5 : 어둠 검기 3연발 — 전조 → 휘두르며 발사 → 재조준을 3번 반복
                         updateDeathKnightDarkVolley(en, dt, rate);
+                    } else if (en.dkWaveSlam) {
+                        // v3.3.13 : 3단 파동 참격 — 안쪽 → 중간 고리 → 바깥 부채꼴로 범위가 순차 확장
+                        en.vx = 0; en.vy = 0;
+                        updateDeathKnightWaveSlam(en, dt, rate);
+                    } else if (en.dkRush) {
+                        // v3.3.13 : 경로 봉쇄 낫 뒤 빈 틈으로 돌진 베기
+                        en.vx = 0; en.vy = 0;
+                        updateDeathKnightBlockRush(en, dt, rate);
                     } else if (en.dkSpinAdvanceTimer > 0) {
                         en.dkSpinAdvanceTimer -= dt;
                         en.dkSpinAngle += dt * 16 * rate;
@@ -16589,10 +17648,10 @@
                             en.y += (dy / dist) * spd * dt;
                         }
                         en.dkActionCd -= dt * rate;
-                        if (en.dkActionCd <= 0 && dist < 580 && dx !== 0 && dy !== 0) {
+                        if (en.dkActionCd <= 0 && dist < 580 && (dx !== 0 || dy !== 0)) {
                             // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
                             // v2.10.0 : 3 → 6패턴 (2낫 교차 · 던진 채 돌진 베기 · 3갈래 3속도 어둠 검기 추가)
-                            const pattern = pickBossPattern(en, 6);
+                            const pattern = pickBossPattern(en, 8); // v3.3.13 : 3단 파동 참격 · 경로 봉쇄 낫 추가
                             const ang = Math.atan2(dy, dx);
 
                             if (pattern === 0) {
@@ -16678,7 +17737,7 @@
                                     slashEffects.push({ x: en.x, y: en.y, angle: dashAng, radius: 92, life: 0.18, maxLife: 0.18, color: '#f43f5e', width: 12, arcHalf: Math.PI / 3 });
                                     try { playSound('heavy'); } catch (e) {}
                                 });
-                            } else {
+                            } else if (pattern === 5) {
                                 // 패턴 6 (v2.10.0) : 낫을 높이 들어 올린 전조 후 3갈래 3속도 사신 어둠 검기
                                 // v3.0.5 : 세 발을 한꾸번에 쏘지 않는다 — 매 발마다 플레이어의 '지금' 위치로 조준을 새로 잡고
                                 //          대낫을 휘두르는 모션과 함께 한 번씩 날린다 (updateDeathKnightDarkVolley).
@@ -16689,6 +17748,48 @@
                                     if (en.hp <= 0) { en.dkDarkVolley = null; }
                                 });
                                 playSound('magic');
+                            } else if (pattern === 6) {
+                                // 패턴 7 (v3.3.13) : 3단 파동 참격 — 낫을 땅에 긁는 0.45초 전조 뒤
+                                //   안쪽 부채꼴 → 중간 고리 → 바깥 부채꼴 순으로 범위가 순차 확장 (후딜 0.6초)
+                                en.dkActionCd = 4.0;
+                                en.dkWaveSlam = { phase: 'windup', t: 0.45, step: 0, baseAng: ang, cd: 0 };
+                                startAttackTelegraph(en, 0.45);
+                                en.dkRaiseTimer = 0.45;
+                                for (let q = 0; q < 14; q++) {
+                                    const a = ang + (Math.random() - 0.5) * 2.4;
+                                    const rr = 40 + Math.random() * 70;
+                                    emitSpark(en.x + Math.cos(a) * rr, en.y + 20 + Math.random() * 8,
+                                        Math.cos(a) * 70, -20 - Math.random() * 40,
+                                        Math.random() < 0.5 ? '#f43f5e' : '#e2e8f0', 0.3, 3);
+                                }
+                                playSound('rumble');
+                            } else {
+                                // 패턴 8 (v3.3.13) : 경로 봉쇄 낫 + 중앙 돌진 연계
+                                //   플레이어 좌우 앞길에 낫을 꽂아 이동 폭을 좁힌 뒤, 가운데 빈 틈으로 돌진 베기를 날린다
+                                en.dkActionCd = 4.2;
+                                const cc = bossClampSpot(player.x, player.y, 50);
+                                const sideOff = 96;
+                                const perp = ang + Math.PI / 2;
+                                const laneLen = 250;
+                                [-1, 1].forEach((sgn) => {
+                                    const wx = cc.x + Math.cos(perp) * sideOff * sgn;
+                                    const wy = cc.y + Math.sin(perp) * sideOff * sgn;
+                                    hazardZones.push({
+                                        type: 'scythe_wall',
+                                        owner: en,
+                                        x: wx - Math.cos(ang) * laneLen * 0.5,
+                                        y: wy - Math.sin(ang) * laneLen * 0.5,
+                                        angle: ang,
+                                        reach: laneLen,
+                                        width: 52,
+                                        timer: 0.62,
+                                        maxTimer: 0.62,
+                                        dmg: Math.round(en.dmg * 0.9)
+                                    });
+                                });
+                                en.dkRush = { t: 0.95, fired: false, ang };
+                                startAttackTelegraph(en, 0.4);
+                                playSound('magic');
                             }
                         }
                     }
@@ -16697,97 +17798,81 @@
                     // 0) 주변으로 삼각형 얼음파도 방출
                     // 1) 랜덤 위치에 블리자드 장판 다발 낙하
                     // 2) 플레이어 이동 경로/주변에 랜덤 얼음벽 생성
+                    // v3.3.13 : 패턴별 전조 추가 · 마지막 frostActionCd = 3.2 무조건 덮어쓰기 제거(패턴별 쿨타임 유지)
+                    //           3) 빙결 포위 → 중앙 블리자드   4) 엇박자 서리 창 (+ → X)
                     const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate(en);
-                    if (dist > 110) {
-                        en.x += (dx / dist) * spd * dt;
-                        en.y += (dy / dist) * spd * dt;
+                    // 엇박자 서리 창 2차(X) 발사 예약
+                    if (en.frostLance) {
+                        en.frostLance.t -= dt * rate;
+                        if (en.frostLance.t <= 0) {
+                            frostQueenIceLanceVolley(en, 'x', en.frostLance.base);
+                            en.frostLance = null;
+                        }
                     }
-                    en.frostActionCd -= dt * rate;
-                    if (en.frostActionCd <= 0 && dist < 640) {
-                        // v2.1.1 : 2연타 조합([0,1]·[1,2]·[2,0])도 고정 순환 대신 무작위로 고르고, 직전 조합은 연속 제외
-                        const patPair = pickBossPattern(en, 3);
-                        const activePats = patPair === 0 ? [0, 1] : (patPair === 1 ? [1, 2] : [2, 0]);
+                    const FROST_CD = [2.6, 3.1, 3.3, 4.0, 3.6];
+                    const FC = en.frostCast;
+                    if (FC) {
+                        // 전조 → 시전 → (다음 패턴 짧은 전조) → 후딜
+                        en.vx = 0; en.vy = 0;
+                        FC.t -= dt * rate;
+                        if (FC.phase === 'windup') {
+                            if (Math.random() < 0.7) {
+                                const fa = Math.random() * Math.PI * 2;
+                                const frr = 34 + Math.random() * 40;
+                                spawnParticles(en.x + Math.cos(fa) * frr, en.y - 10 + Math.sin(fa) * frr * 0.7,
+                                    Math.random() < 0.5 ? '#bae6fd' : '#7dd3fc', 1, 55);
+                            }
+                        }
+                        if (FC.t <= 0) {
+                            if (FC.phase === 'windup') {
+                                try { frostQueenCastStep(en, FC.plan[FC.i], FC); } catch (e) {}
+                                FC.i++;
+                                if (FC.i < FC.plan.length) {
+                                    FC.phase = 'gap';
+                                    FC.t = 0.34;
+                                    startAttackTelegraph(en, 0.34);
+                                } else {
+                                    FC.phase = 'recover';
+                                    FC.t = FC.recover || 0.2;
+                                }
+                            } else if (FC.phase === 'gap') {
+                                FC.phase = 'windup';
+                                FC.t = 0.42;
+                                startAttackTelegraph(en, 0.42);
+                            } else {
+                                en.frostActionCd = FC.cd || 3.2;
+                                en.frostCast = null;
+                            }
+                        }
+                    } else {
+                        if (dist > 110) {
+                            en.x += (dx / dist) * spd * dt;
+                            en.y += (dy / dist) * spd * dt;
+                        }
+                        en.frostActionCd -= dt * rate;
+                        if (en.frostActionCd <= 0 && dist < 640) {
+                            // 주력 1개 + (기존 3패턴일 때만) 보조 1개를 가끔 섞는다
+                            const p1 = pickBossPattern(en, 5);
+                            const plan = [p1];
+                            let cd = FROST_CD[p1];
+                            if (p1 <= 2 && Math.random() < 0.55) {
+                                const pool2 = [0, 1, 2].filter((p) => p !== p1);
+                                const p2 = pool2[Math.floor(Math.random() * pool2.length)];
+                                plan.push(p2);
+                                cd = Math.max(cd, FROST_CD[p2]);
+                            }
+                            en.frostCast = {
+                                plan,
+                                i: 0,
+                                phase: 'windup',
+                                t: 0.42,
+                                cd,
+                                recover: p1 >= 3 ? 0.6 : 0.2
+                            };
+                            startAttackTelegraph(en, 0.42);
+                        }
+                    }
 
-                        if (activePats.includes(0)) {
-                            // 패턴 1: 플레이어 방향 90도 콘(Cone) 범위로 픽셀 얼음파도 발사
-                            en.frostActionCd = 2.6;
-                            const count = 5;
-                            const coneAngle = Math.PI * 0.5; // 90도
-                            const baseAng = (dx !== 0 || dy !== 0) ? Math.atan2(dy, dx) : 0;
-                            for (let k = 0; k < count; k++) {
-                                const frac = count > 1 ? (k / (count - 1)) - 0.5 : 0;
-                                const ang = baseAng + frac * coneAngle;
-                                const spdWave = 265;
-                                frostIceWaves.push({
-                                    x: en.x + Math.cos(ang) * 32,
-                                    y: en.y + Math.sin(ang) * 32,
-                                    vx: Math.cos(ang) * spdWave,
-                                    vy: Math.sin(ang) * spdWave,
-                                    angle: ang,
-                                    radius: 20,
-                                    dmg: Math.round(en.dmg * 0.8),
-                                    life: 1.75,
-                                    hitCd: 0
-                                });
-                            }
-                            shockwaves.push({ x: en.x, y: en.y, r: 10, maxR: 95, color: '#38bdf8', life: 0.24, maxLife: 0.24 });
-                                    playSound('magic');
-                        }
-                        if (activePats.includes(1)) {
-                            // 패턴 2: 랜덤하게 블리자드 내리기
-                            en.frostActionCd = 3.1;
-                            const blizzardCount = 7;
-                            for (let b = 0; b < blizzardCount; b++) {
-                                const bx = b === 0
-                                    ? player.x + (Math.random() - 0.5) * 90
-                                    : player.x + (Math.random() - 0.5) * 440;
-                                const by = b === 0
-                                    ? player.y + (Math.random() - 0.5) * 90
-                                    : player.y + (Math.random() - 0.5) * 340;
-                                hazardZones.push({
-                                    type: 'blizzard',
-                                    x: Math.max(40, Math.min(WORLD_WIDTH - 40, bx)),
-                                    y: Math.max(40, Math.min(WORLD_HEIGHT - 40, by)),
-                                    radius: 108,
-                                    timer: 0.95,
-                                    maxTimer: 0.95,
-                                    dmg: Math.round(en.dmg * 0.85)
-                                });
-                            }
-                                    playSound('magic');
-                        }
-                        if (activePats.includes(2)) {
-                            // 패턴 3: 랜덤하게 얼음벽을 세워 이동 방해
-                            en.frostActionCd = 3.3;
-                            const wallCount = 4;
-                            let placed = 0;
-                            for (let attempt = 0; attempt < 16 && placed < wallCount; attempt++) {
-                                const ang = Math.random() * Math.PI * 2;
-                                const rad = 95 + Math.random() * 190;
-                                const wx = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x + Math.cos(ang) * rad));
-                                const wy = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y + Math.sin(ang) * rad));
-                                if (Math.hypot(wx - player.x, wy - player.y) < 58) continue;
-                                const horizontal = Math.random() < 0.5;
-                                iceWalls.push({
-                                    x: wx,
-                                    y: wy,
-                                    w: horizontal ? 96 : 34,
-                                    h: horizontal ? 34 : 96,
-                                    hp: 45,
-                                    maxHp: 45,
-                                    flash: 0,
-                                    life: 5.5,
-                                    maxLife: 5.5,
-                                    spawnAnim: 0
-                                });
-                                shockwaves.push({ x: wx, y: wy, r: 6, maxR: 54, color: '#bae6fd', life: 0.25, maxLife: 0.25 });
-                                spawnParticles(wx, wy, '#e0f2fe', 10, 120);
-                                placed++;
-                            }
-                                    playSound('heavy');
-                        }
-                        en.frostActionCd = 3.2;
-                    }
                 } else if (en.isTentacle) {
                     // v2.0 텐타클(거대 갑오징어) 보스 AI — 4패턴 (v2.1.1 : 무작위 순서로 발동)
                     // 1) 8방향 중 무작위 2방향 긴 다리 뻗기  2) 점프 후 착지 + 360° 파도
@@ -17037,6 +18122,49 @@
                             spawnParticles(en.x, en.y + 10, Math.random() < 0.5 ? '#2dd4bf' : '#67e8f9', 2, 160);
                         }
                         if (en.tentTimer <= 0) { en.tentState = 'idle'; en.tentActionCd = 2.4; }
+                    } else if (T === 'tent_sweep' || T === 'tent_cross') {
+                        // v3.3.13 : 순차 다리 쓸기 · 십자 교차 협공 — 차례가 된 다리만 뻗고 그 다리로 판정
+                        en.tentTimer -= dt * rate;
+                        const Q = en.tentSeq;
+                        if (!Q) {
+                            en.tentState = 'idle';
+                            en.tentActionCd = 2.2;
+                        } else if (Q.t < 0) {
+                            // 전조 동안은 다리만 꿈틀거린다
+                            en.tentLashExt = Q.legs.map(() => 0);
+                            if (en.tentTimer <= 0) {
+                                Q.t = 0;
+                                try { playSound('slash'); } catch (e) {}
+                                screenShake = Math.max(screenShake, 5);
+                            }
+                        } else {
+                            Q.t += dt * rate;
+                            const exts = [];
+                            Q.legs.forEach((lg) => {
+                                const dtl = Q.t - lg.at;
+                                let e = 0;
+                                if (dtl >= 0) {
+                                    e = dtl < 0.09 ? (dtl / 0.09) : Math.max(0, 1 - (dtl - 0.09) / 0.34);
+                                }
+                                exts.push(e);
+                                // v3.3.13 : 다리가 뻗는 동안 계속 판정한다 (한 번 스쳐 지나가 놓치지 않도록)
+                                if (e >= 0.35 && !lg.hit) {
+                                    if (tentacleSingleLegHit(en, lg.ang, e)) {
+                                        lg.hit = true;
+                                        spawnParticles(en.x + Math.cos(lg.ang) * 120, en.y + Math.sin(lg.ang) * 90, '#a5f3fc', 8, 150);
+                                    }
+                                }
+                            });
+                            en.tentLashExt = exts;
+                            en.tentLashAngles = Q.legs.map((l) => l.ang);
+                            en.tentLashWhip = (en.tentLashWhip || 0) + dt * 22 * rate;
+                            if (Q.t >= Q.dur) {
+                                en.tentSeq = null;
+                                en.tentState = 'idle';
+                                en.tentLashExt = [0, 0, 0, 0];
+                                en.tentActionCd = 2.4;
+                            }
+                        }
                     } else {
                         // idle : 천천히 접근하며 다음 패턴 준비
                         if (dist > 118) {
@@ -17049,7 +18177,8 @@
                         en.tentActionCd -= dt * rate;
                         if (en.tentActionCd <= 0 && dist < 720 && (Math.abs(dx) + Math.abs(dy)) > 2) {
                             // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
-                            const pattern = pickBossPattern(en, 4);
+                            // v3.3.13 : 4 → 6패턴 (시계/반시계 순차 다리 쓸기 · 십자 교차 협공 추가)
+                            const pattern = pickBossPattern(en, 6);
                             if (pattern === 0) {
                                 // 패턴 1 : 8방향 중 2방향 긴 다리 뻗기 (0.45초 전조 — 흰 점멸 + 긴 다리 꿈틀)
                                 // v2.0.1 : 1방향은 플레이어와 가장 가까운 8방향(조준), 나머지 1방향은 남은 7방향 중 랜덤
@@ -17081,7 +18210,7 @@
                                 en.tentTimer = 0.5;
                                 startAttackTelegraph(en, 0.5);
                                 playSound('magic');
-                            } else {
+                            } else if (pattern === 3) {
                                 // 패턴 4 : 0.35초 흰 점멸 전조 후 다리 5개를 뻗고 회전 전진
                                 en.tentActionCd = 2.6;
                                 const spinAng = aimAng;
@@ -17094,6 +18223,42 @@
                                     en.tentSpinHitCd = 0;
                                     playSound('heavy');
                                 });
+                            } else if (pattern === 4) {
+                                // 패턴 5 (v3.3.13) : 시계/반시계 순차 다리 쓸기
+                                //   4방 촉수가 동시에 뻗지 않고 0.25초 간격으로 차례로 뻗는다 — 돌아가는 방향을 읽고 피한다
+                                en.tentActionCd = 2.9;
+                                const dir = Math.random() < 0.5 ? 1 : -1;
+                                const STEP5 = Math.PI / 4;
+                                const startIdx = Math.floor(Math.random() * 8);
+                                const legs = [];
+                                for (let k = 0; k < 4; k++) {
+                                    const idx = ((startIdx + dir * k * 2) % 8 + 8) % 8;
+                                    legs.push({ ang: idx * STEP5, at: k * 0.25, hit: false });
+                                }
+                                en.tentSeq = { kind: 'sweep', legs, t: 0, dur: 4 * 0.25 + 0.45, dir };
+                                en.tentLashAngles = legs.map((l) => l.ang);
+                                en.tentLashExt = [0, 0, 0, 0];
+                                en.tentState = 'tent_sweep';
+                                en.tentTimer = 0.45;
+                                startAttackTelegraph(en, 0.45);
+                                playSound('magic');
+                            } else {
+                                // 패턴 6 (v3.3.13) : 십자 교차 협공 — 좌우 90° 먼저 → 0.4초 뒤 앞뒤 0°/180°
+                                en.tentActionCd = 3.0;
+                                const base6 = Math.atan2(player.y - en.y, player.x - en.x);
+                                const legs = [
+                                    { ang: base6 + Math.PI / 2, at: 0.0, hit: false },
+                                    { ang: base6 - Math.PI / 2, at: 0.0, hit: false },
+                                    { ang: base6, at: 0.4, hit: false },
+                                    { ang: base6 + Math.PI, at: 0.4, hit: false }
+                                ];
+                                en.tentSeq = { kind: 'cross', legs, t: 0, dur: 0.4 + 0.5 };
+                                en.tentLashAngles = legs.map((l) => l.ang);
+                                en.tentLashExt = [0, 0, 0, 0];
+                                en.tentState = 'tent_cross';
+                                en.tentTimer = 0.45;
+                                startAttackTelegraph(en, 0.45);
+                                playSound('magic');
                             }
                         }
                     }
@@ -17290,6 +18455,9 @@
                         en.vx = 0; en.vy = 0;
                         if (Math.random() < 0.6) spawnParticles(en.x + (Math.random() - 0.5) * 40, en.y - 10 + (Math.random() - 0.5) * 34, Math.random() < 0.5 ? '#c084fc' : '#67e8f9', 1, 60);
                         if (en.abyssFollowTimer <= 0) abyssFollowUpAttack(en);
+                    } else if (en.abyssRush) {
+                        // v3.3.13 : 환영의 가짜 전조에 시선이 팔린 사이 반대편에서 본체가 기습한다
+                        updateAbyssRush(en, dt, rate);
                     } else {
                         if (dist > 70) {
                             en.x += (dx / dist) * spd * dt;
@@ -17304,7 +18472,7 @@
 
                         // 근거리(118px 이내)에서 쿨타임이 찼을 때만 전조 후 팔 뻗기 (유도 없이 고정 방향)
                         en.abyssActionCd -= dt * rate;
-                        if (dist <= 118 && en.abyssGrabCd <= 0 && dx !== 0 && dy !== 0) {
+                        if (dist <= 118 && en.abyssGrabCd <= 0 && (dx !== 0 || dy !== 0)) {
                             en.abyssGrabCd = 6.2;
                             en.abyssActionCd = 2.6;
                             en.abyssGrabState = 'windup';
@@ -17318,10 +18486,11 @@
                             en.abyssGrabbedPlayer = false;
                             // 스킬명 비표시
                             playSound('magic');
-                        } else if (en.abyssActionCd <= 0 && dist < 520 && dx !== 0 && dy !== 0) {
+                        } else if (en.abyssActionCd <= 0 && dist < 520 && (dx !== 0 || dy !== 0)) {
                             // v2.1.1 : 고정 순환 → 무작위 선택(직전 패턴만 제외)
                             // v2.10.0 : 3 → 4패턴 (공허 순간이동 추가)
-                            const pat = pickBossPattern(en, 4);
+                            // v3.3.13 : 4 → 6패턴 (환영 교란 · 공허 반전 폭발 추가)
+                            const pat = pickBossPattern(en, 6);
                             en.abyssActionCd = 3.2;
                             const cx = en.x;
                             const cy = en.y;
@@ -17415,11 +18584,43 @@
                                 en.abyssChain = en.abyssChain || [];
                                 en.abyssChain.push({ delay: 0.55, dmg: 20 }, { delay: 1.0, dmg: 20 });
                                 playSound('lightning');
-                            } else {
+                            } else if (pat === 3) {
                                 // 패턴 4 (v2.10.0) : 공허 순간이동 — 보라 입자로 사라졌다가 플레이어 주변에 나타난다
                                 en.abyssTpCd = 6.5;
                                 en.abyssActionCd = 3.4;
                                 abyssVoidTeleport(en);
+                            } else if (pat === 4) {
+                                // 패턴 5 (v3.3.13) : 환영 교란 순간이동 — 플레이어 좌/우에 진짜와 보랏빛 가짜가 동시에 나타난다
+                                abyssEchoSummon(en);
+                            } else {
+                                // 패턴 6 (v3.3.13) : 공허 반전 폭발 — 안쪽 근접과 바깥 고리가 0.5초 간격으로 반전 폭발
+                                en.abyssActionCd = 3.6;
+                                en.abyssCastTimer = 1.2;
+                                const dcx = en.x, dcy = en.y;
+                                const innerFirst = Math.random() < 0.5;
+                                const innerT = innerFirst ? 0.55 : 1.05;
+                                const outerT = innerFirst ? 1.05 : 0.55;
+                                hazardZones.push({
+                                    type: 'aoe', owner: en,
+                                    x: dcx, y: dcy,
+                                    radius: 132,
+                                    timer: innerT, maxTimer: innerT,
+                                    dmg: Math.round(en.dmg * 0.95)
+                                });
+                                hazardZones.push({
+                                    type: 'donut', owner: en,
+                                    x: dcx, y: dcy,
+                                    innerR: 152, outerR: 322,
+                                    timer: outerT, maxTimer: outerT,
+                                    dmg: Math.round(en.dmg * 1.05),
+                                    color: '#c084fc'
+                                });
+                                for (let k = 0; k < 18; k++) {
+                                    const ka = (k / 18) * Math.PI * 2;
+                                    spawnParticles(dcx + Math.cos(ka) * 132, dcy + Math.sin(ka) * 132, k % 2 ? '#c084fc' : '#67e8f9', 1, 90);
+                                    spawnParticles(dcx + Math.cos(ka) * 152, dcy + Math.sin(ka) * 152, '#7c3aed', 1, 70);
+                                }
+                                playSound('magic');
                             }
                         }
                     }
@@ -17468,7 +18669,7 @@
                     } else {
                         en.swoopCd -= dt * rate;
                         // 중거리 범위 내에서 길게 날아와 급습 발동
-                        if (en.swoopCd <= 0 && dist >= 135 && dist <= 420 && dx !== 0 && dy !== 0
+                        if (en.swoopCd <= 0 && dist >= 135 && dist <= 420 && (dx !== 0 || dy !== 0)
                             && advRequestAmbush(en, () => { en.swoopCd = 0.3 + Math.random() * 0.35; })) {
                             en.swoopCd = 2.6;
                             const diveSpeed = Math.min(spd * 7.2, 600);
@@ -17671,7 +18872,7 @@
                             en.y += (dy / dist) * spd * dt;
                         }
                         en.axeCd -= dt * (en.slowTimer > 0 ? 0.55 : 1);
-                        if (en.axeCd <= 0 && dist < 390 && dx !== 0 && dy !== 0) {
+                        if (en.axeCd <= 0 && dist < 390 && (dx !== 0 || dy !== 0)) {
                             const ang = Math.atan2(dy, dx);
                             const throwDist = Math.min(275, Math.max(135, dist + 25));
                             const perpAng = ang + Math.PI / 2;
@@ -17753,7 +18954,7 @@
                             en.y += (dy / dist) * spd * dt;
                         }
                         en.bsCd -= dt * rate;
-                        if (en.bsCd <= 0 && dist >= 105 && dist <= 440 && dx !== 0 && dy !== 0
+                        if (en.bsCd <= 0 && dist >= 105 && dist <= 440 && (dx !== 0 || dy !== 0)
                             && advRequestAmbush(en, () => { en.bsCd = 0.3 + Math.random() * 0.35; })) {
                             en.bsState = 'windup';
                             en.bsTimer = 0.28;
@@ -17775,7 +18976,7 @@
                         en.y += (dy / dist) * spd * dt;
                     }
                     en.curseCd -= dt * (en.slowTimer > 0 ? 0.55 : 1);
-                    if (en.curseCd <= 0 && dist < 340 && dx !== 0 && dy !== 0) {
+                    if (en.curseCd <= 0 && dist < 340 && (dx !== 0 || dy !== 0)) {
                         en.curseCd = 3.8;
                         const ang = Math.atan2(dy, dx);
                         enemyProjectiles.push({
@@ -17814,7 +19015,7 @@
                         en.y += Math.sin(perpAng + weave) * spd * 1.05 * dt;
                     }
                     en.stingerCd -= dt * rate;
-                    if (en.stingerCd <= 0 && dist <= 380 && dx !== 0 && dy !== 0) {
+                    if (en.stingerCd <= 0 && dist <= 380 && (dx !== 0 || dy !== 0)) {
                         en.stingerCd = 2.25;
                         enemyProjectiles.push({
                             x: en.x + Math.cos(ang) * 14,
@@ -17879,14 +19080,14 @@
                     } else {
                         en.swoopCd -= dt * rate;
                         en.breathCd -= dt * rate;
-                        if (en.breathCd <= 0 && dist <= 370 && dx !== 0 && dy !== 0) {
+                        if (en.breathCd <= 0 && dist <= 370 && (dx !== 0 || dy !== 0)) {
                             en.breathState = 'windup';
                             en.breathTimer = 0.65;
                             en.breathAngle = Math.atan2(dy, dx);
                             en.vx = 0;
                             en.vy = 0;
                             playSound('magic');
-                        } else if (en.swoopCd <= 0 && dist >= 140 && dist <= 440 && dx !== 0 && dy !== 0
+                        } else if (en.swoopCd <= 0 && dist >= 140 && dist <= 440 && (dx !== 0 || dy !== 0)
                             && advRequestAmbush(en, () => { en.swoopCd = 0.4 + Math.random() * 0.4; })) {
                             en.swoopCd = 3.2;
                             const ang = Math.atan2(dy, dx);
@@ -17924,7 +19125,7 @@
                         en.y += (dy / dist) * spd * dt;
                     }
                     en.bandageCd -= dt * (en.slowTimer > 0 ? 0.55 : 1);
-                    if (en.bandageCd <= 0 && dist <= 185 && dx !== 0 && dy !== 0) {
+                    if (en.bandageCd <= 0 && dist <= 185 && (dx !== 0 || dy !== 0)) {
                         en.bandageCd = 2.6;
                         const ang = Math.atan2(dy, dx);
                         enemyProjectiles.push({
@@ -18004,7 +19205,7 @@
                             spawnParticles(en.x + (Math.random() - 0.5) * 16, en.y - 10 - Math.random() * 10, Math.random() < 0.5 ? '#a855f7' : '#7e22ce', 1, 22, { gravity: -30, groundY: en.y + 6, bounces: 0 });
                         }
                         en.waCd -= dt * rate;
-                        if (en.waCd <= 0 && dx !== 0 && dy !== 0
+                        if (en.waCd <= 0 && (dx !== 0 || dy !== 0)
                             && advRequestAmbush(en, () => { en.waCd = 0.45 + Math.random() * 0.4; })) {
                             en.waCd = 3.4 + Math.random() * 1.4;
                             en.waAimClose = dist <= 118;
@@ -18081,6 +19282,8 @@
                     en.vx = 0;
                     en.vy = 0;
                     if (en.isTentacle) { clearInkBlind(); releaseTentacleGrab(en); } // v2.0 : 먹물 보스 사망 시 화면 흐림 즉시 해제 / v2.0.3 : 감김·던짐 상태 해제
+                    // v3.3.13 : 보스가 죽으면 그 보스가 깔아 둔 장판·예약 연계를 즉시 걷어낸다 (사후 피격 방지)
+                    if (en.isBoss) { try { clearBossArtifacts(en); } catch (e) {} }
                     const enSprite = ENEMY_SPRITES[en.type];
                     const enYOffset = (en.isHarpy || en.isGargoyle) ? Math.sin(en.wingPhase) * 4 - 5 : 0;
                     const bossCorpseId = en.isBoss ? ++bossCorpseSeq : undefined;
@@ -18800,6 +20003,36 @@
             ctx.restore();
         }
 
+        // v3.3.13 : 심연의 군주 가짜 환영 — 본체와 달리 그림자가 없고 보랏빛으로 반투명하게 그린다
+        function drawAbyssEchoes() {
+            if (!abyssEchoes || !abyssEchoes.length) return;
+            const sprite = ENEMY_SPRITES.abyss_lord;
+            if (!sprite) return;
+            const now = performance.now();
+            abyssEchoes.forEach((ec) => {
+                const fade = Math.max(0, Math.min(1, ec.life / 0.5));
+                const bob = Math.sin(now / 260 + ec.x * 0.01) * 2;
+                // 가짜 전조 링 — 진짜 공격이 아니므로 옅게 은은하게
+                if (ec.phase === 'windup') {
+                    const prog = 1 - Math.max(0, ec.t) / 0.58;
+                    ctx.save();
+                    ctx.globalAlpha = 0.30 + prog * 0.35;
+                    ctx.strokeStyle = '#7c3aed';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([9, 6]);
+                    ctx.beginPath();
+                    ctx.arc(ec.x, ec.y + 10, 132 * (0.55 + prog * 0.45), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.restore();
+                }
+                try {
+                    drawBossTintSquash(sprite, ec.x, ec.y - 4 + bob, 3.9, 3.9, Math.cos(ec.face) < 0, '#a855f7', 0.46 * fade, 0);
+                    drawBossTintSquash(sprite, ec.x, ec.y - 4 + bob, 3.9, 3.9, Math.cos(ec.face) < 0, '#e9d5ff', 0.20 * fade, 0);
+                } catch (e) { /* 렌더 폴백 */ }
+            });
+        }
+
         function draw() {
             // v3.0.4 : 상단 보스 HP 바는 일시정지 화면에서도 현재 상태를 유지한다
             try { updateBossHpBar(); } catch (e) { console.error('boss-hp-hud:', e); }
@@ -19003,6 +20236,60 @@
                     ctx.lineWidth = 2.5;
                     ctx.setLineDash([8, 5]);
                     ctx.strokeRect(0, -halfW, reach, halfW * 2);
+                    ctx.setLineDash([]);
+                } else if (hz.type === 'slam') {
+                    // v3.3.13 : 내리칠 자리 예고 — 보라 링이 좁혀지고 바닥이 일렁인다
+                    const col = hz.color || '#a855f7';
+                    const pulse = 0.5 + 0.5 * Math.sin(progress * 22);
+                    ctx.fillStyle = `rgba(168, 85, 247, ${0.10 + progress * 0.22})`;
+                    ctx.beginPath();
+                    ctx.arc(hz.x, hz.y, hz.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = 2 + pulse * 2;
+                    ctx.setLineDash([7, 5]);
+                    ctx.beginPath();
+                    ctx.arc(hz.x, hz.y, hz.radius * (1 - progress * 0.35), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    // 픽셀 테두리 — 위에서 떨어지는 충격 예고
+                    ctx.fillStyle = hz.color2 || '#7dd3fc';
+                    for (let k = 0; k < 12; k++) {
+                        const a = (k / 12) * Math.PI * 2;
+                        ctx.fillRect(Math.floor(hz.x + Math.cos(a) * hz.radius) - 2, Math.floor(hz.y + Math.sin(a) * hz.radius * 0.62) - 2, 4, 4);
+                    }
+                } else if (hz.type === 'scythe_wall') {
+                    // v3.3.13 : 데스나이트 경로 봉쇄 낫 — 좌우 갈래에 날이 내리꽂히는 길다란 예고
+                    const reach2 = hz.reach || 260;
+                    const halfW2 = (hz.width || 54) / 2;
+                    ctx.translate(hz.x, hz.y);
+                    ctx.rotate(hz.angle);
+                    ctx.fillStyle = `rgba(244, 63, 94, ${0.12 + progress * 0.2})`;
+                    ctx.fillRect(0, -halfW2, reach2, halfW2 * 2);
+                    ctx.fillStyle = `rgba(226, 232, 240, ${0.10 + progress * 0.22})`;
+                    ctx.fillRect(0, -halfW2 * 0.34, reach2, halfW2 * 0.68);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([9, 5]);
+                    ctx.strokeRect(0, -halfW2, reach2, halfW2 * 2);
+                    ctx.setLineDash([]);
+                } else if (hz.type === 'donut') {
+                    // v3.3.13 : 공허 반전 폭발 고리 예고 — 안쪽이 빈 띠
+                    const ir = hz.innerR || 0;
+                    const orr = hz.outerR || 260;
+                    ctx.strokeStyle = `rgba(192, 132, 252, ${0.45 + progress * 0.5})`;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(hz.x, hz.y, ir, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(hz.x, hz.y, orr, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.strokeStyle = `rgba(103, 232, 249, ${0.2 + progress * 0.4})`;
+                    ctx.setLineDash([6, 8]);
+                    ctx.beginPath();
+                    ctx.arc(hz.x, hz.y, ir + (orr - ir) * progress, 0, Math.PI * 2);
+                    ctx.stroke();
                     ctx.setLineDash([]);
                 } else if (hz.type === 'blizzard') {
                     // 픽셀화된 서리 장판 바닥 + 하늘에서 내리는 서리 기둥
@@ -19399,6 +20686,7 @@
                 ctx.setLineDash([]);
                 ctx.restore();
             }
+            drawAbyssEchoes();
             enemies.forEach(en => {
                 // v2.9.1 : 보스 5종은 숨쉬기·걸음 바운스·그림자 호흡을 매 프레임 계산
                 const bossVis = (en.isBoss && BOSS_LIFE_TYPES[en.type]) ? computeBossLifeAnim(en) : null;
@@ -19424,6 +20712,7 @@
                     ? Math.sin(en.wingPhase) * 4 - 5 + swoopArcLift
                     : (en.isViper ? Math.cos(en.slitherPhase * 2) * 1.6 : 0) + tentJumpLift)
                     + (en.isMerman ? -(en.merLeapH || 0) * 64 : 0)
+                    + (en.isChimera ? -(en.chimeraLeapH || 0) * 92 : 0)
                     + (en.isSalamanderKing ? -(en.skJumpH || 0) * 96 : 0)
                     + (en.isAnemone ? Math.sin(en.aneWobble || 0) * 2.5 : 0)
                     // v2.10.0 : 밴시는 땅에서 살짝 떠서 너울너울 부유한다
@@ -19667,9 +20956,35 @@
                         ctx.restore();
                     }
 
+                    // v3.3.13 : 3갈래 독 브레스 줄기 — 세 머리에서 뻗는 독 줄기를 픽셀 라인으로 그린다
+                    if (en.hydraState === 'breath_sweep' && en.hydraBreathAngles) {
+                        const REACH_B = 330;
+                        const nowB = performance.now();
+                        ctx.save();
+                        en.hydraBreathAngles.forEach((a, si) => {
+                            const bx = en.x, by = en.y - 16;
+                            for (let d = 26; d < REACH_B; d += 8) {
+                                const wob = Math.sin(d * 0.055 + nowB * 0.011 + si * 1.7) * (2 + d * 0.012);
+                                const px2 = bx + Math.cos(a) * d - Math.sin(a) * wob;
+                                const py2 = by + Math.sin(a) * d * 0.92 + Math.cos(a) * wob * 0.55;
+                                const w = 4 + (d / REACH_B) * 12;
+                                const band = (Math.floor(d / 8) + si) % 4;
+                                ctx.globalAlpha = 0.40 + 0.26 * Math.sin(d * 0.11 + nowB * 0.018 + si);
+                                ctx.fillStyle = band === 0 ? '#bef264' : (band === 1 ? '#a3e635' : (band === 2 ? '#65a30d' : '#d8b4fe'));
+                                ctx.fillRect(Math.floor(px2 - w / 2), Math.floor(py2 - w / 2), Math.ceil(w), Math.ceil(w));
+                            }
+                            // 줄기 끝 단힘 광휘
+                            const tx2 = bx + Math.cos(a) * REACH_B;
+                            const ty2 = by + Math.sin(a) * REACH_B * 0.92;
+                            ctx.globalAlpha = 0.55;
+                            ctx.fillStyle = '#ecfccb';
+                            ctx.fillRect(Math.floor(tx2) - 5, Math.floor(ty2) - 5, 10, 10);
+                        });
+                        ctx.restore();
+                    }
+
                     // 3개 머리 그리기
-                    const aimToPlayer = Math.atan2(player.y - en.y, player.x - en.x);
-                    for (let h = 0; h < 3; h++) {
+                    const aimToPlayer = Math.atan2(player.y - en.y, player.x - en.x);                    for (let h = 0; h < 3; h++) {
                         const ext = en.hydraHeadExt ? en.hydraHeadExt[h] : 0;
                         const swayX = Math.sin(en.hydraPhase + h * 2.1) * 5;
                         const swayY = Math.cos(en.hydraPhase * 1.3 + h * 1.7) * 4;
@@ -20070,21 +21385,40 @@
                         ctx.globalAlpha = 1;
                     }
                 } else {
+                    // v3.3.13 : 착용 무기(WEAPON_FX·인벤토리)와 맵 위 칼날 색을 맞춘다
+                    //   그동안 모든 검이 하늘색(#22d3ee)으로 하드코딩되어 대검(빨강)·공명검(보라)·연쇄검(노랑)이 구분되지 않았다
+                    const gfx = weaponFx();
+                    const isGreat = heldWeapon === 'greatsword';
                     if (player.attackTimer > 0) {
-                        const progress = 1 - (player.attackTimer / 0.22);
-                        swordAngle += -1.2 + progress * 2.4;
+                        const atkDur = player.attackDur || 0.22;
+                        const progress = 1 - (player.attackTimer / atkDur);
+                        swordAngle += isGreat ? (-1.35 + progress * 2.7) : (-1.2 + progress * 2.4);
                     } else {
-                        swordAngle += 0.4;
+                        swordAngle += isGreat ? 0.34 : 0.4;
                     }
                     ctx.rotate(swordAngle);
-                    ctx.fillStyle = '#78502b';
-                    ctx.fillRect(8, -2, 8, 4);
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.fillRect(15, -6, 3, 12);
-                    ctx.fillStyle = '#22d3ee';
-                    ctx.fillRect(18, -2, 26, 4);
-                    ctx.fillStyle = '#e0f2fe';
-                    ctx.fillRect(18, -1, 24, 2);
+                    if (isGreat) {
+                        // 대검은 더 길고 두껍게 (33×6) — 맵에서도 묵직한 한 방이 바로 읽힌다
+                        ctx.fillStyle = '#5b4a2f';
+                        ctx.fillRect(6, -2.5, 10, 5);
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.fillRect(15, -8, 4, 16);
+                        ctx.fillStyle = gfx.color;
+                        ctx.fillRect(18, -3, 33, 6);
+                        ctx.fillStyle = gfx.glow;
+                        ctx.fillRect(18, -1.5, 31, 3);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(46, -1, 5, 2);
+                    } else {
+                        ctx.fillStyle = '#78502b';
+                        ctx.fillRect(8, -2, 8, 4);
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.fillRect(15, -6, 3, 12);
+                        ctx.fillStyle = gfx.color;
+                        ctx.fillRect(18, -2, 26, 4);
+                        ctx.fillStyle = gfx.glow;
+                        ctx.fillRect(18, -1, 24, 2);
+                    }
                 }
                 ctx.restore();
             }
