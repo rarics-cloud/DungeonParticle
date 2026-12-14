@@ -542,6 +542,35 @@
             box-shadow: inset 0 -3px rgba(0, 0, 0, 0.45), 2px 2px 0 rgba(0, 0, 0, 0.55) !important;
             image-rendering: pixelated;
         }
+        /* v3.3.7 : 다이내믹(플로팅) 가상 조이스틱 — 화면 왼쪽 아무 곳이나 터치하면 그 자리에서 생긴다 */
+        #dynamic-joystick-layer {
+            position: fixed;
+            left: 0; top: 0;
+            width: 46%;
+            height: 100%;
+            z-index: 12;              /* 튜토리얼 배너(15)·터치 버튼(30)보다 아래, HUD(10)보다 위 */
+            display: none;
+            pointer-events: auto;
+            touch-action: none;
+        }
+        body.dyn-joystick.touch-ui #dynamic-joystick-layer { display: block; }
+        @media (hover: none) and (pointer: coarse) {
+            body.dyn-joystick #dynamic-joystick-layer { display: block; }
+        }
+        body.dyn-joystick #joystick-zone {
+            opacity: .30;
+            transition: transform .13s ease-out, opacity .13s ease-out;
+            will-change: transform;
+            pointer-events: none;
+        }
+        body.dyn-joystick #joystick-zone.joy-active {
+            opacity: .92;
+            transition: opacity .06s ease-out;
+        }
+        body.dyn-joystick #joystick-zone.joy-active #joystick-knob {
+            background: rgba(103, 232, 249, 0.95) !important;
+            border-color: #ffffff !important;
+        }
         /* 모바일 스킬형 전환 버튼 (Z / X 바로 위, v1.5.1)
            회피 버튼과 같은 56×56 정사각형, 내부는 [아이콘 / 라벨] 2줄 구성 */
         #touch-btn-skill-switch {
@@ -657,6 +686,17 @@
         }
         .adv-go:disabled { background: #27303d; border-color: #475569; color: #64748b; box-shadow: none; cursor: not-allowed; }
         .adv-link { background: none; border: none; color: #64748b; font-size: 9.5px; font-weight: 800; cursor: pointer; text-decoration: underline; padding: 4px; }
+        /* v3.3.7 : 모험 중간 저장 이어하기 버튼 */
+        .adv-resume {
+            width: 100%; margin-top: 8px; padding: 9px 10px; background: #0f766e; border: 2px solid #5eead4;
+            color: #ecfdf5; font-weight: 900; font-size: 12.5px; letter-spacing: .03em; cursor: pointer; border-radius: 2px;
+            box-shadow: inset 0 -3px #134e4a, 0 0 0 2px rgba(94, 234, 212, .18);
+            touch-action: manipulation;
+        }
+        .adv-resume:active { transform: translateY(1px); }
+        @media (max-height: 520px) {
+            .adv-resume { margin-top: 5px; padding: 6px 8px; font-size: 11px; }
+        }
         .adv-story-box {
             width: min(94vw, 560px); background: #101722; border: 3px solid #8b6a32;
             box-shadow: 0 0 0 3px #263447, inset 0 0 0 2px #35465b, 0 16px 48px #000;
@@ -1828,6 +1868,7 @@
             </div>
             <div id="adv-grid" class="adv-grid"></div>
             <div id="adv-detail" class="adv-detail"></div>
+            <button type="button" id="adv-resume-btn" class="adv-resume" onclick="advResumeRun()" style="display:none">이어하기</button>
             <div style="display:flex;gap:6px;align-items:stretch;">
                 <button type="button" id="adv-go-btn" class="adv-go" onclick="advConfirmSelect()">출발 ▶</button>
                 <button type="button" id="adv-shop-open-btn" onclick="openAdventureShopFromSelect()" title="모험 상점 · 해금한 골드로 소모품과 장비 구매" style="margin-top:8px;padding:10px 12px;background:#3f6212;border:2px solid #a3e635;color:#f7fee7;font-weight:900;font-size:12px;letter-spacing:.04em;cursor:pointer;border-radius:2px;box-shadow:inset 0 -3px #1a2e05;white-space:nowrap;touch-action:manipulation;">상점 <span style="font-size:10px;color:#d9f99d;">GOLD</span></button>
@@ -1998,6 +2039,9 @@
         </div>
     </div>
 
+    <!-- v3.3.7 : 다이내믹 조이스틱 터치 레이어 (화면 왼쪽 영역 — 터치 UI가 켜졌을 때만 보인다) -->
+    <div id="dynamic-joystick-layer" aria-hidden="true"></div>
+
     <!-- 모바일 터치패드 UI -->
     <div id="touch-controls" class="hidden fixed bottom-0 left-0 right-0 p-4 flex justify-between items-end pointer-events-none z-30">
         <!-- 좌측: 가상 조이스틱 -->
@@ -2087,7 +2131,7 @@
                     <span class="menu-hub-icon"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg></span>
                     <span>
                         <span class="menu-hub-title">전투</span>
-                        <span class="menu-hub-desc" style="display:block">조준 보정 (스마트 에임) ON / OFF</span>
+                        <span class="menu-hub-desc" style="display:block">조준 보정 · 자동 물약 · 가상 조이스틱</span>
                     </span>
                 </button>
                 <button type="button" class="menu-hub-btn" onclick="openMenuPanel('codex')">
@@ -2190,6 +2234,23 @@
                         <div class="text-[10px] text-slate-400">바라보는 방향 <b>부채형 70°·260px</b> 안의 가장 가까운 적으로 베기·스킬 방향을 맞춥니다. 전방에 없으면 몸 주변 <b>160px</b> 안의 적으로 맞춰 뒤로 빼면서도 반격됩니다.</div>
                     </div>
                     <button type="button" onclick="toggleAutoAim()" id="menu-btn-autoaim" class="px-2.5 py-1 rounded text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400 shrink-0">켜짐</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
+                        <div class="text-xs font-black text-amber-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-c-hp"/></svg></span>자동 물약 (HP 30% 이하)</div>
+                        <div class="text-[10px] text-slate-400">전투 중 HP가 최대치의 <b>30% 이하</b>가 되면 <b>HP 포션을 자동으로</b> 마십니다. 퀵슬롯에 있으면 슬롯에서, 없으면 인벤토리에서 사용합니다. (<b>1.5초</b> 내부 쿨다운)</div>
+                    </div>
+                    <button type="button" onclick="toggleAutoPotion()" id="menu-btn-autopotion" class="px-2.5 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600 shrink-0">꺼짐</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
+                        <div class="text-xs font-black text-cyan-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-pad"/></svg></span>가상 조이스틱</div>
+                        <div class="text-[10px] text-slate-400"><b>다이내믹</b>: 화면 왼쪽 아무 곳이나 터치하면 <b>그 자리에서 조이스틱이 생기고</b> 손을 떼면 사라집니다. <b>고정</b>: 기존처럼 왼쪽 아래 조이스틱 자리만 사용합니다.</div>
+                    </div>
+                    <div class="flex gap-1 shrink-0">
+                        <button type="button" onclick="setJoystickMode('dynamic')" id="joy-mode-dynamic" class="px-2 py-1 rounded text-[11px] font-black border bg-cyan-600 text-white border-cyan-400">다이내믹</button>
+                        <button type="button" onclick="setJoystickMode('fixed')" id="joy-mode-fixed" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">고정</button>
+                    </div>
                 </div>
             </div>
 
@@ -2309,8 +2370,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.6';
-        const GAME_BUILD_NUMBER = '20261214.20';
+        const GAME_BUILD_VERSION = 'v3.3.7';
+        const GAME_BUILD_NUMBER = '20261214.21';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -5606,6 +5667,7 @@
         let gold = 0;
         let goldDrops = [];
         let foodDrops = [];
+        let dropVacuumTimer = 0;   // v3.3.7 : 방 클리어·정비 시간에 바닥 드랍을 전부 끌어당기는 타이머(초)
         let lastFoodDropAt = -Infinity; // 음식 드롭 전역 대기시간
         let inventoryItems = [
             { id: 1, key: 'basic_sword', name: '장검', type: 'weapon', icon: 'dp-i-sword', desc: '기본 무기', effect: '기본 검기 · 표준 사거리' },
@@ -5741,14 +5803,15 @@
         // ==========================================
         // v1.8 : 소모품 6종 · 떠돌이 상인
         // ==========================================
-        const CONSUMABLE_MAX = 3;
+        // v3.3.7 : 종류당 소지 한도 3 → 5, 가격을 40~70G 수준으로 크게 인하
+        const CONSUMABLE_MAX = 5;
         const CONSUMABLES = [
-            { id: 'hp_potion',  name: 'HP 포션',   icon: 'dp-c-hp',        price: 250, color: '#f87171', desc: 'HP를 최대치의 33% 즉시 회복합니다.', short: 'HP +33%' },
-            { id: 'mp_potion',  name: 'MP 포션',   icon: 'dp-c-mp',        price: 240, color: '#38bdf8', desc: 'MP를 최대치의 33% 즉시 회복합니다.', short: 'MP +33%' },
-            { id: 'scarecrow',  name: '허수아비',  icon: 'dp-c-scarecrow', price: 280, color: '#f2c66d', desc: '사용한 자리에 허수아비를 세워 5초간 일반 몬스터를 유인합니다. (정예·보스 제외)', short: '일반몹 유인 5초' },
-            { id: 'shock_bomb', name: '파티클 충격탄', icon: 'dp-c-bomb',   price: 340, color: '#fbbf24', desc: '주변 적을 강하게 밀쳐내고 2초 기절시킵니다. 정예·보스는 0.6초 경직.', short: '넉백 · 기절 2초' },
-            { id: 'wind_elixir', name: '질풍 비약', icon: 'dp-c-wind',      price: 310, color: '#34d399', desc: '6초간 이동속도 +25%, 회피 지구력 소모 50% 감소.', short: '이속 +25% 6초' },
-            { id: 'magnet_bead', name: '자석 구슬', icon: 'dp-c-magnet',    price: 300, color: '#c084fc', desc: '8초간 맵 전체의 골드·음식 드랍을 강하게 끌어당깁니다.', short: '드랍 흡입 8초' }
+            { id: 'hp_potion',  name: 'HP 포션',   icon: 'dp-c-hp',        price: 50, color: '#f87171', desc: 'HP를 최대치의 33% 즉시 회복합니다.', short: 'HP +33%' },
+            { id: 'mp_potion',  name: 'MP 포션',   icon: 'dp-c-mp',        price: 40, color: '#38bdf8', desc: 'MP를 최대치의 33% 즉시 회복합니다.', short: 'MP +33%' },
+            { id: 'scarecrow',  name: '허수아비',  icon: 'dp-c-scarecrow', price: 60, color: '#f2c66d', desc: '사용한 자리에 허수아비를 세워 5초간 일반 몬스터를 유인합니다. (정예·보스 제외)', short: '일반몹 유인 5초' },
+            { id: 'shock_bomb', name: '파티클 충격탄', icon: 'dp-c-bomb',   price: 70, color: '#fbbf24', desc: '주변 적을 강하게 밀쳐내고 2초 기절시킵니다. 정예·보스는 0.6초 경직.', short: '넉백 · 기절 2초' },
+            { id: 'wind_elixir', name: '질풍 비약', icon: 'dp-c-wind',      price: 65, color: '#34d399', desc: '6초간 이동속도 +25%, 회피 지구력 소모 50% 감소.', short: '이속 +25% 6초' },
+            { id: 'magnet_bead', name: '자석 구슬', icon: 'dp-c-magnet',    price: 55, color: '#c084fc', desc: '8초간 맵 전체의 골드·음식 드랍을 강하게 끌어당깁니다.', short: '드랍 흡입 8초' }
         ];
         const CONSUMABLE_MAP = {};
         CONSUMABLES.forEach(c => { CONSUMABLE_MAP[c.id] = c; });
@@ -6070,6 +6133,10 @@
         let autoAimEnabled = true;   // 기본 ON
         let statAutoMode = 'off';    // 'off' | 'warrior' | 'crit' | 'mage'
         let statAutoCycle = 0;       // 프리셋 순환 위치 (1P씩 돌려 투자)
+        // v3.3.7 : 가상 조이스틱 모드('dynamic' | 'fixed') · 자동 물약(HP 30% 이하)
+        let joystickMode = 'dynamic';   // 기본 다이내믹(플로팅)
+        let autoPotionEnabled = false;  // 기본 OFF
+        let autoPotionCd = 0;           // 자동 물약 내부 쿨타임(초)
         const STAT_AUTO_PRESETS = [
             { id: 'off', name: 'OFF', pattern: null, desc: '직접 분배' },
             { id: 'warrior', name: '전사', pattern: ['str', 'str', 'str', 'vit', 'luk'], desc: '힘 3 · 체력 1 · 운 1' },
@@ -6116,6 +6183,9 @@
                     // v3.3.5 : 조준 보정 · 자동 스텟 분배 설정
                     if (typeof saved.autoAim === 'boolean') autoAimEnabled = saved.autoAim;
                     if (typeof saved.statAutoMode === 'string' && STAT_AUTO_PRESETS.some(p => p.id === saved.statAutoMode)) statAutoMode = saved.statAutoMode;
+                    // v3.3.7 : 가상 조이스틱 모드 · 자동 물약
+                    if (saved.joystickMode === 'dynamic' || saved.joystickMode === 'fixed') joystickMode = saved.joystickMode;
+                    if (typeof saved.autoPotion === 'boolean') autoPotionEnabled = saved.autoPotion;
                 }
             } catch (e) {}
         }
@@ -6131,7 +6201,9 @@
                     bossRushDifficulty,
                     hordeTheme,
                     autoAim: autoAimEnabled,
-                    statAutoMode: statAutoMode
+                    statAutoMode: statAutoMode,
+                    joystickMode: joystickMode,
+                    autoPotion: autoPotionEnabled
                 }));
                 const st = document.getElementById('keybind-save-status');
                 if (st) {
@@ -6175,6 +6247,46 @@
             showFullscreenToast(autoAimEnabled
                 ? '조준 보정 ON — 바라보는 방향의 가까운 적에게 자동으로 맞춥니다.'
                 : '조준 보정 OFF — 조작 방향 그대로 휘두릅니다.');
+        }
+
+        // v3.3.7 : 가상 조이스틱 모드 UI (다이내믹 / 고정)
+        function updateJoystickModeUI() {
+            const dm = document.getElementById('joy-mode-dynamic');
+            const fx = document.getElementById('joy-mode-fixed');
+            const dyn = joystickMode !== 'fixed';
+            const on = 'px-2 py-1 rounded text-[11px] font-black border bg-cyan-600 text-white border-cyan-400';
+            const off = 'px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600';
+            if (dm) dm.className = dyn ? on : off;
+            if (fx) fx.className = dyn ? off : on;
+            try { applyJoystickMode(); } catch (e) {}
+        }
+        function setJoystickMode(mode) {
+            if (mode !== 'dynamic' && mode !== 'fixed') return;
+            joystickMode = mode;
+            updateJoystickModeUI();
+            saveUserSettings();
+            showFullscreenToast(mode === 'dynamic'
+                ? '다이내믹 조이스틱 — 화면 왼쪽 아무 곳이나 터치하면 그 자리에서 조이스틱이 생깁니다.'
+                : '고정 조이스틱 — 왼쪽 아래 조이스틱 자리만 사용합니다.');
+        }
+
+        // v3.3.7 : 자동 물약 (HP 30% 이하) UI
+        function updateAutoPotionUI() {
+            const btn = document.getElementById('menu-btn-autopotion');
+            if (!btn) return;
+            btn.textContent = autoPotionEnabled ? '켜짐' : '꺼짐';
+            btn.className = 'px-2.5 py-1 rounded text-[11px] font-black border shrink-0 ' + (autoPotionEnabled
+                ? 'bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400'
+                : 'bg-slate-900 text-slate-300 border-slate-600');
+        }
+        function toggleAutoPotion() {
+            autoPotionEnabled = !autoPotionEnabled;
+            autoPotionCd = 0;
+            updateAutoPotionUI();
+            saveUserSettings();
+            showFullscreenToast(autoPotionEnabled
+                ? '자동 물약 ON — HP가 30% 이하가 되면 HP 포션을 자동으로 마십니다. (1.5초 쿨)'
+                : '자동 물약 OFF — 포션은 직접 사용합니다.');
         }
 
         function showFullscreenToast(msg) {
@@ -7637,6 +7749,84 @@
             resetJoystick();
         });
 
+        // ==========================================================
+        // v3.3.7 : 다이내믹(플로팅) 가상 조이스틱
+        //   화면 왼쪽 영역(46%)을 터치하면 그 좌표에 조이스틱이 나타나고,
+        //   그 지점을 기준으로 손가락 방향으로 이동한다. 손을 떼면 기본 자리로 돌아간다.
+        // ==========================================================
+        const dynJoyLayer = document.getElementById('dynamic-joystick-layer');
+        let dynJoyTouchId = null;
+
+        function joyIsDynamic() { return joystickMode !== 'fixed'; }
+
+        function applyJoystickMode() {
+            document.body.classList.toggle('dyn-joystick', joyIsDynamic());
+            if (joyIsDynamic()) {
+                joyZone.style.transform = '';
+                joyZone.classList.remove('joy-active');
+            }
+            joyKnob.style.transform = 'translate(0px, 0px)';
+            joyVec.x = 0;
+            joyVec.y = 0;
+            joyTouchId = null;
+            dynJoyTouchId = null;
+        }
+
+        // 조이스틱 베이스를 손가락 위치로 이동 (기본 위치 중심 기준 델타)
+        function dynJoyMoveBaseTo(clientX, clientY) {
+            const prev = joyZone.style.transform;
+            joyZone.style.transform = '';
+            const rect = joyZone.getBoundingClientRect();
+            joyZone.style.transform = prev;
+            if (!rect.width) return;
+            const bcx = rect.left + rect.width / 2;
+            const bcy = rect.top + rect.height / 2;
+            // 기준점은 화면 안에만 둔다 (링 가장자리는 화면 밖으로 살짝 나가도 된다)
+            const tx = Math.max(0, Math.min(window.innerWidth, clientX));
+            const ty = Math.max(0, Math.min(window.innerHeight, clientY));
+            joyZone.style.transform = `translate(${tx - bcx}px, ${ty - bcy}px)`;
+        }
+
+        function dynJoyRelease() {
+            dynJoyTouchId = null;
+            joyTouchId = null;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+            joyVec.x = 0;
+            joyVec.y = 0;
+            joyZone.classList.remove('joy-active');
+            joyZone.style.transform = '';
+        }
+
+        dynJoyLayer.addEventListener('touchstart', (e) => {
+            if (!joyIsDynamic() || isPaused || hordeGameOver) return;
+            e.preventDefault();
+            initAudio();
+            const touch = e.changedTouches[0];
+            if (!touch) return;
+            dynJoyTouchId = touch.identifier;
+            joyZone.classList.add('joy-active');
+            dynJoyMoveBaseTo(touch.clientX, touch.clientY);
+            updateJoystick(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        dynJoyLayer.addEventListener('touchmove', (e) => {
+            if (dynJoyTouchId === null) return;
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === dynJoyTouchId) updateJoystick(touch.clientX, touch.clientY);
+            }
+        }, { passive: false });
+
+        ['touchend', 'touchcancel'].forEach(evt => {
+            dynJoyLayer.addEventListener(evt, (e) => {
+                if (dynJoyTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === dynJoyTouchId) { dynJoyRelease(); return; }
+                }
+            }, { passive: true });
+        });
+
         // 터치 버튼 (베기, 회피, Z, X)
         document.getElementById('touch-btn-atk').addEventListener('touchstart', (e) => {
             e.preventDefault();
@@ -7877,7 +8067,7 @@
             });
             if (name === 'keys') renderKeyBindings();
             if (name === 'display') { updateViewZoomUI(); updateSoundUI(); }
-            if (name === 'combat') { updateAutoAimUI(); }
+            if (name === 'combat') { updateAutoAimUI(); updateAutoPotionUI(); updateJoystickModeUI(); }
             if (name === 'codex') {
                 renderEnemyCodex();
                 switchCodexTab('enemies');
@@ -12954,6 +13144,41 @@
             if (merchantShopOpen) renderMerchantShop();
         }
 
+        // ===== v3.3.7 : 자동 물약 (HP 30% 이하) =====
+        //   퀵슬롯에 HP 포션이 있으면 그 슬롯으로, 없으면 인벤토리에서 꺼내 쓴다. 1.5초 내부 쿨타임.
+        function autoUseHpPotion() {
+            if (isTutorialUnlimitedItems()) {
+                consumables.hp_potion = CONSUMABLE_MAX;
+                applyConsumableEffect('hp_potion');
+                onTutorialConsumableUsed();
+                renderConsumableHUD();
+                return true;
+            }
+            if (getConsumableCount('hp_potion') <= 0) return false;
+            const slot = consumSlots.indexOf('hp_potion');
+            if (slot >= 0) {
+                useConsumable(slot);
+            } else {
+                consumables.hp_potion--;
+                applyConsumableEffect('hp_potion');
+                renderConsumableHUD();
+                const inv = document.getElementById('inventory-modal');
+                if (inv && !inv.classList.contains('hidden')) renderInventory();
+            }
+            return true;
+        }
+        function updateAutoPotion(dt) {
+            if (autoPotionCd > 0) autoPotionCd = Math.max(0, autoPotionCd - dt);
+            if (!autoPotionEnabled) return;
+            if (isPaused || hordeGameOver || hordeDeathTimer !== null) return;
+            if (!player || !(player.maxHp > 0) || player.hp <= 0) return;
+            if (player.hp / player.maxHp > 0.30) return;
+            if (autoPotionCd > 0) return;
+            if (getConsumableCount('hp_potion') <= 0) return;
+            autoPotionCd = 1.5;
+            if (autoUseHpPotion()) addFloatingText(player.x, player.y - 76, '자동 물약!', '#fde68a');
+        }
+
         function applyConsumableEffect(id) {
             const c = CONSUMABLE_MAP[id];
             if (id === 'hp_potion') {
@@ -13126,6 +13351,24 @@
             }
         }
 
+        // ===== v3.3.7 : 방 클리어·웨이브 정비 시간 — 바닥 드랍 자동 흡입 =====
+        function vacuumFloorDrops(seconds) {
+            let n = 0;
+            const cx = player.x, cy = player.y;
+            goldDrops.forEach(d => {
+                n++;
+                try { emitSpark(cx, cy, (d.x - cx) * 0.35, (d.y - cy) * 0.35, '#fbbf24', 0.42, 2); } catch (e) {}
+            });
+            foodDrops.forEach(d => {
+                n++;
+                try { emitSpark(cx, cy, (d.x - cx) * 0.35, (d.y - cy) * 0.35, '#4ade80', 0.42, 2); } catch (e) {}
+            });
+            if (n <= 0) return;
+            dropVacuumTimer = Math.max(dropVacuumTimer, seconds || 1.6);
+            addFloatingText(player.x, player.y - 66, `드랍 흡입 ×${n}`, '#fbbf24');
+            try { playSound('magic'); } catch (e) {}
+        }
+
         // ===== v3.2.0 : 호드모드 웨이브 사이 정비 시간 (카운트다운 + 떠돌이 상인) =====
         function startHordeRest() {
             if (hordeRestActive) return;
@@ -13135,6 +13378,8 @@
             const hud = document.getElementById('horde-rest-hud');
             if (hud) hud.classList.remove('hidden');
             addFloatingText(player.x, player.y - 72, `WAVE ${wave} CLEAR!`, '#fbbf24');
+            // v3.3.7 : 정비 시간으로 넘어가는 순간 바닥 드랍을 싹 끌어당긴다
+            try { vacuumFloorDrops(1.6); } catch (e) {}
             // 정비 휴식 동안 떠돌이 상인 등장 (기존 규칙과 같이 3웨이브부터)
             if (wave >= 3) {
                 if (merchant) {
@@ -13697,6 +13942,8 @@
             if (isPaused) return;
             if (inkBlindTimer > 0) inkBlindTimer = Math.max(0, inkBlindTimer - dt);
             updateConsumableEffects(dt);
+            // v3.3.7 : 자동 물약 (HP 30% 이하일 때 HP 포션 자동 사용 · 1.5초 쿨)
+            try { updateAutoPotion(dt); } catch (e) {}
             // v1.9 : 장비 이펙트 · 보물상자 · 장비 상인
             updateWaveSlashes(dt);
             updateEffectLines(dt);
@@ -13731,14 +13978,16 @@
                 return;
             }
             const charmMagnet = hasEquip('magnet_charm');
-            const pickR = 34 * (charmMagnet ? 1.5 : 1);
+            if (dropVacuumTimer > 0) dropVacuumTimer = Math.max(0, dropVacuumTimer - dt);
+            const vacuumDrops = dropVacuumTimer > 0;
+            const pickR = 34 * (charmMagnet ? 1.5 : 1) * (vacuumDrops ? 1.6 : 1);
             for (let gi = goldDrops.length - 1; gi >= 0; gi--) {
                 const drop = goldDrops[gi];
                 drop.life -= dt;
-                if (magnetTimer > 0) {
+                if (magnetTimer > 0 || vacuumDrops) {
                     const mdx = player.x - drop.x, mdy = player.y - drop.y;
                     const md = Math.hypot(mdx, mdy) || 1;
-                    const msp = Math.min(980, 520 + md * 0.9);
+                    const msp = vacuumDrops ? Math.min(2400, 1150 + md * 2.0) : Math.min(980, 520 + md * 0.9);
                     drop.x += (mdx / md) * msp * dt;
                     drop.y += (mdy / md) * msp * dt;
                 } else if (charmMagnet) {
@@ -13762,10 +14011,10 @@
             for (let fi = foodDrops.length - 1; fi >= 0; fi--) {
                 const food = foodDrops[fi];
                 food.life -= dt;
-                if (magnetTimer > 0) {
+                if (magnetTimer > 0 || vacuumDrops) {
                     const mdx = player.x - food.x, mdy = player.y - food.y;
                     const md = Math.hypot(mdx, mdy) || 1;
-                    const msp = Math.min(980, 520 + md * 0.9);
+                    const msp = vacuumDrops ? Math.min(2400, 1150 + md * 2.0) : Math.min(980, 520 + md * 0.9);
                     food.x += (mdx / md) * msp * dt;
                     food.y += (mdy / md) * msp * dt;
                 }
@@ -19881,7 +20130,7 @@
             try { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e) {}
         }
 
-        let advProgress = { cleared: {}, seen: {}, prologue: false, finalAnnounced: false, hero: null };
+        let advProgress = { cleared: {}, seen: {}, prologue: false, finalAnnounced: false, hero: null, resume: null };
         let advRun = null;           // 현재 진행 중인 지역 { stageId, room, waveIdx, state, portal, props, tier, ... }
         let advSelectActive = false;
         let advSelectIndex = 0;
@@ -19899,7 +20148,8 @@
                         seen: (o && o.seen) || {},
                         prologue: !!(o && o.prologue),
                         finalAnnounced: !!(o && o.finalAnnounced),
-                        hero: (o && o.hero) || null
+                        hero: (o && o.hero) || null,
+                        resume: (o && o.resume) || null
                     };
                 }
             } catch (e) { /* 저장 데이터 오류는 무시하고 새로 시작 */ }
@@ -19970,9 +20220,14 @@
             h.gold = gold;
             h.cons = Object.assign({}, consumables);
             h.slots = consumSlots.slice();
+            // v3.3.7 : 중간 저장 이어하기에서 HP/MP/스태미너까지 그대로 살리기 위해 함께 기록
+            h.hp = Math.round(player.hp);
+            h.mp = Math.round(player.mp);
+            h.stamina = Math.round(player.stamina);
             return h;
         }
-        function advRestoreHero(h) {
+        // v3.3.7 : 이어하기 복원 — keepVitals면 저장된 HP/MP/스태미너를 그대로 살린다
+        function advRestoreHero(h, keepVitals) {
             if (!h) return;
             ADV_HERO_FIELDS.forEach(k => { if (typeof h[k] === 'number') player[k] = h[k]; });
             if (h.stats) player.stats = Object.assign({ str: 0, vit: 0, int: 0, luk: 0 }, h.stats);
@@ -19991,11 +20246,90 @@
             if (h.cons) CONSUMABLES.forEach(c => { consumables[c.id] = h.cons[c.id] || 0; });
             if (Array.isArray(h.slots)) consumSlots = h.slots.slice(0, 2);
             recalcMaxHpByEquip();
-            player.hp = player.maxHp;
-            player.mp = player.maxMp;
-            player.stamina = player.maxStamina;
+            if (keepVitals) {
+                player.hp = Math.max(1, Math.min(player.maxHp, typeof h.hp === 'number' ? h.hp : player.maxHp));
+                player.mp = Math.max(0, Math.min(player.maxMp, typeof h.mp === 'number' ? h.mp : player.maxMp));
+                player.stamina = Math.max(0, Math.min(player.maxStamina, typeof h.stamina === 'number' ? h.stamina : player.maxStamina));
+            } else {
+                player.hp = player.maxHp;
+                player.mp = player.maxMp;
+                player.stamina = player.maxStamina;
+            }
             try { renderConsumableHUD(); } catch (e) {}
             updateHUD();
+        }
+
+        // ===== v3.3.7 : 모험 방 중간 저장 & 이어하기 =====
+        //   방을 클리어하거나 다음 방에 들어갈 때 런 스냅샷을 남긴다. 지역 선택창에서 한 번에 재개.
+        function advSaveResume(roomIdx, hero) {
+            if (!advRun || gameMode !== 'adventure') return;
+            const st = ADV_STAGES[advRun.stageId];
+            if (!st) return;
+            const idx = Math.max(0, Math.min(st.rooms.length - 1, roomIdx | 0));
+            advProgress.resume = {
+                stageId: advRun.stageId,
+                roomIdx: idx,
+                tier: (typeof advRun.tier === 'number' ? advRun.tier : advClearedCount()),
+                hero: hero || advCaptureHero(),
+                at: Date.now()
+            };
+            advSaveProgress();
+        }
+        function advClearResume() {
+            if (!advProgress.resume) return;
+            advProgress.resume = null;
+            advSaveProgress();
+        }
+        // v3.3.7 : 방 클리어 시 Z/X 스킬 쿨타임 초기화 — 다음 방을 풀 컨디션으로 시작
+        function advResetSkillCooldowns() {
+            player.cdZ = 0;
+            player.cdX = 0;
+            try { updateCooldownUI(); } catch (e) {}
+        }
+        function advRenderResumeButton() {
+            const btn = document.getElementById('adv-resume-btn');
+            if (!btn) return;
+            const r = advProgress.resume;
+            const st = r && ADV_STAGES[r.stageId];
+            if (!st) {
+                btn.style.display = 'none';
+                return;
+            }
+            const roomNo = Math.max(0, Math.min(st.rooms.length - 1, r.roomIdx | 0)) + 1;
+            btn.style.display = 'block';
+            btn.disabled = false;
+            btn.innerHTML = `이어하기 — ${st.name} ${roomNo}방 ▶`;
+        }
+        function advResumeRun() {
+            const r = advProgress.resume;
+            const st = r && ADV_STAGES[r.stageId];
+            if (!st || performance.now() < uiTransitionLockUntil) return;
+            const roomIdx = Math.max(0, Math.min(st.rooms.length - 1, r.roomIdx | 0));
+            advSelectActive = false;
+            const sel = document.getElementById('adv-select-overlay');
+            if (sel) sel.style.display = 'none';
+            hideMenuStageOverlays('game');
+            modeSelectFromMenu = false;
+            tryEnterMobileFullscreen();
+            forceCloseBossLoadout();
+            closeLobby();
+            setGameMode('adventure');
+            advRestoreHero(r.hero, true);
+            advRun = {
+                stageId: r.stageId,
+                room: roomIdx,
+                waveIdx: 0,
+                state: 'fight',
+                portal: null,
+                props: [],
+                tier: (typeof r.tier === 'number' ? r.tier : advClearedCount()),
+                busy: false,
+                bossPos: null,
+                timer: 0
+            };
+            advBeginRoom(roomIdx);
+            showFullscreenToast(`${st.name} · ${roomIdx + 1}방부터 이어서 시작합니다.`);
+            advShowReady(st);
         }
 
         // ----- 지역 선택 화면 (록맨식) -----
@@ -20060,6 +20394,7 @@
             }).join('');
             grid.querySelectorAll('canvas[data-boss]').forEach(cv => { try { paintSpriteToCanvas(cv, cv.dataset.boss); } catch (e) {} });
             advRenderDetail();
+            try { advRenderResumeButton(); } catch (e) {}
         }
 
         function advRenderDetail() {
@@ -20115,7 +20450,7 @@
                 return;
             }
             advResetArmedAt = 0;
-            advProgress = { cleared: {}, seen: {}, prologue: true, finalAnnounced: false, hero: null };
+            advProgress = { cleared: {}, seen: {}, prologue: true, finalAnnounced: false, hero: null, resume: null };
             advSaveProgress();
             if (btn) btn.textContent = '처음부터 새로 시작';
             advSelectIndex = 0;
@@ -20221,6 +20556,8 @@
             if (sel) sel.style.display = 'none';
             closeLobby();
             setGameMode('adventure');
+            // v3.3.7 : 새로 시작하는 판이면 기존 이어하기 스냅샷은 정리(방 진입에서 다시 저장됨)
+            try { advClearResume(); } catch (e) {}
             advRestoreHero(advProgress.hero);
             advRun = { stageId: id, room: 0, waveIdx: 0, state: 'fight', portal: null, props: [], tier: advClearedCount(), busy: false, bossPos: null, timer: 0 };
             advBeginRoom(0);
@@ -21153,6 +21490,8 @@
             // 영구 저장(advProgress.hero)은 오직 스테이지 보스방 클리어 때만 한다.
             advRun.roomCheckpoint = advCaptureHero();
             advRun.roomInvest = [];   // v3.0.5 : 이 방에서 새로 찍은 스텟·SP 투자 기록
+            // v3.3.7 : 방에 들어간 시점을 중간 저장에 남긴다 (여기서 앱을 닫아도 이 방부터 이어서)
+            try { advSaveResume(idx, advRun.roomCheckpoint); } catch (e) {}
             if (isBossRoom) {
                 advSpawnBosses(st, room);
             } else {
@@ -21287,6 +21626,9 @@
                     advRun.timer = 1.8;
                     advBanner('GUARDIAN DOWN!', room.bosses.length > 1 ? '수호자의 잔영을 물리쳤다' : `${st.bossName} 격파!`, '#facc15');
                     playSound('levelup');
+                    // v3.3.7 : 수호자 처치 순간 바닥 골드·음식 자동 흡입 + 스킬 쿨타임 초기화
+                    try { vacuumFloorDrops(1.6); } catch (e) {}
+                    try { advResetSkillCooldowns(); } catch (e) {}
                     return;
                 }
                 if (advRun.waveIdx + 1 < room.waves.length) {
@@ -21312,6 +21654,10 @@
                 advBanner('ROOM CLEAR!', advIslands ? '지금 섬 중앙에 워프가 열렸다' : (advXMap ? '교차로 중앙에 워프가 열렸다' : '위쪽 포탈로 이동하세요'), st.color);
                 playSound('levelup');
                 spawnParticles(player.x, player.y, '#facc15', 20, 160);
+                // v3.3.7 : 방 클리어 순간 ① 바닥 골드·음식 자동 흡입 ② Z/X 스킬 쿨타임 0 ③ 다음 방부터 이어할 중간 저장
+                try { vacuumFloorDrops(1.6); } catch (e) {}
+                try { advResetSkillCooldowns(); } catch (e) {}
+                try { advSaveResume(advRun.room + 1); } catch (e) {}
                 // v3.2.0 : 1번 방 클리어 때 필드에 띄우던 떠돌이 상인은 없앴다 — 묘지 구멍 같은 곳에 뜨던 문제
                 //   원천 제거. 대신 방 클리어 후 우측 [상점] 버튼으로 모험 상점을 연다.
                 // v2.6.0 : 방 클리어 시점도 런 메모리 체크포인트만 갱신 (미클리어 성장 영구 저장 금지)
@@ -21342,11 +21688,16 @@
                     advOpenPortal('next');
                     player.hp = player.maxHp; player.mp = player.maxMp;
                     advRun.roomCheckpoint = advCaptureHero();
+                    // v3.3.7 : 중간 보스방(잔영전) 이후도 중간 저장을 갱신하고 쿨타임을 비운다
+                    try { advResetSkillCooldowns(); } catch (e) {}
+                    try { advSaveResume(advRun.room + 1); } catch (e) {}
                     return;
                 }
                 advProgress.cleared[st.id] = true;
                 // v2.6.0 : 스테이지(보스방) 클리어 시점에만 레벨·성장을 영구 저장한다
                 advProgress.hero = advCaptureHero();
+                // v3.3.7 : 지역을 끝냈으니 이어하기 스냅샷은 지운다
+                advProgress.resume = null;
                 advSaveProgress();
                 player.hp = player.maxHp; player.mp = player.maxMp; player.stamina = player.maxStamina;
                 advRun.state = 'reward';
@@ -21371,6 +21722,7 @@
                 // 상자 팝업이 닫힌 뒤: 성장 상태를 저장하고 귀환 포탈을 연다
                 advRun.state = 'boss_done';
                 advProgress.hero = advCaptureHero();
+                advProgress.resume = null;   // v3.3.7 : 클리어 완료 — 이어하기 정리
                 advSaveProgress();
                 advOpenPortal('exit');
                 advBanner('REGION CLEAR!', '귀환 포탈로 이동하세요', st.color);
@@ -21433,6 +21785,8 @@
             if (!advRun || advRun.busy) return;
             const st = ADV_STAGES[advRun.stageId];
             try { playSound('magic'); } catch (_) {}
+            // v3.3.7 : 지역 클리어 후에는 이어하기 스냅샷을 남기지 않는다
+            try { advClearResume(); } catch (e) {}
             advFade(() => {
                 const lines = st.clear.slice();
                 if (st.final) lines.push(...ADV_ENDING);
@@ -21487,6 +21841,8 @@
             advIslands = null;
             advXMap = null;
             enemies = [];
+            // v3.3.7 : 사망 후 포기 → 지역 선택으로 나가면 이어하기 스냅샷도 정리한다
+            try { advClearResume(); } catch (e) {}
             openAdventureSelect();
         }
 
@@ -27343,6 +27699,7 @@
         function enableTouchControls() {
             const tc = document.getElementById('touch-controls');
             const pc = document.getElementById('pc-skill-bar');
+            try { document.body.classList.add('touch-ui'); } catch (e) {}
             if (tc) {
                 tc.classList.remove('hidden', 'sm:hidden');
                 tc.style.display = 'flex';
@@ -27385,6 +27742,9 @@
             }
             loadUserSettings();
             try { updateAutoAimUI(); } catch (_) {}
+            // v3.3.7 : 자동 물약 · 가상 조이스틱 모드 초기화
+            try { updateAutoPotionUI(); } catch (_) {}
+            try { updateJoystickModeUI(); } catch (_) {}
             // v1.9.2 : 첫 화면부터 빌드 배지를 상수와 일치시킨다
             try { syncTitleBuildBadge(); } catch (_) {}
             updateDpadModeUI();
