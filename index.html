@@ -2081,6 +2081,13 @@
                         <span class="menu-hub-desc" style="display:block">화면 시야(카메라 줌) · 전체화면 · 가로모드</span>
                     </span>
                 </button>
+                <button type="button" class="menu-hub-btn" onclick="openMenuPanel('combat')">
+                    <span class="menu-hub-icon"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg></span>
+                    <span>
+                        <span class="menu-hub-title">전투</span>
+                        <span class="menu-hub-desc" style="display:block">조준 보정 (스마트 에임) ON / OFF</span>
+                    </span>
+                </button>
                 <button type="button" class="menu-hub-btn" onclick="openMenuPanel('codex')">
                     <span class="menu-hub-icon"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-book"/></svg></span>
                     <span>
@@ -2169,6 +2176,21 @@
                 </div>
             </div>
 
+            <!-- 전투 패널 (v3.3.5 : 조준 보정) -->
+            <div id="menu-panel-combat" class="menu-panel hidden">
+                <div class="menu-panel-head">
+                    <span class="menu-panel-title"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg>전투</span>
+                    <button type="button" class="menu-back-btn" onclick="closeMenuPanel()">← 메뉴</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
+                        <div class="text-xs font-black text-rose-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg></span>조준 보정 (스마트 에임)</div>
+                        <div class="text-[10px] text-slate-400">바라보는 방향 <b>부채형 70°·260px</b> 안의 가장 가까운 적으로 베기·스킬 방향을 맞춥니다. 전방에 없으면 몸 주변 <b>160px</b> 안의 적으로 맞춰 뒤로 빼면서도 반격됩니다.</div>
+                    </div>
+                    <button type="button" onclick="toggleAutoAim()" id="menu-btn-autoaim" class="px-2.5 py-1 rounded text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400 shrink-0">켜짐</button>
+                </div>
+            </div>
+
             <!-- 도감 패널 -->
             <div id="menu-panel-codex" class="menu-panel hidden">
                 <div class="menu-panel-head">
@@ -2232,6 +2254,19 @@
                 </div>
                 <p class="text-xs text-slate-400 mt-1">레벨업 시 획득한 포인트(5P)로 능력을 강화하세요. <span id="modal-atk-mult" class="text-rose-300 font-bold ml-1">(총 공격력 배율: 100%)</span></p>
             </div>
+            <!-- v3.3.5 : 자동 스텟 분배 프리셋 -->
+            <div id="stat-auto-row" class="mb-3 bg-slate-800/70 border border-emerald-800/70 rounded-xl p-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs font-black text-emerald-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-stat"/></svg></span>자동 분배</div>
+                    <div class="flex gap-1 shrink-0">
+                        <button type="button" data-stat-auto="off" onclick="setStatAutoMode('off')" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-600 text-white border-slate-400">OFF</button>
+                        <button type="button" data-stat-auto="warrior" onclick="setStatAutoMode('warrior')" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">전사</button>
+                        <button type="button" data-stat-auto="crit" onclick="setStatAutoMode('crit')" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">치명</button>
+                        <button type="button" data-stat-auto="mage" onclick="setStatAutoMode('mage')" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">마법</button>
+                    </div>
+                </div>
+                <div id="stat-auto-hint" class="text-[10px] text-slate-400 mt-1 leading-snug">직접 +1 / +5 로 분배합니다. (스킬 포인트 SP는 자동 분배하지 않습니다)</div>
+            </div>
             <div id="stat-list" class="flex flex-col gap-2.5"></div>
         </div>
     </div>
@@ -2270,8 +2305,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.4';
-        const GAME_BUILD_NUMBER = '20261214.18';
+        const GAME_BUILD_VERSION = 'v3.3.5';
+        const GAME_BUILD_NUMBER = '20261214.19';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -5931,6 +5966,16 @@
         let keyBinds = { ...DEFAULT_KEY_BINDS };
         let gpBinds = { ...DEFAULT_GP_BINDS };
         let dpadMode = 'move'; // 'move' | 'shortcut'
+        // v3.3.5 : 편의 설정 — 조준 보정(스마트 에임) · 자동 스텟 분배 프리셋
+        let autoAimEnabled = true;   // 기본 ON
+        let statAutoMode = 'off';    // 'off' | 'warrior' | 'crit' | 'mage'
+        let statAutoCycle = 0;       // 프리셋 순환 위치 (1P씩 돌려 투자)
+        const STAT_AUTO_PRESETS = [
+            { id: 'off', name: 'OFF', pattern: null, desc: '직접 분배' },
+            { id: 'warrior', name: '전사', pattern: ['str', 'str', 'str', 'vit', 'luk'], desc: '힘 3 · 체력 1 · 운 1' },
+            { id: 'crit', name: '치명', pattern: ['luk', 'luk', 'luk', 'str', 'str'], desc: '운 3 · 힘 2' },
+            { id: 'mage', name: '마법', pattern: ['int', 'int', 'int', 'vit', 'vit'], desc: '지력 3 · 체력 2' }
+        ];
         const SETTINGS_STORAGE_KEY = 'mercenary_settings_v1';
 
         function loadUserSettings() {
@@ -5968,6 +6013,9 @@
                     if (saved.hordeTheme && HORDE_THEMES.some(t => t.id === saved.hordeTheme)) {
                         hordeTheme = saved.hordeTheme;
                     }
+                    // v3.3.5 : 조준 보정 · 자동 스텟 분배 설정
+                    if (typeof saved.autoAim === 'boolean') autoAimEnabled = saved.autoAim;
+                    if (typeof saved.statAutoMode === 'string' && STAT_AUTO_PRESETS.some(p => p.id === saved.statAutoMode)) statAutoMode = saved.statAutoMode;
                 }
             } catch (e) {}
         }
@@ -5981,7 +6029,9 @@
                     soundEnabled,
                     viewZoomMode,
                     bossRushDifficulty,
-                    hordeTheme
+                    hordeTheme,
+                    autoAim: autoAimEnabled,
+                    statAutoMode: statAutoMode
                 }));
                 const st = document.getElementById('keybind-save-status');
                 if (st) {
@@ -6006,6 +6056,25 @@
                 const el = document.getElementById('zoom-mode-' + m);
                 if (el) el.className = viewZoomMode === m ? activeCls : inactiveCls;
             });
+        }
+
+        // v3.3.5 : 조준 보정(스마트 에임) 설정 UI
+        function updateAutoAimUI() {
+            const btn = document.getElementById('menu-btn-autoaim');
+            if (!btn) return;
+            btn.textContent = autoAimEnabled ? '켜짐' : '꺼짐';
+            btn.className = 'px-2.5 py-1 rounded text-[11px] font-black border shrink-0 ' + (autoAimEnabled
+                ? 'bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400'
+                : 'bg-slate-900 text-slate-300 border-slate-600');
+        }
+
+        function toggleAutoAim() {
+            autoAimEnabled = !autoAimEnabled;
+            updateAutoAimUI();
+            saveUserSettings();
+            showFullscreenToast(autoAimEnabled
+                ? '조준 보정 ON — 바라보는 방향의 가까운 적에게 자동으로 맞춥니다.'
+                : '조준 보정 OFF — 조작 방향 그대로 휘두릅니다.');
         }
 
         function showFullscreenToast(msg) {
@@ -7386,7 +7455,25 @@
 
         canvas.addEventListener('mousedown', (e) => {
             if (isPaused || performance.now() < modalCloseInputGuardUntil) return;
-            if (e.button === 0) performBasicAttack();
+            if (e.button === 0) {
+                mouseAttackHeld = true;   // v3.3.5 : 누르고 있는 동안 연속 공격
+                performBasicAttack();
+            }
+        });
+
+        // v3.3.5 : 공격 홀드 해제·안전초기화 — 버튼에서 손을 때거나 창을 벗어나면 즉시 홀드를 내린다
+        window.addEventListener('mouseup', (e) => { if (e.button === 0) mouseAttackHeld = false; });
+        window.addEventListener('touchend', (e) => { if (!e.touches || e.touches.length === 0) touchAttackHeld = false; }, { passive: true });
+        window.addEventListener('touchcancel', () => { touchAttackHeld = false; }, { passive: true });
+        window.addEventListener('blur', () => {
+            releaseAttackHolds();
+            Object.keys(keys).forEach(k => { keys[k] = false; });
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                releaseAttackHolds();
+                Object.keys(keys).forEach(k => { keys[k] = false; });
+            }
         });
 
         // 모바일 가상 조이스틱
@@ -7454,8 +7541,13 @@
         document.getElementById('touch-btn-atk').addEventListener('touchstart', (e) => {
             e.preventDefault();
             initAudio();
+            touchAttackHeld = true;   // v3.3.5 : 손을 때기 전까지 연속 공격
             performBasicAttack();
         }, { passive: false });
+
+        ['touchend', 'touchcancel'].forEach(evt => {
+            document.getElementById('touch-btn-atk').addEventListener(evt, () => { touchAttackHeld = false; }, { passive: true });
+        });
 
         document.getElementById('touch-btn-dash').addEventListener('touchstart', (e) => {
             e.preventDefault();
@@ -7609,6 +7701,7 @@
                     hub: ['gear', '옵션'],
                     keys: ['keyboard', '키 설정'],
                     display: ['monitor', '디스플레이'],
+                    combat: ['sword', '전투'],
                     codex: ['book', '도감']
                 };
                 const picked = titles[currentMenuPanel] || titles.hub;
@@ -7672,7 +7765,7 @@
 
         function openMenuPanel(name) {
             const hub = document.getElementById('menu-hub');
-            const panels = { keys: 'menu-panel-keys', display: 'menu-panel-display', codex: 'menu-panel-codex' };
+            const panels = { keys: 'menu-panel-keys', display: 'menu-panel-display', combat: 'menu-panel-combat', codex: 'menu-panel-codex' };
             if (!hub || !panels[name]) return;
             currentMenuPanel = name;
             hub.classList.add('hidden');
@@ -7684,6 +7777,7 @@
             });
             if (name === 'keys') renderKeyBindings();
             if (name === 'display') { updateViewZoomUI(); updateSoundUI(); }
+            if (name === 'combat') { updateAutoAimUI(); }
             if (name === 'codex') {
                 renderEnemyCodex();
                 switchCodexTab('enemies');
@@ -7697,7 +7791,7 @@
         function closeMenuPanel(silent) {
             const hub = document.getElementById('menu-hub');
             if (hub) hub.classList.remove('hidden');
-            ['menu-panel-keys', 'menu-panel-display', 'menu-panel-codex'].forEach(id => {
+            ['menu-panel-keys', 'menu-panel-display', 'menu-panel-combat', 'menu-panel-codex'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
             });
@@ -8037,6 +8131,7 @@
 
         function renderStatModal() {
             document.getElementById('modal-stat-points').textContent = player.statPoints;
+            try { updateStatAutoUI(); } catch (e) {}
             const atkMultPct = 100 + player.stats.str * 5;
             const atkMultEl = document.getElementById('modal-atk-mult');
             if (atkMultEl) atkMultEl.textContent = `(총 공격력 배율: ${atkMultPct}%)`;
@@ -8115,6 +8210,85 @@
             playSound('magic');
             preserveModalScrollAndFocus(document.getElementById('stat-modal'), renderStatModal);
             updateHUD();
+        }
+
+        // ===== v3.3.5 : 자동 스텟 분배 프리셋 =====
+        //   프리셋이 켜져 있으면 레벨업·프리셋 선택 시 남은 스텟 포인트를 비율대로 즉시 투자한다.
+        //   스킬 포인트(player.sp)는 손대지 않는다 — 스텟만 자동 분배.
+        function statAutoPreset() {
+            return STAT_AUTO_PRESETS.find(p => p.id === statAutoMode) || STAT_AUTO_PRESETS[0];
+        }
+
+        function autoDistributeStatPoints() {
+            const preset = statAutoPreset();
+            if (!preset || !preset.pattern || !player || !player.stats) return 0;
+            let spent = 0, guard = 0;
+            while (player.statPoints > 0 && guard++ < 500) {
+                const key = preset.pattern[statAutoCycle % preset.pattern.length];
+                statAutoCycle++;
+                player.statPoints -= 1;
+                applyStatInvestment(key, 1);
+                advNoteInvest({ kind: 'stat', key: key, amount: 1 });   // 방 다시하기 기록에도 남긴다
+                spent++;
+            }
+            if (spent > 0) {
+                recalcMaxHpByEquip();
+                try { updateHUD(); } catch (e) {}
+                const modal = document.getElementById('stat-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    try { renderStatModal(); } catch (e) {}
+                }
+                if (player.hp > 0) addFloatingText(player.x, player.y - 64, `자동 분배 +${spent}P (${preset.name})`, '#a7f3d0');
+            }
+            return spent;
+        }
+
+        // 레벨업 등으로 스텟 포인트를 얻을 때 호출 — 프리셋이 켜져 있으면 바로 투자한다
+        function grantStatPoints(amount) {
+            const n = Math.max(0, Math.round(Number(amount) || 0));
+            if (!n) return 0;
+            player.statPoints += n;
+            return autoDistributeStatPoints();
+        }
+
+        function updateStatAutoUI() {
+            const row = document.getElementById('stat-auto-row');
+            const active = statAutoPreset();
+            if (row) {
+                row.querySelectorAll('[data-stat-auto]').forEach(btn => {
+                    const on = btn.getAttribute('data-stat-auto') === active.id;
+                    const base = 'px-2 py-1 rounded text-[11px] font-black border ';
+                    if (on) {
+                        btn.className = base + (active.id === 'off'
+                            ? 'bg-slate-600 text-white border-slate-400'
+                            : 'bg-emerald-600 text-white border-emerald-400');
+                    } else {
+                        btn.className = base + 'bg-slate-900 text-slate-300 border-slate-600';
+                    }
+                });
+            }
+            const hint = document.getElementById('stat-auto-hint');
+            if (hint) {
+                hint.textContent = active.pattern
+                    ? `${active.name} 비율(${active.desc})로 남은 포인트를 바로 분배하고, 레벨업 때도 자동 투자합니다. (스킬 포인트 SP는 수동)`
+                    : '직접 +1 / +5 로 분배합니다. (스킬 포인트 SP는 자동 분배하지 않습니다)';
+            }
+        }
+
+        function setStatAutoMode(mode) {
+            if (!STAT_AUTO_PRESETS.some(p => p.id === mode)) return;
+            statAutoMode = mode;
+            statAutoCycle = 0;
+            saveUserSettings();
+            const spent = autoDistributeStatPoints();
+            preserveModalScrollAndFocus(document.getElementById('stat-modal'), () => {
+                try { renderStatModal(); } catch (e) {}
+            });
+            updateStatAutoUI();
+            try { playSound('magic'); } catch (e) {}
+            if (mode !== 'off' && spent === 0) {
+                showStatNotice('남은 스텟 포인트가 없습니다. 다음 레벨업부터 자동 분배됩니다.');
+            }
         }
 
         function openSkillTreeModal() {
@@ -8805,21 +8979,107 @@
         function equipWeaponKey() { return eqKey('weapon') || 'basic_sword'; }
         function weaponFx() { return WEAPON_FX[equipWeaponKey()] || WEAPON_FX.basic_sword; }
 
+        // ===== v3.3.5 : 조준 보정(스마트 에임) · 공격 버튼 홀드 연속 공격 =====
+        let touchAttackHeld = false;
+        let mouseAttackHeld = false;
+        let gpAttackHeld = false;
+        let lastStaminaWarnAt = 0;
+
+        function releaseAttackHolds() {
+            touchAttackHeld = false;
+            mouseAttackHeld = false;
+            gpAttackHeld = false;
+        }
+
+        function isAttackHeld() {
+            if (touchAttackHeld || mouseAttackHeld || gpAttackHeld) return true;
+            if (keyBinds && keyBinds.attack && keys[String(keyBinds.attack).toLowerCase()]) return true;
+            return false;
+        }
+
+        //  1순위: 바라보는 방향 부채꼴(내적 cos70° 이상) · 260px 안에서 가장 가까운 살아있는 적
+        //  2순위: 전방에 없으면 몸 주변 160px 안의 가장 가까운 적 (뒤로 빠지며 반격할 때)
+        function findSmartAimTarget(cx, cy, baseAngle) {
+            if (!enemies || !enemies.length) return null;
+            const nx = Math.cos(baseAngle), ny = Math.sin(baseAngle);
+            const COS70 = Math.cos(70 * Math.PI / 180);
+            let best = null, bestD = Infinity;
+            for (let i = 0; i < enemies.length; i++) {
+                const en = enemies[i];
+                if (!en || en.dead || !(en.hp > 0)) continue;
+                const dx = en.x - cx, dy = en.y - cy;
+                const d = Math.hypot(dx, dy);
+                if (d < 1 || d > 260) continue;
+                if ((dx * nx + dy * ny) / d < COS70) continue;
+                const score = d - (en.radius || 0);
+                if (score < bestD) { bestD = score; best = en; }
+            }
+            if (best) return best;
+            for (let i = 0; i < enemies.length; i++) {
+                const en = enemies[i];
+                if (!en || en.dead || !(en.hp > 0)) continue;
+                const dx = en.x - cx, dy = en.y - cy;
+                const d = Math.hypot(dx, dy);
+                if (d < 1 || d > 160) continue;
+                const score = d - (en.radius || 0);
+                if (score < bestD) { bestD = score; best = en; }
+            }
+            return best;
+        }
+
+        // 조준 보정 — 켜져 있으면 facingX/Y를 가장 가까운 적 방향으로 맞추고 그 적을 돌려준다.
+        function applySmartAim() {
+            if (!autoAimEnabled || !player || player.hp <= 0) return null;
+            const fx = player.facingX || 0, fy = player.facingY || 1;
+            if (!fx && !fy) return null;
+            const target = findSmartAimTarget(player.x, player.y, Math.atan2(fy, fx));
+            if (!target) return null;
+            const dx = target.x - player.x, dy = target.y - player.y;
+            const d = Math.hypot(dx, dy) || 1;
+            player.facingX = dx / d;
+            player.facingY = dy / d;
+            return target;
+        }
+
         // ===== v3.0.5 : 레이피어 찌르기 3연타 =====
-        //   한 방에 1.5배를 꽂던 것을 0.5배 × 3연타(총합 1.5배 동일)로 쪼갠다.
+        //   한 방에 1.5배를 꽂던 것을 3연타(총합 1.5배 동일)로 쪼갠다.
+        //   v3.3.5 : 균등 0.5배 × 3 → 1타 0.30배(20%) · 2타 0.45배(30%) · 3타 0.75배(50%)로 점점 강하게 (합 1.50배 유지)
         //   시차 0 / 55 / 110ms — 1·2타는 넉백 0이라 적이 밀리지 않고, 3타에만 기존 넉백이 들어간다.
         function rapierThrustCombo(x, y, angle, length, hitLen, halfWidth, baseDmg, finalKnockback, color) {
-            const hitDmg = Math.max(1, Math.round(baseDmg * 0.5));
+            const hitMults = [0.30, 0.45, 0.75];
             const delays = [0, 55, 110];
             const last = delays.length - 1;
+            // v3.3.5 : 조준 보정 ON이면 1타에서 맞춘 타겟을 기억해 3연타를 한 놈에게 집중한다
+            let lockedTarget = autoAimEnabled ? findSmartAimTarget(player.x, player.y, angle) : null;
+            let lockedAngle = angle;
             delays.forEach((delay, i) => {
                 const fire = () => {
                     if (player.hp <= 0) return;
                     // 2·3타(55ms·110ms)도 첫 타 때 잡아 둔 좌표에 묶지 않고, 그 순간 플레이어가 서 있는 자리에서 뻗는다.
-                    // 각도는 타격 판정과 같은 angle을 유지해 칼끝과 판정이 어긋나지 않게 한다.
+                    let useAngle = angle;
+                    if (i > 0 && autoAimEnabled && lockedTarget) {
+                        if (lockedTarget.dead || !(lockedTarget.hp > 0)) {
+                            // 타겟이 이미 죽었을 때만 다음 가까운 적으로 다시 조준한다
+                            const next = findSmartAimTarget(player.x, player.y, angle);
+                            if (next) {
+                                const ndx = next.x - player.x, ndy = next.y - player.y;
+                                const nd = Math.hypot(ndx, ndy) || 1;
+                                player.facingX = ndx / nd;
+                                player.facingY = ndy / nd;
+                                useAngle = Math.atan2(ndy, ndx);
+                                lockedTarget = next;
+                                lockedAngle = useAngle;
+                            } else {
+                                useAngle = lockedAngle;
+                            }
+                        } else {
+                            useAngle = lockedAngle;   // 살아 있으면 같은 각도로 집중 타격
+                        }
+                    }
                     const ax = player.x, ay = player.y;
-                    spawnThrustEffect(ax, ay, angle, length * (0.92 + i * 0.05), color, i > 0);
-                    hitEnemiesInRect(ax, ay, angle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0);
+                    const hitDmg = Math.max(1, Math.round(baseDmg * hitMults[i]));
+                    spawnThrustEffect(ax, ay, useAngle, length * (0.92 + i * 0.05), color, i > 0);
+                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0);
                     if (i === last) screenShake = Math.max(screenShake, 3);
                 };
                 if (delay > 0) setTimeout(fire, delay);
@@ -8833,9 +9093,15 @@
             // v3.3.4 : 기본 공격 10 → 5, 공격 후에도 회피와 같은 0.22초 회복 대기를 둔다
             const atkCost = 5;
             if (player.stamina < atkCost) {
-                addFloatingText(player.x, player.y - 30, '지구력 부족!', '#a3e635');
+                // v3.3.5 : 홀드 연속 공격 때 매 프레임 글자가 도배되지 않게 0.7초 간격으로만 알린다
+                const nowMs = performance.now();
+                if (!lastStaminaWarnAt || nowMs - lastStaminaWarnAt >= 700) {
+                    lastStaminaWarnAt = nowMs;
+                    addFloatingText(player.x, player.y - 30, '지구력 부족!', '#a3e635');
+                }
                 return;
             }
+            applySmartAim();   // v3.3.5 : 조준 보정 (켜져 있을 때만)
             player.stamina -= atkCost;
             player.staminaRegenDelay = 0.22;
             updateHUD();
@@ -8968,6 +9234,7 @@
                 addFloatingText(player.x, player.y - 35, '마나 부족!', '#38bdf8');
                 return;
             }
+            applySmartAim();   // v3.3.5 : 조준 보정 (켜져 있을 때만)
             player.mp -= mpCost;
             updateHUD();
             // v1.9 : 이 시점부터 0.6초 내 적중은 '스킬 적중'으로 판정 (콤보 연타 지연타 포함)
@@ -9364,6 +9631,8 @@
             orc: 58, minotaur: 61, gargoyle: 62, fire_giant: 68, wraith_armor: 64  // 단단한 몹
         };
         const ADV_BOSS_EXP = 180;   // 모험모드 보스 처치 경험치 (7보스 공통, 기존 120)
+        // v3.3.5 : 모험 회차(tier) 경험치 보너스 — 1회차 1.0배 · 2회차 1.7배 · 3회차 2.4배
+        function advExpTierMult() { return 1 + ((advRun && advRun.tier) || 0) * 0.7; }
 
         function spawnEnemy(type, x, y) {
             const stats = ENEMY_STATS[type];
@@ -10450,7 +10719,7 @@
                 if (player.lv >= 50) break;
                 player.lv++;
                 player.sp++;
-                player.statPoints += 5;
+                grantStatPoints(5);   // v3.3.5 : 자동 분배 프리셋이 켜져 있으면 바로 투자
                 gained++;
             }
             player.hp = player.maxHp;
@@ -12932,12 +13201,32 @@
             showFullscreenToast(`${d.name} 구매 완료! 인벤토리에 보관했습니다.${wasNew ? ' (장비 도감 영구 해금)' : ''}`);
         }
 
+        // v3.3.5 : 구매한 소모품을 빈 퀵슬롯에 자동 장착
+        //   돌려주는 값 : 1·2 = 새로 그 번호 슬롯에 장착 / -1 = 이미 장착됨(개수만 합산) / 0 = 두 칸이 다 차서 인벤토리 보관
+        function autoEquipBoughtConsumable(id) {
+            if (!id || !CONSUMABLE_MAP[id]) return 0;
+            if (consumSlots[0] === id) return -1;
+            if (consumSlots[1] === id) return -1;
+            if (!consumSlots[0]) { consumSlots[0] = id; return 1; }
+            if (!consumSlots[1]) { consumSlots[1] = id; return 2; }
+            return 0;
+        }
+
+        function consumableBuyFeedback(c, slot) {
+            if (slot === 1 || slot === 2) {
+                showFullscreenToast(`${c.name} 구매 완료 — ${slot}번 퀵슬롯에 자동 장착했습니다.`);
+            } else if (slot === 0) {
+                showFullscreenToast(`${c.name} 구매 완료 — 퀵슬롯 2칸이 가득 차 인벤토리에 보관했습니다.`);
+            }
+        }
+
         function buyConsumable(id) {
             const c = CONSUMABLE_MAP[id];
             if (!c) return;
             if (isTutorialUnlimitedItems()) {
                 // 튜토리얼 : 골드 차감·수량 제한 없이 바로 테스트
                 consumables[id] = CONSUMABLE_MAX;
+                autoEquipBoughtConsumable(id);   // v3.3.5 : 빈 퀵슬롯 자동 장착
                 playSound('magic');
                 renderMerchantShop();
                 renderConsumableHUD();
@@ -12958,13 +13247,13 @@
             }
             gold -= c.price;
             consumables[id] = getConsumableCount(id) + 1;
-            if (!consumSlots[0]) consumSlots[0] = id;
-            else if (!consumSlots[1]) consumSlots[1] = id;
+            const equippedSlot = autoEquipBoughtConsumable(id);   // v3.3.5 : 빈 퀵슬롯 자동 장착
             playSound('levelup');
             renderMerchantShop();
             renderConsumableHUD();
             saveConsumableSlots();
             updateHUD();
+            consumableBuyFeedback(c, equippedSlot);
             const modal = document.getElementById('merchant-shop-modal');
             if (modal) {
                 const card = modal.querySelector('.dp-popup');
@@ -13135,12 +13424,12 @@
             }
             gold -= c.price;
             consumables[id] = getConsumableCount(id) + 1;
-            if (!consumSlots[0]) consumSlots[0] = id;
-            else if (!consumSlots[1]) consumSlots[1] = id;
+            const equippedSlot = autoEquipBoughtConsumable(id);   // v3.3.5 : 빈 퀵슬롯 자동 장착
             try { playSound('levelup'); } catch (e) {}
             renderConsumableHUD();
             saveConsumableSlots();
             updateHUD();
+            consumableBuyFeedback(c, equippedSlot);
             advShopPersist();
             renderAdventureShop();
         }
@@ -13234,6 +13523,8 @@
         }
 
         function update(dt) {
+            // v3.3.5 : 일시정지·창이 떠 있으면 공격 홀드 플래그를 즉시 내린다 (닫은 뒤 헛스윙 방지)
+            if (isPaused || anyBlockingUiOpen()) releaseAttackHolds();
             if (isPaused) return;
             if (inkBlindTimer > 0) inkBlindTimer = Math.max(0, inkBlindTimer - dt);
             updateConsumableEffects(dt);
@@ -13343,6 +13634,11 @@
                 }
             }
             if (player.attackCooldown > 0) player.attackCooldown -= dt;
+            // v3.3.5 : 공격 버튼을 누르고 있는 동안 쿨타임마다 기본 공격을 이어서 낸다
+            if (isAttackHeld() && player.hp > 0 && performance.now() >= modalCloseInputGuardUntil
+                && (player.dashTimer || 0) <= 0 && (player.hitStaggerTimer || 0) <= 0 && !player.frozen) {
+                performBasicAttack();
+            }
             if ((player.attackLockTimer || 0) > 0) player.attackLockTimer = Math.max(0, player.attackLockTimer - dt);
             if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
             if (player.dashAttackWindow > 0) player.dashAttackWindow = Math.max(0, player.dashAttackWindow - dt);
@@ -13451,6 +13747,7 @@
             if (keys['d'] || keys['arrowright']) ix += 1;
 
             const gps = safeGetGamepads();
+            gpAttackHeld = false;
             for (let i = 0; i < gps.length; i++) {
                 const gp = gps[i];
                 if (!gp) continue;
@@ -13464,6 +13761,8 @@
                 }
 
                 const curBtns = gp.buttons.map(b => !!b?.pressed);
+                // v3.3.5 : 패드 공격 버튼을 누르고 있는 동안 연속 공격
+                gpAttackHeld = (gpBinds.attack !== null && gpBinds.attack !== undefined) ? !!curBtns[gpBinds.attack] : false;
 
                 if (!isPaused && performance.now() >= modalCloseInputGuardUntil) {
                     const justPressed = (btnIdx) => btnIdx !== null && btnIdx !== undefined && !!curBtns[btnIdx] && !gpPrevAllButtons[btnIdx];
@@ -16641,7 +16940,8 @@
                             player.exp += gameMode === 'horde'
                                 ? (en.isBoss ? 45 : ((en.isRush || en.isMinion) ? 2.4 : 5.7))
                                 // v3.3.4 : 모험모드는 몹별 경험치 + 보스 180
-                                : (en.isBoss ? ADV_BOSS_EXP : (ADV_MOB_EXP[en.type] || 40));
+                                // v3.3.5 : 회차(tier) 보너스 — 1회차 ×1.0 · 2회차 ×1.7 · 3회차 ×2.4
+                                : Math.round((en.isBoss ? ADV_BOSS_EXP : (ADV_MOB_EXP[en.type] || 40)) * advExpTierMult());
                         }
                     }
                     let gainedLevels = 0;
@@ -16649,7 +16949,7 @@
                         player.exp -= player.nextExp;
                         player.lv++;
                         player.sp++;
-                        player.statPoints += 5;
+                        grantStatPoints(5);   // v3.3.5 : 자동 분배 프리셋이 켜져 있으면 바로 투자
                         player.hp = player.maxHp;
                         player.mp = player.maxMp;
                         player.stamina = player.maxStamina;
@@ -26915,6 +27215,7 @@
                 enableTouchControls();
             }
             loadUserSettings();
+            try { updateAutoAimUI(); } catch (_) {}
             // v1.9.2 : 첫 화면부터 빌드 배지를 상수와 일치시킨다
             try { syncTitleBuildBadge(); } catch (_) {}
             updateDpadModeUI();
