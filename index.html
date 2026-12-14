@@ -116,8 +116,12 @@
             /* 너비 110px 제한은 모바일 전용 규칙에서만 적용한다. PC 바 너비는 원래 w-36 sm:w-48 유지 */
             #tutorial-box {
                 padding: 4px 8px !important;
-                max-width: 210px !important;
-                background-color: rgba(15, 23, 42, 0.55) !important;
+                /* v3.3.10 : 예전 좁은 상자 시절의 210px 제한을 360px로 늘려 7단계 상태이상 6색 줄이
+                   한두 줄에 들어가게 했다(상단 HP 카드와는 가로로 겹치지 않는 폭, 세로로는 카드 위 띄워
+                   화면 가운데 플레이어를 가리지 않는다). */
+                width: min(94vw, 360px) !important;
+                max-width: min(94vw, 360px) !important;
+                background-color: rgba(15, 23, 42, 0.62) !important;
             }
             #tutorial-box div {
                 font-size: 10px !important;
