@@ -2244,6 +2244,13 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
+                        <div class="text-xs font-black text-violet-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-phone"/></svg></span>진동</div>
+                        <div class="text-[10px] text-slate-400">타격·피격·저스트 회피·보스 타격 때 <b>휴대폰 진동(게임패드 럼블)</b>을 울립니다.</div>
+                    </div>
+                    <button type="button" onclick="toggleVibrationSetting()" id="menu-btn-vibration" class="px-2.5 py-1 rounded text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400 shrink-0">켜짐</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
                         <div class="text-xs font-black text-cyan-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-pad"/></svg></span>가상 조이스틱</div>
                         <div class="text-[10px] text-slate-400"><b>다이내믹</b>: 화면 왼쪽 아무 곳이나 터치하면 <b>그 자리에서 조이스틱이 생기고</b> 손을 떼면 사라집니다. <b>고정</b>: 기존처럼 왼쪽 아래 조이스틱 자리만 사용합니다.</div>
                     </div>
@@ -2333,6 +2340,11 @@
                 <button type="button" id="stat-auto-now-btn" onclick="distributeStatPointsNow()" class="hidden mt-1.5 w-full px-2 py-1.5 rounded-lg text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-300">남은 0 P 지금 분배</button>
             </div>
             <div id="stat-list" class="flex flex-col gap-2.5"></div>
+            <!-- v3.3.8 : 스텟 포인트 무료 초기화 -->
+            <div class="mt-3 bg-slate-800/60 border border-rose-800/70 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+                <div class="text-[10px] text-slate-400 leading-snug">투자한 스텟 포인트를 <b class="text-rose-300">전액 무료</b>로 돌려받습니다. (모든 모드)</div>
+                <button type="button" onclick="openResetConfirm('stat')" id="btn-reset-stat" class="px-2.5 py-1 rounded text-[11px] font-black border bg-slate-900 text-rose-300 border-rose-500/70 shrink-0 whitespace-nowrap">포인트 초기화</button>
+            </div>
         </div>
     </div>
 
@@ -2353,6 +2365,24 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="skill-tree-grid">
                 <!-- JS로 동적 렌더링 -->
             </div>
+            <!-- v3.3.8 : 스킬 포인트 무료 초기화 (스킬트리 + 공통 패시브 전부) -->
+            <div class="mt-3 bg-slate-800/60 border border-rose-800/70 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+                <div class="text-[10px] text-slate-400 leading-snug">찍은 SP를 <b class="text-rose-300">전액 무료</b>로 돌려받습니다. (스킬트리 + 공통 패시브)</div>
+                <button type="button" onclick="openResetConfirm('skill')" id="btn-reset-skill" class="px-2.5 py-1 rounded text-[11px] font-black border bg-slate-900 text-rose-300 border-rose-500/70 shrink-0 whitespace-nowrap">포인트 초기화</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- v3.3.8 : 포인트 초기화 안전 확인 팝업 -->
+    <div id="reset-confirm-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-[90] items-center justify-center p-4" onclick="if(event.target===this) closeResetConfirm()">
+        <div class="dp-popup w-full max-w-sm p-4 text-center" style="touch-action:pan-y">
+            <div class="text-[10px] tracking-[0.3em] text-rose-400 font-black">POINT RESET</div>
+            <h3 id="reset-confirm-title" class="text-base sm:text-lg font-black text-slate-100 mt-1.5">정말 초기화하시겠습니까?</h3>
+            <p id="reset-confirm-desc" class="text-[11.5px] text-slate-300 mt-2 leading-relaxed">투자한 포인트가 모두 반환됩니다.</p>
+            <div class="flex gap-2 mt-4">
+                <button type="button" onclick="closeResetConfirm()" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-black border border-slate-600">취소</button>
+                <button type="button" onclick="confirmResetPoints()" id="reset-confirm-ok" class="flex-1 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-black border border-rose-400">확인</button>
+            </div>
         </div>
     </div>
 
@@ -2370,8 +2400,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.7';
-        const GAME_BUILD_NUMBER = '20261214.21';
+        const GAME_BUILD_VERSION = 'v3.3.8';
+        const GAME_BUILD_NUMBER = '20261214.22';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3259,6 +3289,8 @@
         }
 
         function triggerVibration(pattern) {
+            // v3.3.8 : 메뉴 [전투] → 진동: 꺼짐 이면 휴대폰 진동·게임패드 럼블을 모두 울리지 않는다
+            if (!vibrationEnabled) return;
             try {
                 if (navigator.vibrate) {
                     navigator.vibrate(pattern);
@@ -3284,7 +3316,7 @@
         // ==========================================
         const PALETTE = {
             '.': null,
-            'H': '#e2e8f0', // 게롤트 은발/수염
+            'H': '#e2e8f0', // 은발용병 은발
             'S': '#f1c27d', // 피부
             'E': '#0f172a', // 눈
             'A': '#334155', // 다크 아머
@@ -5639,6 +5671,11 @@
         let screenShake = 0;
         let hurtFlash = 0;
         let killCount = 0;
+        // ===== v3.3.8 : 이번 판 전투 기록 (게임오버 요약용) =====
+        let runMaxCombo = 0;      // 이번 판 최고 콤보
+        let runJustDodges = 0;    // 저스트 회피 성공 횟수
+        let runParries = 0;       // 탄환 베어내기(패링) 횟수
+        function resetRunStats() { runMaxCombo = 0; runJustDodges = 0; runParries = 0; }
         let wave = 1;
         // v3.2.0 : 호드모드 웨이브 사이 정비 시간(카운트다운) — 벽시계 기준이라 상점을 열어 멈춰 있어도 흐른다
         let hordeRestActive = false;
@@ -6137,6 +6174,8 @@
         let joystickMode = 'dynamic';   // 기본 다이내믹(플로팅)
         let autoPotionEnabled = false;  // 기본 OFF
         let autoPotionCd = 0;           // 자동 물약 내부 쿨타임(초)
+        // v3.3.8 : 진동 ON/OFF (기본 ON) — 꺼짐이면 triggerVibration 이 아무것도 울리지 않는다
+        let vibrationEnabled = true;
         const STAT_AUTO_PRESETS = [
             { id: 'off', name: 'OFF', pattern: null, desc: '직접 분배' },
             { id: 'warrior', name: '전사', pattern: ['str', 'str', 'str', 'vit', 'luk'], desc: '힘 3 · 체력 1 · 운 1' },
@@ -6186,6 +6225,8 @@
                     // v3.3.7 : 가상 조이스틱 모드 · 자동 물약
                     if (saved.joystickMode === 'dynamic' || saved.joystickMode === 'fixed') joystickMode = saved.joystickMode;
                     if (typeof saved.autoPotion === 'boolean') autoPotionEnabled = saved.autoPotion;
+                    // v3.3.8 : 진동 ON/OFF
+                    if (typeof saved.vibrationEnabled === 'boolean') vibrationEnabled = saved.vibrationEnabled;
                 }
             } catch (e) {}
         }
@@ -6203,7 +6244,8 @@
                     autoAim: autoAimEnabled,
                     statAutoMode: statAutoMode,
                     joystickMode: joystickMode,
-                    autoPotion: autoPotionEnabled
+                    autoPotion: autoPotionEnabled,
+                    vibrationEnabled: vibrationEnabled
                 }));
                 const st = document.getElementById('keybind-save-status');
                 if (st) {
@@ -6287,6 +6329,25 @@
             showFullscreenToast(autoPotionEnabled
                 ? '자동 물약 ON — HP가 30% 이하가 되면 HP 포션을 자동으로 마십니다. (1.5초 쿨)'
                 : '자동 물약 OFF — 포션은 직접 사용합니다.');
+        }
+
+        // v3.3.8 : 진동 ON/OFF — [전투] 패널 토글
+        function updateVibrationUI() {
+            const btn = document.getElementById('menu-btn-vibration');
+            if (!btn) return;
+            btn.textContent = vibrationEnabled ? '켜짐' : '꺼짐';
+            btn.className = 'px-2.5 py-1 rounded text-[11px] font-black border shrink-0 ' + (vibrationEnabled
+                ? 'bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400'
+                : 'bg-slate-900 text-slate-300 border-slate-600');
+        }
+        function toggleVibrationSetting() {
+            vibrationEnabled = !vibrationEnabled;
+            updateVibrationUI();
+            saveUserSettings();
+            if (vibrationEnabled) triggerVibration(24);
+            showFullscreenToast(vibrationEnabled
+                ? '진동 ON — 타격·피격·저스트 회피 때 휴대폰이 울립니다.'
+                : '진동 OFF — 진동 없이 조용하게 플레이합니다.');
         }
 
         function showFullscreenToast(msg) {
@@ -6387,7 +6448,7 @@
 
         function getVisibleGamepadModal() {
             // v1.9.4 : 상자 획득 팝업 · 보스 러시 출전 장비 세팅 · 장비 상점도 게임패드 대상에 포함
-            const ids = ['equip-chest-modal', 'boss-loadout-modal', 'equip-merchant-shop-modal', 'merchant-shop-modal', 'monster-modal', 'menu-modal', 'inventory-modal', 'skill-tree-modal', 'stat-modal'];
+            const ids = ['reset-confirm-modal', 'equip-chest-modal', 'boss-loadout-modal', 'equip-merchant-shop-modal', 'merchant-shop-modal', 'monster-modal', 'menu-modal', 'inventory-modal', 'skill-tree-modal', 'stat-modal'];
             for (const id of ids) {
                 const el = document.getElementById(id);
                 if (el && !el.classList.contains('hidden')) return el;
@@ -7592,6 +7653,8 @@
             }
 
             if (k === 'escape') {
+                const resetEsc = document.getElementById('reset-confirm-modal');
+                if (resetEsc && !resetEsc.classList.contains('hidden')) { closeResetConfirm(); return; }
                 const shopEsc = document.getElementById('merchant-shop-modal');
                 if (shopEsc && !shopEsc.classList.contains('hidden')) { closeMerchantShop(); return; }
                 const monsterModal = document.getElementById('monster-modal');
@@ -7680,11 +7743,13 @@
         window.addEventListener('blur', () => {
             releaseAttackHolds();
             Object.keys(keys).forEach(k => { keys[k] = false; });
+            autoPauseOnScreenLeave();   // v3.3.8 : 창을 벗어나면 자동 일시정지
         });
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 releaseAttackHolds();
                 Object.keys(keys).forEach(k => { keys[k] = false; });
+                autoPauseOnScreenLeave();   // v3.3.8 : 탭 전환·앱 백그라운드·전화/톡 수신 시 자동 일시정지
             }
         });
 
@@ -8067,7 +8132,7 @@
             });
             if (name === 'keys') renderKeyBindings();
             if (name === 'display') { updateViewZoomUI(); updateSoundUI(); }
-            if (name === 'combat') { updateAutoAimUI(); updateAutoPotionUI(); updateJoystickModeUI(); }
+            if (name === 'combat') { updateAutoAimUI(); updateAutoPotionUI(); updateJoystickModeUI(); updateVibrationUI(); }
             if (name === 'codex') {
                 renderEnemyCodex();
                 switchCodexTab('enemies');
@@ -8502,6 +8567,125 @@
             updateHUD();
         }
 
+        // ===== v3.3.8 : 스텟 · 스킬 포인트 무료 초기화 =====
+        //   모든 모드에서 100% 무료. 실수 터치 방지를 위해 바로 초기화하지 않고 확인 팝업을 거친다.
+        let resetConfirmKind = null;
+
+        function openResetConfirm(kind) {
+            if (kind !== 'stat' && kind !== 'skill') return;
+            resetConfirmKind = kind;
+            const st = player.stats || { str: 0, vit: 0, int: 0, luk: 0 };
+            const statSpent = (st.str || 0) + (st.vit || 0) + (st.int || 0) + (st.luk || 0);
+            let skillSpent = 0;
+            try {
+                Object.keys(SKILL_UPGRADES).forEach(t => (SKILL_UPGRADES[t] || []).forEach(n => { skillSpent += (n.lv || 0); }));
+                COMMON_PASSIVES.forEach(p => { skillSpent += (p.lv || 0); });
+            } catch (e) {}
+            const title = document.getElementById('reset-confirm-title');
+            const desc = document.getElementById('reset-confirm-desc');
+            if (title) title.textContent = '정말 초기화하시겠습니까?';
+            if (desc) {
+                const amount = kind === 'stat' ? statSpent + 'P' : skillSpent + 'SP';
+                desc.innerHTML = '투자한 포인트가 모두 반환됩니다.<br><span style="color:#fca5a5;font-weight:800">'
+                    + (kind === 'stat' ? '스텟' : '스킬') + ' ' + amount + '</span>를 돌려받습니다. (무료 · 모든 모드)';
+            }
+            const modal = document.getElementById('reset-confirm-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            isPaused = true;
+            // 실수 확인 방지 — 기본 초점은 [취소]
+            requestAnimationFrame(() => { try { focusModalControl(modal, 1); } catch (e) {} });
+        }
+
+        function closeResetConfirm() {
+            const modal = document.getElementById('reset-confirm-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            resetConfirmKind = null;
+        }
+
+        function confirmResetPoints() {
+            const kind = resetConfirmKind;
+            closeResetConfirm();
+            let refunded = 0;
+            if (kind === 'stat') {
+                refunded = resetStatInvestments();
+                try { renderStatModal(); } catch (e) {}
+            } else if (kind === 'skill') {
+                refunded = resetSkillInvestments();
+                try { renderSkillTreeModal(); } catch (e) {}
+            }
+            try { updateHUD(); } catch (e) {}
+            if (refunded > 0) {
+                showFullscreenToast(kind === 'stat'
+                    ? `스텟 포인트 ${refunded}P를 전액 돌려받았습니다.`
+                    : `스킬 포인트 ${refunded}SP를 전액 돌려받았습니다.`);
+                try { playSound('levelup'); } catch (e) {}
+                triggerVibration([20, 20, 30]);
+            } else {
+                showFullscreenToast(kind === 'stat' ? '투자한 스텟 포인트가 없습니다.' : '투자한 스킬 포인트가 없습니다.');
+                try { playSound('hit'); } catch (e) {}
+            }
+        }
+
+        // 스텟 초기화 : STR/VIT/INT/LUK 0 으로, 투자분 전액을 statPoints 로
+        function resetStatInvestments() {
+            const st = player.stats || { str: 0, vit: 0, int: 0, luk: 0 };
+            const vit = st.vit || 0, int = st.int || 0;
+            const spent = (st.str || 0) + vit + int + (st.luk || 0);
+            if (spent <= 0) return 0;
+            // VIT 은 최대 HP +15 · INT 는 최대 MP +12 · 마나회복 +1.2 를 직접 올렸으므로 같이 깎는다
+            player.uncappedMaxHp = Math.max(1, Math.round((player.uncappedMaxHp || player.maxHp || 100) - vit * 15));
+            player.maxMp = Math.max(0, Math.round((player.maxMp || 0) - int * 12));
+            player.mpRegen = Math.max(0, Math.round(((player.mpRegen || 0) - int * 1.2) * 10) / 10);
+            player.stats = { str: 0, vit: 0, int: 0, luk: 0 };
+            player.statPoints += spent;
+            recalcMaxHpByEquip();
+            player.hp = Math.min(player.hp, player.maxHp);
+            player.mp = Math.min(player.mp, player.maxMp);
+            // 모험 방 다시하기가 옛 투자를 되살리지 않도록 스텟 투자 기록도 비운다
+            if (gameMode === 'adventure' && advRun && Array.isArray(advRun.roomInvest)) {
+                advRun.roomInvest = advRun.roomInvest.filter(e => e && e.kind !== 'stat');
+            }
+            return spent;
+        }
+
+        // 스킬 초기화 : 스킬트리 + 공통 패시브 lv 0 으로, 투자분 전액을 sp 로
+        function resetSkillInvestments() {
+            let spent = 0, cp1 = 0, cp2 = 0;
+            Object.keys(SKILL_UPGRADES).forEach(t => (SKILL_UPGRADES[t] || []).forEach(n => {
+                spent += (n.lv || 0);
+                n.lv = 0;
+            }));
+            COMMON_PASSIVES.forEach(p => {
+                spent += (p.lv || 0);
+                if (p.id === 'cp1') cp1 = p.lv || 0;
+                if (p.id === 'cp2') cp2 = p.lv || 0;
+                p.lv = 0;
+            });
+            if (spent <= 0) return 0;
+            // 패시브가 직접 올렸던 최대 HP·MP·회복 수치를 되돌린다
+            if (cp1) {
+                player.uncappedMaxHp = Math.max(1, Math.round((player.uncappedMaxHp || player.maxHp || 100) - cp1 * 12));
+                player.staminaRegen = Math.max(0, Math.round(((player.staminaRegen || 0) - cp1 * 1.2) * 10) / 10);
+            }
+            if (cp2) {
+                player.maxMp = Math.max(0, Math.round((player.maxMp || 0) - cp2 * 10));
+                player.mpRegen = Math.max(0, Math.round(((player.mpRegen || 0) - cp2 * 0.8) * 10) / 10);
+            }
+            player.sp += spent;
+            recalcMaxHpByEquip();
+            player.hp = Math.min(player.hp, player.maxHp);
+            player.mp = Math.min(player.mp, player.maxMp);
+            if (gameMode === 'adventure' && advRun && Array.isArray(advRun.roomInvest)) {
+                advRun.roomInvest = advRun.roomInvest.filter(e => e && e.kind !== 'skill');
+            }
+            return spent;
+        }
+
         // ===== v3.3.5 : 자동 스텟 분배 프리셋 =====
         //   v3.3.6 : 프리셋을 골라도 보유 중인 포인트를 즉시 쓰지 않는다 — 레벨업으로 새로 얻는 포인트만 자동 투자하고,
         //            남아 있던 포인트는 스텟 창 [남은 N P 지금 분배] 버튼으로 원할 때 한 번에 투자한다.
@@ -8885,6 +9069,7 @@
             player.x = WORLD_WIDTH / 2;
             player.y = WORLD_HEIGHT / 2;
             killCount = 0;
+            resetRunStats();   // v3.3.8 : 이번 판 전투 기록도 처음부터
             gold = 0;
             goldDrops = [];
             foodDrops = [];
@@ -9865,7 +10050,7 @@
                             playSound('heavy');
                             iceWalls.splice(i, 1);
                         } else {
-                            addFloatingText(closestX, closestY - 18, `-${wallDmg}`, '#bae6fd');
+                            addDamageNumber(closestX, closestY - 18, `-${wallDmg}`, '#bae6fd');
                         }
                     }
                 }
@@ -9937,7 +10122,7 @@
                 const cTier = comboTierStyle(comboCount);
                 spawnParticles(en.x, en.y - 4, cTier.spark, Math.min(7, 1 + Math.floor(comboCount / 7)), 135, { groundY: en.y + 16, bounces: 1 });
             }
-            addFloatingText(en.x, en.y - (en.isBoss ? 48 : 18), isCrit ? `💥 -${finalDmg}!` : `-${finalDmg}`, isCrit ? '#fb923c' : '#fde047');
+            addDamageNumber(en.x, en.y - (en.isBoss ? 48 : 18), isCrit ? `💥 -${finalDmg}!` : `-${finalDmg}`, isCrit ? '#fb923c' : '#fde047');
             // v1.9 : 장비 적중 효과 (직접 타격에만, 화상·번개 틱에는 재발동하지 않음)
             if (kind === 'hit') onHitEquipEffects(en, finalDmg);
             // 흡혈 송곳니 : 적 처치 시 HP +5 (v1.9.3 상향)
@@ -11206,6 +11391,14 @@
             floatingTexts.push({ x, y, text, color, life: 0.7, vy: -40 });
         }
 
+        // v3.3.8 : 데미지 숫자는 튜토리얼 전용 — 실전 모드(호드·모험·보스 러시)는
+        //   파티클·화면 흔들림·타격음으로만 손만을 내고 수치 텍스트는 띄우지 않는다.
+        //   (MISS · 지구력 부족 같은 시스템 안내 문구는 addFloatingText 로 그대로 나간다)
+        function addDamageNumber(x, y, text, color) {
+            if (gameMode !== 'tutorial') return;
+            addFloatingText(x, y, text, color);
+        }
+
         function resolveObstacleCollision(entity, entityRadius) {
             for (let i = 0; i < iceWalls.length; i++) {
                 const wall = iceWalls[i];
@@ -11546,6 +11739,7 @@
         function addComboHit() {
             const prevGrade = comboGrade(comboCount);
             comboCount++;
+            if (comboCount > runMaxCombo) runMaxCombo = comboCount;   // v3.3.8 : 이번 판 최고 콤보 기록
             comboTimer = COMBO_HOLD_TIME;
             comboPop = 0;
             const nextGrade = comboGrade(comboCount);
@@ -11788,6 +11982,7 @@
             const stGot = Math.round(player.stamina - stBefore);
             player.justDodgeBuffTimer = 1.5;
             player.justDodgeFlash = 1;
+            runJustDodges++;   // v3.3.8 : 이번 판 저스트 회피 성공 횟수
             onTutorialJustDodge();
             player.invuln = Math.max(player.invuln || 0, 0.12);
             spawnJustDodgePlusBurst();
@@ -11848,6 +12043,7 @@
             }
             shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: ringCol, life: 0.16, maxLife: 0.16 });
             playSound('parry'); // v2.1.2 : 먹물탄 베어 터뜨리기 전용 효과음
+            runParries++;       // v3.3.8 : 이번 판 탄환 베어내기(패링) 횟수
             screenShake = Math.max(screenShake, 2);
             // v3.2.0 : 튜토리얼 5단계 — 직선탄을 실제로 베어 냈는지 확인
             if (gameMode === 'tutorial' && tutStep === 5) onTutorialParry();
@@ -12197,8 +12393,18 @@
 
         // v3.2.0 : 호드 보물상자·장비 상인은 '도감에 해금된 장비'만 준다 (모험모드 상점·보스 보상으로 먼저 해금)
         //   해금된 장비가 하나도 없으면 null을 돌려주고, 부르는 쪽이 골드·회복으로 안전하게 대체한다.
+        // v3.3.8 : 이미 인벤토리에 보유한 장비는 드랍·판매 후보에서 제외한다 (중복 지급 방지)
+        function ownedEquipKeys() {
+            const owned = new Set();
+            (Array.isArray(inventoryItems) ? inventoryItems : []).forEach(it => { if (it && it.key) owned.add(it.key); });
+            return owned;
+        }
+        function equipDropPool() {
+            const owned = ownedEquipKeys();
+            return EQUIPMENT_DEFS.filter(d => !d.base && isEquipUnlocked(d.key) && !owned.has(d.key));
+        }
         function rollEquipDefForDrop() {
-            const pool = EQUIPMENT_DEFS.filter(d => !d.base && isEquipUnlocked(d.key));
+            const pool = equipDropPool();
             if (!pool.length) return null;
             return pool[Math.floor(Math.random() * pool.length)];
         }
@@ -12210,10 +12416,24 @@
             if (chance <= 0 || Math.random() >= chance) return;
             const def = rollEquipDefForDrop();
             if (!def) {
+                const anyUnlocked = EQUIPMENT_DEFS.some(d => !d.base && isEquipUnlocked(d.key));
+                const heal = Math.round(player.maxHp * 0.25);
+                if (anyUnlocked) {
+                    // v3.3.8 : 해금된 장비를 인벤토리에 전부 보유 중 → 골드 150~250G + 최대 HP 25% 회복으로 자동 환산
+                    const amount = 150 + Math.floor(Math.random() * 101);
+                    goldDrops.push({ x: en.x, y: en.y, amount, life: 45, bob: Math.random() * Math.PI * 2 });
+                    player.hp = Math.min(player.maxHp, player.hp + heal);
+                    addFloatingText(en.x, en.y - 54, `보유 장비 완성! +${amount}G · HP +${heal}`, '#facc15');
+                    spawnParticles(en.x, en.y, '#facc15', 24, 195);
+                    spawnParticles(en.x, en.y, '#86efac', 12, 150);
+                    showFullscreenToast(`보유한 장비를 모두 모았습니다 — 골드 ${amount}G + HP ${heal} 회복으로 환산!`);
+                    playSound('levelup');
+                    triggerVibration([20, 20, 30]);
+                    return;
+                }
                 // v3.2.0 : 해금된 장비가 0개면 빈 상자 대신 골드·회복으로 대체하고 안내한다
                 const amount = en.isBoss ? 220 + Math.floor(Math.random() * 120) : 90 + Math.floor(Math.random() * 60);
                 goldDrops.push({ x: en.x, y: en.y, amount, life: 45, bob: Math.random() * Math.PI * 2 });
-                const heal = Math.round(player.maxHp * 0.25);
                 player.hp = Math.min(player.maxHp, player.hp + heal);
                 addFloatingText(en.x, en.y - 54, '해금된 장비가 없어 골드로 대체!', '#fcd477');
                 spawnParticles(en.x, en.y, '#facc15', 22, 190);
@@ -12303,11 +12523,14 @@
             if (gameMode !== 'horde') return;
             if (w % 10 !== 0) return;
             if (equipMerchant) return;
-            const pool = EQUIPMENT_DEFS.filter(d => !d.base && isEquipUnlocked(d.key));
+            const pool = equipDropPool();   // v3.3.8 : 보유 장비 제외
             if (!pool.length) {
                 // v3.2.0 : 해금된 장비가 0개면 빈 장비 상인을 띄우지 않고 안내만 한다
-                addFloatingText(player.x, player.y - 72, '해금된 장비가 없어 장비 상인은 오지 않는다', '#94a3b8');
-                showFullscreenToast('장비 상인은 모험모드에서 장비를 해금해야 등장합니다.');
+                const anyUnlocked = EQUIPMENT_DEFS.some(d => !d.base && isEquipUnlocked(d.key));
+                addFloatingText(player.x, player.y - 72, anyUnlocked ? '보유 중인 장비뿐이라 장비 상인은 오지 않는다' : '해금된 장비가 없어 장비 상인은 오지 않는다', '#94a3b8');
+                showFullscreenToast(anyUnlocked
+                    ? '이미 보유한 장비뿐이라 장비 상인은 등장하지 않습니다.'
+                    : '장비 상인은 모험모드에서 장비를 해금해야 등장합니다.');
                 return;
             }
             const stock = [];
@@ -13318,7 +13541,7 @@
             //   도감에 해금된 장비 1~2개를 함께 진열한다 (해금 0개면 당연히 소모품만)
             const stock = [];
             if (Math.random() < 0.15) {
-                const pool = EQUIPMENT_DEFS.filter(d => !d.base && isEquipUnlocked(d.key));
+                const pool = equipDropPool();   // v3.3.8 : 보유 장비 제외
                 if (pool.length) {
                     const n = Math.min(pool.length, Math.random() < 0.55 ? 1 : 2);
                     const used = new Set();
@@ -14294,7 +14517,7 @@
                             playSound('heavy');
                             iceWalls.splice(wIdx, 1);
                         } else {
-                            addFloatingText(closestX, closestY - 18, `-${wallDmg}`, '#bae6fd');
+                            addDamageNumber(closestX, closestY - 18, `-${wallDmg}`, '#bae6fd');
                         }
                     }
                 }
@@ -17936,6 +18159,45 @@
             }
         }
 
+        // ===== v3.3.8 : 적 머리 위 상태이상 미니 도트 =====
+        //   화상=주황/붉게 점멸 · 서리/둔화=하늘 · 중독=라임 · 혼란=보라 · 공포=어두운 마젠타 · 기절/경직=노랑
+        function enemyStatusDots(en) {
+            if (!en || en.hp <= 0) return [];
+            const nowMs = performance.now();
+            const out = [];
+            if ((en.burnTimer || 0) > 0) out.push(Math.sin(nowMs / 110 + en.x) > 0 ? '#fb923c' : '#ef4444');
+            if ((en.chillTimer || 0) > 0 || (en.slowTimer || 0) > 0) out.push('#7dd3fc');
+            if ((en.poisonTimer || 0) > 0) out.push('#a3e635');
+            if ((en.confuseTimer || 0) > 0) out.push('#c084fc');
+            if ((en.fearTimer || 0) > 0) out.push('#c026d3');
+            if ((en.staggerTimer || 0) > 0) out.push('#facc15');
+            return out;
+        }
+
+        function drawEnemyStatusDots(en) {
+            const dots = enemyStatusDots(en);
+            if (!dots.length) return;
+            // 보스는 HP 바 바로 위, 일반 몹은 머리 위(체력 바보다 한 줄 위)
+            const baseY = en.isBoss
+                ? en.y - (en.isSalamanderKing ? (Math.round(en.scale * 13.5) + Math.round((en.skJumpH || 0) * 96))
+                    : (en.isHydra ? Math.round(en.scale * 8.6) : ((en.isDeathKnight || en.isAbyssLord) ? 62 : 48))) - 8
+                : en.y - 34;
+            const step = 6, totalW = dots.length * step - 2;
+            const left = Math.floor(en.x - totalW / 2);
+            const y = Math.floor(baseY);
+            ctx.save();
+            for (let i = 0; i < dots.length; i++) {
+                const x = left + i * step;
+                ctx.fillStyle = 'rgba(2,6,23,0.82)';   // 어두운 바탕으로 어떤 바닥에서도 선명하게
+                ctx.fillRect(x - 1, y - 1, 6, 6);
+                ctx.fillStyle = dots[i];
+                ctx.fillRect(x, y, 4, 4);
+                ctx.fillStyle = 'rgba(255,255,255,0.55)';  // 위쪽 1px 하이라이트
+                ctx.fillRect(x, y, 4, 1);
+            }
+            ctx.restore();
+        }
+
         function draw() {
             // v3.0.4 : 상단 보스 HP 바는 일시정지 화면에서도 현재 상태를 유지한다
             try { updateBossHpBar(); } catch (e) { console.error('boss-hp-hud:', e); }
@@ -19026,6 +19288,8 @@
                     ctx.fillStyle = '#ef4444';
                     ctx.fillRect(en.x - 16, en.y - 26, 32 * (en.hp / en.maxHp), 4);
                 }
+                // v3.3.8 : 상태이상(화상·서리·중독·혼란·공포·경직) 미니 도트
+                try { drawEnemyStatusDots(en); } catch (e) { console.error('enemy-status-dots:', e); }
                 if (en.isElite) {
                     const tr = ELITE_TRAITS[en.eliteTrait] || { name: '', color: '#fbbf24' };
                     ctx.save();
@@ -19657,6 +19921,32 @@
             // v2.5.0 : 열린 포탈(다음 방·귀환)도 같은 방식으로 화면 가장자리에 방향 안내
             drawAdvPortalIndicator();
 
+            // ===== v3.3.8 : HP 25% 이하 — 화면 가장자리가 두근거리는 붉은 비네트 경고 =====
+            //   실전 모드(호드·보스 러시·모험)에서만. 체력이 떨어질수록 더 진하고, 심장 박동처럼 부드럽게 고동친다.
+            try {
+                const inBattle = !titleScreenActive && !lobbyActive && !advSelectActive && !hordeGameOver && !finalGameOverActive;
+                const hpRatio = player.maxHp > 0 ? player.hp / player.maxHp : 1;
+                if (inBattle && player.hp > 0 && hpRatio <= 0.25 &&
+                    (gameMode === 'horde' || gameMode === 'boss_rush' || gameMode === 'adventure')) {
+                    const nowMs = performance.now();
+                    const beat = Math.pow(Math.max(0, Math.sin((nowMs / 1450) * Math.PI * 2)), 6);   // 세게-약하게 두근
+                    const danger = Math.min(1, (0.25 - hpRatio) / 0.25);                             // 25% → 0% 로 갈수록 진하게
+                    const a = (0.15 + 0.20 * danger) * (0.55 + 0.45 * beat);
+                    const vg = ctx.createRadialGradient(
+                        width * 0.5, height * 0.5, Math.min(width, height) * (0.30 + 0.03 * beat),
+                        width * 0.5, height * 0.5, Math.max(width, height) * 0.72
+                    );
+                    vg.addColorStop(0, 'rgba(239,68,68,0)');
+                    vg.addColorStop(0.55, `rgba(239,68,68,${(a * 0.35).toFixed(3)})`);
+                    vg.addColorStop(1, `rgba(190,18,60,${a.toFixed(3)})`);
+                    ctx.save();
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.fillStyle = vg;
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.restore();
+                }
+            } catch (e) { console.error('low-hp-vignette:', e); }
+
             if (hurtFlash > 0) {
                 ctx.fillStyle = `rgba(239, 68, 68, ${hurtFlash * 0.35})`;
                 ctx.fillRect(0, 0, width, height);
@@ -19847,6 +20137,22 @@
             document.getElementById('lv-text').textContent = statuses.length > 0 ? `Lv.${player.lv} [${statuses.join('/')}]` : `Lv.${player.lv}`;
         }
 
+        // ===== v3.3.8 : 게임 종료 시 전투 기록 요약 박스 =====
+        function runStatsSummaryHtml() {
+            const cell = (label, value, color) =>
+                `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;background:#0b121d;border:2px solid #2b3a4f;">`
+                + `<span style="color:#94a3b8;font-size:10.5px;font-weight:800;">${label}</span>`
+                + `<span style="color:${color};font-size:12.5px;font-weight:900;">${value}</span></div>`;
+            return `<div style="margin:0 0 10px;padding:7px;background:#0e1622;border:2px solid #3b4c66;">`
+                + `<div style="font-size:9.5px;letter-spacing:2px;color:#7dd3fc;font-weight:900;margin-bottom:5px;text-align:left;">■ COMBAT RECORD</div>`
+                + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">`
+                + cell('처치', `${killCount}마리`, '#facc15')
+                + cell('최고 콤보', `${runMaxCombo}콤보`, '#fb923c')
+                + cell('저스트 회피', `${runJustDodges}회`, '#a7f3d0')
+                + cell('탄환 패링', `${runParries}회`, '#c084fc')
+                + `</div></div>`;
+        }
+
         function showHordeGameOver() {
             if (gameMode === 'adventure') { showAdventureDefeat(); return; }
             hordeGameOver = true;
@@ -19854,7 +20160,7 @@
             const overlay = document.createElement('div');
             overlay.id = 'horde-game-over';
             overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,8,12,.86);backdrop-filter:blur(3px);';
-            overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px 18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">전투 결과</div><div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">용병이 쓰러졌습니다.<br>처치한 몬스터: <span style="color:#facc15;font-weight:800">${killCount}마리</span> · ${gameMode === 'boss_rush' ? `도달한 스테이지: <span style="color:#c084fc;font-weight:800">${bossRushFloor}층</span> · 난이도 <span style="color:${getBossRushConfig().color};font-weight:800">${getBossRushConfig().label}</span> · 플레이 ${formatRunTime(runElapsed)}` : `도달한 웨이브: <span style="color:#fb923c;font-weight:800">${wave}</span>`}</div>${gameMode === 'horde' ? hordeScoreHtml() : (gameMode === 'boss_rush' ? bossRushScoreHtml() : '')}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button onclick="restartHordeGame()" style="padding:9px 22px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">다시하기</button><button onclick="showFinalGameOverScreen()" style="padding:9px 22px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">그만하기</button></div></div>`;
+            overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px 18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">전투 결과</div><div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">용병이 쓰러졌습니다.<br>처치한 몬스터: <span style="color:#facc15;font-weight:800">${killCount}마리</span> · ${gameMode === 'boss_rush' ? `도달한 스테이지: <span style="color:#c084fc;font-weight:800">${bossRushFloor}층</span> · 난이도 <span style="color:${getBossRushConfig().color};font-weight:800">${getBossRushConfig().label}</span> · 플레이 ${formatRunTime(runElapsed)}` : `도달한 웨이브: <span style="color:#fb923c;font-weight:800">${wave}</span>`}</div>${runStatsSummaryHtml()}${gameMode === 'horde' ? hordeScoreHtml() : (gameMode === 'boss_rush' ? bossRushScoreHtml() : '')}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button onclick="restartHordeGame()" style="padding:9px 22px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">다시하기</button><button onclick="showFinalGameOverScreen()" style="padding:9px 22px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">그만하기</button></div></div>`;
             document.body.appendChild(overlay);
         }
 
@@ -19887,7 +20193,7 @@
             const overlay = document.createElement('div');
             overlay.id = 'horde-victory';
             overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,8,12,.88);backdrop-filter:blur(4px);';
-            overlay.innerHTML = `<div style="width:min(92vw,430px);padding:30px 22px;text-align:center;background:linear-gradient(160deg,#242033,#151923);border:3px solid #fbbf24;box-shadow:0 0 0 5px #3b3020,0 18px 60px #000;border-radius:10px;color:#fff;font-family:inherit"><div style="font-size:clamp(32px,8vw,46px);font-weight:1000;letter-spacing:2px;color:#facc15;text-shadow:3px 3px #78350f">CONGRATULATIONS!</div><div style="font-size:17px;font-weight:900;color:#fff;margin-top:12px">40 웨이브 클리어!</div><div style="margin:12px 0 22px;color:#cbd5e1;font-size:14px;line-height:1.7">모든 적을 물리쳤습니다.<br>최종 레벨: ${player.lv} · 처치한 몬스터: ${killCount}마리</div>${hordeScoreHtml()}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button onclick="restartHordeGame()" style="padding:12px 22px;background:#b45309;border:2px solid #fbbf24;border-radius:7px;color:white;font-weight:900;font-size:14px;cursor:pointer">다시하기</button><button onclick="continueAfterHordeVictory()" style="padding:12px 22px;background:#047857;border:2px solid #34d399;border-radius:7px;color:white;font-weight:900;font-size:14px;cursor:pointer">계속하기</button></div></div>`;
+            overlay.innerHTML = `<div style="width:min(92vw,430px);padding:30px 22px;text-align:center;background:linear-gradient(160deg,#242033,#151923);border:3px solid #fbbf24;box-shadow:0 0 0 5px #3b3020,0 18px 60px #000;border-radius:10px;color:#fff;font-family:inherit"><div style="font-size:clamp(32px,8vw,46px);font-weight:1000;letter-spacing:2px;color:#facc15;text-shadow:3px 3px #78350f">CONGRATULATIONS!</div><div style="font-size:17px;font-weight:900;color:#fff;margin-top:12px">40 웨이브 클리어!</div><div style="margin:12px 0 22px;color:#cbd5e1;font-size:14px;line-height:1.7">모든 적을 물리쳤습니다.<br>최종 레벨: ${player.lv} · 처치한 몬스터: ${killCount}마리</div>${runStatsSummaryHtml()}${hordeScoreHtml()}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button onclick="restartHordeGame()" style="padding:12px 22px;background:#b45309;border:2px solid #fbbf24;border-radius:7px;color:white;font-weight:900;font-size:14px;cursor:pointer">다시하기</button><button onclick="continueAfterHordeVictory()" style="padding:12px 22px;background:#047857;border:2px solid #34d399;border-radius:7px;color:white;font-weight:900;font-size:14px;cursor:pointer">계속하기</button></div></div>`;
             document.body.appendChild(overlay);
         }
         function continueAfterHordeVictory() {
@@ -21820,6 +22126,7 @@
             overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;">`
                 + `<div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">용병이 쓰러졌다</div>`
                 + `<div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">${st ? `<span style="color:${st.color};font-weight:800">${st.name}</span> · ${(st.rooms[advRun.room] && st.rooms[advRun.room].bosses) ? 'BOSS' : `ROOM ${advRun.room + 1}`}<br>` : ''}방 시작 시점에서 다시 도전할 수 있습니다.</div>`
+                + runStatsSummaryHtml()
                 + `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">`
                 + `<button onclick="advRetryRoom()" style="padding:9px 20px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">방 다시하기</button>`
                 + `<button onclick="advLeaveToSelect()" style="padding:9px 20px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">지역 선택</button>`
@@ -23262,7 +23569,7 @@
             const dealt = Math.max(1, Math.round(dmg * 0.8));
             tb.hitFlash = 0.2;
             tb.hp -= dealt;
-            addFloatingText(tb.x, tb.y - 62, `-${dealt}`, '#ddd6fe');
+            addDamageNumber(tb.x, tb.y - 62, `-${dealt}`, '#ddd6fe');
             spawnParticles(tb.x, tb.y - 26, '#a8a1c4', 8, 120, { groundY: tb.y + 14, bounces: 1 });
             if (tb.hp <= 0) {
                 tb.hp = 0;
@@ -25409,7 +25716,7 @@
             const dealt = Math.max(1, Math.round(dmg));
             stt.hitFlash = 0.2;
             stt.hp -= dealt;
-            addFloatingText(stt.x, stt.y - 50, `-${dealt}`, '#e9d5ff');
+            addDamageNumber(stt.x, stt.y - 50, `-${dealt}`, '#e9d5ff');
             spawnParticles(stt.x, stt.y - 8, '#c4b5fd', 7, 120, { groundY: stt.y + 14, bounces: 1 });
             if (stt.hp <= 0) {
                 stt.hp = stt.maxHp;
@@ -27680,6 +27987,24 @@
             }
         }
 
+        // ===== v3.3.8 : 화면 이탈 시 자동 일시정지 =====
+        //   탭 전환 · 앱 백그라운드 · 전화/카톡 수신으로 화면을 벗어나면 전투가 계속 돌다 죽는 일이 없도록
+        //   메뉴 모달을 열어 즉시 멈춘다. 돌아와서 [닫기(계속)]을 누르면 그 자리에서 이어진다.
+        function autoPauseOnScreenLeave() {
+            try {
+                releaseAttackHolds();
+                Object.keys(keys).forEach(k => { keys[k] = false; });
+                if (isPaused || titleScreenActive || lobbyActive) return;
+                if (advSelectActive || modeSelectActive || bossDifficultyActive || hordeThemeActive || advStoryActive || readyPromptActive) return;
+                if (!player || !(player.hp > 0)) return;
+                if (hordeGameOver || hordeVictory || finalGameOverActive) return;
+                if (gameMode !== 'horde' && gameMode !== 'boss_rush' && gameMode !== 'adventure') return;
+                if (isOverlayOpen('menu-modal')) return;
+                openMenuModal();
+                showFullscreenToast('화면을 벗어나 게임이 자동으로 일시정지되었습니다. [닫기 (계속)]으로 이어서 플레이하세요.');
+            } catch (e) { console.error('auto-pause:', e); }
+        }
+
         let gameLoopErrorCount = 0;
         function gameLoop(now) {
             try {
@@ -27754,6 +28079,7 @@
             // v3.3.7 : 자동 물약 · 가상 조이스틱 모드 초기화
             try { updateAutoPotionUI(); } catch (_) {}
             try { updateJoystickModeUI(); } catch (_) {}
+            try { updateVibrationUI(); } catch (_) {}
             // v1.9.2 : 첫 화면부터 빌드 배지를 상수와 일치시킨다
             try { syncTitleBuildBadge(); } catch (_) {}
             updateDpadModeUI();
