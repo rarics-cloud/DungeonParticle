@@ -2270,8 +2270,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.2';
-        const GAME_BUILD_NUMBER = '20261214.16';
+        const GAME_BUILD_VERSION = 'v3.3.3';
+        const GAME_BUILD_NUMBER = '20261214.17';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -18829,38 +18829,37 @@
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.restore();
             } else if (gameMode === 'adventure' && advRun) {
-                // v3.3.2 : 모험모드 — 플레이어 중심 은은한 주변 안개(비네트).
-                // 호드모드처럼 반경 밖을 가리지 않고, 시야는 넉넉히 열어 두고 화면 가장자리만 옅게 어둡힌다.
-                // 먼 곳에서 날아오는 탄·낫·손 전조를 가리지 않도록 외곽 최대 알파를 낮게 유지한다.
-                const isSmallScreen = width < 768;
+                // v3.3.3 : 모험모드 — 플레이어 중심 안개 강화.
+                //   시공던전 4개 섬 맵의 '섬 하나'(762×522px) 정도만 밝게 보이고, 그 바깥은 확실히 어두워진다.
+                //   보스방은 보스 패턴을 보며 싸우도록 시야를 훨씬 넓히고 외곽 알파만 옅게 남긴다.
                 const playerScreenX = (player.x - camera.x) * camZoom;
                 const playerScreenY = (player.y - camera.y) * camZoom;
-                const clearRadius = isSmallScreen ? 130 : 200;
-                // 플레이어에서 가장 먼 화면 모서리까지를 안개 범위로 삼아 기기 크기와 무관하게 같은 구도로 보이게 한다
-                const farX = Math.max(playerScreenX, canvas.width - playerScreenX);
-                const farY = Math.max(playerScreenY, canvas.height - playerScreenY);
-                const fogRadius = Math.max(clearRadius + 80, Math.hypot(farX, farY) * 1.02);
                 const ast = advRun ? ADV_STAGES[advRun.stageId] : null;
                 const aroom = (ast && ast.rooms) ? ast.rooms[advRun.room] : null;
                 const bossRoom = !!(aroom && aroom.bosses);
+                // 밝은 원의 반경(월드 좌표) — 섬 절반 폭(381px)에 맞춘 380px, 보스방은 640px
+                const clearWorld = bossRoom ? 640 : 380;
+                const clearRadius = Math.max(28, clearWorld * camZoom);
+                // 외곽 최대 알파 — 일반 방은 확실히 어둡게, 보스방은 일반 방의 1/4 수준(0.18)
+                const maxAlpha = bossRoom ? 0.18 : 0.78;
+                // 플레이어에서 가장 먼 화면 모서리까지를 안개 범위로 삼아 기기 크기와 무관하게 같은 구도로 보이게 한다
+                const farX = Math.max(playerScreenX, canvas.width - playerScreenX);
+                const farY = Math.max(playerScreenY, canvas.height - playerScreenY);
+                const fogRadius = Math.max(clearRadius * 1.35, Math.hypot(farX, farY) * 1.05);
+                // 밝은 원이 그라데이션에서 차지하는 비율 — 화면 크기가 달라도 안개 농도 구도가 같아진다
+                const litRatio = Math.max(0.08, Math.min(0.9, clearRadius / fogRadius));
 
                 ctx.save();
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 const fog = ctx.createRadialGradient(
-                    playerScreenX, playerScreenY, clearRadius,
+                    playerScreenX, playerScreenY, 0,
                     playerScreenX, playerScreenY, fogRadius
                 );
                 fog.addColorStop(0, 'rgba(5, 8, 16, 0)');
-                if (bossRoom) {
-                    // 보스방은 일반 방의 1/3 수준 — 보스 패턴을 보며 싸우도록 시야를 크게 연다
-                    fog.addColorStop(0.55, 'rgba(5, 8, 16, 0.035)');
-                    fog.addColorStop(0.80, 'rgba(5, 8, 16, 0.09)');
-                    fog.addColorStop(1, 'rgba(5, 8, 16, 0.14)');
-                } else {
-                    fog.addColorStop(0.50, 'rgba(5, 8, 16, 0.10)');
-                    fog.addColorStop(0.78, 'rgba(5, 8, 16, 0.26)');
-                    fog.addColorStop(1, 'rgba(5, 8, 16, 0.40)');
-                }
+                fog.addColorStop(litRatio, 'rgba(5, 8, 16, 0)');
+                fog.addColorStop(litRatio + (1 - litRatio) * 0.42, 'rgba(5, 8, 16, ' + (maxAlpha * 0.42).toFixed(3) + ')');
+                fog.addColorStop(litRatio + (1 - litRatio) * 0.74, 'rgba(5, 8, 16, ' + (maxAlpha * 0.78).toFixed(3) + ')');
+                fog.addColorStop(1, 'rgba(5, 8, 16, ' + maxAlpha.toFixed(3) + ')');
                 ctx.globalAlpha = 1;
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.fillStyle = fog;
@@ -19266,7 +19265,7 @@
                 id: 'crypt', name: '망자의 지하묘지', en: 'DEAD CRYPT', boss: 'death_knight', bossName: '데스나이트',
                 color: '#a78bfa', reward: 'fear_skull', shape: 'rect',
                 desc: '미라와 망령이 깨어난 묘지. 속박과 저주로 발을 묶는다.',
-                pal: { edge: '#121118', floor: '#26252d', tile: '#2c2b34', line: 'rgba(167,139,250,0.17)', torch: '#8b5cf6', torch2: '#ddd6fe', shape: 'tomb', c: ['#3f3a52', '#6b6485', '#a8a1c4'], flat: ['#2c2740', '#4b4468'], spark: '#c4b5fd', sparkDir: 1 },
+                pal: { edge: '#121118', floor: '#2b2a25', tile: '#302f29', line: 'rgba(167,139,250,0.17)', torch: '#8b5cf6', torch2: '#ddd6fe', shape: 'tomb', c: ['#3f3a52', '#6b6485', '#a8a1c4'], flat: ['#2c2740', '#4b4468'], spark: '#c4b5fd', sparkDir: 1 },
                 rooms: [
                     { shape: 'cross', waves: [[]] },
                     { shape: 'hollow_rect', waves: [[]] },
@@ -21054,10 +21053,11 @@
                     wall: { a: '#1a0c07', b: '#35201a', c: '#4f2e20', d: '#120805' }
                 },
                 crypt: {
+                    // v3.3.3 : 바닥을 보라 회색에서 차분한 회갈색·이끼 낀 석판으로 — 보라 외벽과 한눈에 갈린다
                     seed: 37, dot: DP_DOT, tile: DP_TILE, slab: 48,
-                    base: ['#2c2b34', '#33323c', '#26252d', '#3b3a45'], grout: '#1d1c24', hi: '#454351', lo: '#1b1a22',
-                    patch: ['#3a3644', '#2a2a30', '#4a3f55', '#222128'], // 회색 석판·이끼 낀 돌
-                    detail: 'bone', spark: ['#c4b5fd', '#a78bfa', '#ddd6fe'], rise: 4,
+                    base: ['#272622', '#302f29', '#393730', '#22211d'], grout: '#1b1a17', hi: '#4a463b', lo: '#191816',
+                    patch: ['#3a3931', '#2c2b25', '#443f33', '#353a2c'], // 회갈색 석판·마른 이끼·자갈
+                    detail: 'bone', spark: ['#e9e1cc', '#c9bfa2', '#f3ecd8'], rise: 4,
                     wall: { a: '#120e1c', b: '#292343', c: '#3b3460', d: '#0c0914' }
                 },
                 swamp: {
@@ -21196,11 +21196,12 @@
                     g.fillRect(x + 2, y + 2, 6, 4);
                     g.fillRect(x + 8, y + 5, 4, 3);
                 } else if (spec.detail === 'bone') {
-                    g.fillStyle = '#6b6485';
+                    // v3.3.3 : 뼈 조각도 보라빛 → 마른 뼈·석회 톤으로 (바닥이 보라 외벽과 갈리도록)
+                    g.fillStyle = '#7d786a';
                     g.fillRect(x, y, 8, 4);
-                    g.fillStyle = '#a8a1c4';
+                    g.fillStyle = '#c2bcab';
                     g.fillRect(x + 2, y, 4, 2);
-                    if (dpHash(i, 5, spec.seed) > 0.6) { g.fillStyle = '#564f73'; g.fillRect(x + dot * 4, y + dot * 2, 4, 8); }
+                    if (dpHash(i, 5, spec.seed) > 0.6) { g.fillStyle = '#57534a'; g.fillRect(x + dot * 4, y + dot * 2, 4, 8); }
                 } else if (spec.detail === 'grass') {
                     g.fillStyle = dpHash(i, 4, spec.seed) > 0.5 ? '#3f7a3f' : '#2f6435';
                     g.fillRect(x, y, 4, 8);
@@ -21776,7 +21777,10 @@
         }
         function advCryptPlaceLances(hz, isBoss) {
             const out = [];
-            const want = isBoss ? 4 : 3;
+            // v3.3.3 : 방이 깊을수록 창·길로틴 레인을 한두 개 더 (1방 0.8배 → 4방 1.45배)
+            const cntMult = hz.depthCntMult || 1;
+            const cdMult = hz.depthCdMult || 1;
+            const want = isBoss ? 4 : Math.max(1, Math.ceil(3 * cntMult - 1e-6));
             // v3.0.1 : 방 긴 축(1800px)을 가로지르지 않는다 — 짧은 벽 간 구간에만 배치
             const MAX_WALL_GAP = 820;
             for (let k = 0; k < 60 && out.length < want; k++) {
@@ -21811,8 +21815,8 @@
                         axis: axis, fixed: coord, a: sp[0], b: sp[1], style: style,
                         baseT: fromStart ? sp[0] : sp[1], sign: fromStart ? 1 : -1,
                         len: Math.min(len, spanLen - 40),
-                        state: 'idle', timer: 0.8 + Math.random() * 2.4,
-                        cycle: 4.0 + Math.random() * 2.2,
+                        state: 'idle', timer: (0.8 + Math.random() * 2.4) * cdMult,
+                        cycle: (4.0 + Math.random() * 2.2) * cdMult,
                         tele: 0.85 + Math.random() * 0.15,   // v3.0.1 : 0.85~1.0초 넉넉한 전조
                         hitCd: 0, dir: fromStart ? 1 : -1, prog: 0, anim: 0, elapsed: 0, dmg: isBoss ? 9 : 10
                     });
@@ -21822,8 +21826,11 @@
         }
         function advCryptPlaceScythes(hz, isBoss) {
             const out = [];
+            // v3.3.3 : 깊은 방은 큰 낫을 하나 더 (1방은 그대로 1개)
+            const cdMult = hz.depthCdMult || 1;
+            const want = isBoss ? 2 : Math.max(1, Math.ceil(1 * (hz.depthCntMult || 1) - 1e-6));
             const preferVertical = advRoomShape && advRoomShape.block;
-            for (let k = 0; k < 34 && out.length < (isBoss ? 2 : 1); k++) {
+            for (let k = 0; k < 34 && out.length < want; k++) {
                 const vertical = preferVertical || Math.random() < 0.25;
                 const coord = vertical
                     ? WORLD_WIDTH * (Math.random() < 0.5 ? 0.145 + Math.random() * 0.04 : 0.815 + Math.random() * 0.04)
@@ -21839,7 +21846,7 @@
                 out.push({
                     axis: vertical ? 'v' : 'h', fixed: coord, a: sp[0], b: sp[1],
                     pos: Math.random() < 0.5 ? sp[0] : sp[1], dir: Math.random() < 0.5 ? 1 : -1,
-                    state: 'idle', timer: 2.2 + Math.random() * 2.0,
+                    state: 'idle', timer: (2.2 + Math.random() * 2.0) * cdMult,
                     warn: 0, speed: isBoss ? 360 : 330, hitCd: 0, rot: Math.random() * 6.28,
                     dmg: isBoss ? 12 : 13
                 });
@@ -21855,11 +21862,23 @@
             // v2.6.0 : 함정·장판 배치를 매 방 진입마다 새로 뽑는다 (고정 시드 → Math.random).
             // 출발점·게이트·보스 자리 안전반경은 아래 safeSpot이 그대로 지킨다.
             const rnd = () => Math.random();
+            // v3.3.3 : 방이 깊어질수록(1→4방) 함정·기믹 개수와 발동 빈도가 점진적으로 늘어난다.
+            //   1방 1.22배(느긋·개수 약간 적게) → 2방 1.0 → 3방 0.88(+1개) → 4방 0.76(+1~2개)
+            //   보스방은 보스 패턴에 집중할 수 있게 기존 밸런스(1.0배) 그대로.
+            const depthStep = isBoss ? 1 : Math.max(0, Math.min(3, roomIdx | 0));
+            const DEPTH_CD_MULT = [1.22, 1.0, 0.88, 0.76];
+            const DEPTH_CNT_MULT = [0.8, 1.0, 1.25, 1.45];
+            const cdMult = isBoss ? 1 : DEPTH_CD_MULT[depthStep];
+            const cntMult = isBoss ? 1 : DEPTH_CNT_MULT[depthStep];
+            const dcd = (v) => v * cdMult;                                // 발동 주기·쿨타임 배율
+            const cnt = (n) => Math.max(1, Math.round(n * cntMult));       // 개수(최소 1개)
+            const cntUp = (n) => Math.max(1, Math.ceil(n * cntMult - 1e-6)); // 한 개짜리 기믹도 한 개 더
             const hz = {
                 kind: st.id, active: true, t: 0, isBossRoom: isBoss,
+                depthStep: depthStep, depthCdMult: cdMult, depthCntMult: cntMult,
                 zones: [], traps: [], statues: [], waves: [],
                 slide: { vx: 0, vy: 0 },
-                current: { phase: 'idle', timer: 3.2, angle: 0, dir: 0, half: 0, waveT: -1, waveDur: 0.62 },
+                current: { phase: 'idle', timer: dcd(3.2), angle: 0, dir: 0, half: 0, waveT: -1, waveDur: 0.62 },
                 poisonTick: 0,
                 river: null, snow: null, crater: null, craters: [], bossSpot: isBoss ? { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT * 0.40 } : null,
                 fireballs: [], embers: [], snowballs: [],
@@ -21941,27 +21960,27 @@
                     }
                     if (hz.river) advRun.props = advRun.props.filter(pr => Math.abs(pr.y - hz.river.y) > hz.river.half + 26);
                     // 고블린 부비트랩 : 밟거나 가까이 가면 0.55초 점멸 예고 후 폭발 + 넉백
-                    for (let i = 0; i < (hz.river ? 4 : 3); i++) {
-                        addTrap('booby', { tele: 0.55, act: 0.42, r: 50, dmg: 9, cooldown: 5.2, delay: 0.4 + i * 0.6, gap: 240 });
+                    for (let i = 0; i < cnt(hz.river ? 4 : 3); i++) {
+                        addTrap('booby', { tele: 0.55, act: 0.42, r: 50, dmg: 9, cooldown: dcd(5.2), delay: 0.4 + i * 0.6, gap: 240 });
                     }
                 }
             } else if (st.id === 'swamp') {
                 // 늪 장판 : 직접 피해 없음 · 이동속도만 느려진다 (진흙/물결 파티클)
-                for (let i = 0; i < (isBoss ? 2 : 4); i++) addZone('mire', (isBoss ? 125 : 152) + rnd() * 55, 215);
+                for (let i = 0; i < (isBoss ? 2 : cnt(4)); i++) addZone('mire', (isBoss ? 125 : 152) + rnd() * 55, 215);
                 // 독꽃 : 노랗게 깜빡 예고(마지막 0.6초 더 빠르게) 뒤 독포자 구름
-                for (let i = 0; i < (isBoss ? 1 : 3); i++) {
-                    addTrap('flower', { cycle: 5.4 + i * 0.55, tele: 1.8, act: 1.5, r: isBoss ? 92 : 106, dmg: 3, tickRate: 0.5, delay: 1.4 + i * 1.5, gap: 265 });
+                for (let i = 0; i < (isBoss ? 1 : cnt(3)); i++) {
+                    addTrap('flower', { cycle: dcd(5.4 + i * 0.55), tele: 1.8, act: 1.5, r: isBoss ? 92 : 106, dmg: 3, tickRate: 0.5, delay: 1.4 + i * 1.5, gap: 265 });
                 }
-                for (let i = 0; i < (isBoss ? 0 : 1); i++) {
-                    addTrap('mist', { cycle: 5.6 + i * 0.6, tele: 0.9, act: 1.3, r: isBoss ? 62 : 84, dmg: 2, tickRate: 0.7, delay: 1.6 + i * 1.6, gap: 310 });
+                for (let i = 0; i < (isBoss ? 0 : cntUp(1)); i++) {
+                    addTrap('mist', { cycle: dcd(5.6 + i * 0.6), tele: 0.9, act: 1.3, r: isBoss ? 62 : 84, dmg: 2, tickRate: 0.7, delay: 1.6 + i * 1.6, gap: 310 });
                 }
             } else if (st.id === 'frost') {
                 // v2.4.0 : 빙판 범위 대폭 확대 — 방의 넓은 영역을 덮는다
-                for (let i = 0; i < (isBoss ? 2 : 4); i++) addZone('ice', (isBoss ? 210 : 232) + rnd() * 58, 320);
-                for (let i = 0; i < (isBoss ? 1 : 3); i++) {
+                for (let i = 0; i < (isBoss ? 2 : cnt(4)); i++) addZone('ice', (isBoss ? 210 : 232) + rnd() * 58, 320);
+                for (let i = 0; i < (isBoss ? 1 : cnt(3)); i++) {
                     // v2.5.2 : 서리 가시 — 원형 범위가 아닌 일자(직선) 얼음 가시 라인
                     const tr = addTrap('spike', {
-                        cycle: (isBoss ? 4.8 : 3.5) + i * 0.45, tele: 0.8, act: 0.5,
+                        cycle: dcd((isBoss ? 4.8 : 3.5) + i * 0.45), tele: 0.8, act: 0.5,
                         r: isBoss ? 22 : 24, dmg: isBoss ? 7 : 8, slow: 1.5, delay: 0.9 + i * 1.1,
                         line: true, len: (isBoss ? 150 : 180) + rnd() * 60
                     });
@@ -21976,12 +21995,12 @@
                     tr.angle = ang;
                 }
                 // 큰 눈덩이 : 우르릉 + 화면 떨림 뒤 2~4개가 위에서 굴러 내려온다
-                hz.snow = { timer: 2.4 + rnd() * 1.3, warn: 0, cycle: 6.8 };
+                hz.snow = { timer: dcd(2.4 + rnd() * 1.3), warn: 0, cycle: dcd(6.8) };
             } else if (st.id === 'fire') {
                 // v2.5.0 : 분화구 다중 배치 + 시차 폭발 (일반 방 3개 · 보스방 2개)
                 // 출발점·게이트에서는 안전거리를 두고, 분화구끼리도 380px 이상 떨어뜨린다.
-                const craterCount = isBoss ? 2 : 3;
-                const craterCycle = 8.6;
+                const craterCount = isBoss ? 2 : cnt(3);
+                const craterCycle = dcd(8.6);
                 hz.craters = [];
                 const centerSpot = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT * 0.5, 140);
                 const craterSpots = [];
@@ -22009,17 +22028,17 @@
                 });
                 hz.crater = hz.craters[0];   // 이전 코드 호환용 참조
                 // v2.6.0 : 용암판 — 설산 빙판처럼 합집합 블롭으로 깔리고, 밟으면 화상이 걸린다
-                for (let i = 0; i < (isBoss ? 2 : 3); i++) addZone('lavaslab', (isBoss ? 118 : 142) + rnd() * 46, 300);
-                const nCrack = isBoss ? 1 : 3;
+                for (let i = 0; i < (isBoss ? 2 : cnt(3)); i++) addZone('lavaslab', (isBoss ? 118 : 142) + rnd() * 46, 300);
+                const nCrack = isBoss ? 1 : cnt(3);
                 for (let i = 0; i < nCrack; i++) {
                     addZone('lava', 74 + rnd() * 18, 210);   // 바닥 용암 틈 — v3.3.1 : lavaslab처럼 밟으면 화상
                 }
                 // v2.5.2 : 고정 위치 불기둥 → 발동할 때마다 맵 랜덤 위치로 옮겨가는 동적 기믹
-                const nPillar = isBoss ? 2 : 3;
+                const nPillar = isBoss ? 2 : cnt(3);
                 for (let i = 0; i < nPillar; i++) {
                     const tr = {
                         kind: 'pillar', x: startPt.x, y: startPt.y, state: 'idle', timer: 1.2 + i * 0.9, hitDone: false,
-                        cycle: (isBoss ? 4.6 : 3.8) + i * 0.35, tele: 0.85, act: 0.55,
+                        cycle: dcd((isBoss ? 4.6 : 3.8) + i * 0.35), tele: 0.85, act: 0.55,
                         r: isBoss ? 56 : 68, dmg: isBoss ? 8 : 10, ph: i * 1.7,
                         dynamic: true
                     };
@@ -22028,14 +22047,14 @@
                 }
             } else if (st.id === 'crypt') {
                 // v2.10.0 : 묘지 대개편 — 벽 창/길로틴 · 영혼불 · 소환 비석 · 좌우 왕복 큰 낫
-                for (let i = 0; i < (isBoss ? 1 : 1); i++) {
-                    addTrap('bone', { tele: 0.6, act: 0.45, r: 54, dmg: isBoss ? 7 : 9, cooldown: 1.9, delay: 0.4 + i * 0.9, gap: 250 });
+                for (let i = 0; i < (isBoss ? 1 : cntUp(1)); i++) {
+                    addTrap('bone', { tele: 0.6, act: 0.45, r: 54, dmg: isBoss ? 7 : 9, cooldown: dcd(1.9), delay: 0.4 + i * 0.9, gap: 250 });
                 }
                 // 1) 벽에서 튀어나오는 창 / 가로지르는 길로틴
                 hz.lances = advCryptPlaceLances(hz, isBoss);
                 // 2) 떠다니는 영혼불 — 닿으면 조작 방향이 잠시 뒤집힌다
                 hz.soulfires = [];
-                const nSoul = isBoss ? 2 : 2;
+                const nSoul = isBoss ? 2 : cntUp(2);
                 for (let i = 0; i < nSoul; i++) {
                     const p = freeSpot(210);
                     if (!p) continue;
@@ -22058,7 +22077,8 @@
                         halfRespawnPending: false, halfRespawnUsed: false
                     });
                 } else {
-                    const nTomb = rnd() < 0.6 ? 2 : 1;
+                    const tombBase = rnd() < 0.6 ? 2 : 1;
+                    const nTomb = Math.max(1, Math.round(tombBase * cntMult));
                     for (let i = 0; i < nTomb; i++) {
                         let p = null;
                         for (let k = 0; k < 40 && !p; k++) {
@@ -22073,7 +22093,7 @@
                         if (!p) continue;
                         hz.tombs.push({
                             x: p.x, y: p.y, hp: 90, maxHp: 90, disabled: 0, respawn: 0,
-                            spawnTimer: 2.6 + i * 1.5, cycle: 5.6, boss: false,
+                            spawnTimer: dcd(2.6 + i * 1.5), cycle: dcd(5.6), boss: false,
                             hitFlash: 0, ph: rnd() * 6.28, rise: 0
                         });
                     }
@@ -22090,30 +22110,30 @@
                 // v3.1.0 : 시공던전의 기믹은 바닥 함정이 아니라 '차원 균열(워프문)'이다.
                 //   보스방은 촘촘하게, 일반 방(4개 섬 · X자)은 훨씬 느슨한 주기로 문이 열린다.
                 hz.riftFx = {
-                    timer: isBoss ? (6.0 + rnd() * 3.0) : (13.0 + rnd() * 7.0),
-                    cycle: isBoss ? (12.5 + rnd() * 4.0) : (23.0 + rnd() * 9.0),
+                    timer: dcd(isBoss ? (6.0 + rnd() * 3.0) : (13.0 + rnd() * 7.0)),
+                    cycle: dcd(isBoss ? (12.5 + rnd() * 4.0) : (23.0 + rnd() * 9.0)),
                     gate: null, bats: null, hand: null, lastKind: null
                 };
             } else if (st.id === 'heart') {
-                for (let i = 0; i < (isBoss ? 1 : 2); i++) {
-                    addTrap('tentacle', { cycle: (isBoss ? 4.3 : 3.6) + i * 0.4, tele: 0.9, act: 0.5, r: isBoss ? 50 : 60, dmg: isBoss ? 9 : 10, delay: 1.3 + i * 1.2, gap: 280 });
+                for (let i = 0; i < (isBoss ? 1 : cntUp(2)); i++) {
+                    addTrap('tentacle', { cycle: dcd((isBoss ? 4.3 : 3.6) + i * 0.4), tele: 0.9, act: 0.5, r: isBoss ? 50 : 60, dmg: isBoss ? 9 : 10, delay: 1.3 + i * 1.2, gap: 280 });
                 }
-                hz.current.timer = 2.8;
+                hz.current.timer = dcd(2.8);
                 // v2.8.0 : 바다 전용 1) 버블버블 — 바닥 구멍에서 거품이 끓다 큰 물방울이 맺힌다
                 hz.bubble = { vents: [], trap: null, cd: 0, shakeDirX: 0, shakeDirY: 0, lastShakeAt: 0 };
-                const nVent = isBoss ? 3 : 5;
+                const nVent = isBoss ? 3 : cnt(5);
                 for (let k = 0; k < nVent; k++) {
                     const p = freeSpot(240);
                     if (!p) continue;
                     hz.bubble.vents.push({
                         x: p.x, y: p.y, r: isBoss ? 33 : 36,
-                        state: 'charge', timer: 1.3 + k * 0.7 + rnd() * 1.3,
-                        cycle: 3.0 + rnd() * 1.5, life: 0, ph: rnd() * 6.28, flash: 0, drift: rnd() * 6.28
+                        state: 'charge', timer: dcd(1.3 + k * 0.7 + rnd() * 1.3),
+                        cycle: dcd(3.0 + rnd() * 1.5), life: 0, ph: rnd() * 6.28, flash: 0, drift: rnd() * 6.28
                     });
                 }
                 // v2.8.0 : 바다 전용 3) 밀물썰물 — 맵 가장자리 밴드까지 물이 차오르고 빠진다
                 // v2.9.0 : 가장자리만 차면 중앙에 서 있을 때 안 밟게 되므로 중간 저지대 웅덩이도 함께 잠긴다
-                hz.tide = { phase: 'low', timer: 3.6, depth: 0, maxDepth: isBoss ? 152 : 212, field: null, pools: [] };
+                hz.tide = { phase: 'low', timer: dcd(3.6), depth: 0, maxDepth: isBoss ? 152 : 212, field: null, pools: [] };
                 {
                     const nPool = isBoss ? 2 : 3;
                     for (let k = 0; k < nPool; k++) {
@@ -22138,7 +22158,7 @@
                 }
                 try { advBakeTideField(hz.tide); } catch (e) { hz.tide.field = null; advReportError('tide-field', e); }
                 // v2.8.0 : 바다 전용 4) 물고기떼 — 보스방은 더 자주 지나간다
-                hz.fish = { timer: isBoss ? 2.4 : 5.0, warn: 0, warnDir: null, schools: [], hitCd: 0 };
+                hz.fish = { timer: isBoss ? 2.4 : dcd(5.0), warn: 0, warnDir: null, schools: [], hitCd: 0 };
             }
             // v2.5.0 : 클리어 후 열리는 포탈(워프) 앞은 안전지대 — 겹치는 함정·장판은 배제
             {
@@ -22152,7 +22172,7 @@
             try { hz.zoneGroups = []; advHazBakeZoneGroups(hz); } catch (e) { hz.zoneGroups = []; advReportError('zone-bake', e); }
             // v2.7.0 : 진흙손은 끌기만 / 용암손은 닿으면 화상 3.5초 — 각 장판의 가장자리에서 손이 뻗어 나온다
             const makeHands = (kind) => hz.zones.filter(z => z.kind === kind).map((z, i) => ({
-                zone: z, state: 'idle', t: 0, cd: 2.4 + i * 1.3, ax: z.x, ay: z.y, tx: z.x, ty: z.y,
+                zone: z, state: 'idle', t: 0, cd: dcd(2.4 + i * 1.3), ax: z.x, ay: z.y, tx: z.x, ty: z.y,
                 ph: Math.random() * 6.28, tip: 0, reached: 0
             }));
             if (st.id === 'swamp') hz.mudHands = makeHands('mire');
@@ -22370,7 +22390,7 @@
                     // v3.0.2 : 벽에 박혀 정지한 0.45초 동안은 접촉 피격 판정 없음 (sweep 중에만 피격)
                     if (sc.timer <= 0) {
                         sc.state = 'idle';
-                        sc.timer = 2.4 + Math.random() * 1.8;
+                        sc.timer = (2.4 + Math.random() * 1.8) * (hz.depthCdMult || 1);
                         sc.dir *= -1;
                     }
                 }
@@ -22761,7 +22781,7 @@
                             spawnParticles(wx2, wy2, Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc', 1, 44, { gravity: -26, groundY: wy2 + 10, bounces: 0 });
                         }
                     }
-                    if (cur.timer <= 0) { cur.phase = 'idle'; cur.timer = 4.4; }
+                    if (cur.timer <= 0) { cur.phase = 'idle'; cur.timer = 4.4 * (hz.depthCdMult || 1); }
                 }
             }
 
@@ -22825,7 +22845,8 @@
                         spawnParticles(sx, 60, '#f8fafc', 1, 30, { gravity: 90, groundY: 90, bounces: 1 });
                     }
                     if (sn.warn <= 0) {
-                        const n = 2 + Math.floor(Math.random() * 3);   // 2~4개
+                        const n0 = 2 + Math.floor(Math.random() * 3);   // 2~4개
+                        const n = Math.max(1, Math.round(n0 * (hz.depthCntMult || 1)));   // v3.3.3 : 깊은 방은 더 많이
                         for (let i = 0; i < n; i++) {
                             const bx = 120 + Math.random() * (WORLD_WIDTH - 240);
                             const p = advRoomPoint(bx, 70, 30);
@@ -22838,7 +22859,7 @@
                     sn.timer -= dt;
                     if (sn.timer <= 0) {
                         sn.warn = 1.25;
-                        sn.timer = sn.cycle + Math.random() * 2.4;
+                        sn.timer = sn.cycle + Math.random() * 2.4 * (hz.depthCdMult || 1);
                         screenShake = Math.max(screenShake, 9);
                         try { playSound('rumble'); } catch (e) {}
                     }
@@ -23020,7 +23041,7 @@
                             }
                             try { playSound(kind === 'lava' ? 'rumble' : 'magic'); } catch (e) {}
                         } else {
-                            h.cd = 0.9;
+                            h.cd = 0.9 * (hz.depthCdMult || 1);
                         }
                     }
                 } else if (h.state === 'warn') {
@@ -23062,7 +23083,7 @@
                 } else if (h.state === 'retract') {
                     h.t -= dt;
                     h.tip = Math.max(0, h.t / 0.26);
-                    if (h.t <= 0) { h.state = 'idle'; h.cd = 4.8 + Math.random() * 2.4; h.tip = 0; h.reached = 0; }
+                    if (h.t <= 0) { h.state = 'idle'; h.cd = (4.8 + Math.random() * 2.4) * (hz.depthCdMult || 1); h.tip = 0; h.reached = 0; }
                 }
                 // 쿨타임 중에도 장판 가장자리에 이따금 거품
                 if (h.state !== 'idle' || h.cd > 0) { if (Math.random() < 0.06) spawnParticles(h.ax + (Math.random() - 0.5) * 20, h.ay, wet, 1, 18, { gravity: -8, groundY: h.ay, bounces: 0 }); }
@@ -23109,7 +23130,7 @@
             else fz.idle = Math.max(0, fz.idle - dt * 3);
             fz.lastX = px; fz.lastY = py;
             if (fz.idle > 0.55 && Math.random() < 0.35) spawnParticles(px + (Math.random() - 0.5) * 24, py + 16, '#bae6fd', 1, 20, { gravity: -12, groundY: py + 16, bounces: 0 });
-            if (fz.idle >= 2.2) {
+            if (fz.idle >= 2.2 * (hz.depthCdMult || 1)) {
                 player.frozen = true;
                 fz.active = true; fz.shakes = 0; fz.jitter = 1;
                 fz.lastShakeAt = performance.now() + 220;
@@ -23339,6 +23360,7 @@
             if (!td) return;
             td.timer -= dt;
             const maxD = td.maxDepth;
+            const dcd = hz.depthCdMult || 1;
             if (td.phase === 'low') {
                 if (td.timer <= 0) {
                     td.phase = 'flood'; td.timer = 2.6;
@@ -23354,7 +23376,7 @@
             } else if (td.phase === 'ebb') {
                 td.depth = Math.max(0, td.depth - (maxD / 2.4) * dt);
                 if (td.timer <= 0) {
-                    td.phase = 'low'; td.timer = 4.6; td.depth = 0;
+                    td.phase = 'low'; td.timer = 4.6 * dcd; td.depth = 0;
                     addFloatingText(player.x, player.y - 74, '썰물 — 물이 빠졌다!', '#a5f3fc');
                 }
             }
@@ -23423,7 +23445,8 @@
                         x0: w.sx, y0: w.sy, dx: w.dx, dy: w.dy, len: w.len,
                         speed: 420 + Math.random() * 60, t: 0, count: ADV_FISH_SLOTS.length, ph: Math.random() * 6.28
                     });
-                    fh.timer = (hz.isBossRoom ? 3.0 : 6.0) + Math.random() * (hz.isBossRoom ? 1.6 : 3.0);
+                    fh.timer = (hz.isBossRoom ? 3.0 : 6.0 * (hz.depthCdMult || 1))
+                        + Math.random() * (hz.isBossRoom ? 1.6 : 3.0 * (hz.depthCdMult || 1));
                     fh.warnDir = null;
                     try { playSound('slash'); } catch (e) {}
                 }
