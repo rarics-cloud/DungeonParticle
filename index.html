@@ -1153,6 +1153,118 @@
             background-image: linear-gradient(90deg, #8b6a32 0 6px, transparent 6px 12px);
             background-size: 12px 2px; opacity: .8;
         }
+        /* =====================================================================
+           v3.2.0 : 튜토리얼 안내 — 화면 상단 중앙 와이드 배너 (기존 좌상단 좁은 상자 대체)
+           ===================================================================== */
+        #tutorial-box {
+            position: fixed;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            width: min(92vw, 640px);
+            box-sizing: border-box;
+            padding: 7px 12px 8px;
+            background: linear-gradient(180deg, rgba(8, 15, 30, 0.95), rgba(10, 20, 38, 0.88));
+            border: 2px solid rgba(34, 211, 238, 0.7);
+            border-radius: 2px;
+            box-shadow: 0 0 0 2px rgba(2, 6, 23, 0.85), 0 6px 18px rgba(0, 0, 0, 0.6), inset 0 0 14px rgba(34, 211, 238, 0.14);
+            image-rendering: pixelated;
+            pointer-events: auto;
+            text-align: left;
+        }
+        #tutorial-box::after {
+            content: ""; position: absolute; left: 4px; right: 4px; bottom: 2px; height: 1px;
+            background-image: linear-gradient(90deg, rgba(34,211,238,.5) 0 4px, transparent 4px 8px);
+            background-size: 8px 1px; pointer-events: none;
+        }
+        #tutorial-box .tut-head {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 12px; font-weight: 900; letter-spacing: .06em; color: #67e8f9; line-height: 1.2;
+        }
+        #tutorial-box .tut-title { color: #a5f3fc; }
+        #tutorial-box #tutorial-step-count {
+            font-size: 11px; font-weight: 900; color: #fde68a;
+            background: rgba(120, 53, 15, .55); border: 1px solid rgba(251, 191, 36, .5);
+            padding: 0 4px; line-height: 1.45;
+        }
+        #tutorial-box #tutorial-step-text {
+            margin-top: 3px; font-size: 14px; font-weight: 800; line-height: 1.34;
+            color: #f8fafc; letter-spacing: -0.01em; text-shadow: 1px 1px 0 rgba(0,0,0,.75);
+            word-break: keep-all;
+        }
+        #tutorial-box .tut-skip-btn { font-size: 10px; padding: 2px 7px; }
+        /* 튜토리얼 배너가 상단 중앙을 쓰는 동안 처치 수는 가린다 */
+        body.tut-mode #kill-text { display: none !important; }
+        @media screen and (max-height: 520px), screen and (max-width: 768px) {
+            #tutorial-box { top: 3px; width: min(96vw, 700px); padding: 5px 9px 6px; }
+            #tutorial-box .tut-head { font-size: 11px; }
+            #tutorial-box #tutorial-step-count { font-size: 10px; }
+            #tutorial-box #tutorial-step-text { font-size: 13px; line-height: 1.28; margin-top: 2px; }
+            #tutorial-box .tut-skip-btn { font-size: 9px; padding: 1px 6px; }
+        }
+
+        /* ===== v3.2.0 : 호드모드 웨이브 사이 정비 시간 — 상단 카운트다운 ===== */
+        #horde-rest-hud {
+            position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+            z-index: 16; display: flex; flex-direction: column; align-items: center; gap: 3px;
+            pointer-events: none; image-rendering: pixelated; text-align: center;
+        }
+        #horde-rest-hud.hidden { display: none !important; }
+        #horde-rest-hud .hr-title {
+            font-size: clamp(15px, 2.6vw, 22px); font-weight: 900; letter-spacing: -.01em; color: #fde68a;
+            text-shadow: 2px 2px 0 #3a1d05, 0 0 12px rgba(251,191,36,.55);
+            padding: 4px 12px; background: rgba(8, 12, 20, 0.74);
+            border: 2px solid rgba(251, 191, 36, 0.55); border-radius: 2px;
+            box-shadow: 0 0 0 2px rgba(0,0,0,.6);
+        }
+        #horde-rest-hud .hr-num { color: #fff7ed; font-size: 1.22em; }
+        #horde-rest-hud .hr-sub { font-size: 11px; font-weight: 900; color: #a5f3fc; text-shadow: 1px 1px 0 #000; }
+        #horde-rest-hud .hr-skip {
+            pointer-events: auto; margin-top: 1px; padding: 2px 10px; font-size: 10px; font-weight: 900;
+            color: #ecfeff; background: rgba(12, 74, 110, .9); border: 1px solid rgba(56, 189, 248, .8);
+            border-radius: 2px; box-shadow: 1px 1px 0 rgba(0,0,0,.6); cursor: pointer;
+        }
+        #horde-rest-hud .hr-skip:active { transform: translateY(1px); }
+        @media screen and (max-height: 520px) {
+            #horde-rest-hud { top: 42px; }
+            #horde-rest-hud .hr-title { font-size: 15px; padding: 3px 9px; }
+            #horde-rest-hud .hr-sub { font-size: 9.5px; }
+        }
+
+        /* ===== v3.2.0 : 모험모드 상점 버튼 (우측 상단 · 방 클리어 후에만 활성) ===== */
+        #btn-adv-shop {
+            position: fixed; right: 8px; top: 88px; z-index: 13;
+            display: none; align-items: center; gap: 4px;
+            padding: 5px 9px; font-size: 11px; font-weight: 900; color: #14260a;
+            background: linear-gradient(180deg, #a3e635, #65a30d);
+            border: 2px solid #d9f99d; border-radius: 2px;
+            box-shadow: 0 0 0 2px #1a2e05, 2px 2px 0 rgba(0,0,0,.55);
+            image-rendering: pixelated; cursor: pointer; touch-action: manipulation;
+        }
+        #btn-adv-shop.visible { display: inline-flex; }
+        #btn-adv-shop.locked { background: linear-gradient(180deg, #475569, #334155); border-color: #94a3b8; color: #cbd5e1; }
+        #btn-adv-shop:active { transform: translateY(1px); }
+        @media screen and (max-height: 520px), screen and (max-width: 768px) {
+            #btn-adv-shop { top: 60px; padding: 4px 7px; font-size: 10px; }
+        }
+        /* 모험 상점 목록 */
+        #adv-shop-modal .adv-shop-sec { font-size: 10px; font-weight: 900; letter-spacing: .18em; color: #94a3b8; margin: 8px 0 4px; }
+        #adv-shop-modal .adv-shop-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 6px 7px; background: #0c1420; border: 1px solid #40516a;
+        }
+        #adv-shop-modal .adv-shop-row.unlocked { border-color: #2c5a3a; background: #0b1720; }
+        #adv-shop-modal .adv-shop-name { font-size: 11px; font-weight: 900; color: #f1f5f9; line-height: 1.2; }
+        #adv-shop-modal .adv-shop-eff { font-size: 9.5px; font-weight: 700; color: #8fd6b2; margin-top: 1px; line-height: 1.25; }
+        #adv-shop-modal .adv-shop-price { font-size: 11px; font-weight: 900; color: #fbbf24; }
+        #adv-shop-modal .adv-shop-buy {
+            font-size: 10px; font-weight: 900; padding: 4px 8px; border: 2px solid #fcd34d;
+            background: #a16207; color: #fff; cursor: pointer; white-space: nowrap;
+        }
+        #adv-shop-modal .adv-shop-buy:disabled { background: #2b3444; border-color: #3f4c5f; color: #6b7a8f; cursor: default; }
+        #adv-shop-modal .adv-shop-buy.poor { background: #7f1d1d; border-color: #ef4444; }
+
         @media (prefers-reduced-motion: reduce) {
             #lobby-overlay::before, #mode-select-overlay::before, #boss-difficulty-overlay::before,
             #ready-prompt-overlay::before, #menu-modal::before, #monster-modal::before,
@@ -1664,7 +1776,10 @@
             </div>
             <div id="adv-grid" class="adv-grid"></div>
             <div id="adv-detail" class="adv-detail"></div>
-            <button type="button" id="adv-go-btn" class="adv-go" onclick="advConfirmSelect()">출발 ▶</button>
+            <div style="display:flex;gap:6px;align-items:stretch;">
+                <button type="button" id="adv-go-btn" class="adv-go" onclick="advConfirmSelect()">출발 ▶</button>
+                <button type="button" id="adv-shop-open-btn" onclick="openAdventureShopFromSelect()" title="모험 상점 · 해금한 골드로 소모품과 장비 구매" style="margin-top:8px;padding:10px 12px;background:#3f6212;border:2px solid #a3e635;color:#f7fee7;font-weight:900;font-size:12px;letter-spacing:.04em;cursor:pointer;border-radius:2px;box-shadow:inset 0 -3px #1a2e05;white-space:nowrap;touch-action:manipulation;">상점 <span style="font-size:10px;color:#d9f99d;">GOLD</span></button>
+            </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;">
                 <button type="button" id="adv-reset-btn" class="adv-link" onclick="advResetProgress()">처음부터 새로 시작</button>
                 <span style="font-size:9.5px;color:#64748b;font-weight:700;text-align:right;">방향키 · Enter/A 출발 · ESC/B 뒤로</span>
@@ -1718,6 +1833,29 @@
     <!-- v3.0.4 : 보스 러시 · 모험 보스방 전용 상단 중앙 보스 HP 바 (호드 모드는 표시하지 않는다) -->
     <div id="boss-hp-hud" class="hidden" aria-hidden="true"></div>
 
+    <!-- v3.2.0 : 호드모드 웨이브 사이 정비 시간 카운트다운 -->
+    <div id="horde-rest-hud" class="hidden" aria-hidden="true">
+        <div class="hr-title"><span class="hr-num">9</span>초 뒤 다음 웨이브가 몰려옵니다!</div>
+        <div class="hr-sub">떠돌이 상인이 찾아왔습니다 · 공격하면 상점이 열립니다</div>
+        <button type="button" class="hr-skip" onclick="startNextHordeWaveNow()">바로 시작 ▶</button>
+    </div>
+
+    <!-- v3.2.0 : 모험모드 상점 버튼 (방 클리어 후 활성) -->
+    <button type="button" id="btn-adv-shop" onclick="openAdventureShopFromGame()" title="모험 상점">
+        <svg class="dp-ico" style="width:14px;height:14px" aria-hidden="true"><use href="#dp-i-pack"/></svg><span>상점</span>
+    </button>
+
+    <!-- v3.2.0 : 튜토리얼 안내 — 화면 상단 중앙 와이드 배너 (좌상단 좁은 상자에서 이동) -->
+    <div id="tutorial-box" style="display:none">
+        <div class="tut-head">
+            <svg class="dp-ico" style="width:14px;height:14px" aria-hidden="true"><use href="#dp-i-book"/></svg>
+            <span class="tut-title">튜토리얼</span>
+            <span id="tutorial-step-count">1/7</span>
+            <button type="button" id="btn-tut-skip" onclick="skipTutorial()" class="tut-skip-btn" title="바로 자유 연습장으로">건너뛰기 <span aria-hidden="true">»</span></button>
+        </div>
+        <div id="tutorial-step-text">1. 방향키(WASD)·좌측 터치패드로 이동하세요.</div>
+    </div>
+
     <!-- 상단 HUD -->
     <div id="top-hud" class="absolute top-0 left-0 right-0 p-2 sm:p-3 flex justify-between items-start pointer-events-none z-10">
         <!-- 상단 중앙 킬카운트 -->
@@ -1756,12 +1894,6 @@
                         <span id="lv-text" class="text-yellow-400">Lv.1</span>
                     </div>
                 </div>
-            </div>
-
-            <!-- 튜토리얼 미션 박스 -->
-            <div id="tutorial-box" class="bg-slate-900/90 border border-cyan-500/40 rounded-lg p-2 sm:px-3 max-w-xs shadow-lg">
-                <div class="text-[11px] font-bold text-cyan-300 mb-0.5 flex items-center gap-1"><svg class="dp-ico" style="width:13px;height:13px" aria-hidden="true"><use href="#dp-i-book"/></svg> 튜토리얼 <span id="tutorial-step-count" class="text-[9px] font-black text-cyan-200/80">1/6</span><button type="button" id="btn-tut-skip" onclick="skipTutorial()" class="tut-skip-btn" title="바로 자유 연습장으로">건너뛰기 <span aria-hidden="true">»</span></button></div>
-                <div id="tutorial-step-text" class="text-xs text-slate-200 leading-snug">1. 방향키(WASD) 또는 터치패드로 8방향 이동하세요.</div>
             </div>
         </div>
 
@@ -2088,8 +2220,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.1.0';
-        const GAME_BUILD_NUMBER = '20261214.8';
+        const GAME_BUILD_VERSION = 'v3.2.0';
+        const GAME_BUILD_NUMBER = '20261214.9';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2804,10 +2936,10 @@
             '>': '#3f3f46', // 밴시 잿빛 긴 머리카락
             '/': '#ece9e6', // 밴시 찢어진 소복 드레스
             '_': '#8e8781', // 밴시 드레스 그림자/찢긴 자락
-            // v3.1.0 시공던전 신규몹 '망령 갑옷' — 속이 빈 판금. 불꽃은 기존 L·2·W 키를 그대로 쓴다
-            '|': '#151221', // 망령 갑옷 판금 외곽선/어두운 철
-            '\\': '#37304f', // 망령 갑옷 판금 중간톤
-            '"': '#6d658c'  // 망령 갑옷 판금 하이라이트
+            // v3.1.0 시공던전 신규몹 '뿔갑옷' — 속이 빈 판금. 불꽃은 기존 L·2·W 키, 뿔은 h·} 키를 그대로 쓴다
+            '|': '#151221', // 뿔갑옷 판금 외곽선/어두운 철
+            '\\': '#37304f', // 뿔갑옷 판금 중간톤
+            '"': '#6d658c'  // 뿔갑옷 판금 하이라이트
         };
 
         // ===== v3.0.6 : 주인공 도트 리뉴얼 (10×12) =====
@@ -3146,26 +3278,27 @@
                 '..._/.._/...',
                 '...._.._....'
             ],
-            // v3.1.0 시공던전 전용 신규 일반몹 — 망령 갑옷(속이 빈 판금 전사)
-            //  큼직한 투구(이마·뺨 테두리) + 떠 있는 어깨판 + 가슴 이음매로 새어 나오는 보랏빛 불꽃,
-            //  다리 대신 아래로 흘러내리며 사라지는 망령 불꽃 자락 — 갑옷이 비어 있다는 느낌을 준다 (16×16)
+            // v3.2.0 : 시공던전 신규 일반몹 '뿔갑옷' 리뉴얼 (16×16)
+            //  투구 양옆에서 굵게 솟은 큰 뿔(h) + 어깨의 뿔·가시 장식 + 바이저 안 보랏빛 눈(2·1),
+            //  판금 틈새로 새어 나오는 망령 불꽃(L·1·2) — 네모난 상자 느낌을 버린 중갑 기사 실루엣.
+            //  (키는 wraith_armor 그대로 — 세이브·도감·몹 풀 호환)
             wraith_armor: [
+                '.hh..........hh.',
+                '.hhh.||||||.hhh.',
+                '.hh}}||||||}}hh.',
+                '....|""""""|....',
                 '....||||||||....',
-                '...|""""""""|...',
-                '...|"||||||"|...',
-                '...|"|2||2|"|...',
-                '...|"||||||"|...',
-                '...|""""""""|...',
-                '.|""|""LL""|""|.',
-                '.|""|""11""|""|.',
-                '.|"||""WW""||"|.',
-                '..|"|""22""|"|..',
-                '..|"|""LL""|"|..',
-                '...||""LL""||...',
-                '...|""L22L""|...',
-                '....|"2LL2"|....',
-                '.....L2112L.....',
-                '......2LL2......'
+                '....|21||12|....',
+                '....|""""""|....',
+                '.....|2LL2|.....',
+                '.h}|""|LL|""|}h.',
+                '.h}||"|LL|"||}h.',
+                '.}|"""|22|"""|}.',
+                '..|""|L11L|""|..',
+                '...|"|L22L|"|...',
+                '...|||2LL2|||...',
+                '....|"L22L"|....',
+                '.....2L11L2.....'
             ],
             // v2.9.0 : 20×20 리뉴얼 — 풍성한 갈기 사자 얼굴·앞발 + 등에 펼친 박쥐 날개 + 뒤로 뻗은 초록 독사 꼬리
             chimera: [
@@ -5063,6 +5196,11 @@
         let hurtFlash = 0;
         let killCount = 0;
         let wave = 1;
+        // v3.2.0 : 호드모드 웨이브 사이 정비 시간(카운트다운) — 벽시계 기준이라 상점을 열어 멈춰 있어도 흐른다
+        let hordeRestActive = false;
+        let hordeRestEndAt = 0;
+        let hordeRestShownSec = -1;
+        const HORDE_REST_SECONDS = 9;
         let levelUpSequenceActive = false;
         let pendingLevelUpCount = 0;
         let hordeDeathTimer = null;
@@ -5307,11 +5445,13 @@
         let tutXUsed = 0;
         let tutTreeSwitched = 0;
         let tutJustDodges = 0;
+        let tutParries = 0;      // v3.2.0 : 5단계 직선탄 베어내기 성공 횟수
         let tutStatSpent = 0;
         let tutSkillSpent = 0;
         let tutEquipChanged = 0;
         let tutConsumableUsed = 0;
         let tutTrainer = null;
+        let tutMage = null;      // v3.2.0 : 직선탄 패링 연습용 메이지
         let tutStepOneSpawned = false;
 
         const player = {
@@ -7005,7 +7145,7 @@
             { type: 'spider',     name: '독거미',        cat: 'normal', tag: '독 / 도트 피해',    trait: '물리면 독이 오른다' },
             { type: 'wraith',     name: '망령',          cat: 'normal', tag: '저주',              trait: '저주로 공격력을 깎는다' },
             { type: 'banshee',    name: '밴시',          cat: 'normal', tag: '빠름 / 은신',        trait: '투명 급습, 근접하면 드러남' },
-            { type: 'wraith_armor', name: '망령 갑옷',    cat: 'normal', tag: '탱커 / 파편',      trait: '부서지면 안에서 망령이 나온다' },
+            { type: 'wraith_armor', name: '뿔갑옷',      cat: 'normal', tag: '중갑 / 파편',      trait: '부서지면 안에서 망령이 나온다' },
             { type: 'minotaur',   name: '미노타우루스',  cat: 'normal', tag: '도끼 / 부메랑',     trait: '부메랑 도끼를 던진다' },
             { type: 'mummy',      name: '미라',          cat: 'normal', tag: '속박',              trait: '붕대를 쏘아 묶는다' },
             { type: 'viper',      name: '독사',          cat: 'normal', tag: '독침 / 중독',       trait: '사행하며 독침을 쏜다' },
@@ -7304,11 +7444,11 @@
             const defs = EQUIPMENT_DEFS.filter(d => d.type === currentEquipmentTab && !d.base);
             const unlockedCount = defs.filter(d => isEquipUnlocked(d.key)).length;
             const totalAll = EQUIPMENT_DEFS.filter(d => !d.base).length;
-            let html = `<div class="codex-section-label">해금 ${unlockedCount} / ${defs.length} · 전체 ${totalAll}종 · 호드 상자·장비 상인에서 영구 해금</div>`;
+            let html = `<div class="codex-section-label">해금 ${unlockedCount} / ${defs.length} · 전체 ${totalAll}종 · 모험 상점·보스 보상으로 영구 해금</div>`;
             html += defs.map(def => {
                 const open = isEquipUnlocked(def.key);
                 if (!open) {
-                    return `<div class="codex-item-row" style="opacity:.58"><div class="codex-item-icon" style="filter:grayscale(1) brightness(.55)">${uiIconHtml(def.icon, 20)}</div><div class="min-w-0"><div class="codex-name" style="color:#64748b">??? · 미해금</div><div class="codex-trait">호드 상자·장비 상인에서 획득하면 영구 해금됩니다.</div></div></div>`;
+                    return `<div class="codex-item-row" style="opacity:.58"><div class="codex-item-icon" style="filter:grayscale(1) brightness(.55)">${uiIconHtml(def.icon, 20)}</div><div class="min-w-0"><div class="codex-name" style="color:#64748b">??? · 미해금</div><div class="codex-trait">모험 상점·보스 보상으로 획득하면 영구 해금됩니다.</div></div></div>`;
                 }
                 return `<div class="codex-item-row"><div class="codex-item-icon">${uiIconHtml(def.icon, 20)}</div><div class="min-w-0"><div class="codex-name">${def.name} <span style="font-size:8.5px;color:#4ade80">해금</span></div><div class="codex-trait" style="color:#8fd6b2">${def.effect}</div><div class="codex-trait">${def.desc}</div></div></div>`;
             }).join('');
@@ -7351,7 +7491,7 @@
                 showFullscreenToast('몬스터 추가는 튜토리얼 모드에서만 사용할 수 있습니다.');
                 return;
             }
-            if (tutStep < 7) {
+            if (tutStep < TUT_FREE_PLAY_STEP) {
                 showFullscreenToast('몬스터 추가는 튜토리얼을 마치거나 [건너뛰기]를 누르면 열리는 자유 연습장에서 사용할 수 있어요.');
                 return;
             }
@@ -7466,8 +7606,8 @@
         }
 
         function spawnEnemyFromMenu(type) {
-            if (gameMode === 'tutorial' && tutStep < 7) {
-                showFullscreenToast('몬스터 추가는 자유 연습장(7단계)에서 사용할 수 있어요. [건너뛰기]로 바로 이동!');
+            if (gameMode === 'tutorial' && tutStep < TUT_FREE_PLAY_STEP) {
+                showFullscreenToast('몬스터 추가는 자유 연습장(8단계)에서 사용할 수 있어요. [건너뛰기]로 바로 이동!');
                 return;
             }
             const angle = Math.random() * Math.PI * 2;
@@ -7475,7 +7615,7 @@
             const x = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x + Math.cos(angle) * dist));
             const y = Math.max(40, Math.min(WORLD_HEIGHT - 40, player.y + Math.sin(angle) * dist));
             spawnEnemy(type, x, y);
-            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', wraith_armor: '망령 갑옷', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
+            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', wraith_armor: '뿔갑옷', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
             addFloatingText(player.x, player.y - 45, `${names[type]} 소환!`, '#facc15');
             playSound('magic');
         }
@@ -7813,6 +7953,8 @@
             merchantNextSpawnWave = 3;
             merchantShopGuardUntil = 0;
             if (merchantShopOpen) closeMerchantShop();
+            resetHordeRest();                      // v3.2.0 : 모드가 바뀌면 정비 카운트다운도 끝
+            try { closeAdventureShop(); } catch (e) {}   // v3.2.0 : 모험 상점이 열려 있으면 함께 닫기
             renderConsumableHUD();
             Object.keys(SKILL_UPGRADES).forEach(k => SKILL_UPGRADES[k].forEach(n => { n.lv = 0; }));
             COMMON_PASSIVES.forEach(p => { p.lv = 0; });
@@ -7897,6 +8039,10 @@
 
             const tutBox = document.getElementById('tutorial-box');
             if (tutBox) tutBox.style.display = mode === 'tutorial' ? 'block' : 'none';
+            // v3.2.0 : 튜토리얼 배너가 켜지면 상단 중앙 처지 수 표시는 가린다 (배너와 겹지지 않게)
+            try { document.body.classList.toggle('tut-mode', mode === 'tutorial'); } catch (e) {}
+            // v3.2.0 : 모험 상점 버튼은 모험모드에서만 보인다
+            try { advShopButtonState(); } catch (e) {}
             // 상단 HUD: '몬스터 추가'는 튜토리얼 7단계(자유 연습장)에서만 표시
             const btnMonsterAdd = document.getElementById('btn-monster-add');
             if (btnMonsterAdd) btnMonsterAdd.classList.toggle('hidden', mode !== 'tutorial');
@@ -7928,7 +8074,7 @@
                 // v2.9.1 : 아무것도 없는 빈 아레나에서 1단계 시작 — [건너뛰기]로 바로 7단계 자유 연습장
                 tutResetProgress();
                 renderConsumableHUD();
-                showFullscreenToast('튜토리얼: 빈 아레나에서 시작합니다. 안내에 따라 1~6단계를 익히거나 [건너뛰기]로 바로 자유 연습장으로 갈 수 있어요.');
+                showFullscreenToast('튜토리얼: 빈 아레나에서 시작합니다. 안내에 따라 1~7단계를 익히거나 [건너뛰기]로 바로 자유 연습장으로 갈 수 있어요.');
                 updateTutorialUI();
             } else if (mode === 'boss_rush') {
                 player.x = WORLD_WIDTH / 2;
@@ -7991,16 +8137,19 @@
             btn.setAttribute('aria-label', `스킬형 전환 (현재 ${info.name})`);
         }
 
-        // ===== v2.9.1 : 튜토리얼 단계 안내 =====
+        // ===== v2.9.1 : 튜토리얼 단계 안내 (v3.2.0 : 직선탄 베어내기 5단계 추가 → 수업 1~7 + 자유 연습장 8) =====
         const TUT_STEP_INFO = {
-            1: { label: '1/6', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
-            2: { label: '2/6', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요.' },
-            3: { label: '3/6', tip: '3. 한방 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
-            4: { label: '4/6', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
-            5: { label: '5/6', tip: '5. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
-            6: { label: '6/6', tip: '6. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
-            7: { label: '자유 연습장', tip: '7. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
+            1: { label: '1/7', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
+            2: { label: '2/7', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요.' },
+            3: { label: '3/7', tip: '3. 한방 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
+            4: { label: '4/7', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
+            5: { label: '5/7', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
+            6: { label: '6/7', tip: '6. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
+            7: { label: '7/7', tip: '7. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
+            8: { label: '자유 연습장', tip: '8. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
         };
+        const TUT_FREE_PLAY_STEP = 8;
+        const TUT_LAST_LESSON_STEP = 7;
 
         function tutResetProgress() {
             tutStep = 1;
@@ -8013,20 +8162,22 @@
             tutXUsed = 0;
             tutTreeSwitched = 0;
             tutJustDodges = 0;
+            tutParries = 0;
             tutStatSpent = 0;
             tutSkillSpent = 0;
             tutEquipChanged = 0;
             tutConsumableUsed = 0;
             tutTrainer = null;
+            tutMage = null;
             tutStepOneSpawned = false;
         }
 
         function updateTutorialFreePlayUI() {
             const btn = document.getElementById('btn-monster-add');
-            const freePlay = gameMode === 'tutorial' && tutStep >= 7;
+            const freePlay = gameMode === 'tutorial' && tutStep >= TUT_FREE_PLAY_STEP;
             if (btn) btn.classList.toggle('hidden', !freePlay);
             const skip = document.getElementById('btn-tut-skip');
-            if (skip) skip.style.display = (gameMode === 'tutorial' && tutStep < 7) ? '' : 'none';
+            if (skip) skip.style.display = (gameMode === 'tutorial' && tutStep < TUT_FREE_PLAY_STEP) ? '' : 'none';
         }
 
         function updateTutorialUI() {
@@ -8040,7 +8191,7 @@
 
         // 단계 진입 연출 — 빈 아레나에서 시작해 단계에 맞는 연습 대상을 소환한다
         function enterTutStep(step) {
-            tutStep = Math.max(1, Math.min(7, step));
+            tutStep = Math.max(1, Math.min(TUT_FREE_PLAY_STEP, step));
             updateTutorialUI();
             if (tutStep === 1) {
                 clearAllEnemies(true);
@@ -8067,13 +8218,19 @@
                 }
                 addFloatingText(player.x, player.y - 54, '오크의 전조를 보고 회피(C)로 흘려보세요!', '#f87171');
             } else if (tutStep === 5) {
+                // v3.2.0 : 직선탄 베어내기 — 제자리에 선 연습용 메이지를 소환해 마법탄만 쏘게 한다
+                clearAllEnemies(true);
+                tutParries = 0;
+                spawnTutMage();
+                addFloatingText(player.x, player.y - 54, '마법탄을 칼로 베어 터뜨려 보세요!', '#c084fc');
+            } else if (tutStep === 6) {
                 clearAllEnemies(true);
                 player.lv += 1;
                 player.statPoints += 5;
                 player.sp += 2;
                 addFloatingText(player.x, player.y - 58, 'LEVEL UP! 스텟 +5 · 스킬 +2', '#facc15');
                 updateHUD();
-            } else if (tutStep === 6) {
+            } else if (tutStep === TUT_LAST_LESSON_STEP) {
                 clearAllEnemies(true);
                 // 슬롯이 비어 있으면 HP 포션을 1번 슬롯에 자동 장착해 바로 사용해 볼 수 있게 한다
                 if (!consumSlots[0]) {
@@ -8081,11 +8238,35 @@
                     renderConsumableHUD();
                 }
                 addFloatingText(player.x, player.y - 54, '인벤토리(I)에서 장비 교체!', '#fcd477');
-            } else if (tutStep === 7) {
+            } else if (tutStep === TUT_FREE_PLAY_STEP) {
                 clearAllEnemies(true);
                 spawnEnemy('slime', player.x + 170, player.y);
                 spawnEnemy('goblin', player.x - 170, player.y);
                 showFullscreenToast('자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.');
+            }
+        }
+
+        // v3.2.0 : 5단계 직선탄 패링 연습용 메이지 — 제자리에서 천천히 직선 마법탄만 쏜다
+        function spawnTutMage() {
+            const tx = Math.max(120, Math.min(WORLD_WIDTH - 120, player.x + 300));
+            const ty = Math.max(120, Math.min(WORLD_HEIGHT - 120, player.y - 20));
+            const en = spawnEnemy('mage', tx, ty);
+            if (!en) return null;
+            en.tutMage = true;
+            en.shootCd = 1.4;
+            en.hp = Math.round(en.hp * 3);   // 연습 상대라 조금 단단하게
+            en.maxHp = en.hp;
+            tutMage = en;
+            return en;
+        }
+
+        function onTutorialParry() {
+            if (gameMode !== 'tutorial' || tutStep !== 5) return;
+            tutParries++;
+            if (tutParries >= 2) {
+                tutCompleteStep(5);
+            } else {
+                addFloatingText(player.x, player.y - 62, `베어냈다! ${tutParries}/2`, '#a7f3d0');
             }
         }
 
@@ -8097,9 +8278,9 @@
         }
 
         function skipTutorial() {
-            if (gameMode !== 'tutorial' || tutStep >= 7) return;
+            if (gameMode !== 'tutorial' || tutStep >= TUT_FREE_PLAY_STEP) return;
             showFullscreenToast('건너뛰기! 바로 자유 연습장으로 이동합니다.');
-            enterTutStep(7);
+            enterTutStep(TUT_FREE_PLAY_STEP);
         }
 
         function tutorialTrainerActive(en) {
@@ -8123,6 +8304,12 @@
                         next.maxHp = next.hp;
                         tutTrainer = next;
                     }
+                }, 1200);
+            } else if (tutStep === 5 && en === tutMage) {
+                // v3.2.0 : 연습 메이지를 잡아 버려도 다시 세워 직선탄 패링을 계속 연습할 수 있게 한다
+                setTimeout(() => {
+                    if (gameMode !== 'tutorial' || tutStep !== 5) return;
+                    spawnTutMage();
                 }, 1200);
             }
         }
@@ -8154,27 +8341,27 @@
         }
 
         function onTutorialStatSpent() {
-            if (gameMode !== 'tutorial' || tutStep !== 5) return;
+            if (gameMode !== 'tutorial' || tutStep !== 6) return;
             tutStatSpent++;
-            if (tutStatSpent > 0 && tutSkillSpent > 0) tutCompleteStep(5);
+            if (tutStatSpent > 0 && tutSkillSpent > 0) tutCompleteStep(6);
         }
 
         function onTutorialSkillSpent() {
-            if (gameMode !== 'tutorial' || tutStep !== 5) return;
+            if (gameMode !== 'tutorial' || tutStep !== 6) return;
             tutSkillSpent++;
-            if (tutStatSpent > 0 && tutSkillSpent > 0) tutCompleteStep(5);
+            if (tutStatSpent > 0 && tutSkillSpent > 0) tutCompleteStep(6);
         }
 
         function onTutorialEquipChanged() {
-            if (gameMode !== 'tutorial' || tutStep !== 6) return;
+            if (gameMode !== 'tutorial' || tutStep !== 7) return;
             tutEquipChanged++;
-            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(6);
+            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(7);
         }
 
         function onTutorialConsumableUsed() {
-            if (gameMode !== 'tutorial' || tutStep !== 6) return;
+            if (gameMode !== 'tutorial' || tutStep !== 7) return;
             tutConsumableUsed++;
-            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(6);
+            if (tutEquipChanged > 0 && tutConsumableUsed > 0) tutCompleteStep(7);
         }
 
         // ==========================================
@@ -8776,7 +8963,7 @@
             mummy:      { hp: 85,  speed: 24, radius: 18, dmg: 5,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
             viper:      { hp: 78,  speed: 56, radius: 18, dmg: 11, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
             gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
-            // v3.1.0 : 망령 갑옷 — 시공던전 전용 탱커. 느리지만 몹시 단단하고, 부서지면 속에서 망령이 나온다
+            // v3.1.0 : 뿔갑옷 — 시공던전 전용 탱커. 느리지만 몹시 단단하고, 부서지면 속에서 망령이 나온다
             wraith_armor: { hp: 265, speed: 33, radius: 28, dmg: 21, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
             merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
             electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
@@ -8813,7 +9000,7 @@
                 isMummy: !!stats.isMummy,
                 isViper: !!stats.isViper,
                 isGargoyle: !!stats.isGargoyle,
-                // v3.1.0 : 망령 갑옷 상태 — 전조 반짝 후 짧은 돌진 / 묵직한 내려찌기
+                // v3.1.0 : 뿔갑옷 상태 — 전조 반짝 후 짧은 돌진 / 묵직한 내려찌기
                 isWraithArmor: !!stats.isWraithArmor,
                 waState: 'idle',
                 waTimer: 0,
@@ -10646,6 +10833,8 @@
             shockwaves.push({ x: cx, y: cy, r: 4, maxR: 30, color: ringCol, life: 0.16, maxLife: 0.16 });
             playSound('parry'); // v2.1.2 : 먹물탄 베어 터뜨리기 전용 효과음
             screenShake = Math.max(screenShake, 2);
+            // v3.2.0 : 튜토리얼 5단계 — 직선탄을 실제로 베어 냈는지 확인
+            if (gameMode === 'tutorial' && tutStep === 5) onTutorialParry();
             return true;
         }
 
@@ -10990,9 +11179,11 @@
             }
         }
 
-        // v1.9.1 : 등급이 없어졌으므로 20종에서 균등 확률로 하나를 고른다
+        // v3.2.0 : 호드 보물상자·장비 상인은 '도감에 해금된 장비'만 준다 (모험모드 상점·보스 보상으로 먼저 해금)
+        //   해금된 장비가 하나도 없으면 null을 돌려주고, 부르는 쪽이 골드·회복으로 안전하게 대체한다.
         function rollEquipDefForDrop() {
-            const pool = EQUIPMENT_DEFS.filter(d => !d.base);
+            const pool = EQUIPMENT_DEFS.filter(d => !d.base && isEquipUnlocked(d.key));
+            if (!pool.length) return null;
             return pool[Math.floor(Math.random() * pool.length)];
         }
 
@@ -11002,6 +11193,18 @@
             const chance = en.isBoss ? 0.85 : (en.isElite ? 0.35 : 0);
             if (chance <= 0 || Math.random() >= chance) return;
             const def = rollEquipDefForDrop();
+            if (!def) {
+                // v3.2.0 : 해금된 장비가 0개면 빈 상자 대신 골드·회복으로 대체하고 안내한다
+                const amount = en.isBoss ? 220 + Math.floor(Math.random() * 120) : 90 + Math.floor(Math.random() * 60);
+                goldDrops.push({ x: en.x, y: en.y, amount, life: 45, bob: Math.random() * Math.PI * 2 });
+                const heal = Math.round(player.maxHp * 0.25);
+                player.hp = Math.min(player.maxHp, player.hp + heal);
+                addFloatingText(en.x, en.y - 54, '해금된 장비가 없어 골드로 대체!', '#fcd477');
+                spawnParticles(en.x, en.y, '#facc15', 22, 190);
+                showFullscreenToast('장비 상자는 모험모드에서 장비를 먼저 해금해야 등장합니다. (이번엔 골드로 대체)');
+                playSound('levelup');
+                return;
+            }
             treasureChests.push({ x: en.x, y: en.y, defKey: def.key, bob: Math.random() * Math.PI * 2, spawnT: 0 });
             addFloatingText(en.x, en.y - 54, '✨ 빛나는 장비 상자!', '#fde047');
             spawnParticles(en.x, en.y, '#facc15', 26, 200);
@@ -11079,15 +11282,21 @@
             closeChestPopup();
         }
 
-        // 10 · 20 · 30 · 40 웨이브마다 황금/보라 장비 상인 등장 (랜덤 3종 판매)
+        // 10 · 20 · 30 · 40 웨이브마다 황금/보라 장비 상인 등장 (도감 해금 장비 중 랜덤 3종 판매)
         function maybeSpawnEquipMerchant(w) {
             if (gameMode !== 'horde') return;
             if (w % 10 !== 0) return;
             if (equipMerchant) return;
-            const pool = EQUIPMENT_DEFS.filter(d => !d.base);
+            const pool = EQUIPMENT_DEFS.filter(d => !d.base && isEquipUnlocked(d.key));
+            if (!pool.length) {
+                // v3.2.0 : 해금된 장비가 0개면 빈 장비 상인을 띄우지 않고 안내만 한다
+                addFloatingText(player.x, player.y - 72, '해금된 장비가 없어 장비 상인은 오지 않는다', '#94a3b8');
+                showFullscreenToast('장비 상인은 모험모드에서 장비를 해금해야 등장합니다.');
+                return;
+            }
             const stock = [];
             const used = new Set();
-            while (stock.length < 3 && used.size < pool.length) {
+            while (stock.length < Math.min(3, pool.length) && used.size < pool.length) {
                 const d = pool[Math.floor(Math.random() * pool.length)];
                 if (used.has(d.key)) continue;
                 used.add(d.key);
@@ -11246,8 +11455,7 @@
                             <div class="text-[10px] tracking-[0.28em] text-amber-400 font-black">■ BOSS RUSH / LOADOUT</div>
                             <h2 class="text-lg sm:text-xl font-black text-amber-300">출전 장비 세팅</h2>
                         </div>
-                        <div class="text-[10px] font-black text-slate-400 text-right leading-tight">난이도 <span style="color:${cfg.color}">${cfg.label}</span><br>미해금 장비는 기본 장비로 출전</div>
-                    </div>
+                        <div class="text-[10px] font-black text-slate-400 text-right leading-tight">난이도 <span style="color:${cfg.color}">${cfg.label}</span><br>미해금 장비는 기본 장비로 출전</div>                    </div>
                     <div id="loadout-body"></div>
                     <div class="flex gap-2 mt-3">
                         <button type="button" class="pixel-btn flex-1 py-2" onclick="confirmBossLoadout()">이 장비로 입장</button>
@@ -12055,9 +12263,26 @@
                     my = Math.max(isl.y1 + 76, Math.min(isl.y2 - 60, my));
                 }
             }
+            // v3.2.0 : 떠돌이 상인은 기본으로 소모품만 팔고, 약 15% 확률로만
+            //   도감에 해금된 장비 1~2개를 함께 진열한다 (해금 0개면 당연히 소모품만)
+            const stock = [];
+            if (Math.random() < 0.15) {
+                const pool = EQUIPMENT_DEFS.filter(d => !d.base && isEquipUnlocked(d.key));
+                if (pool.length) {
+                    const n = Math.min(pool.length, Math.random() < 0.55 ? 1 : 2);
+                    const used = new Set();
+                    while (stock.length < n && used.size < pool.length) {
+                        const d = pool[Math.floor(Math.random() * pool.length)];
+                        if (used.has(d.key)) continue;
+                        used.add(d.key);
+                        const price = Math.max(400, Math.round((EQUIP_MERCHANT_BASE_PRICE * (0.9 + Math.random() * 0.2)) / 50) * 50);
+                        stock.push({ defKey: d.key, price, sold: false });
+                    }
+                }
+            }
             merchant = {
                 x: mx, y: my, life: 25 + Math.random() * 5, maxLife: 30, bob: Math.random() * Math.PI * 2,
-                targetX: mx, targetY: my, moveTimer: 0
+                targetX: mx, targetY: my, moveTimer: 0, stock: stock
             };
             merchant.maxLife = merchant.life;
             shockwaves.push({ x: mx, y: my, r: 8, maxR: 72, color: '#f2c66d', life: 0.4, maxLife: 0.4 });
@@ -12073,6 +12298,87 @@
             if (Math.random() < chance && spawnMerchant()) {
                 merchantNextSpawnWave = w + 2;
             }
+        }
+
+        // ===== v3.2.0 : 호드모드 웨이브 사이 정비 시간 (카운트다운 + 떠돌이 상인) =====
+        function startHordeRest() {
+            if (hordeRestActive) return;
+            hordeRestActive = true;
+            hordeRestEndAt = performance.now() + HORDE_REST_SECONDS * 1000;
+            hordeRestShownSec = -1;
+            const hud = document.getElementById('horde-rest-hud');
+            if (hud) hud.classList.remove('hidden');
+            addFloatingText(player.x, player.y - 72, `WAVE ${wave} CLEAR!`, '#fbbf24');
+            // 정비 휴식 동안 떠돌이 상인 등장 (기존 규칙과 같이 3웨이브부터)
+            if (wave >= 3) {
+                if (merchant) {
+                    merchant.life = Math.max(merchant.life, HORDE_REST_SECONDS + 4);
+                } else if (spawnMerchant(true) && merchant) {
+                    merchant.life = HORDE_REST_SECONDS + 4;
+                    merchant.maxLife = merchant.life;
+                }
+            }
+            updateHordeRestHud();
+            try { playSound('magic'); } catch (e) {}
+        }
+        function updateHordeRestHud() {
+            const hud = document.getElementById('horde-rest-hud');
+            if (!hud || hud.classList.contains('hidden')) return;
+            const sec = Math.max(0, Math.ceil((hordeRestEndAt - performance.now()) / 1000));
+            if (sec === hordeRestShownSec) return;
+            hordeRestShownSec = sec;
+            const num = hud.querySelector('.hr-num');
+            if (num) num.textContent = String(sec);
+            const sub = hud.querySelector('.hr-sub');
+            if (sub) sub.textContent = merchant
+                ? '떠돌이 상인이 찾아왔습니다 · 공격하면 상점이 열립니다'
+                : '잠시 숨을 고르고 다음 웨이브를 준비하세요';
+        }
+        function hideHordeRestHud() {
+            const hud = document.getElementById('horde-rest-hud');
+            if (hud) hud.classList.add('hidden');
+            hordeRestShownSec = -1;
+        }
+        // 사용자 지시 : 카운트다운이 끝나 다음 웨이브가 시작될 때 상인은 예외 없이 즉시 퇴장.
+        //   상점 창이 열려 있는 상태여도 창을 먼저 닫고 상인을 지운다.
+        function dismissRestMerchant() {
+            if (!merchant) return;
+            if (merchantShopOpen) { try { closeMerchantShop(); } catch (e) {} }
+            addFloatingText(merchant.x, merchant.y - 50, '상인이 사라졌습니다', '#94a3b8');
+            spawnParticles(merchant.x, merchant.y, '#f2c66d', 14, 90);
+            merchant = null;
+        }
+        function advanceHordeWave() {
+            hordeRestActive = false;
+            hideHordeRestHud();
+            if (gameMode !== 'horde') return;
+            dismissRestMerchant();
+            if (hordeGameOver || hordeVictory) return;
+            if (wave >= 40) { showHordeVictory(); return; }
+            wave++;
+            recordHordeScore();
+            const nextWaveCount = getHordeWaveCount();
+            addFloatingText(player.x, player.y - 55, `WAVE ${wave} · ${nextWaveCount} ENEMIES`, '#fbbf24');
+            spawnHordeWave(nextWaveCount);
+            // v1.9 : 10·20·30·40웨이브마다 장비 상인 등장
+            maybeSpawnEquipMerchant(wave);
+            updateHUD();
+        }
+        function startNextHordeWaveNow() {
+            if (gameMode !== 'horde' || !hordeRestActive) return;
+            hordeRestEndAt = 0;
+            advanceHordeWave();
+        }
+        // 상점·인벤토리로 잠시 멈춰 있어도 카운트다운이 멈추지 않도록 게임 루프에서 매 프레임 확인한다
+        function tickHordeRest() {
+            if (!hordeRestActive) return;
+            updateHordeRestHud();
+            if (performance.now() >= hordeRestEndAt) advanceHordeWave();
+        }
+        function resetHordeRest() {
+            hordeRestActive = false;
+            hordeRestEndAt = 0;
+            hideHordeRestHud();
         }
         function updateMerchant(dt) {
             if (!merchant || merchantShopOpen) return;
@@ -12133,6 +12439,10 @@
                         <div class="merchant-dialog-line mb-1">“반갑습니다! 떠돌이 상인입니다!”</div>
                         <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">3웨이브를 버틴 용병에게만 모습을 드러내는 행상인입니다. 소모품은 <span class="text-amber-300 font-bold">종류당 3개</span>까지만 소지할 수 있습니다.</p>
                         <div id="merchant-shop-list" class="flex flex-col gap-2"></div>
+                        <div id="merchant-equip-wrap" class="hidden mt-2">
+                            <div class="text-[10px] font-black tracking-[0.18em] text-fuchsia-300 mb-1">▸ 오늘의 장비 (해금된 장비 중)</div>
+                            <div id="merchant-equip-list" class="flex flex-col gap-2"></div>
+                        </div>
                         <div class="mt-3 text-center text-[10px] text-slate-500">구매한 소모품은 인벤토리(I)에서 슬롯 1 · 2에 장착하세요.</div>
                     </div>`;
                 document.body.appendChild(modal);
@@ -12184,6 +12494,54 @@
                     </div>
                 </div>`;
             }).join('');
+            // v3.2.0 : 15% 확률로 진열된 해금 장비
+            const wrap = document.getElementById('merchant-equip-wrap');
+            const elist = document.getElementById('merchant-equip-list');
+            const stock = (merchant && Array.isArray(merchant.stock)) ? merchant.stock : [];
+            if (wrap) wrap.classList.toggle('hidden', stock.length === 0);
+            if (elist) {
+                elist.innerHTML = stock.map((s, idx) => {
+                    const d = EQUIP_DEF_MAP[s.defKey];
+                    if (!d) return '';
+                    const poor = gold < s.price;
+                    return `<div class="shop-item bg-slate-800/80 border border-fuchsia-700/60 rounded-lg p-2 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-icon-wrap" style="width:34px;height:34px">${uiIconHtml(d.icon, 24)}</span>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-black text-slate-100">${d.name} <span style="color:#94a3b8;font-size:9px">${EQUIP_TYPES[d.type]}</span></div>
+                                <div class="text-[10px] text-emerald-300 font-bold leading-tight">${d.effect}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-[11px] font-black ${poor ? 'text-rose-400' : 'text-amber-300'}">${s.price.toLocaleString('ko-KR')} G</div>
+                            <button type="button" onclick="buyEquipFromWanderer(${idx})" ${s.sold ? 'disabled' : ''} class="px-2 py-1 text-[10px] font-black border-2 ${s.sold ? 'bg-slate-700 border-slate-600 text-slate-400' : poor ? 'bg-rose-900 border-rose-600 text-rose-200' : 'bg-fuchsia-800 border-fuchsia-500 text-white'}">${s.sold ? '판매완료' : poor ? '골드 부족' : '구매'}</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        // v3.2.0 : 떠돌이 상인의 장비 1~2개 구매
+        function buyEquipFromWanderer(idx) {
+            if (!merchant || !Array.isArray(merchant.stock)) return;
+            const s = merchant.stock[idx];
+            if (!s || s.sold) return;
+            const d = EQUIP_DEF_MAP[s.defKey];
+            if (!d) return;
+            if (gold < s.price) {
+                showFullscreenToast(`골드가 부족합니다. (필요 ${s.price.toLocaleString('ko-KR')} G / 보유 ${gold.toLocaleString('ko-KR')} G)`);
+                try { playSound('hit'); } catch (e) {}
+                return;
+            }
+            gold -= s.price;
+            s.sold = true;
+            const wasNew = !isEquipUnlocked(s.defKey);
+            if (wasNew) unlockEquipKey(s.defKey);
+            addEquipToInventory(s.defKey);
+            playSound('levelup');
+            updateHUD();
+            renderMerchantShop();
+            showFullscreenToast(`${d.name} 구매 완료! 인벤토리에 보관했습니다.${wasNew ? ' (장비 도감 영구 해금)' : ''}`);
         }
 
         function buyConsumable(id) {
@@ -12225,6 +12583,205 @@
                 if (card) { card.classList.remove('shop-flash'); void card.offsetWidth; card.classList.add('shop-flash'); }
             }
         }
+
+        // =====================================================================
+        // v3.2.0 : 모험모드 전용 상점 — 지역 선택(로비) · 방 클리어 후 인게임
+        //   · 소모품 + 일반 장비만 판매 (지역 보스 보상 장비 7종은 제외 → 보스를 깨야만 얻는다)
+        //   · 구매 시 골드 차감 + 도감 영구 해금 + 인벤토리 보관
+        // =====================================================================
+        let advShopContext = null;   // 'lobby' | 'run'
+        const ADV_BOSS_REWARD_KEYS = ['wave_sword', 'vamp_fang', 'frost_armor', 'ember_ring', 'fear_skull', 'chain_sword', 'resonance_sword'];
+        // 지역 보스 클리어 보상 장비 7종 — ADV_STAGES의 reward에서 그대로 뽑는다
+        function advBossRewardKeys() {
+            try {
+                const out = Object.keys(ADV_STAGES).map(id => ADV_STAGES[id].reward).filter(Boolean);
+                return out.length ? out : ADV_BOSS_REWARD_KEYS;
+            } catch (e) { return ADV_BOSS_REWARD_KEYS; }
+        }
+        function advShopEquipPool() {
+            const rewards = advBossRewardKeys();
+            return EQUIPMENT_DEFS.filter(d => !d.base && rewards.indexOf(d.key) < 0);
+        }
+        // 장비 값은 키에서 뽑은 고정값(기준가 ±10%, 50G 단위) — 열어볼 때마다 흔들리지 않게
+        function advShopItemPrice(key) {
+            let h = 0;
+            for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 997;
+            const k = 0.9 + ((h % 21) / 100);
+            return Math.max(400, Math.round((EQUIP_MERCHANT_BASE_PRICE * k) / 50) * 50);
+        }
+        function openAdventureShopFromSelect() {
+            if (!advSelectActive) return;
+            openAdventureShop('lobby');
+        }
+        function openAdventureShopFromGame() {
+            if (gameMode !== 'adventure' || !advRun) return;
+            const safe = (advRun.state === 'door' || advRun.state === 'boss_down' || advRun.state === 'boss_done');
+            if (!safe) {
+                showFullscreenToast('전투가 끝나 방을 클리어한 뒤에 상점을 열 수 있습니다.');
+                try { playSound('hit'); } catch (e) {}
+                return;
+            }
+            openAdventureShop('run');
+        }
+        function openAdventureShop(context) {
+            advShopContext = context === 'lobby' ? 'lobby' : 'run';
+            // 로비 상점은 저장된 모험 용병(골드·장비) 기준으로 거래한다
+            if (advShopContext === 'lobby' && advProgress.hero) {
+                try { advRestoreHero(advProgress.hero); } catch (e) {}
+            }
+            let modal = document.getElementById('adv-shop-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'adv-shop-modal';
+                modal.className = 'hidden fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-[10080] items-center justify-center p-3';
+                modal.setAttribute('onclick', 'if(event.target===this) closeAdventureShop()');
+                modal.innerHTML = `
+                    <div class="dp-popup w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-y-contain p-3 sm:p-5" style="-webkit-overflow-scrolling:touch;touch-action:pan-y">
+                        <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2 mb-2">
+                            <div>
+                                <div class="text-[10px] tracking-[0.28em] text-lime-300 font-black">■ ADVENTURE SHOP</div>
+                                <h2 class="text-lg sm:text-xl font-black text-amber-300">모험 상점</h2>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <div class="pixel-gold px-2.5 py-1.5 text-amber-300 font-black text-[11px]">GOLD <span id="adv-shop-gold">0</span></div>
+                                <button type="button" onclick="closeAdventureShop()" class="pixel-btn px-2.5 py-1.5">닫기 ✕</button>
+                            </div>
+                        </div>
+                        <p class="text-[10.5px] text-slate-400 mb-2 leading-relaxed">모험에서 벌어들인 골드로 구매합니다. 산 장비는 인벤토리에 들어가고 <span class="text-lime-300 font-bold">장비 도감에 영구 해금</span>됩니다. 지역 보스 보상 장비는 여기서 판매하지 않습니다.</p>
+                        <div class="adv-shop-sec">▸ 장비 · 상점 판매 품목</div>
+                        <div id="adv-shop-equip-list" class="flex flex-col gap-1.5"></div>
+                        <div class="adv-shop-sec">▸ 소모품</div>
+                        <div id="adv-shop-consum-list" class="flex flex-col gap-1.5"></div>
+                    </div>`;
+                document.body.appendChild(modal);
+                try { installPopupParticles(modal); } catch (e) {}
+            }
+            renderAdventureShop();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            isPaused = true;
+            try { playSound('magic'); } catch (e) {}
+            requestAnimationFrame(() => focusModalControl(modal, 1));
+        }
+        function renderAdventureShop() {
+            const goldEl = document.getElementById('adv-shop-gold');
+            if (goldEl) goldEl.textContent = gold.toLocaleString('ko-KR');
+            const list = document.getElementById('adv-shop-equip-list');
+            if (list) {
+                list.innerHTML = advShopEquipPool().map(d => {
+                    const price = advShopItemPrice(d.key);
+                    const unlocked = isEquipUnlocked(d.key);
+                    const poor = gold < price;
+                    return `<div class="adv-shop-row${unlocked ? ' unlocked' : ''}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-icon-wrap" style="width:30px;height:30px">${uiIconHtml(d.icon, 22)}</span>
+                            <div class="min-w-0">
+                                <div class="adv-shop-name">${d.name} <span style="font-size:9px;color:#94a3b8">${EQUIP_TYPES[d.type]}</span></div>
+                                <div class="adv-shop-eff">${d.effect}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="adv-shop-price">${price.toLocaleString('ko-KR')} G</div>
+                            ${unlocked
+                                ? `<button type="button" class="adv-shop-buy" disabled style="color:#86efac;border-color:#15803d;background:#052e16">해금 완료 ✔</button>`
+                                : `<button type="button" class="adv-shop-buy${poor ? ' poor' : ''}" onclick="buyAdvShopEquip('${d.key}')">${poor ? '골드 부족' : '구매'}</button>`}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            const clist = document.getElementById('adv-shop-consum-list');
+            if (clist) {
+                clist.innerHTML = CONSUMABLES.map(c => {
+                    const owned = getConsumableCount(c.id);
+                    const full = owned >= CONSUMABLE_MAX;
+                    const poor = gold < c.price;
+                    return `<div class="adv-shop-row">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-icon-wrap" style="width:30px;height:30px">${consumableIconSvg(c.id, 22)}</span>
+                            <div class="min-w-0">
+                                <div class="adv-shop-name">${c.name} <span style="font-size:9px;color:#94a3b8">보유 ${owned} / ${CONSUMABLE_MAX}</span></div>
+                                <div class="adv-shop-eff">${c.desc}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="adv-shop-price">${c.price.toLocaleString('ko-KR')} G</div>
+                            <button type="button" class="adv-shop-buy${full ? '' : poor ? ' poor' : ''}" onclick="buyAdvShopConsumable('${c.id}')" ${full ? 'disabled' : ''}>${full ? '3개 보유' : poor ? '골드 부족' : '구매'}</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+        function buyAdvShopEquip(key) {
+            const d = EQUIP_DEF_MAP[key];
+            if (!d) return;
+            if (isEquipUnlocked(key)) {
+                showFullscreenToast(`${d.name}은(는) 이미 도감에 해금된 장비입니다.`);
+                return;
+            }
+            const price = advShopItemPrice(key);
+            if (gold < price) {
+                showFullscreenToast(`골드가 부족합니다. (필요 ${price.toLocaleString('ko-KR')} G / 보유 ${gold.toLocaleString('ko-KR')} G)`);
+                try { playSound('hit'); } catch (e) {}
+                return;
+            }
+            gold -= price;
+            unlockEquipKey(key);
+            addEquipToInventory(key);
+            try { playSound('levelup'); } catch (e) {}
+            updateHUD();
+            advShopPersist();
+            renderAdventureShop();
+            showFullscreenToast(`${d.name} 구매 완료! 장비 도감 영구 해금 · 인벤토리에 보관했습니다.`);
+        }
+        function buyAdvShopConsumable(id) {
+            const c = CONSUMABLE_MAP[id];
+            if (!c) return;
+            if (getConsumableCount(id) >= CONSUMABLE_MAX) {
+                showFullscreenToast(`${c.name}은(는) 최대 ${CONSUMABLE_MAX}개까지만 소지할 수 있습니다.`);
+                return;
+            }
+            if (gold < c.price) {
+                showFullscreenToast(`골드가 부족합니다. (필요 ${c.price.toLocaleString('ko-KR')} G / 보유 ${gold.toLocaleString('ko-KR')} G)`);
+                try { playSound('hit'); } catch (e) {}
+                return;
+            }
+            gold -= c.price;
+            consumables[id] = getConsumableCount(id) + 1;
+            if (!consumSlots[0]) consumSlots[0] = id;
+            else if (!consumSlots[1]) consumSlots[1] = id;
+            try { playSound('levelup'); } catch (e) {}
+            renderConsumableHUD();
+            saveConsumableSlots();
+            updateHUD();
+            advShopPersist();
+            renderAdventureShop();
+        }
+        // 로비에서 산 것은 그 자리에서 저장된 모험 용병에 반영한다 (인게임 구매는 기존 체크포인트 규칙 유지)
+        function advShopPersist() {
+            if (advShopContext !== 'lobby' || !advProgress.hero) return;
+            try { advProgress.hero = advCaptureHero(); advSaveProgress(); } catch (e) {}
+        }
+        function closeAdventureShop() {
+            const modal = document.getElementById('adv-shop-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            advShopPersist();
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            advShopContext = null;
+            clearModalGamepadFocus();
+            markModalClosedGuard();
+            reconcilePauseState();
+        }
+        function advShopButtonState() {
+            const btn = document.getElementById('btn-adv-shop');
+            if (!btn) return;
+            const on = gameMode === 'adventure' && !!advRun && !advRun.busy;
+            btn.classList.toggle('visible', on);
+            const safe = on && (advRun.state === 'door' || advRun.state === 'boss_down' || advRun.state === 'boss_done');
+            btn.classList.toggle('locked', on && !safe);
+            btn.title = safe ? '모험 상점 열기' : '방을 클리어하면 상점을 열 수 있습니다';
+        }
+        let advShopBtnSig = '';
 
         function initConsumableSlotInput() {
             const handle = (el) => {
@@ -15163,6 +15720,25 @@
                         if (player.invuln <= 0) damagePlayer(en.dmg, en.x, en.y);
                     }
                 } else if (en.ranged) {
+                    if (en.tutMage) {
+                        // v3.2.0 : 튜토리얼 5단계 연습 메이지 — 제자리에 서서 천천히 직선 마법탄만 쏜다
+                        //   발사 직전 0.5초 동안 지팡이에 보랏빛이 모이며 예고(전조)한다
+                        en.shootCd -= dt;
+                        if (en.shootCd <= 0.5 && Math.random() < 0.55) {
+                            spawnParticles(en.x + (Math.random() - 0.5) * 16, en.y - 14 + (Math.random() - 0.5) * 12, Math.random() < 0.5 ? '#e9d5ff' : '#c084fc', 1, 42);
+                        }
+                        if (en.shootCd <= 0) {
+                            en.shootCd = 1.7;
+                            const ang = Math.atan2(player.y - en.y, player.x - en.x);
+                            enemyProjectiles.push({
+                                x: en.x, y: en.y - 4,
+                                vx: Math.cos(ang) * 230, vy: Math.sin(ang) * 230,
+                                radius: 8, dmg: 7, life: 3.0, color: '#c084fc',
+                                isParryable: true
+                            });
+                            try { playSound('magic'); } catch (e) {}
+                        }
+                    } else {
                     if (dist > 260) {
                         en.x += (dx / dist) * spd * dt;
                         en.y += (dy / dist) * spd * dt;
@@ -15180,6 +15756,7 @@
                             radius: 7, dmg: en.dmg, life: 2.2, color: '#c084fc',
                             isParryable: true // v3.0.3 : 메이지 마법탄 — 일자로 날아와 베어 터뜨릴 수 있다
                         });
+                    }
                     }
                 } else if (en.isMinotaur) {
                     if (en.axeOut) {
@@ -15463,7 +16040,7 @@
                             playSound('slash');
                     }
                 } else if (en.isWraithArmor) {
-                    // v3.1.0 : 망령 갑옷 — 묵직한 탱커. 전조 반짝 후 '짧은 돌진' 또는 '묵직한 내려찍기'
+                    // v3.1.0 : 뿔갑옷 — 묵직한 탱커. 전조 반짝 후 '짧은 돌진' 또는 '묵직한 내려찍기'
                     const rate = en.slowTimer > 0 ? 0.55 : 1;
                     en.waGlow = (en.waGlow || 0) + dt * 6;
                     if (en.waState === 'windup') {
@@ -15624,7 +16201,7 @@
                     }
                     enemies.splice(i, 1);
                     killCount++;
-                    // v3.1.0 : 망령 갑옷 — 갑옷 파편이 쨍그랑 부서지며 속에서 작은 망령 1마리가 나온다
+                    // v3.1.0 : 뿔갑옷 — 판금 파편이 쨍그랑 부서지며 속에서 작은 망령 1마리가 나온다
                     if (en.isWraithArmor) {
                         spawnParticles(en.x, en.y - 8, '#6d658c', 20, 230, { gravity: 160, groundY: en.y + 14, bounces: 2 });
                         spawnParticles(en.x, en.y - 12, '#a855f7', 16, 190);
@@ -15723,15 +16300,13 @@
 
             if (gameMode === 'horde' && enemies.length === 0 && !hordeGameOver && !hordeVictory && !isPaused) {
                 if (wave >= 40) { showHordeVictory(); return; }
-                wave++;
-                recordHordeScore();
-                const nextWaveCount = getHordeWaveCount();
-                addFloatingText(player.x, player.y - 55, `WAVE ${wave} · ${nextWaveCount} ENEMIES`, '#fbbf24');
-                spawnHordeWave(nextWaveCount);
-                maybeSpawnMerchantOnWave(wave);
-                // v1.9 : 10·20·30·40웨이브마다 장비 상인 등장
-                maybeSpawnEquipMerchant(wave);
-                updateHUD();
+                if (!hordeRestActive) {
+                    // v3.2.0 : 웨이브를 밀면 바로 다음 웨이브가 아니라 정비 휴식 시간을 준다
+                    startHordeRest();
+                } else {
+                    // 카운트다운 종료 처리는 gameLoop의 tickHordeRest()가 벽시계로 담당한다
+                    updateHordeRestHud();
+                }
             }
 
             if (gameMode === 'adventure' && !hordeGameOver && !isPaused) { try { advUpdate(dt); } catch (e) { advReportError('update', e); } }
@@ -19684,7 +20259,13 @@
 
         // ----- 진행 업데이트 (매 프레임, update() 안에서 호출) -----
         function advUpdate(dt) {
-            if (!advRun || advRun.busy) return;
+            if (!advRun) return;
+            // v3.2.0 : 방 상태가 바뀔 때만 상점 버튼 잠금/활성을 갱신
+            try {
+                const sig = advRun.state + '|' + (advRun.busy ? 1 : 0);
+                if (sig !== advShopBtnSig) { advShopBtnSig = sig; advShopButtonState(); }
+            } catch (e) {}
+            if (advRun.busy) return;
             const st = ADV_STAGES[advRun.stageId];
             const room = st.rooms[advRun.room];
             const boss = enemies.find(e => e.isBoss);
@@ -19733,9 +20314,8 @@
                 advBanner('ROOM CLEAR!', advIslands ? '지금 섬 중앙에 워프가 열렸다' : (advXMap ? '교차로 중앙에 워프가 열렸다' : '위쪽 포탈로 이동하세요'), st.color);
                 playSound('levelup');
                 spawnParticles(player.x, player.y, '#facc15', 20, 160);
-                if (advRun.room === 0 && !merchant) {
-                    if (spawnMerchant(true) && merchant) { merchant.life = 120; merchant.maxLife = 120; }
-                }
+                // v3.2.0 : 1번 방 클리어 때 필드에 띄우던 떠돌이 상인은 없앴다 — 묘지 구멍 같은 곳에 뜨던 문제
+                //   원천 제거. 대신 방 클리어 후 우측 [상점] 버튼으로 모험 상점을 연다.
                 // v2.6.0 : 방 클리어 시점도 런 메모리 체크포인트만 갱신 (미클리어 성장 영구 저장 금지)
                 advRun.roomCheckpoint = advCaptureHero();
                 updateHUD();
@@ -20813,12 +21393,20 @@
             };
 
             if (st.id === 'forest') {
-                // 강 : 나무다리 위로만 건널 수 있다 (강물 자체는 통과 불가)
-                hz.river = { y: WORLD_HEIGHT * (0.41 + rnd() * 0.07), half: 56, bridges: [{ x: WORLD_WIDTH * 0.335, w: 168 }, { x: WORLD_WIDTH * 0.665, w: 168 }], t: 0 };
-                advRun.props = advRun.props.filter(pr => Math.abs(pr.y - hz.river.y) > hz.river.half + 26);
-                // 고블린 부비트랩 : 밟거나 가까이 가면 0.55초 점멸 예고 후 폭발 + 넉백
-                for (let i = 0; i < (isBoss ? 2 : 4); i++) {
-                    addTrap('booby', { tele: 0.55, act: 0.42, r: 50, dmg: isBoss ? 8 : 9, cooldown: 5.2, delay: 0.4 + i * 0.6, gap: 240 });
+                if (isBoss) {
+                    // v3.2.0 : 보스방은 강·다리를 만들지 않는다 — 보스 패턴을 피할 공간을 넓게 쓰고
+                    //   고블린 부비트랩만 3개 깔아 발밑을 조심하게 한다 (일반 방은 기존 그대로)
+                    for (let i = 0; i < 3; i++) {
+                        addTrap('booby', { tele: 0.55, act: 0.42, r: 50, dmg: 8, cooldown: 5.2, delay: 0.5 + i * 0.75, gap: 250 });
+                    }
+                } else {
+                    // 강 : 나무다리 위로만 건널 수 있다 (강물 자체는 통과 불가)
+                    hz.river = { y: WORLD_HEIGHT * (0.41 + rnd() * 0.07), half: 56, bridges: [{ x: WORLD_WIDTH * 0.335, w: 168 }, { x: WORLD_WIDTH * 0.665, w: 168 }], t: 0 };
+                    advRun.props = advRun.props.filter(pr => Math.abs(pr.y - hz.river.y) > hz.river.half + 26);
+                    // 고블린 부비트랩 : 밟거나 가까이 가면 0.55초 점멸 예고 후 폭발 + 넉백
+                    for (let i = 0; i < 4; i++) {
+                        addTrap('booby', { tele: 0.55, act: 0.42, r: 50, dmg: 9, cooldown: 5.2, delay: 0.4 + i * 0.6, gap: 240 });
+                    }
                 }
             } else if (st.id === 'swamp') {
                 // 늪 장판 : 직접 피해 없음 · 이동속도만 느려진다 (진흙/물결 파티클)
@@ -22754,23 +23342,54 @@
                     }
                 }
             } else if (H.state === 'telegraph') {
-                if (Math.random() < 0.4) spawnParticles(H.tx + (Math.random() - 0.5) * 70, H.ty - 120 + (Math.random() - 0.5) * 30, '#c084fc', 1, 70);
+                if (Math.random() < 0.4) spawnParticles(H.tx + (Math.random() - 0.5) * 70, H.ty - 260 + (Math.random() - 0.5) * 30, '#c084fc', 1, 70);
                 if (H.t >= 0.85) {
-                    H.state = 'slam';
+                    // v3.2.0 : 바로 찍지 않는다 — 공중 높은 곳으로 치켜든 뒤 수직으로 내리꽂는다
+                    H.state = 'rise';
                     H.t = 0;
-                    const sx = H.tx, sy = H.ty;
-                    shockwaves.push({ x: sx, y: sy, r: 16, maxR: 158, color: '#c084fc', life: 0.34, maxLife: 0.34 });
-                    spawnParticles(sx, sy, '#a855f7', 26, 250, { groundY: sy + 14, bounces: 2 });
-                    spawnParticles(sx, sy, '#f5f3ff', 12, 190);
-                    screenShake = Math.max(screenShake, 13);
+                    try { playSound('magic'); } catch (e) {}
+                }
+            } else if (H.state === 'rise') {
+                // 손을 하늘 끝까지 끌어올리는 아주 짧은 준비 동작 (그림자가 짙어진다)
+                if (Math.random() < 0.5) spawnParticles(H.tx + (Math.random() - 0.5) * 60, H.ty - 300 + (Math.random() - 0.5) * 26, '#e9d5ff', 1, 60);
+                if (H.t >= 0.14) {
+                    H.state = 'fall';
+                    H.t = 0;
+                    H.fallDur = 0.24;
+                    try { playSound('slash'); } catch (e) {}
+                    screenShake = Math.max(screenShake, 4);
+                }
+            } else if (H.state === 'fall') {
+                // 점점 빨라지는 수직 하강 — 뒤로 보랏빛 잔상이 남는다
+                const k = Math.min(1, H.t / (H.fallDur || 0.24));
+                H.hx = H.tx;
+                H.hy = (H.ty - 300) + 296 * (k * k);
+                if (Math.random() < 0.85) {
+                    spawnParticles(H.hx + (Math.random() - 0.5) * 52, H.hy - 24, Math.random() < 0.5 ? '#a855f7' : '#e9d5ff', 1, 120, { gravity: 320 });
+                }
+                if (k >= 1) {
+                    H.state = 'impact';
+                    H.t = 0;
+                    H.squash = 1;
+                    const sx2 = H.tx, sy2 = H.ty;
+                    // 착지 — 충격파 · 먼지 · 바닥 파편 · 화면 흔들림
+                    shockwaves.push({ x: sx2, y: sy2, r: 16, maxR: 172, color: '#c084fc', life: 0.36, maxLife: 0.36 });
+                    shockwaves.push({ x: sx2, y: sy2, r: 8, maxR: 108, color: '#f5f3ff', life: 0.24, maxLife: 0.24 });
+                    spawnParticles(sx2, sy2, '#a855f7', 30, 270, { groundY: sy2 + 14, bounces: 2 });
+                    spawnParticles(sx2, sy2, '#f5f3ff', 14, 200);
+                    spawnParticles(sx2, sy2, '#6d658c', 18, 220, { gravity: 280, groundY: sy2 + 16, bounces: 2 });
+                    addFloatingText(sx2, sy2 - 104, '쾅!', '#f0abfc');
+                    screenShake = Math.max(screenShake, 15);
                     try { playSound('heavy'); } catch (e) {}
-                    if (Math.hypot(player.x - sx, player.y - sy) <= 136) {
+                    if (Math.hypot(player.x - sx2, player.y - sy2) <= 136) {
                         if (player.invuln > 0) tryJustDodge();
-                        else damagePlayer(isBoss ? 14 : 12, sx, sy);
+                        else damagePlayer(isBoss ? 14 : 12, sx2, sy2);
                     }
                 }
-            } else if (H.state === 'slam') {
-                if (H.t >= 0.45) { H.state = 'recoil'; H.t = 0; }
+            } else if (H.state === 'impact') {
+                // 착지 순간 눌린 채로 잠시 버틴다 (스쿼시)
+                H.squash = Math.max(0, 1 - H.t / 0.2);
+                if (H.t >= 0.34) { H.state = 'recoil'; H.t = 0; }
             } else if (H.state === 'hold') {
                 // 잡힌 동안 위치 고정 + 계속 무적 (다른 공격에 피격되지 않는다)
                 player.x = H.hx;
@@ -22841,7 +23460,55 @@
             if (R.hand) advRiftHandUpdate(R, dt);
         }
 
+        // v3.2.0 : 무지개 회전 픽셀 소용돌이 — 어두운 보랏빛 시공던전 바닥에서도 한눈에 띄는 워프 이펙트
+        function dpRainbowVortex(cx, cy, now, size, opts) {
+            const o = opts || {};
+            const squish = o.squish === undefined ? 0.46 : o.squish;
+            const dir = o.dir === undefined ? 1 : o.dir;
+            const px = Math.floor(cx), py = Math.floor(cy);
+            const spin = now * 0.0011 * dir;
+            ctx.save();
+            // 바닥에 번지는 어둠
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = '#05030a';
+            ctx.beginPath(); ctx.ellipse(px, py, size * 1.04, size * squish * 1.06, 0, 0, Math.PI * 2); ctx.fill();
+            // 회전하는 무지개 고리 (바깥 → 안쪽)
+            const rings = 5;
+            for (let r = 0; r < rings; r++) {
+                const rr = 1 - r * 0.165;
+                const n = 18 + r * 4;
+                const step = r < 2 ? 5 : 4;
+                for (let i = 0; i < n; i++) {
+                    const a = (i / n) * Math.PI * 2 + spin * (1 + r * 0.35) * (r % 2 ? -1 : 1);
+                    const hue = ((i / n) * 360 + now * 0.14 + r * 24) % 360;
+                    ctx.globalAlpha = 0.66 + 0.3 * Math.sin(now / 160 + i * 0.7 + r);
+                    ctx.fillStyle = 'hsl(' + hue.toFixed(0) + ',100%,' + (r < 2 ? 70 : 60) + '%)';
+                    ctx.fillRect(Math.floor(px + Math.cos(a) * size * rr) - (step >> 1), Math.floor(py + Math.sin(a) * size * squish * rr) - (step >> 1), step, step);
+                }
+            }
+            // 안쪽 나선 팔
+            for (let i = 0; i < 26; i++) {
+                const a = i * 0.72 + spin * 2.0;
+                const rr = 0.18 + ((i % 9) / 9) * 0.6;
+                const hue = (i * 27 + now * 0.2) % 360;
+                ctx.globalAlpha = 0.8;
+                ctx.fillStyle = 'hsl(' + hue.toFixed(0) + ',100%,74%)';
+                ctx.fillRect(Math.floor(px + Math.cos(a) * size * rr), Math.floor(py + Math.sin(a) * size * squish * rr), 4, 4);
+            }
+            // 중심 코어 — 흰 섬광이 박동한다
+            const pulse = 0.5 + 0.5 * Math.sin(now / 120);
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = '#ffffff';
+            const cs = 5 + Math.round(pulse * 3);
+            ctx.fillRect(px - (cs >> 1), py - (cs >> 1), cs, cs);
+            ctx.globalAlpha = 0.28 + 0.22 * pulse;
+            ctx.fillStyle = '#f0abfc';
+            ctx.beginPath(); ctx.ellipse(px, py, size * 0.42, size * squish * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
         // v3.1.0 : 4개 섬 · X자 맵의 순환 포탈 — 바닥에 선 작은 워프문 (밟으면 연결된 반대편으로)
+        // v3.2.0 : 보랏빛 타일과 구분되도록 무지개 회전 픽셀 소용돌이로 교체
         function drawAdvSpecialPads(now) {
             const pads = advSpecialPads();
             if (!pads.length) return;
@@ -22849,36 +23516,37 @@
                 const p = pads[i];
                 const px = Math.floor(p.x), py = Math.floor(p.y);
                 if (px < camera.x - 70 || px > camera.x + width + 70 || py < camera.y - 120 || py > camera.y + height + 60) continue;
-                const pulse = 0.5 + 0.5 * Math.sin(now / 300 + i * 1.4);
-                // 바닥에 맺힌 어둠 + 보랏빛 발광 테
-                ctx.globalAlpha = 0.42 + 0.12 * pulse;
-                ctx.fillStyle = '#05030a';
-                ctx.beginPath(); ctx.ellipse(px, py + 4, 38, 17, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 0.55 + 0.3 * pulse;
-                dpPixelRing(px, py + 4, 32, '#7e22ce', 9, 5, 0.8);
-                dpPixelRing(px, py + 4, 22, '#c084fc', 8, 4, 0.75);
-                // 세로로 선 작은 워프문
-                const gcx = px, gcy = py - 24;
-                ctx.globalAlpha = 0.9;
-                ctx.fillStyle = '#0a0512';
+                // 바닥 무지개 소용돌이
+                dpRainbowVortex(px, py + 3, now, 34, { squish: 0.46, dir: i % 2 ? -1 : 1 });
+                // 세로로 선 작은 워프문 — 테두리도 무지개로 돌아간다
+                const gcx = px, gcy = py - 26;
+                ctx.globalAlpha = 0.92;
+                ctx.fillStyle = '#07030f';
                 ctx.beginPath(); ctx.ellipse(gcx, gcy, 13, 26, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 0.32 + 0.18 * pulse;
-                ctx.fillStyle = '#6b21a8';
-                ctx.beginPath(); ctx.ellipse(gcx, gcy, 9, 19, 0, 0, Math.PI * 2); ctx.fill();
-                const nn = 22;
+                const nn = 26;
                 for (let k = 0; k < nn; k++) {
-                    const a = (k / nn) * Math.PI * 2;
-                    const q = Math.sin(now / 180 + k * 1.3 + i) * 0.5 + 0.5;
-                    ctx.globalAlpha = 0.72 + 0.28 * q;
-                    ctx.fillStyle = q > 0.62 ? '#e9d5ff' : (q > 0.3 ? '#c084fc' : '#7e22ce');
-                    ctx.fillRect(Math.floor(gcx + Math.cos(a) * 13) - 2, Math.floor(gcy + Math.sin(a) * 26) - 2, 4, 4);
+                    const a = (k / nn) * Math.PI * 2 + now * 0.0024 * (i % 2 ? -1 : 1);
+                    const hue = ((k / nn) * 360 + now * 0.18) % 360;
+                    const q = 0.5 + 0.5 * Math.sin(now / 150 + k * 1.1 + i);
+                    ctx.globalAlpha = 0.82 + 0.18 * q;
+                    ctx.fillStyle = 'hsl(' + hue.toFixed(0) + ',100%,' + (q > 0.55 ? 76 : 62) + '%)';
+                    ctx.fillRect(Math.floor(gcx + Math.cos(a) * 13) - 2, Math.floor(gcy + Math.sin(a) * 26) - 2, 5, 5);
                 }
-                // 문에서 떠오르는 불티
-                for (let k = 0; k < 3; k++) {
-                    const tt = ((now * 0.0005 + k * 0.33 + i * 0.17) % 1);
-                    ctx.globalAlpha = (1 - tt) * 0.85;
-                    ctx.fillStyle = k % 2 ? '#f0abfc' : '#e9d5ff';
-                    ctx.fillRect(Math.floor(gcx + Math.sin((tt + k) * 6.283) * 9), Math.floor(gcy - tt * 42), 3, 3);
+                // 문 안쪽 무지개 나선
+                for (let t = 0; t < 14; t++) {
+                    const tt = t / 14;
+                    const hue = (now * 0.22 + t * 26) % 360;
+                    ctx.globalAlpha = 0.9;
+                    ctx.fillStyle = 'hsl(' + hue.toFixed(0) + ',100%,72%)';
+                    ctx.fillRect(Math.floor(gcx + Math.sin(tt * 6.283 + now / 220) * 7), Math.floor(gcy - 22 + tt * 44), 3, 3);
+                }
+                // 떠오르는 무지개 불티
+                for (let k = 0; k < 4; k++) {
+                    const tt = ((now * 0.0006 + k * 0.27 + i * 0.19) % 1);
+                    const hue = (now * 0.25 + k * 90) % 360;
+                    ctx.globalAlpha = (1 - tt) * 0.95;
+                    ctx.fillStyle = 'hsl(' + hue.toFixed(0) + ',100%,78%)';
+                    ctx.fillRect(Math.floor(gcx + Math.sin((tt + k) * 6.283) * 10), Math.floor(gcy - tt * 50), 3, 3);
                 }
                 ctx.globalAlpha = 1;
             }
@@ -22952,23 +23620,44 @@
                     const by = B.y0 + B.dy * along * 0.74 + ny * lane * 0.6 - 18 - Math.sin(now / 150 + k) * 6;
                     if (bx < camera.x - 40 || bx > camera.x + width || by < camera.y - 40 || by > camera.y + height) continue;
                     const flap = Math.sin(now / 70 + k * 1.3 + row) > 0;
-                    // v3.1.0 : 어두운 바닥에서도 박쥐떼가 또렷하게 보이도록 날개 색을 밝게
-                    ctx.fillStyle = '#1a0930'; ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 2, 7, 5);
-                    ctx.fillStyle = flap ? '#7e22ce' : '#6b21a8';
-                    if (flap) {
-                        ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 5, 8, 3);
-                        ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) - 5, 8, 3);
-                        ctx.fillStyle = '#a855f7';
-                        ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 5, 3, 3);
-                        ctx.fillRect(Math.floor(bx) + 8, Math.floor(by) - 5, 3, 3);
-                    } else {
-                        ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 1, 8, 3);
-                        ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) - 1, 8, 3);
+                    // v3.2.0 : 어두운 바닥에서도 궤적이 한눈에 보이도록 잔상 · 밝은 테두리 · 빛나는 눈
+                    const edgeCol = ['#ff4dd2', '#22d3ee', '#d8b4fe'][(row + k) % 3];
+                    // 비행 잔상 (지나온 궤적)
+                    for (let g = 1; g <= 2; g++) {
+                        const ga = along - g * 17;
+                        const gx2 = B.x0 + B.dx * ga + nx * lane;
+                        const gy2 = B.y0 + B.dy * ga * 0.74 + ny * lane * 0.6 - 18 - Math.sin(now / 150 + k) * 6;
+                        ctx.globalAlpha = g === 1 ? 0.36 : 0.17;
+                        ctx.fillStyle = g === 1 ? edgeCol : '#22d3ee';
+                        ctx.fillRect(Math.floor(gx2) - 6, Math.floor(gy2) - 3, 13, 6);
+                        ctx.fillRect(Math.floor(gx2) - 12, Math.floor(gy2) - 2, 4, 3);
+                        ctx.fillRect(Math.floor(gx2) + 8, Math.floor(gy2) - 2, 4, 3);
                     }
-                    ctx.fillStyle = '#c084fc';
-                    ctx.fillRect(Math.floor(bx) - 1, Math.floor(by) - 1, 3, 3);
-                    ctx.fillStyle = '#f0abfc';
+                    ctx.globalAlpha = 1;
+                    // 몸통
+                    ctx.fillStyle = '#1a0930';
+                    ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 2, 7, 5);
+                    // 날개
+                    const wingY = flap ? -5 : -1;
+                    ctx.fillStyle = flap ? '#7e22ce' : '#6b21a8';
+                    ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) + wingY, 8, 3);
+                    ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) + wingY, 8, 3);
+                    // 날개 외곽 하이라이트 (마젠타 · 시안 · 라벤더)
+                    ctx.fillStyle = edgeCol;
+                    ctx.fillRect(Math.floor(bx) - 11, Math.floor(by) + wingY - 1, 9, 1);
+                    ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) + wingY - 1, 9, 1);
+                    ctx.fillRect(Math.floor(bx) - 11, Math.floor(by) + wingY - 1, 1, 4);
+                    ctx.fillRect(Math.floor(bx) + 11, Math.floor(by) + wingY - 1, 1, 4);
+                    // 몸통 상단 라벤더 하이라이트
+                    ctx.fillStyle = '#d8b4fe';
+                    ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 3, 7, 1);
+                    // 눈 — 새하안 코어 + 마젠타 광
+                    ctx.fillStyle = '#ff4dd2';
+                    ctx.fillRect(Math.floor(bx) - 2, Math.floor(by) - 1, 2, 2);
                     ctx.fillRect(Math.floor(bx) + 1, Math.floor(by) - 1, 2, 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Math.floor(bx) - 2, Math.floor(by) - 1, 1, 1);
+                    ctx.fillRect(Math.floor(bx) + 2, Math.floor(by) - 1, 1, 1);
                 }
             }
         }
@@ -22979,49 +23668,81 @@
             const H = hz.riftFx.hand;
             let hx = H.hx === undefined ? H.x : H.hx;
             let hy = H.hy === undefined ? H.y : H.hy;
-            if (H.state === 'telegraph') { hx = H.tx; hy = H.ty - 128 - Math.sin(H.t * 9) * 8; }
-            if (H.state === 'slam') { hx = H.tx; hy = H.ty - 16; }
+            let scX = 1, scY = 1;
+            const inAir = (H.state === 'telegraph' || H.state === 'rise' || H.state === 'fall');
+            if (H.state === 'telegraph') { hx = H.tx; hy = H.ty - 280 - Math.sin(H.t * 7) * 8; }
+            else if (H.state === 'rise') { hx = H.tx; hy = H.ty - 280 - 22 * Math.min(1, H.t / 0.14); }
+            else if (H.state === 'impact') {
+                const q = H.squash === undefined ? 0 : H.squash;
+                scY = 1 - 0.46 * q;
+                scX = 1 + 0.32 * q;
+                hx = H.tx;
+                hy = (H.ty + 16) - 30 * scY;
+            }
             ctx.save();
-            // 바닥 예고 링 — 찍힐 자리를 미리 보여 준다
-            if (H.state === 'telegraph' || H.state === 'reach' || H.state === 'slam') {
-                const prog = H.state === 'telegraph' ? Math.min(1, H.t / 0.85) : (H.state === 'slam' ? 1 : 0);
-                ctx.globalAlpha = 0.5 + prog * 0.4;
-                dpPixelRing(H.tx, H.ty + 6, 128 * (0.62 + prog * 0.38), prog > 0.7 ? '#e9d5ff' : '#c084fc', 12, 5, 0.8);
-                ctx.globalAlpha = 0.14 + prog * 0.22;
-                ctx.fillStyle = '#a855f7';
-                ctx.beginPath(); ctx.ellipse(H.tx, H.ty + 6, 122 * (0.5 + prog * 0.5), 66 * (0.5 + prog * 0.5), 0, 0, Math.PI * 2); ctx.fill();
+            // 바닥 예고·그림자 — 내려올수록 짙고 커진다
+            if (H.state === 'telegraph' || H.state === 'rise' || H.state === 'reach' || H.state === 'fall' || H.state === 'impact') {
+                let prog;
+                if (H.state === 'telegraph') prog = Math.min(1, H.t / 0.85);
+                else if (H.state === 'rise') prog = 1;
+                else if (H.state === 'fall') prog = 1;
+                else if (H.state === 'impact') prog = 1;
+                else prog = 0;
+                const shrink = 0.28 + prog * 0.72;
+                if (H.state === 'reach') {
+                    ctx.globalAlpha = 0.5;
+                    dpPixelRing(H.tx, H.ty + 6, 128 * 0.62, '#c084fc', 12, 5, 0.8);
+                }
+                if (inAir || H.state === 'impact') {
+                    // 커지는 그림자 + 경고 링
+                    ctx.globalAlpha = 0.20 + prog * 0.34;
+                    ctx.fillStyle = '#2e1065';
+                    ctx.beginPath(); ctx.ellipse(H.tx, H.ty + 8, 118 * shrink, 62 * shrink, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = 0.55 + prog * 0.35;
+                    dpPixelRing(H.tx, H.ty + 8, 128 * shrink, prog > 0.7 ? '#f0abfc' : '#c084fc', 13, 5, 0.8);
+                }
+                ctx.globalAlpha = 1;
             }
-            ctx.globalAlpha = 1;
-            // 팔 — 문에서 손까지 굵은 보랏빛 그림자 팔
-            const ax = H.x, ay = H.y - 46;
-            const steps = 13;
-            for (let i = 0; i <= steps; i++) {
-                const t = i / steps;
-                const px = ax + (hx - ax) * t;
-                const py = ay + (hy - ay) * t - Math.sin(t * Math.PI) * 22;
-                const w = 34 - t * 14;
-                ctx.fillStyle = i % 3 === 0 ? '#2e1065' : '#1a0930';
-                ctx.fillRect(Math.floor(px - w / 2), Math.floor(py - w / 2), Math.floor(w), Math.floor(w));
+            // 팔 — 문에서 손까지 굵은 보랏빛 그림자 팔 (공중 낙하 때는 그리지 않는다)
+            if (!inAir && H.state !== 'impact') {
+                const ax = H.x, ay = H.y - 46;
+                const steps = 13;
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const px = ax + (hx - ax) * t;
+                    const py = ay + (hy - ay) * t - Math.sin(t * Math.PI) * 22;
+                    const w = 34 - t * 14;
+                    ctx.fillStyle = i % 3 === 0 ? '#2e1065' : '#1a0930';
+                    ctx.fillRect(Math.floor(px - w / 2), Math.floor(py - w / 2), Math.floor(w), Math.floor(w));
+                }
             }
+            ctx.save();
+            ctx.translate(hx, hy);
+            ctx.scale(scX, scY);
             // 손바닥
             ctx.fillStyle = '#120726';
-            ctx.fillRect(Math.floor(hx - 28), Math.floor(hy - 30), 56, 50);
+            ctx.fillRect(-28, -30, 56, 50);
             ctx.fillStyle = '#2e1065';
-            ctx.fillRect(Math.floor(hx - 24), Math.floor(hy - 26), 48, 42);
+            ctx.fillRect(-24, -26, 48, 42);
             ctx.fillStyle = '#4c1d95';
-            ctx.fillRect(Math.floor(hx - 20), Math.floor(hy - 22), 40, 26);
-            // 손가락 + 발톱
+            ctx.fillRect(-20, -22, 40, 26);
+            // 손가락 + 발톱 (내려찍는 동안 더 길게 뻗는다)
+            const claw = (H.state === 'fall' || H.state === 'impact') ? 10 : 0;
             for (let f = 0; f < 4; f++) {
-                const fx = hx - 22 + f * 13;
+                const fx = -22 + f * 13;
                 ctx.fillStyle = '#2e1065';
-                ctx.fillRect(Math.floor(fx), Math.floor(hy + 12), 10, 18 + (H.state === 'slam' ? 8 : 0));
+                ctx.fillRect(fx, 12, 10, 18 + claw);
                 ctx.fillStyle = '#c084fc';
-                ctx.fillRect(Math.floor(fx) + 3, Math.floor(hy + 26 + (H.state === 'slam' ? 6 : 0)), 4, 5);
+                ctx.fillRect(fx + 3, 26 + claw, 4, 5);
             }
             // 눈 — 보랏빛 광
             ctx.fillStyle = '#f0abfc';
-            ctx.fillRect(Math.floor(hx - 14), Math.floor(hy - 14), 7, 4);
-            ctx.fillRect(Math.floor(hx + 7), Math.floor(hy - 14), 7, 4);
+            ctx.fillRect(-14, -14, 7, 4);
+            ctx.fillRect(7, -14, 7, 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-12, -14, 3, 2);
+            ctx.fillRect(9, -14, 3, 2);
+            ctx.restore();
             ctx.restore();
         }
 
@@ -25191,6 +25912,10 @@
                     ctx.fillRect(Math.floor(p.x + Math.cos(a) * rr) - 3, Math.floor(p.y + Math.sin(a) * rr * 0.9) - 3, 6, 6);
                 }
                 ctx.fillStyle = '#fff'; ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+                // v3.2.0 : 시공던전은 중앙 클리어 워프도 무지개 소용돌이로 — 어두운 타일 위에 묻히지 않게
+                if (st && st.id === 'abyss') {
+                    try { dpRainbowVortex(p.x, p.y + 4, now, 54, { squish: 0.5, dir: p.kind === 'exit' ? -1 : 1 }); } catch (e) {}
+                }
                 ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
                 ctx.fillStyle = '#000'; ctx.fillText(p.kind === 'exit' ? '귀환 ▲' : '다음 방 ▲', p.x + 1, p.y + 79);
                 ctx.fillStyle = '#fff'; ctx.fillText(p.kind === 'exit' ? '귀환 ▲' : '다음 방 ▲', p.x, p.y + 78);
@@ -25219,6 +25944,7 @@
                    isOverlayOpen('merchant-shop-modal') ||
                    isOverlayOpen('equip-chest-modal') ||
                    isOverlayOpen('equip-merchant-shop-modal') ||
+                   isOverlayOpen('adv-shop-modal') ||
                    isOverlayOpen('boss-loadout-modal') ||
                    isOverlayOpen('skill-tree-modal');
         }
@@ -25239,6 +25965,8 @@
                 reconcilePauseState();
                 const dt = Math.min(0.05, (now - lastTime) / 1000);
                 lastTime = now;
+                // v3.2.0 : 호드 정비 카운트다운은 일시정지 중에도 벽시계로 흘러간다
+                try { tickHordeRest(); } catch (e) { console.error('horde-rest:', e); }
                 update(dt);
                 draw();
             } catch (err) {
