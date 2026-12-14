@@ -859,6 +859,7 @@
             box-shadow: inset 0 0 0 2px #4a3517, 0 0 0 2px rgba(250, 204, 21, .3);
         }
         .lobby-icon { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #0b111b; border: 2px solid #35465b; font-size: 18px; }
+        .lobby-icon.lobby-icon-hero { width: 34px; height: 40px; }
         .lobby-copy { min-width: 0; }
         .lobby-name { display: block; font-size: 13.5px; font-weight: 900; letter-spacing: 0.02em; }
         .lobby-desc { display: block; font-size: 10px; font-weight: 700; color: #a9b8ca; margin-top: 1px; }
@@ -869,7 +870,7 @@
             .lobby-name { font-size: 12px; }
             .lobby-desc { display: none; }
             .lobby-icon { width: 28px; height: 28px; font-size: 15px; }
-            .lobby-icon.lobby-icon-hero { width: 30px; height: 34px; }
+            .lobby-icon.lobby-icon-hero { width: 34px; height: 40px; }
         }
 
         /* =====================================================================
@@ -887,7 +888,7 @@
         #btn-menu .dp-ico { width: 14px; height: 14px; }
         .menu-panel-title { display: inline-flex; align-items: center; gap: 6px; }
         .codex-tab { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-        .lobby-hero-canvas { width: 24px; height: 30px; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+        .lobby-hero-canvas { width: 30px; height: 36px; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 
         /* v2.5.3 : 미사용 스텟·스킬 포인트 알림 — 버튼 모서리에 깜박이는 노란 도트 */
         @keyframes hudPointPulse {
@@ -1604,7 +1605,7 @@
             </div>
             <div id="lobby-menu" class="lobby-menu">
                 <button type="button" class="lobby-btn selected" data-lobby="start" onclick="lobbyStartGame()">
-                    <span class="lobby-icon lobby-icon-hero"><canvas id="lobby-hero-canvas" class="lobby-hero-canvas" width="24" height="30" aria-hidden="true"></canvas></span>
+                    <span class="lobby-icon lobby-icon-hero"><canvas id="lobby-hero-canvas" class="lobby-hero-canvas" width="30" height="36" aria-hidden="true"></canvas></span>
                     <span class="lobby-copy">
                         <span class="lobby-name">게임 시작</span>
                         <span class="lobby-desc">튜토리얼 · 모험 · 호드 모드 · 보스 러시</span>
@@ -2087,8 +2088,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.0.5';
-        const GAME_BUILD_NUMBER = '20261214.6';
+        const GAME_BUILD_VERSION = 'v3.0.6';
+        const GAME_BUILD_NUMBER = '20261214.7';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2805,54 +2806,221 @@
             '_': '#8e8781'  // 밴시 드레스 그림자/찢긴 자락
         };
 
+        // ===== v3.0.6 : 주인공 도트 리뉴얼 (10×12) =====
+        // 시안(downloads/hero-cute-warrior-preview-v3.png) 그대로 — 하얀 머리 잘생긴 전사, 수염 없음,
+        // 앞머리 갈라진 은발, 정면 눈 사이 2칸, 다크 가죽 갑옷·은색 버클·가죽 부츠.
+        // 전역 PALETTE에는 D(=#09090b 심연)·h·a·M·s 키가 다른 색으로 이미 등록돼 있어
+        // 몬스터·보스 색을 건드리지 않도록 주인공 전용 팔레트를 따로 둔다.
+        const MERC_PALETTE = {
+            '.': null,
+            'H': '#e2e8f0', // 은발 밝은 톤
+            'h': '#b4c2d2', // 은발 그림자
+            'D': '#ffffff', // 은발 하이라이트
+            'S': '#f1c27d', // 피부
+            's': '#daa566', // 피부 턱/볼 그림자
+            'E': '#0f172a', // 눈
+            'A': '#334155', // 다크 아머
+            'a': '#4b5c76', // 아머 하이라이트
+            'C': '#1e293b', // 망토/어두운 갑옷
+            'B': '#78502b', // 가죽 벨트/부츠
+            'M': '#cbd5e1'  // 은색 버클
+        };
+        // 손(칼자루) 높이 — 스프라이트 그리기와 레이피어 찌르기 이펙트가 같은 기준을 쓴다
+        const MERC_WEAPON_Y = 4;
         const MERC_SPRITES = {
+            // 정면 (평상시)
             idle: [
-                '..HHHH..',
-                '.HHHHHH.',
-                '.HSSSSH.',
-                '.HSEESH.',
-                '..HHHH..',
-                '.AAAAAA.',
-                'CAABBACA',
-                '.AAAAAA.',
-                '..B..B..',
-                '..B..B..'
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHSHHSHH.',
+                '.HHSSSSHH.',
+                '.hHESSEHh.',
+                '..hSSSSh..',
+                '..aAAAAa..',
+                '.CaABBCaC.',
+                '.CaAMMAaC.',
+                '..CAAAAC..',
+                '...B..B...',
+                '...B..B...'
             ],
             down: [
-                '..HHHH..',
-                '.HHHHHH.',
-                '.HSSSSH.',
-                '.HSEESH.',
-                '..HHHH..',
-                '.AAAAAA.',
-                'CAABBACA',
-                '.AAAAAA.',
-                '.B....B.',
-                '.B....B.'
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHSHHSHH.',
+                '.HHSSSSHH.',
+                '.hHESSEHh.',
+                '..hSSSSh..',
+                '..aAAAAa..',
+                '.CaABBCaC.',
+                '.CaAMMAaC.',
+                '..CAAAAC..',
+                '...B..B...',
+                '...B..B...'
             ],
+            // 정면 걷기 1 : 왼발 딛고 오른발 듦 (왼 어깨 살짝 앞)
+            down_walk1: [
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHSHHSHH.',
+                '.HHSSSSHH.',
+                '.hHESSEHh.',
+                '..hSSSSh..',
+                '..aAAAAa..',
+                'CCaABBCaC.',
+                '.CaAMMAaC.',
+                '..CAAAAC..',
+                '..B...B...',
+                '..B.......'
+            ],
+            // 정면 걷기 2 : 오른발 딛고 왼발 듦
+            down_walk2: [
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHSHHSHH.',
+                '.HHSSSSHH.',
+                '.hHESSEHh.',
+                '..hSSSSh..',
+                '..aAAAAa..',
+                '.CaABBCaCC',
+                '.CaAMMAaC.',
+                '..CAAAAC..',
+                '...B...B..',
+                '.......B..'
+            ],
+            // 뒤쪽 (평상시) — 뒷머리 점 없이 깔끔한 은발 + 망토/갑옷 뒤태
             up: [
-                '..HHHH..',
-                '.HHHHHH.',
-                '.HHHHHH.',
-                '.HHHHHH.',
-                '..HHHH..',
-                '.CCCCCC.',
-                'CCCCCCCC',
-                '.CCCCCC.',
-                '.B....B.',
-                '.B....B.'
+                '...DDDD...',
+                '..HHHHHH..',
+                '.HHHHHHHH.',
+                '.HHHHHHHH.',
+                '.hHHHHHHh.',
+                '..hHHHHh..',
+                '..CCCCCC..',
+                '.CCaBBaCC.',
+                '.CCAAAAAC.',
+                '..CCCCCC..',
+                '...B..B...',
+                '...B..B...'
             ],
+            // 뒤쪽 걷기 1 : 왼발 딛고 오른발 듦 (망토 왼쪽으로 살짝 펄럭)
+            up_walk1: [
+                '...DDDD...',
+                '..HHHHHH..',
+                '.HHHHHHHH.',
+                '.HHHHHHHH.',
+                '.hHHHHHHh.',
+                '..hHHHHh..',
+                '..CCCCCC..',
+                'CCCaBBaCC.',
+                '.CCAAAAAC.',
+                '..CCCCCC..',
+                '..B...B...',
+                '..B.......'
+            ],
+            // 뒤쪽 걷기 2 : 오른발 딛고 왼발 듦 (망토 오른쪽으로 펄럭)
+            up_walk2: [
+                '...DDDD...',
+                '..HHHHHH..',
+                '.HHHHHHHH.',
+                '.HHHHHHHH.',
+                '.hHHHHHHh.',
+                '..hHHHHh..',
+                '..CCCCCC..',
+                '.CCaBBaCCC',
+                '.CCAAAAAC.',
+                '..CCCCCC..',
+                '...B...B..',
+                '.......B..'
+            ],
+            // 우측 (평상시) — 옆머리·갑옷·벨트·걷기 다리
             right: [
-                '..HHHH..',
-                '.HHHHHH.',
-                '..SSSSH.',
-                '..SEESH.',
-                '..HHHH..',
-                '.AAAAAA.',
-                '.AABBAC.',
-                '.AAAAAA.',
-                '..B..B..',
-                '..B...B.'
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHHHSHHH.',
+                '.HHHHSSSH.',
+                '.hHHHSEsH.',
+                '..hHHSSSh.',
+                '..CAAAAa..',
+                '.CCABBBA..',
+                '.CCAMAAA..',
+                '..CCAAA...',
+                '...B..B...',
+                '...B...B..'
+            ],
+            // 우측 걷기 1 : 앞뒤로 다리 뻗은 한 걸음
+            right_walk1: [
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHHHSHHH.',
+                '.HHHHSSSH.',
+                '.hHHHSEsH.',
+                '..hHHSSSh.',
+                '..CAAAAa..',
+                '.CCABBBA..',
+                '.CCAMAAA..',
+                '..CCAAA...',
+                '..B...B...',
+                '.B.....B..'
+            ],
+            // 우측 걷기 2 : 다리 모은 지나는 자세
+            right_walk2: [
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHHHSHHH.',
+                '.HHHHSSSH.',
+                '.hHHHSEsH.',
+                '..hHHSSSh.',
+                '..CAAAAa..',
+                '.CCABBBA..',
+                '.CCAMAAA..',
+                '..CCAAA...',
+                '...BB.....',
+                '...BB.....'
+            ],
+            // 공격(아래) : 다리 벌리고 양팔 뻗어 내려찍는 자세
+            attack_down: [
+                '...DDDD...',
+                '..HHDDHH..',
+                '.HHSHHSHH.',
+                '.HHSSSSHH.',
+                '.hHESSEHh.',
+                '..hSSSSh..',
+                '..aAAAAa..',
+                'SCaABBCaCS',
+                '.CaAMMAaC.',
+                '..CAAAAC..',
+                '.B......B.',
+                'B........B'
+            ],
+            // 공격(위) : 뒤태에서 양팔 치켜들고 다리 벌린 자세
+            attack_up: [
+                '...DDDD...',
+                '..HHHHHH..',
+                'S.HHHHHH.S',
+                'C.HHHHHH.C',
+                'C.hHHHHh.C',
+                'C.hHHHHh.C',
+                '.CCCCCCCC.',
+                '.CCaBBaCC.',
+                '.CCAAAAAC.',
+                '..CCCCCC..',
+                '...B..B...',
+                '..B....B..'
+            ],
+            // 공격(우측) : 앞다리 뻗고 손 내미는 휘두름 자세 (좌측은 좌우 반전)
+            attack_right: [
+                '....DDDD..',
+                '...HHDDHH.',
+                '..HHHHSHHH',
+                '..HHHHSSSH',
+                '..hHHHSEsH',
+                '...hHHSSSh',
+                '..CAAAAa..',
+                '.CCABBBAA.',
+                '..CCAMAAAS',
+                '...AAAA...',
+                '..B....B..',
+                '.B......B.'
             ]
         };
 
@@ -3206,15 +3374,44 @@
             ]
         };
 
+        // v3.0.6 : 주인공 스프라이트 선택 — 공격 중이면 조준 방향 포즈, 이동 중이면 2프레임 걷기
+        function mercFacingFromAngle(angle) {
+            const dx = Math.cos(angle), dy = Math.sin(angle);
+            if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
+            return dy >= 0 ? 'down' : 'up';
+        }
+        function currentMercSprite() {
+            // 공격 중에는 이동 방향이 아니라 조준 방향으로 몸이 돌아간다
+            if ((player.attackTimer || 0) > 0) {
+                const face = mercFacingFromAngle(player.swingAngle || 0);
+                if (face === 'down') return { sprite: MERC_SPRITES.attack_down, flip: false };
+                if (face === 'up') return { sprite: MERC_SPRITES.attack_up, flip: false };
+                if (face === 'right') return { sprite: MERC_SPRITES.attack_right, flip: false };
+                return { sprite: MERC_SPRITES.attack_right, flip: true };
+            }
+            // 걷기 2프레임 — 상체가 올라가는 순간(바운스 위)과 내려가는 순간에 발이 바뀐다
+            const step = Math.sin(player.walkFrame) >= 0 ? 1 : 2;
+            const walking = player.dir !== 'idle';
+            if (player.dir === 'up') return { sprite: walking ? (step === 2 ? MERC_SPRITES.up_walk2 : MERC_SPRITES.up_walk1) : MERC_SPRITES.up, flip: false };
+            if (player.dir === 'down') return { sprite: walking ? (step === 2 ? MERC_SPRITES.down_walk2 : MERC_SPRITES.down_walk1) : MERC_SPRITES.down, flip: false };
+            if (player.dir === 'right') return { sprite: walking ? (step === 2 ? MERC_SPRITES.right_walk2 : MERC_SPRITES.right_walk1) : MERC_SPRITES.right, flip: false };
+            if (player.dir === 'left') return { sprite: walking ? (step === 2 ? MERC_SPRITES.right_walk2 : MERC_SPRITES.right_walk1) : MERC_SPRITES.right, flip: true };
+            return { sprite: MERC_SPRITES.idle, flip: false };
+        }
+
         function getCurrentPlayerSpriteInfo() {
-            let sprite = MERC_SPRITES.idle;
-            let flip = false;
-            if (player.dir === 'up') sprite = MERC_SPRITES.up;
-            else if (player.dir === 'down') sprite = MERC_SPRITES.down;
-            else if (player.dir === 'right') { sprite = MERC_SPRITES.right; flip = false; }
-            else if (player.dir === 'left') { sprite = MERC_SPRITES.right; flip = true; }
+            const look = currentMercSprite();
             const bob = player.dir !== 'idle' ? Math.sin(player.walkFrame) * 2 : 0;
-            return { sprite, cx: player.x, cy: player.y + bob, scale: 3, flip };
+            return { sprite: look.sprite, cx: player.x, cy: player.y + bob, scale: 3, flip: look.flip };
+        }
+
+        // v3.0.6 : 주인공 전용 팔레트(MERC_PALETTE)를 쓰는 스프라이트는 이 조회를 거친다
+        function spriteColor(ch, palette) {
+            if (palette) {
+                const c = palette[ch];
+                return c === undefined ? PALETTE[ch] : c;
+            }
+            return PALETTE[ch];
         }
 
         function disintegrateSpriteIntoPixels(sprite, cx, cy, scale, flipX = false, options = {}) {
@@ -3236,7 +3433,7 @@
             for (let r = 0; r < rows; r += step) {
                 for (let c = 0; c < cols; c += step) {
                     const ch = sprite[r][flipX ? (cols - 1 - c) : c];
-                    const color = PALETTE[ch];
+                    const color = spriteColor(ch, options.palette);
                     if (!color) continue;
 
                     const px = startX + c * scale + (scale * step) / 2;
@@ -3286,7 +3483,7 @@
             }
         }
 
-        function drawPixelSprite(sprite, cx, cy, scale, flipX, flashWhite) {
+        function drawPixelSprite(sprite, cx, cy, scale, flipX, flashWhite, palette) {
             const rows = sprite.length;
             const cols = sprite[0].length;
             const startX = cx - (cols * scale) / 2;
@@ -3295,7 +3492,7 @@
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
                     const ch = sprite[r][flipX ? (cols - 1 - c) : c];
-                    const color = PALETTE[ch];
+                    const color = spriteColor(ch, palette);
                     if (color) {
                         ctx.fillStyle = flashWhite ? '#ffffff' : color;
                         ctx.fillRect(Math.floor(startX + c * scale), Math.floor(startY + r * scale), scale, scale);
@@ -3304,8 +3501,13 @@
             }
         }
 
+        // v3.0.6 : 주인공(용병) 스프라이트는 MERC_PALETTE 색으로 그린다
+        function drawMercSprite(sprite, cx, cy, scale, flipX, flashWhite) {
+            drawPixelSprite(sprite, cx, cy, scale, flipX, flashWhite, MERC_PALETTE);
+        }
+
         // v1.9.2 : 스프라이트에 속성 색을 입히는 틴트 오버레이
-        function drawSpriteTint(sprite, cx, cy, scale, flipX, color, alpha) {
+        function drawSpriteTint(sprite, cx, cy, scale, flipX, color, alpha, palette) {
             const rows = sprite.length;
             const cols = sprite[0].length;
             const startX = cx - (cols * scale) / 2;
@@ -3316,7 +3518,7 @@
             for (let r = 0; r < rows; r++) {
                 for (let cc = 0; cc < cols; cc++) {
                     const ch = sprite[r][flipX ? (cols - 1 - cc) : cc];
-                    if (!PALETTE[ch]) continue;
+                    if (!spriteColor(ch, palette)) continue;
                     ctx.fillRect(Math.floor(startX + cc * scale), Math.floor(startY + r * scale), scale, scale);
                 }
             }
@@ -6013,12 +6215,12 @@
             c.imageSmoothingEnabled = false;
             c.clearRect(0, 0, canvas.width, canvas.height);
             const sprite = MERC_SPRITES.idle;
-            const scale = 3; // 게임 화면과 동일한 픽셀 배율(24x30)
+            const scale = 3; // v3.0.6 : 게임 화면과 동일한 픽셀 배율(30x36)
             const ox = Math.floor((canvas.width - sprite[0].length * scale) / 2);
             const oy = Math.floor((canvas.height - sprite.length * scale) / 2);
             for (let y = 0; y < sprite.length; y++) {
                 for (let x = 0; x < sprite[y].length; x++) {
-                    const color = PALETTE[sprite[y][x]];
+                    const color = MERC_PALETTE[sprite[y][x]];
                     if (!color) continue;
                     c.fillStyle = color;
                     c.fillRect(ox + x * scale, oy + y * scale, scale, scale);
@@ -9907,7 +10109,7 @@
                 const pInfo = getCurrentPlayerSpriteInfo();
                 disintegrateSpriteIntoPixels(pInfo.sprite, pInfo.cx, pInfo.cy, pInfo.scale, pInfo.flip, {
                     srcX: pInfo.cx, srcY: pInfo.cy + 8, speed: 105,
-                    lifeMin: 1.0, lifeSpan: 0.65, step: 1
+                    lifeMin: 1.0, lifeSpan: 0.65, step: 1, palette: MERC_PALETTE
                 });
                 playSound('pcspeaker_death');
                 triggerVibration([90, 40, 120]);
@@ -9920,7 +10122,7 @@
                 const pInfo = getCurrentPlayerSpriteInfo();
                 disintegrateSpriteIntoPixels(pInfo.sprite, pInfo.cx, pInfo.cy, pInfo.scale, pInfo.flip, {
                     srcX: pInfo.cx, srcY: pInfo.cy + 8, speed: 175,
-                    lifeMin: 0.55, lifeSpan: 0.45, step: 1
+                    lifeMin: 0.55, lifeSpan: 0.45, step: 1, palette: MERC_PALETTE
                 });
                 playSound('pcspeaker_death');
                 triggerVibration([90, 40, 120]);
@@ -10666,11 +10868,11 @@
             const cMain = color || '#34d399';
             const cGlow = cMain === '#34d399' ? '#d1fae5' : '#ffffff';
             // 침은 몸통 한가운데가 아니라 실제 칼이 뻗어 나오는 자리에서 시작한다.
-            //   손/칼 높이는 player.y + 2(무기 그리기 기준)이고, 조준 방향 22px 앞이 칼날 시작점이다.
+            //   손/칼 높이는 player.y + MERC_WEAPON_Y(무기 그리기와 같은 기준)이고, 조준 방향 22px 앞이 칼날 시작점이다.
             //   시작점을 앞으로 민 만큼 그림 길이를 줄여 칼끝이 타격 판정 끝(length)과 계속 맞닿게 한다.
             const START_OFFSET = 22;
             const sx = x + Math.cos(angle) * START_OFFSET;
-            const sy = y + 2 + Math.sin(angle) * START_OFFSET;
+            const sy = y + MERC_WEAPON_Y + Math.sin(angle) * START_OFFSET;
             const drawLen = Math.max(16, length - START_OFFSET);
             const n = light ? 3 : 4;
             const spread = light ? 0.10 : 0.13;                        // 침 사이 각도 — 도트 1칸 이상 벌어지게
@@ -11459,7 +11661,7 @@
 
             // 장착 무기 실루엣 (손 위치에 무기 종류별 형태)
             const wk = equipWeaponKey();
-            const handX = cx + (flip ? -11 : 11), handY = oy + 26;
+            const handX = cx + (flip ? -21 : 21), handY = oy + 44;
             c.save();
             if (wk === 'greatsword') {
                 c.strokeStyle = fx.color; c.lineWidth = 5; c.lineCap = 'butt';
@@ -11482,7 +11684,7 @@
             for (let y = 0; y < sprite.length; y++) {
                 for (let x = 0; x < sprite[y].length; x++) {
                     const ch = sprite[y][flip ? sprite[y].length - 1 - x : x];
-                    const color = PALETTE[ch];
+                    const color = MERC_PALETTE[ch];
                     if (color) { c.fillStyle = color; c.fillRect(ox + x * scale, oy + y * scale, scale, scale); }
                 }
             }
@@ -11492,7 +11694,7 @@
             if (cyc < 0.3) {
                 const k = cyc / 0.3;
                 c.save();
-                c.translate(cx, oy + 26);
+                c.translate(cx, oy + 44);
                 c.rotate(-1.15 + k * 2.5);
                 c.globalAlpha = (1 - k) * 0.85;
                 c.strokeStyle = fx.color; c.lineWidth = 4; c.lineCap = 'round';
@@ -17016,7 +17218,7 @@
             dashAfterimages.forEach(ai => {
                 ctx.save();
                 ctx.globalAlpha = Math.max(0, (ai.life / ai.maxLife) * 0.45);
-                drawPixelSprite(ai.sprite, ai.x, ai.y, ai.scale, ai.flip, false);
+                drawMercSprite(ai.sprite, ai.x, ai.y, ai.scale, ai.flip, false);
                 ctx.restore();
             });
 
@@ -17027,12 +17229,10 @@
                 ctx.ellipse(player.x, player.y + 18, 16, 6, 0, 0, Math.PI * 2);
                 ctx.fill();
 
-                let sprite = MERC_SPRITES.idle;
-                let flip = false;
-                if (player.dir === 'up') sprite = MERC_SPRITES.up;
-                else if (player.dir === 'down') sprite = MERC_SPRITES.down;
-                else if (player.dir === 'right') { sprite = MERC_SPRITES.right; flip = false; }
-                else if (player.dir === 'left') { sprite = MERC_SPRITES.right; flip = true; }
+                // v3.0.6 : 공격 중에는 조준 방향 공격 포즈, 이동 중에는 2프레임 걷기
+                const mercLook = currentMercSprite();
+                const sprite = mercLook.sprite;
+                const flip = mercLook.flip;
 
                 const bob = player.dir !== 'idle' ? Math.sin(player.walkFrame) * 2 : 0;
                 const hitShakeX = (player.hitStaggerTimer || 0) > 0
@@ -17057,10 +17257,10 @@
                     ctx.fillRect(Math.floor(gx - 1), Math.floor(gy - 4), 2, 8);
                     ctx.restore();
                 }
-                drawPixelSprite(sprite, player.x + hitShakeX, player.y + bob, 3, flip, isInvulnShimmer && Math.floor(performance.now() / 65) % 2 === 0);
+                drawMercSprite(sprite, player.x + hitShakeX, player.y + bob, 3, flip, isInvulnShimmer && Math.floor(performance.now() / 65) % 2 === 0);
 
                 ctx.save();
-                ctx.translate(player.x + hitShakeX, player.y + 2 + bob);
+                ctx.translate(player.x + hitShakeX, player.y + MERC_WEAPON_Y + bob);
                 let swordAngle = Math.atan2(player.facingY, player.facingX);
                 const heldWeapon = equipWeaponKey();
                 if (heldWeapon === 'rapier') {
