@@ -21658,8 +21658,8 @@
                 try { vacuumFloorDrops(1.6); } catch (e) {}
                 try { advResetSkillCooldowns(); } catch (e) {}
                 try { advSaveResume(advRun.room + 1); } catch (e) {}
-                // v3.2.0 : 1번 방 클리어 때 필드에 띄우던 떠돌이 상인은 없앴다 — 묘지 구멍 같은 곳에 뜨던 문제
-                //   원천 제거. 대신 방 클리어 후 우측 [상점] 버튼으로 모험 상점을 연다.
+                // v3.3.7 : 자석 흡입(1.6초)이 끝난 뒤 획득한 골드·회복까지 반영해 중간 저장을 한 번 더 갱신
+                advRun.resumeRefreshAt = 1.9;
                 // v2.6.0 : 방 클리어 시점도 런 메모리 체크포인트만 갱신 (미클리어 성장 영구 저장 금지)
                 advRun.roomCheckpoint = advCaptureHero();
                 updateHUD();
@@ -21667,6 +21667,14 @@
             }
 
             if (advRun.state === 'door') {
+                // v3.3.7 : 클리어 직후 자석 흡입이 끝난 시점의 상태로 중간 저장을 갱신
+                if (advRun.resumeRefreshAt > 0) {
+                    advRun.resumeRefreshAt -= dt;
+                    if (advRun.resumeRefreshAt <= 0) {
+                        advRun.resumeRefreshAt = 0;
+                        try { advSaveResume(advRun.room + 1); } catch (e) {}
+                    }
+                }
                 advPortalFx(st);
                 const p = advRun.portal;
                 // v3.1.0 : 워프가 바로 발밑에 열렸을 때(섬 중앙·교차로 중앙) 그 자리에서 바로 다음 방으로
@@ -21691,6 +21699,7 @@
                     // v3.3.7 : 중간 보스방(잔영전) 이후도 중간 저장을 갱신하고 쿨타임을 비운다
                     try { advResetSkillCooldowns(); } catch (e) {}
                     try { advSaveResume(advRun.room + 1); } catch (e) {}
+                    advRun.resumeRefreshAt = 1.9;
                     return;
                 }
                 advProgress.cleared[st.id] = true;
