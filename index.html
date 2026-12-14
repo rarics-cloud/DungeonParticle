@@ -19745,7 +19745,11 @@
             if (advRun.state === 'door') {
                 advPortalFx(st);
                 const p = advRun.portal;
-                if (p && Math.hypot(player.x - p.x, player.y - p.y) < 52) advEnterNextRoom();
+                // v3.1.0 : 워프가 바로 발밑에 열렸을 때(섬 중앙·교차로 중앙) 그 자리에서 바로 다음 방으로
+                // 빨려 들어가지 않게, 한 번 빠져나갔다가 다시 들어와야 탄다
+                if (p && p.needsExit) {
+                    if (Math.hypot(player.x - p.x, player.y - p.y) > 110) p.needsExit = false;
+                } else if (p && Math.hypot(player.x - p.x, player.y - p.y) < 52) advEnterNextRoom();
                 return;
             }
 
@@ -19799,7 +19803,9 @@
             if (advRun.state === 'boss_done') {
                 advPortalFx(st);
                 const p = advRun.portal;
-                if (p && Math.hypot(player.x - p.x, player.y - p.y) < 52) advFinishStage();
+                if (p && p.needsExit) {
+                    if (Math.hypot(player.x - p.x, player.y - p.y) > 110) p.needsExit = false;
+                } else if (p && Math.hypot(player.x - p.x, player.y - p.y) < 52) advFinishStage();
             }
         }
 
@@ -19814,7 +19820,7 @@
             } else {
                 gp = advRun.gate || advRoomPoint(WORLD_WIDTH / 2, 160, 80);
             }
-            advRun.portal = { x: gp.x, y: gp.y, kind, t: 0 };
+            advRun.portal = { x: gp.x, y: gp.y, kind, t: 0, needsExit: Math.hypot(player.x - gp.x, player.y - gp.y) < 92 };
             shockwaves.push({ x: advRun.portal.x, y: advRun.portal.y, r: 8, maxR: 110, color: kind === 'exit' ? '#facc15' : '#38bdf8', life: 0.5, maxLife: 0.5 });
         }
         function advPortalFx(st) {
@@ -22910,12 +22916,12 @@
                 ctx.fillRect(Math.floor(px) - 3, Math.floor(py) - 3, 6, 6);
             }
             // 안쪽 소용돌이
-            ctx.globalAlpha = 0.45 + 0.25 * Math.sin(now / 140);
-            ctx.fillStyle = '#6b21a8';
-            for (let i = 0; i < 20; i++) {
-                const a = now / 520 + i * 0.72;
-                const rr = 0.22 + (i % 5) * 0.15;
-                ctx.fillRect(Math.floor(cx + Math.cos(a) * rx * rr), Math.floor(cy + Math.sin(a) * ry * rr), 5, 5);
+            ctx.globalAlpha = 0.5 + 0.28 * Math.sin(now / 140);
+            for (let i = 0; i < 34; i++) {
+                const a = now / 520 + i * 0.62;
+                const rr = 0.18 + (i % 6) * 0.13;
+                ctx.fillStyle = i % 3 === 0 ? '#7e22ce' : (i % 3 === 1 ? '#a855f7' : '#3b0764');
+                ctx.fillRect(Math.floor(cx + Math.cos(a) * rx * rr), Math.floor(cy + Math.sin(a) * ry * rr), i % 3 === 1 ? 6 : 5, i % 3 === 1 ? 6 : 5);
             }
             // 균열 반짝임
             ctx.globalAlpha = 0.9;
@@ -22946,11 +22952,15 @@
                     const by = B.y0 + B.dy * along * 0.74 + ny * lane * 0.6 - 18 - Math.sin(now / 150 + k) * 6;
                     if (bx < camera.x - 40 || bx > camera.x + width || by < camera.y - 40 || by > camera.y + height) continue;
                     const flap = Math.sin(now / 70 + k * 1.3 + row) > 0;
-                    ctx.fillStyle = '#0b0616'; ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 2, 7, 5);
-                    ctx.fillStyle = '#3b0764';
+                    // v3.1.0 : 어두운 바닥에서도 박쥐떼가 또렷하게 보이도록 날개 색을 밝게
+                    ctx.fillStyle = '#1a0930'; ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 2, 7, 5);
+                    ctx.fillStyle = flap ? '#7e22ce' : '#6b21a8';
                     if (flap) {
                         ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 5, 8, 3);
                         ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) - 5, 8, 3);
+                        ctx.fillStyle = '#a855f7';
+                        ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 5, 3, 3);
+                        ctx.fillRect(Math.floor(bx) + 8, Math.floor(by) - 5, 3, 3);
                     } else {
                         ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 1, 8, 3);
                         ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) - 1, 8, 3);
@@ -22958,7 +22968,7 @@
                     ctx.fillStyle = '#c084fc';
                     ctx.fillRect(Math.floor(bx) - 1, Math.floor(by) - 1, 3, 3);
                     ctx.fillStyle = '#f0abfc';
-                    ctx.fillRect(Math.floor(bx) + 1, Math.floor(by) - 1, 1, 1);
+                    ctx.fillRect(Math.floor(bx) + 1, Math.floor(by) - 1, 2, 2);
                 }
             }
         }
