@@ -116,15 +116,14 @@
             /* 너비 110px 제한은 모바일 전용 규칙에서만 적용한다. PC 바 너비는 원래 w-36 sm:w-48 유지 */
             #tutorial-box {
                 padding: 4px 8px !important;
-                /* v3.3.10 : 예전 좁은 상자 시절의 210px 제한을 360px로 늘려 7단계 상태이상 6색 줄이
-                   한두 줄에 들어가게 했다(상단 HP 카드와는 가로로 겹치지 않는 폭, 세로로는 카드 위 띄워
-                   화면 가운데 플레이어를 가리지 않는다). */
-                width: min(94vw, 360px) !important;
-                max-width: min(94vw, 360px) !important;
-                background-color: rgba(15, 23, 42, 0.62) !important;
+                /* v3.3.11 : 폰 배너는 layoutTutorialBox() 가 좌우 HUD 사이 빈 폭에 맞춰 너비·가로 위치를
+                   직접 넣는다(인라인 style). 여기서 width !important 로 묶으면 그 계산이 먹지 않으므로
+                   max-width 만 안전하게 제한해 둔다. */
+                max-width: 94vw !important;
+                background-color: rgba(15, 23, 42, 0.72) !important;
             }
             #tutorial-box div {
-                font-size: 10px !important;
+                font-size: 10.5px !important;
             }
             #hud-right-controls {
                 transform: scale(0.85);
@@ -1310,10 +1309,12 @@
         /* v3.3.2 : 모험모드는 상단 중앙 상시 박스(지역·ROOM·처치)를 쓰지 않는다 — 보스 HP 바만 남긴다 */
         body.adv-mode #kill-text { display: none !important; }
         @media screen and (max-height: 520px), screen and (max-width: 768px) {
-            #tutorial-box { top: 46px; width: min(96vw, 700px); padding: 5px 9px 6px; }
-            #tutorial-box .tut-head { font-size: 11px; }
+            /* v3.3.11 : 폰 가로는 배너를 화면 최상단(top 4px)에 바짝 붙인다 — 예전에는 좌우 HUD 와
+               겹치면 HUD 아래( y≈130px )까지 내려 화면 한가운데 캐릭터·몹을 가렸다. */
+            #tutorial-box { top: 4px; padding: 3px 7px 4px; }
+            #tutorial-box .tut-head { font-size: 10.5px; }
             #tutorial-box #tutorial-step-count { font-size: 10px; }
-            #tutorial-box #tutorial-step-text { font-size: 13px; line-height: 1.28; margin-top: 2px; }
+            #tutorial-box #tutorial-step-text { font-size: 10.5px !important; line-height: 1.3 !important; margin-top: 1px; }
             #tutorial-box .tut-skip-btn { font-size: 9px; padding: 1px 6px; }
         }
 
@@ -2187,7 +2188,7 @@
                     <span class="menu-hub-icon"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg></span>
                     <span>
                         <span class="menu-hub-title">전투</span>
-                        <span class="menu-hub-desc" style="display:block">조준 보정 · 자동 물약 · 가상 조이스틱</span>
+                        <span class="menu-hub-desc" style="display:block">조준 보정 · 진동 · 가상 조이스틱</span>
                     </span>
                 </button>
                 <button type="button" class="menu-hub-btn" onclick="openMenuPanel('codex')">
@@ -2290,12 +2291,6 @@
                         <div class="text-[10px] text-slate-400">바라보는 방향 <b>부채형 70°·260px</b> 안의 가장 가까운 적으로 베기·스킬 방향을 맞춥니다. 전방에 없으면 몸 주변 <b>160px</b> 안의 적으로 맞춰 뒤로 빼면서도 반격됩니다.</div>
                     </div>
                     <button type="button" onclick="toggleAutoAim()" id="menu-btn-autoaim" class="px-2.5 py-1 rounded text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400 shrink-0">켜짐</button>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
-                    <div>
-                        <div class="text-xs font-black text-amber-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-c-hp"/></svg></span>자동 물약 (HP 30% 이하)</div>
-                        <div class="text-[10px] text-slate-400">v3.3.10 : 켜고 끄는 곳은 <b>가방(인벤토리)</b> — 소모품 슬롯 바로 아래 <b>[자동 물약]</b> 버튼입니다. 기본값은 <b>꺼짐</b>이고, 켜면 HP 30% 이하에서 슬롯의 HP 포션을 1.5초 간격으로 마십니다.</div>
-                    </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
@@ -2455,8 +2450,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.10';
-        const GAME_BUILD_NUMBER = '20261214.24';
+        const GAME_BUILD_VERSION = 'v3.3.11';
+        const GAME_BUILD_NUMBER = '20261215.1';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -5798,7 +5793,7 @@
             { key: 'rapier', name: '레이피어', type: 'weapon', icon: 'dp-e-rapier', effect: '길게 찌르기 · 피해 1.3배 · 직선 관통', desc: '부채꼴 베기 대신 앞으로 길게 찌른다. 사거리 +55%, 폭은 좁고 피해 1.3배(3연타 20/30/50%), 뒷줄까지 관통한다.' },
             { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', effect: '360도 원형 베기 · 범위 +15% · 공격속도 -69%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 3.25배(0.28초 → 약 0.91초)로 길어져 아주 묵직하게 휘두른다.' },
             // v3.3.9 : 신규 무기 — 전방 지면 강타 + 기절(일반 1초 / 보스 3타 누적 0.7초)
-            { key: 'war_hammer', name: '전투 해머', type: 'weapon', icon: 'dp-w-hammer', price: 1200, effect: '270° 지면 강타 · 기절 (일반 1초 · 보스 3타 0.7초)', desc: '대검보다 묵직한 강철 해머. 270°로 크게 휘둘러 전방 지면을 강타하여 일반 적을 1초간 기절시키고, 보스는 3타 누적 시 0.7초간 기절시킵니다.' },
+            { key: 'war_hammer', name: '전투 해머', type: 'weapon', icon: 'dp-w-hammer', price: 250, effect: '270° 지면 강타 · 기절 (일반 1초 · 보스 3타 0.7초)', desc: '대검보다 묵직한 강철 해머. 270°로 크게 휘둘러 전방 지면을 강타하여 일반 적을 1초간 기절시키고, 보스는 3타 누적 시 0.7초간 기절시킵니다.' },
             { key: 'resonance_sword', name: '공명 마검', type: 'weapon', icon: 'dp-e-resonance', effect: 'Z·X 적중 0.5초 뒤 2차 폭발 (40% · 90px)', desc: '보라 검기. Z·X 스킬이 적중한 자리에 0.5초 뒤 반경 90px 파티클 폭발이 터져 원 피해의 40%를 준다.' },
             { key: 'chain_sword', name: '연쇄 번개검', type: 'weapon', icon: 'dp-e-chain', effect: '적중 시 연쇄 번개 3회 (65/45/30%)', desc: '일렉트릭 옐로우 검기. 기본 베기·스킬 적중 시 주변 적에게 최대 3회 연쇄 번개가 튀고 일반 몹을 0.45초 경직시킨다.' },
             // 방어구 5종
@@ -5819,8 +5814,13 @@
             { key: 'magnet_charm', name: '자석 부적', type: 'accessory', icon: 'dp-e-charm', effect: '드랍 흡입 범위 +50% · 골드 +12%', desc: '골드·음식 드랍 흡입 범위가 50% 넓어지고 획득 골드가 12% 늘어난다.' },
             { key: 'convert_core', name: '전환의 코어', type: 'accessory', icon: 'dp-e-core', effect: '스킬형 전환 시 2초 공속 +10% · MP +4', desc: '스킬형을 전환할 때마다 2.0초간 공격속도 +10%와 MP +4를 얻는다. (내부 쿨 3초)' }
         ];
-        // v1.9.1 : 등급 구분 없이 모든 장비를 같은 기준가(±10%, 50G 단위)로 판매
-        const EQUIP_MERCHANT_BASE_PRICE = 1200;
+        // v1.9.1 : 등급 구분 없이 모든 장비를 같은 기준가로 판매
+        // v3.3.11 : 기준가 1,200G → 250G (모든 장비 200~300G 대) — "구입하기 쉽게" 피드백 반영
+        const EQUIP_MERCHANT_BASE_PRICE = 250;
+        // v3.3.11 : 장비가가 200~300G 범위를 벗어나지 않도록 10G 단위로 반올림하는 공통 하한 계산
+        function equipPriceFromBase(k) {
+            return Math.max(200, Math.round((EQUIP_MERCHANT_BASE_PRICE * k) / 10) * 10);
+        }
         const EQUIP_DEF_MAP = {};
         EQUIPMENT_DEFS.forEach(d => { EQUIP_DEF_MAP[d.key] = d; });
         const BASE_EQUIP_KEYS = ['basic_sword', 'leather_armor'];
@@ -5847,6 +5847,9 @@
             return BASE_EQUIP_KEYS.indexOf(key) >= 0 || unlockedEquipKeys.has(key);
         }
         function unlockEquipKey(key) {
+            // v3.3.11 : 튜토리얼은 영구 장비 도감을 만들지 않는다 — 상자·상인·연습 지급 등
+            //   어떤 경로로도 unlockedEquipKeys / localStorage 에 해금이 저장되지 않게 원천 차단
+            if (gameMode === 'tutorial') return false;
             if (!EQUIP_DEF_MAP[key] || unlockedEquipKeys.has(key)) return false;
             unlockedEquipKeys.add(key);
             saveUnlockedEquipKeys();
@@ -9323,17 +9326,42 @@
         }
 
         // ===== v3.3.6 : 튜토리얼 배너 위치·표시 =====
-        //   배너는 화면 상단 중앙에 넓게 깔리므로, 배너와 가로로 겹치는 상단 HUD(좌측 상태 카드 ·
-        //   우측 가방/스텟/스킬트리/메뉴 버튼)의 아래쪽 끝 바로 밑으로 top 을 내린다.
-        //   겹칠 일이 없으면 기본 위치(PC 62px / 작은 화면 46px)를 쓴다. 화면 크기·회전이 바뀌면 다시 계산.
+        //   PC: 배너와 가로로 겹치는 상단 HUD(좌측 상태 카드 · 우측 가방/스텟/스킬트리/메뉴 버튼)의 아래쪽 끝 밑으로 top 을 내린다.
+        //   폰(compact): 겹칠 때 아래로 내리면 화면 한가운데 캐릭터·몹을 가리므로, **최상단(top 4px)**에 붙이고
+        //   좌우 HUD 사이의 빈 폭 안에만 너비를 맞춰 넣는다. → v3.3.11
         function layoutTutorialBox() {
             const el = document.getElementById('tutorial-box');
             if (!el || el.style.display === 'none') return;
             let compact = false;
             try { compact = window.matchMedia('(max-height: 520px), (max-width: 768px)').matches; } catch (e) {}
-            let top = compact ? 46 : 62;
+            const vw = window.innerWidth || 800;
+            const status = document.getElementById('status-card');
+            const rightCtl = document.getElementById('hud-right-controls');
+            if (compact) {
+                const sR = status ? status.getBoundingClientRect() : null;
+                const rL = rightCtl ? rightCtl.getBoundingClientRect() : null;
+                let gapL = (sR && sR.width > 0) ? Math.round(sR.right) + 8 : 8;
+                let gapR = (rL && rL.width > 0) ? Math.round(rL.left) - 8 : vw - 8;
+                // 좌우 HUD 사이가 너무 좁으면 여백을 조금 양보해 최소 폭을 지킨다 (텍스트가 세로로 기는 것보다 낫다)
+                if (gapR - gapL < 220) {
+                    const need = Math.min(220, vw * 0.9) - (gapR - gapL);
+                    gapL = Math.max(6, gapL - need / 2);
+                    gapR = Math.min(vw - 6, gapR + need / 2);
+                }
+                const w = Math.max(180, Math.min(vw * 0.94, gapR - gapL));
+                el.style.width = Math.round(w) + 'px';
+                el.style.maxWidth = Math.round(w) + 'px';
+                el.style.left = Math.round(gapL + (gapR - gapL) / 2) + 'px';
+                el.style.top = '4px';
+                return;
+            }
+            // PC(넓은 화면) : 인라인으로 넣은 폰용 너비를 먼저 돌려놓는다
+            el.style.width = '';
+            el.style.maxWidth = '';
+            el.style.left = '50%';
+            let top = 62;
             const box = el.getBoundingClientRect();
-            [document.getElementById('status-card'), document.getElementById('hud-right-controls')].forEach(node => {
+            [status, rightCtl].forEach(node => {
                 if (!node) return;
                 const r = node.getBoundingClientRect();
                 if (r.width <= 0 || r.height <= 0) return;
@@ -9777,7 +9805,8 @@
                     spawnThrustEffect(ax, ay, useAngle, length * (0.92 + i * 0.05), color, i > 0);
                     // v3.3.6 : 3연타마다 자기 차례의 휘두름음(쉭) — 1·2타 가볍게, 3타 막타는 두껍게
                     playSound('slash', { weapon: 'rapier', comboIdx: i });
-                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0, { weapon: 'rapier', comboIdx: i });
+                    // v3.3.11 : 1·2타는 경직 0(몹이 계속 반격·접근), 막타만 기본의 25%로 아주 짧게
+                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0, { weapon: 'rapier', comboIdx: i, staggerMult: i === last ? 0.25 : 0 });
                     if (i === last) screenShake = Math.max(screenShake, 3);
                 };
                 if (delay > 0) setTimeout(fire, delay);
@@ -9790,10 +9819,10 @@
             const c1Lv = SKILL_UPGRADES.combo[0].lv;
             let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
             // v2.9.0 : 광전사 대검 3.25배(0.28 → 약 0.91초)
-            // v3.3.9 : 전투 해머 3.8배(0.28 → 약 1.06초) — 대검보다도 느린 진짜 한 방 무기
+            // v3.3.11 : 전투 해머 3.8배 → 4.6배(0.28 → 약 1.29초) — 대검(0.91초)과 체감 차이가 확실한 묵직한 한 방
             const wk = equipWeaponKey();
             if (wk === 'greatsword') atkCd *= 3.25;
-            if (wk === 'war_hammer') atkCd *= 3.8;
+            if (wk === 'war_hammer') atkCd *= 4.6;
             return Math.max(0.10, atkCd);
         }
 
@@ -10332,7 +10361,8 @@
                 const along = dx * ux + dy * uy;
                 const perp = Math.abs(-dx * uy + dy * ux);
                 if (along >= -8 && along <= length + en.radius && perp <= halfWidth + en.radius) {
-                    damageEnemy(en, damage, knockback, ox, oy, { kind: 'hit' });
+                    // v3.3.11 : 타격별 경직 배율을 damageEnemy 까지 그대로 넘긴다 (레이피어 3연타 등)
+                    damageEnemy(en, damage, knockback, ox, oy, { kind: 'hit', staggerMult: (opts && typeof opts.staggerMult === 'number') ? opts.staggerMult : 1 });
                     hitAny = true;
                 }
             });
@@ -10394,6 +10424,9 @@
 
         function damageEnemy(en, dmg, knockback, srcX, srcY, opts) {
             const kind = (opts && opts.kind) || 'hit';
+            // v3.3.11 : 타격별 경직 배율 — 레이피어 3연타처럼 짧은 간격으로 여러 번 때리는 공격이
+            //   몹을 무한 경직으로 묶어 버리지 않도록, 공격 쪽에서 0(경직 없음)~1(기본)을 지정한다.
+            const staggerMult = (opts && typeof opts.staggerMult === 'number') ? Math.max(0, opts.staggerMult) : 1;
             const isRealHit = kind !== 'dot' && kind !== 'confuse';
             // v2.1.3 : 저스트 회피 보상 — 다음 1.5초 공격력 +25%
             let hitDmg = dmg;
@@ -10439,7 +10472,9 @@
 
                 const stagRes = en.staggerResistance ?? (en.isBoss ? 0.85 : 0.25);
                 const baseStagger = isCrit ? 0.34 : 0.24;
-                en.staggerTimer = Math.max(en.staggerTimer || 0, baseStagger * (1 - stagRes));
+                if (staggerMult > 0) {
+                    en.staggerTimer = Math.max(en.staggerTimer || 0, baseStagger * (1 - stagRes) * staggerMult);
+                }
             }
 
             spawnParticles(en.x, en.y, isCrit ? '#fb923c' : '#fef08a', isCrit ? 14 : 8, 150, { groundY: en.y + 16, bounces: 2 });
@@ -10537,6 +10572,13 @@
                 waGlow: Math.random() * 6.28,
                 // v3.1.0 : 시공던전 섬 어그로 — 어느 섬에 속했는지 (섬 맵이 아니면 null)
                 island: null,
+                // v3.3.11 : 모험모드 군단 AI — 역할 · 포위 각도 · 기습 토큰 상태
+                advRole: ADV_ROLE_BY_TYPE[type] || 'swarm',
+                advFormation: null,
+                advFlankAngle: advRandomFlankAngle(),
+                advAmbushUntil: 0,
+                advHoldUntil: 0,
+                advCircling: false,
                 slitherPhase: Math.random() * Math.PI * 2,
                 slitherDir: Math.random() < 0.5 ? 1 : -1,
                 stingerCd: 1.4 + Math.random() * 0.9,
@@ -12795,7 +12837,8 @@
             const def = EQUIP_DEF_MAP[defKey];
             if (!def || chestPopupOpen) return;
             chestPopupOpen = true;
-            const wasNew = !isEquipUnlocked(defKey);
+            // v3.3.11 : 튜토리얼에서는 도감 해금을 저장하지 않으므로 '새로 등록됨' 표시도 하지 않는다
+            const wasNew = gameMode !== 'tutorial' && !isEquipUnlocked(defKey);
             if (wasNew) unlockEquipKey(defKey);
             const item = addEquipToInventory(defKey);
             let modal = document.getElementById('equip-chest-modal');
@@ -12816,7 +12859,7 @@
                         </div>
                     </div>
                     <p class="text-[10.5px] text-slate-400 mt-2 leading-relaxed">${def.desc}</p>
-                    <div class="mt-2 text-[11px] font-black ${wasNew ? 'text-amber-300' : 'text-cyan-300'}">${wasNew ? '★ 장비 도감 등록 완료! (영구 해금)' : '이미 해금된 장비 · 도감 해금 상태 유지'}</div>
+                    <div class="mt-2 text-[11px] font-black ${wasNew ? 'text-amber-300' : 'text-cyan-300'}">${gameMode === 'tutorial' ? '튜토리얼 · 이번 판에서만 쓰는 장비입니다 (도감 미등록)' : (wasNew ? '★ 장비 도감 등록 완료! (영구 해금)' : '이미 해금된 장비 · 도감 해금 상태 유지')}</div>
                     <div class="flex gap-2 mt-4">
                         <button type="button" class="pixel-btn flex-1 py-2" onclick="equipFromChestPopup(${item ? item.id : -1})">바로 장착</button>
                         <button type="button" class="pixel-btn flex-1 py-2" onclick="closeChestPopup()">보관</button>
@@ -12867,9 +12910,8 @@
                 const d = pool[Math.floor(Math.random() * pool.length)];
                 if (used.has(d.key)) continue;
                 used.add(d.key);
-                const base = EQUIP_MERCHANT_BASE_PRICE;
                 const fixedPrice = equipDefPrice(d.key);
-                const price = fixedPrice > 0 ? fixedPrice : Math.max(400, Math.round((base * (0.9 + Math.random() * 0.2)) / 50) * 50);
+                const price = fixedPrice > 0 ? fixedPrice : equipPriceFromBase(0.9 + Math.random() * 0.2);
                 stock.push({ defKey: d.key, price, sold: false });
             }
             const angle = Math.random() * Math.PI * 2;
@@ -12979,7 +13021,7 @@
             }
             gold -= s.price;
             s.sold = true;
-            const wasNew = !isEquipUnlocked(s.defKey);
+            const wasNew = gameMode !== 'tutorial' && !isEquipUnlocked(s.defKey);
             if (wasNew) unlockEquipKey(s.defKey);
             addEquipToInventory(s.defKey);
             playSound('levelup');
@@ -13942,7 +13984,7 @@
                         if (used.has(d.key)) continue;
                         used.add(d.key);
                         const fixedPrice = equipDefPrice(d.key);
-                        const price = fixedPrice > 0 ? fixedPrice : Math.max(400, Math.round((EQUIP_MERCHANT_BASE_PRICE * (0.9 + Math.random() * 0.2)) / 50) * 50);
+                        const price = fixedPrice > 0 ? fixedPrice : equipPriceFromBase(0.9 + Math.random() * 0.2);
                         stock.push({ defKey: d.key, price, sold: false });
                     }
                 }
@@ -14222,7 +14264,7 @@
             }
             gold -= s.price;
             s.sold = true;
-            const wasNew = !isEquipUnlocked(s.defKey);
+            const wasNew = gameMode !== 'tutorial' && !isEquipUnlocked(s.defKey);
             if (wasNew) unlockEquipKey(s.defKey);
             addEquipToInventory(s.defKey);
             playSound('levelup');
@@ -14321,7 +14363,7 @@
             let h = 0;
             for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 997;
             const k = 0.9 + ((h % 21) / 100);
-            return Math.max(400, Math.round((EQUIP_MERCHANT_BASE_PRICE * k) / 50) * 50);
+            return equipPriceFromBase(k);
         }
         function openAdventureShopFromSelect() {
             if (!advSelectActive) return;
@@ -15516,6 +15558,26 @@
                 }
             }
 
+            // v3.3.11 : 모험모드 군단 문맥 — 프레임당 한 번만 계산한다 (몹 수 × 몹 수 반복 방지)
+            //   pf = 플레이어가 보는 방향(정면) · vanguardPressure = 전위 탱커가 190px 안에서 정면 압박 중인가
+            let advLegionCtx = null;
+            if (gameMode === 'adventure' && advRun && !(ADV_STAGES[advRun.stageId] && ADV_STAGES[advRun.stageId].rooms[advRun.room] && ADV_STAGES[advRun.stageId].rooms[advRun.room].bosses)) {
+                const pf = Math.atan2(player.facingY || 0, player.facingX || 1);
+                let pressure = false;
+                for (let k = 0; k < enemies.length; k++) {
+                    const e = enemies[k];
+                    if (!e || e.hp <= 0 || e.isBoss) continue;
+                    if (advRoleOf(e) !== 'vanguard') continue;
+                    const d = Math.hypot(e.x - player.x, e.y - player.y);
+                    if (d > 190) continue;
+                    let da = Math.atan2(e.y - player.y, e.x - player.x) - pf;
+                    while (da > Math.PI) da -= Math.PI * 2;
+                    while (da < -Math.PI) da += Math.PI * 2;
+                    if (Math.abs(da) <= 1.75) { pressure = true; break; }
+                }
+                advLegionCtx = { pf, pressure };
+            }
+
             // 적 업데이트
             for (let i = enemies.length - 1; i >= 0; i--) {
                 const en = enemies[i];
@@ -15629,6 +15691,39 @@
                         statusSpeedMul = Math.max(statusSpeedMul, 1.30);
                     }
                 }
+                // ===== v3.3.11 : 모험 군단 AI — 포위 각도 · 전위 오라 · 기습 토큰 대기 =====
+                //   목표점을 직접 돌려놓은 뒤에 거리·방향을 확정해야 하므로 dx/dy 계산 앞에서 처리한다.
+                if (advLegionCtx && !en.isBoss && !lureT && !confused && !feared) {
+                    const role = advRoleOf(en);
+                    const pd = Math.hypot(player.x - en.x, player.y - en.y);
+                    if (role === 'flank') {
+                        const nowMs = performance.now();
+                        if (nowMs < (en.advHoldUntil || 0) && pd < 178) {
+                            // 기습 토큰을 못 받은 유격형은 140~190px 고리에서 포위 각도를 유지하며 선회·대기
+                            const ringAng = Math.atan2(en.y - player.y, en.x - player.x);
+                            tgtX = player.x + Math.cos(ringAng) * 172;
+                            tgtY = player.y + Math.sin(ringAng) * 172;
+                            en.advCircling = true;
+                        } else if (pd > 110) {
+                            // 배정된 측후방 각도로 돌아서 접근 — 정면 일직선으로 돌진하지 않는다
+                            const wantAng = advLegionCtx.pf + (en.advFlankAngle || 0);
+                            const curAng = Math.atan2(en.y - player.y, en.x - player.x);
+                            let dAng = wantAng - curAng;
+                            while (dAng > Math.PI) dAng -= Math.PI * 2;
+                            while (dAng < -Math.PI) dAng += Math.PI * 2;
+                            if (Math.abs(dAng) > 0.30) {
+                                // 목표점 = 플레이어 반경 170px 의 포위 고리 위 '배정 각도' 지점.
+                                //   정면에서 측후방까지 원호를 그리며 돌아 들어가고, 각도가 맞으면(0.30rad 이내) 곧장 파고든다.
+                                tgtX = player.x + Math.cos(wantAng) * 170;
+                                tgtY = player.y + Math.sin(wantAng) * 170;
+                                en.advCircling = true;
+                            } else en.advCircling = false;
+                        } else en.advCircling = false;
+                        // 전위 오라 : 전위 탱커가 190px 안에서 정면 압박 중이면 협공 상태 — 이속 +12%
+                        if (advLegionCtx.pressure) statusSpeedMul *= 1.12;
+                    } else en.advCircling = false;
+                }
+
                 const dx = tgtX - en.x;
                 const dy = tgtY - en.y;
                 const dist = Math.hypot(dx, dy);
@@ -17320,7 +17415,8 @@
                     } else {
                         en.swoopCd -= dt * rate;
                         // 중거리 범위 내에서 길게 날아와 급습 발동
-                        if (en.swoopCd <= 0 && dist >= 135 && dist <= 420 && dx !== 0 && dy !== 0) {
+                        if (en.swoopCd <= 0 && dist >= 135 && dist <= 420 && dx !== 0 && dy !== 0
+                            && advRequestAmbush(en, () => { en.swoopCd = 0.3 + Math.random() * 0.35; })) {
                             en.swoopCd = 2.6;
                             const diveSpeed = Math.min(spd * 7.2, 600);
                             const swoopAng = Math.atan2(dy, dx);
@@ -17357,7 +17453,8 @@
                         }
                     } else {
                         en.merLeapCd -= dt * rate;
-                        if (en.merLeapCd <= 0 && dist >= 80 && dist <= 265 && (Math.abs(dx) + Math.abs(dy)) > 2) {
+                        if (en.merLeapCd <= 0 && dist >= 80 && dist <= 265 && (Math.abs(dx) + Math.abs(dy)) > 2
+                            && advRequestAmbush(en, () => { en.merLeapCd = 0.35 + Math.random() * 0.35; })) {
                             en.merLeapCd = 2.6 + Math.random() * 0.6; // 쿨타임 2.6~3.2초
                             const leapAng = Math.atan2(dy, dx);
                             const leapDist = Math.min(255, Math.max(64, dist));
@@ -17481,12 +17578,22 @@
                             try { playSound('magic'); } catch (e) {}
                         }
                     } else {
-                    if (dist > 260) {
+                    // v3.3.11 : 모험의 원거리/지원형은 사거리대(210~280px)를 유지하고, 너무 멀리 도망가
+                    //   폰 조작을 피로하게 만들지 않는다(최대 320px). 사거리대 안에서는 사선 스텝으로 각을 잡는다.
+                    const advSupport = !!advLegionCtx && advRoleOf(en) === 'support';
+                    const farR = advSupport ? 280 : 260;
+                    const nearR = advSupport ? 210 : 150;
+                    if (dist > farR) {
                         en.x += (dx / dist) * spd * dt;
                         en.y += (dy / dist) * spd * dt;
-                    } else if (dist < 150) {
+                    } else if (dist < nearR && dist > 1) {
                         en.x -= (dx / dist) * spd * 0.7 * dt;
                         en.y -= (dy / dist) * spd * 0.7 * dt;
+                    }
+                    if (advSupport && dist >= nearR && dist <= farR && dist > 1) {
+                        if (!en.advSideSign) en.advSideSign = Math.random() < 0.5 ? 1 : -1;
+                        en.x += (-dy / dist) * en.advSideSign * spd * 0.32 * dt;
+                        en.y += (dx / dist) * en.advSideSign * spd * 0.32 * dt;
                     }
                     en.shootCd -= dt * (en.slowTimer > 0 ? 0.5 : 1);
                     if (en.shootCd <= 0 && dist < 420) {
@@ -17593,7 +17700,8 @@
                             en.y += (dy / dist) * spd * dt;
                         }
                         en.bsCd -= dt * rate;
-                        if (en.bsCd <= 0 && dist >= 105 && dist <= 440 && dx !== 0 && dy !== 0) {
+                        if (en.bsCd <= 0 && dist >= 105 && dist <= 440 && dx !== 0 && dy !== 0
+                            && advRequestAmbush(en, () => { en.bsCd = 0.3 + Math.random() * 0.35; })) {
                             en.bsState = 'windup';
                             en.bsTimer = 0.28;
                             en.bsAngle = Math.atan2(dy, dx);
@@ -17725,7 +17833,8 @@
                             en.vx = 0;
                             en.vy = 0;
                             playSound('magic');
-                        } else if (en.swoopCd <= 0 && dist >= 140 && dist <= 440 && dx !== 0 && dy !== 0) {
+                        } else if (en.swoopCd <= 0 && dist >= 140 && dist <= 440 && dx !== 0 && dy !== 0
+                            && advRequestAmbush(en, () => { en.swoopCd = 0.4 + Math.random() * 0.4; })) {
                             en.swoopCd = 3.2;
                             const ang = Math.atan2(dy, dx);
                             const reach = Math.min(dist + 40, 380);
@@ -17842,7 +17951,8 @@
                             spawnParticles(en.x + (Math.random() - 0.5) * 16, en.y - 10 - Math.random() * 10, Math.random() < 0.5 ? '#a855f7' : '#7e22ce', 1, 22, { gravity: -30, groundY: en.y + 6, bounces: 0 });
                         }
                         en.waCd -= dt * rate;
-                        if (en.waCd <= 0 && dx !== 0 && dy !== 0) {
+                        if (en.waCd <= 0 && dx !== 0 && dy !== 0
+                            && advRequestAmbush(en, () => { en.waCd = 0.45 + Math.random() * 0.4; })) {
                             en.waCd = 3.4 + Math.random() * 1.4;
                             en.waAimClose = dist <= 118;
                             en.waState = 'windup';
@@ -20919,27 +21029,109 @@
             abyss:  { melee: ['wraith_armor', 'wraith_armor', 'wraith_armor', 'gargoyle', 'banshee', 'banshee'], ranged: ['mage', 'mage', 'banshee'], fill: 'banshee' }
         };
         const ADV_MELEE_TYPES = { slime: 1, goblin: 1, orc: 1, spider: 1, harpy: 1, fire_giant: 1, mummy: 1, minotaur: 1, wraith: 1, banshee: 1, merman: 1, electric_anemone: 1, gargoyle: 1, wraith_armor: 1 };
+
+        // ===== v3.3.11 : 모험모드 몬스터 군단 · 역할별 AI =====
+        //   swarm(단순 떼거리) · vanguard(전위 탱커/브루저) · flank(측후방 유격·기습) · support(원거리/지원)
+        //   튜토리얼·호드·보스 러시에는 적용하지 않는다 (모험 일반몹 전용, 보스 제외).
+        const ADV_ROLE_BY_TYPE = {
+            slime: 'swarm', goblin: 'swarm',
+            orc: 'vanguard', minotaur: 'vanguard', fire_giant: 'vanguard', wraith_armor: 'vanguard', gargoyle: 'vanguard',
+            harpy: 'flank', banshee: 'flank', viper: 'flank', spider: 'flank', merman: 'flank', wraith: 'flank', mummy: 'flank',
+            mage: 'support', electric_anemone: 'support'
+        };
+        function advRoleOf(en) {
+            if (!en) return 'swarm';
+            return en.advRole || ADV_ROLE_BY_TYPE[en.type] || 'swarm';
+        }
+        // 유격형이 돌아 들어갈 각도 — 파티용이 아니라 '플레이어 정면 기준' 각도다.
+        //   좌 +75~+120° · 우 -75~-120° · 후방 ±145~±175°
+        function advRandomFlankAngle() {
+            const r = Math.random();
+            const deg = (r < 0.4) ? (75 + Math.random() * 45)
+                : (r < 0.8) ? -(75 + Math.random() * 45)
+                : ((Math.random() < 0.5 ? 1 : -1) * (145 + Math.random() * 30));
+            return deg * Math.PI / 180;
+        }
+        // 기습/돌진 패턴을 이미 쓰고 있는지 (동시 2마리 토큰 계산용)
+        function advAmbushBusy(en) {
+            if (!en) return false;
+            if ((en.swoopTimer || 0) > 0) return true;                                   // 하피·가고일 선회 급습
+            if (en.isBanshee && (en.bsState === 'lunge' || en.bsState === 'windup')) return true;
+            if (en.isMerman && en.merLeapState === 'leap') return true;
+            if (en.isWraithArmor && en.waState === 'dash') return true;
+            return false;
+        }
+        // 방 전체에서 급습·돌진은 동시에 2마리까지만 — 나머지는 고리에서 차례를 기다린다
+        //   retry: 토큰을 못 받았을 때 그 몹의 패턴 쿨타임을 잠시 미뤄 두는 콜백 (엇박자)
+        function advRequestAmbush(en, retry) {
+            if (gameMode !== 'adventure') return true;   // 다른 모드는 기존 그대로
+            const now = performance.now();
+            if ((en.advAmbushUntil || 0) > now) { en.advAmbushUntil = now + 1600; return true; }   // 이미 토큰 보유
+            let busy = 0;
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (e === en || e.hp <= 0) continue;
+                if ((e.advAmbushUntil || 0) > now || advAmbushBusy(e)) busy++;
+            }
+            if (busy >= 2) {
+                en.advHoldUntil = now + 450 + Math.random() * 450;   // 고리에서 다음 차례를 기다린다
+                if (typeof retry === 'function') { try { retry(); } catch (e) {} }
+                return false;
+            }
+            en.advAmbushUntil = now + 1600;
+            return true;
+        }
+        // 군단 편성별 스폰 자리 — 전위는 플레이어 정면, 유격은 배정 측후방, 지원은 뒤편 멀리
+        function advLegionSpawnPoint(formation, flankAngle) {
+            const pf = Math.atan2(player.facingY || 0, player.facingX || 0);
+            const off = formation === 'front' ? (Math.random() - 0.5) * 1.4
+                : formation === 'flank' ? (flankAngle || (Math.random() < 0.5 ? 1 : -1) * 1.6)
+                : (Math.random() < 0.5 ? 1 : -1) * (2.2 + Math.random() * 0.6);
+            const dists = [400, 470, 540, 610];
+            for (const d of dists) {
+                for (let k = 0; k < 9; k++) {
+                    const a = pf + off + (k % 2 ? 1 : -1) * (Math.floor(k / 2) * 0.18);
+                    const x = player.x + Math.cos(a) * d;
+                    const y = player.y + Math.sin(a) * d * 0.92;
+                    if (advInRoom(x, y, 42)) return { x, y };
+                }
+            }
+            return advPickSpawn(380);
+        }
         function advWaveRoomSize(shape) {
             // 항아리형·별형은 실제로 좁아서 몹이 몰리면 답답하다 → 좁은 방으로 취급
             return (shape === 'jar' || shape === 'star') ? 'narrow' : 'wide';
         }
+        // v3.3.11 : 지역별 군단 풀 — 전위(탱커) + 측후방 유격 + 원거리 지원을 지역 정체성에 맞게 나눈다
+        //   탱커 타입이 없는 지역(늪지·묘지·심해)은 그 지역의 단단한 근접몹이 전위를 맡는다
+        const ADV_LEGION_POOLS = {
+            forest: { vanguard: ['orc', 'orc', 'minotaur'], flank: ['goblin', 'goblin', 'viper'], support: ['mage', 'viper'] },
+            swamp:  { vanguard: ['spider', 'spider'], flank: ['viper', 'viper', 'spider', 'slime'], support: ['mage', 'viper'] },
+            frost:  { vanguard: ['gargoyle', 'gargoyle', 'wraith'], flank: ['harpy', 'harpy', 'wraith'], support: ['mage', 'mage'] },
+            fire:   { vanguard: ['fire_giant', 'orc', 'orc'], flank: ['goblin', 'goblin', 'orc'], support: ['mage', 'goblin'] },
+            crypt:  { vanguard: ['spider', 'spider', 'mummy'], flank: ['banshee', 'banshee', 'wraith', 'mummy'], support: ['wraith', 'mummy'] },
+            heart:  { vanguard: ['merman', 'merman'], flank: ['merman', 'merman', 'electric_anemone'], support: ['electric_anemone', 'mage'] },
+            abyss:  { vanguard: ['wraith_armor', 'wraith_armor', 'gargoyle'], flank: ['banshee', 'banshee', 'gargoyle'], support: ['mage', 'banshee'] }
+        };
         function advMakeWave(regionId, shape, roomIdx, waveIdx) {
             const pool = ADV_MOB_POOLS[regionId] || ADV_MOB_POOLS.forest;
+            const legion = ADV_LEGION_POOLS[regionId] || ADV_LEGION_POOLS.forest;
             // v3.3.0 : 4+1 구조 — 일반 방은 방당 1웨이브, 마릿수는 방 번호로 정한다
             //   1방 4~5 · 2방 6~7 · 3방 7~8 · 4방 8~9 (보스 전초전으로 갈수록 두꺼워진다)
             const band = [[4, 5], [6, 7], [7, 8], [8, 9]][Math.max(0, Math.min(3, roomIdx))];
             const count = band[0] + (Math.random() < 0.5 ? 0 : band[1] - band[0]);
-            const rangedCount = Math.max(1, Math.min(4, Math.round(count * 0.34)));
+            // v3.3.11 : 3박자 군단 편성 — 1방 4~5 = 전위 1 + 유격 2 + 원거리 1~2 / 4방 8~9 = 전위 2~3 + 유격 3~4 + 원거리 2~3
+            let vang = Math.max(1, Math.min(3, Math.round(count * 0.28)));
+            let supp = Math.max(1, Math.min(3, Math.round(count * 0.27)));
+            if (count >= 8 && Math.random() < 0.5) supp = Math.min(3, supp + 1);
+            let flan = count - vang - supp;
+            if (flan < 2) { flan = 2; supp = Math.max(1, count - vang - 2); }
+            const pick = arr => arr[Math.floor(Math.random() * arr.length)];
             const out = [];
-            for (let i = 0; i < count - rangedCount; i++) {
-                out.push(pool.melee[Math.floor(Math.random() * pool.melee.length)]);
-            }
-            for (let i = 0; i < rangedCount; i++) {
-                out.push(pool.ranged[Math.floor(Math.random() * pool.ranged.length)]);
-            }
-            // 근거리가 전체의 절반에 못 미치면 기본 근접 몹으로 채워 넣는다
-            const need = Math.ceil(count * 0.5) - out.filter(t => ADV_MELEE_TYPES[t]).length;
-            for (let i = 0; i < need; i++) out.push(i % 2 === 0 ? 'slime' : (pool.fill || 'goblin'));
+            const roles = [];
+            for (let i = 0; i < vang; i++) { out.push(pick(legion.vanguard)); roles.push('front'); }
+            for (let i = 0; i < flan; i++) { out.push(pick(legion.flank)); roles.push('flank'); }
+            for (let i = 0; i < supp; i++) { out.push(pick(legion.support)); roles.push('support'); }
             // 불꽃거인은 거대 몹이라 한 웨이브 2마리까지만
             let giants = 0;
             for (let i = 0; i < out.length; i++) {
@@ -20947,7 +21139,17 @@
                 giants++;
                 if (giants > 2) out[i] = Math.random() < 0.5 ? 'orc' : 'goblin';
             }
-            return shuffleArray(out);
+            // 근거리(전위·유격)가 전체의 절반 미만이면 기본 몹으로 채운다
+            const meleeN = out.filter((t, i) => roles[i] !== 'support' && ADV_MELEE_TYPES[t]).length;
+            for (let i = 0; i < Math.ceil(count * 0.5) - meleeN; i++) { out.push(i % 2 === 0 ? 'slime' : (pool.fill || 'goblin')); roles.push('flank'); }
+            // 배열 순서를 섞되 역할 표시는 함께 움직인다
+            for (let i = out.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const t = out[i]; out[i] = out[j]; out[j] = t;
+                const r = roles[i]; roles[i] = roles[j]; roles[j] = r;
+            }
+            out.advRoles = roles;   // advSpawnWave 가 스폰 자리·역할을 정할 때 쓴다
+            return out;
         }
         function advApplyWavePlan() {
             Object.keys(ADV_STAGES).forEach(id => {
@@ -22389,6 +22591,16 @@
         }
         function advSpawnWave(st, types) {
             const room = st.rooms[advRun.room];
+            const roles = (types && types.advRoles) || null;
+            const applyRole = (en, i) => {
+                if (!en) return;
+                const slot = roles ? roles[i] : null;
+                const base = ADV_ROLE_BY_TYPE[en.type] || 'swarm';
+                // v3.3.11 : 전위 슬롯은 그 지역에서 가장 단단한 근접몹이 맡는다(탱커 타입이 없는 지역 대비)
+                en.advRole = (slot === 'front' && base === 'flank') ? 'vanguard' : base;
+                en.advFormation = slot || null;
+                if (!(en.advFlankAngle >= -Math.PI && en.advFlankAngle <= Math.PI)) en.advFlankAngle = advRandomFlankAngle();
+            };
             if (advIslands) {
                 // v3.1.0 : 한 방의 몹을 4개 섬에 고르게 나눠 배치 — 플레이어가 섬을 돌며 싸우게 된다
                 const isls = advIslands.islands;
@@ -22399,16 +22611,22 @@
                     const en = enemies[enemies.length - 1];
                     if (en) {
                         en.island = target.idx;
+                        applyRole(en, i);
                         advScaleEnemy(en, 1);
                     }
                     spawnParticles(p.x, p.y, st.color, 8, 110);
                 });
             } else {
-                types.forEach(t => {
-                    const p = advPickSpawn(380);
+                types.forEach((t, i) => {
+                    // v3.3.11 : 전위는 플레이어 정면, 유격은 배정된 측후방, 지원은 뒤편 멀리서 시작한다
+                    const slot = roles ? roles[i] : null;
+                    const p = slot ? advLegionSpawnPoint(slot === 'front' ? 'front' : slot === 'flank' ? 'flank' : 'support', null) : advPickSpawn(380);
                     spawnEnemy(t, p.x, p.y);
                     const en = enemies[enemies.length - 1];
-                    if (en) advScaleEnemy(en, 1);
+                    if (en) {
+                        applyRole(en, i);
+                        advScaleEnemy(en, 1);
+                    }
                     spawnParticles(p.x, p.y, st.color, 8, 110);
                 });
             }
