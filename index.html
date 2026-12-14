@@ -2220,8 +2220,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.2.0';
-        const GAME_BUILD_NUMBER = '20261214.9';
+        const GAME_BUILD_VERSION = 'v3.2.1';
+        const GAME_BUILD_NUMBER = '20261214.10';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -23314,7 +23314,7 @@
                 const k = Math.min(1, H.t / 0.34);
                 H.hx = H.x + (H.tx - H.x) * k;
                 H.hy = H.y + (H.ty - H.y) * k;
-                if (Math.random() < 0.6) spawnParticles(H.hx, H.hy, '#7e22ce', 1, 70);
+                if (Math.random() < 0.6) spawnParticles(H.hx, H.hy, '#fb7185', 1, 70);
                 // 잡기 — 잡히는 순간부터 던져질 때까지 무적
                 if (H.grab && !H.hit && player.invuln <= 0 && (player.tentGrabTimer || 0) <= 0
                     && Math.hypot(player.x - H.hx, player.y - H.hy) <= 88) {
@@ -23341,7 +23341,7 @@
                     }
                 }
             } else if (H.state === 'telegraph') {
-                if (Math.random() < 0.4) spawnParticles(H.tx + (Math.random() - 0.5) * 70, H.ty - 260 + (Math.random() - 0.5) * 30, '#c084fc', 1, 70);
+                if (Math.random() < 0.4) spawnParticles(H.tx + (Math.random() - 0.5) * 70, H.ty - 260 + (Math.random() - 0.5) * 30, '#fb7185', 1, 70);
                 if (H.t >= 0.85) {
                     // v3.2.0 : 바로 찍지 않는다 — 공중 높은 곳으로 치켜든 뒤 수직으로 내리꽂는다
                     H.state = 'rise';
@@ -23350,7 +23350,7 @@
                 }
             } else if (H.state === 'rise') {
                 // 손을 하늘 끝까지 끌어올리는 아주 짧은 준비 동작 (그림자가 짙어진다)
-                if (Math.random() < 0.5) spawnParticles(H.tx + (Math.random() - 0.5) * 60, H.ty - 300 + (Math.random() - 0.5) * 26, '#e9d5ff', 1, 60);
+                if (Math.random() < 0.5) spawnParticles(H.tx + (Math.random() - 0.5) * 60, H.ty - 300 + (Math.random() - 0.5) * 26, '#fecdd3', 1, 60);
                 if (H.t >= 0.14) {
                     H.state = 'fall';
                     H.t = 0;
@@ -23364,7 +23364,7 @@
                 H.hx = H.tx;
                 H.hy = (H.ty - 300) + 296 * (k * k);
                 if (Math.random() < 0.85) {
-                    spawnParticles(H.hx + (Math.random() - 0.5) * 52, H.hy - 24, Math.random() < 0.5 ? '#a855f7' : '#e9d5ff', 1, 120, { gravity: 320 });
+                    spawnParticles(H.hx + (Math.random() - 0.5) * 52, H.hy - 24, Math.random() < 0.5 ? '#fb7185' : '#ffe4e6', 1, 120, { gravity: 320 });
                 }
                 if (k >= 1) {
                     H.state = 'impact';
@@ -23372,12 +23372,12 @@
                     H.squash = 1;
                     const sx2 = H.tx, sy2 = H.ty;
                     // 착지 — 충격파 · 먼지 · 바닥 파편 · 화면 흔들림
-                    shockwaves.push({ x: sx2, y: sy2, r: 16, maxR: 172, color: '#c084fc', life: 0.36, maxLife: 0.36 });
-                    shockwaves.push({ x: sx2, y: sy2, r: 8, maxR: 108, color: '#f5f3ff', life: 0.24, maxLife: 0.24 });
-                    spawnParticles(sx2, sy2, '#a855f7', 30, 270, { groundY: sy2 + 14, bounces: 2 });
-                    spawnParticles(sx2, sy2, '#f5f3ff', 14, 200);
+                    shockwaves.push({ x: sx2, y: sy2, r: 16, maxR: 172, color: '#fb7185', life: 0.36, maxLife: 0.36 });
+                    shockwaves.push({ x: sx2, y: sy2, r: 8, maxR: 108, color: '#fff1f2', life: 0.24, maxLife: 0.24 });
+                    spawnParticles(sx2, sy2, '#fb7185', 30, 270, { groundY: sy2 + 14, bounces: 2 });
+                    spawnParticles(sx2, sy2, '#fff1f2', 14, 200);
                     spawnParticles(sx2, sy2, '#6d658c', 18, 220, { gravity: 280, groundY: sy2 + 16, bounces: 2 });
-                    addFloatingText(sx2, sy2 - 104, '쾅!', '#f0abfc');
+                    addFloatingText(sx2, sy2 - 104, '쾅!', '#fda4af');
                     screenShake = Math.max(screenShake, 15);
                     try { playSound('heavy'); } catch (e) {}
                     if (Math.hypot(player.x - sx2, player.y - sy2) <= 136) {
@@ -23641,42 +23641,44 @@
                     const by = B.y0 + B.dy * along * 0.74 + ny * lane * 0.6 - 18 - Math.sin(now / 150 + k) * 6;
                     if (bx < camera.x - 40 || bx > camera.x + width || by < camera.y - 40 || by > camera.y + height) continue;
                     const flap = Math.sin(now / 70 + k * 1.3 + row) > 0;
-                    // v3.2.0 : 어두운 바닥에서도 궤적이 한눈에 보이도록 잔상 · 밝은 테두리 · 빛나는 눈
-                    const edgeCol = ['#ff4dd2', '#22d3ee', '#d8b4fe'][(row + k) % 3];
+                    // v3.2.1 : 몸통·날개 자체를 밝은 은백색으로 — 어두운 보라 바닥 위에서도 100% 선명
+                    const accent = ['#ff4dd2', '#22d3ee', '#ffffff'][(row + k) % 3];
                     // 비행 잔상 (지나온 궤적)
                     for (let g = 1; g <= 2; g++) {
                         const ga = along - g * 17;
                         const gx2 = B.x0 + B.dx * ga + nx * lane;
                         const gy2 = B.y0 + B.dy * ga * 0.74 + ny * lane * 0.6 - 18 - Math.sin(now / 150 + k) * 6;
                         ctx.globalAlpha = g === 1 ? 0.36 : 0.17;
-                        ctx.fillStyle = g === 1 ? edgeCol : '#22d3ee';
+                        ctx.fillStyle = g === 1 ? accent : '#22d3ee';
                         ctx.fillRect(Math.floor(gx2) - 6, Math.floor(gy2) - 3, 13, 6);
                         ctx.fillRect(Math.floor(gx2) - 12, Math.floor(gy2) - 2, 4, 3);
                         ctx.fillRect(Math.floor(gx2) + 8, Math.floor(gy2) - 2, 4, 3);
                     }
                     ctx.globalAlpha = 1;
-                    // 몸통
-                    ctx.fillStyle = '#1a0930';
+                    // 몸통 — 밝은 은백색 (아래에 회색 명암)
+                    ctx.fillStyle = '#f8fafc';
                     ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 2, 7, 5);
-                    // 날개
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) + 2, 7, 1);
+                    // 날개 — 몸통과 같은 은백색, 펄럭임에 따라 밝기만 바뀐다
                     const wingY = flap ? -5 : -1;
-                    ctx.fillStyle = flap ? '#7e22ce' : '#6b21a8';
+                    ctx.fillStyle = flap ? '#ffffff' : '#e2e8f0';
                     ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) + wingY, 8, 3);
                     ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) + wingY, 8, 3);
-                    // 날개 외곽 하이라이트 (마젠타 · 시안 · 라벤더)
-                    ctx.fillStyle = edgeCol;
-                    ctx.fillRect(Math.floor(bx) - 11, Math.floor(by) + wingY - 1, 9, 1);
-                    ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) + wingY - 1, 9, 1);
-                    ctx.fillRect(Math.floor(bx) - 11, Math.floor(by) + wingY - 1, 1, 4);
-                    ctx.fillRect(Math.floor(bx) + 11, Math.floor(by) + wingY - 1, 1, 4);
-                    // 몸통 상단 라벤더 하이라이트
-                    ctx.fillStyle = '#d8b4fe';
-                    ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 3, 7, 1);
-                    // 눈 — 새하안 코어 + 마젠타 광
-                    ctx.fillStyle = '#ff4dd2';
+                    ctx.fillStyle = flap ? '#e2e8f0' : '#cbd5e1';
+                    ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) + wingY + 2, 8, 1);
+                    ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) + wingY + 2, 8, 1);
+                    // 날개 끝 네온 액센트 (마젠타 · 시안 · 백색)
+                    ctx.fillStyle = accent;
+                    ctx.fillRect(Math.floor(bx) - 11, Math.floor(by) + wingY - 1, 9, 2);
+                    ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) + wingY - 1, 9, 2);
+                    ctx.fillRect(Math.floor(bx) - 11, Math.floor(by) + wingY - 1, 2, 5);
+                    ctx.fillRect(Math.floor(bx) + 10, Math.floor(by) + wingY - 1, 2, 5);
+                    // 눈 — 선명한 붉은색 + 노란 불꽃
+                    ctx.fillStyle = '#ff1f3d';
                     ctx.fillRect(Math.floor(bx) - 2, Math.floor(by) - 1, 2, 2);
                     ctx.fillRect(Math.floor(bx) + 1, Math.floor(by) - 1, 2, 2);
-                    ctx.fillStyle = '#ffffff';
+                    ctx.fillStyle = '#fff59d';
                     ctx.fillRect(Math.floor(bx) - 2, Math.floor(by) - 1, 1, 1);
                     ctx.fillRect(Math.floor(bx) + 2, Math.floor(by) - 1, 1, 1);
                 }
@@ -23711,20 +23713,28 @@
                 else prog = 0;
                 const shrink = 0.28 + prog * 0.72;
                 if (H.state === 'reach') {
-                    ctx.globalAlpha = 0.5;
-                    dpPixelRing(H.tx, H.ty + 6, 128 * 0.62, '#c084fc', 12, 5, 0.8);
+                    // v3.2.1 : 바닥 경고링 대신 손 아래 옅은 그림자만
+                    ctx.globalAlpha = 0.34;
+                    ctx.fillStyle = '#120726';
+                    ctx.beginPath(); ctx.ellipse(H.tx, H.ty + 10, 66, 28, 0, 0, Math.PI * 2); ctx.fill();
                 }
                 if (inAir || H.state === 'impact') {
-                    // 커지는 그림자 + 경고 링
-                    ctx.globalAlpha = 0.20 + prog * 0.34;
-                    ctx.fillStyle = '#2e1065';
+                    // 커지는 그림자 — 내려올수록 짙고 커진다 (동그란 경고링은 그리지 않는다)
+                    ctx.globalAlpha = 0.22 + prog * 0.40;
+                    ctx.fillStyle = '#120726';
                     ctx.beginPath(); ctx.ellipse(H.tx, H.ty + 8, 118 * shrink, 62 * shrink, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.globalAlpha = 0.55 + prog * 0.35;
-                    dpPixelRing(H.tx, H.ty + 8, 128 * shrink, prog > 0.7 ? '#f0abfc' : '#c084fc', 13, 5, 0.8);
-                    // v3.2.0 : 어두운 바닥에서도 '지금 내려온다'가 바로 보이는 흰 경고링 + 느낌표
+                    // v3.2.1 : 인위적인 링 대신 낙하 궤적(점선 기둥) + 지면 십자 + 느낌표로 알린다
                     if (inAir) {
-                        ctx.globalAlpha = 0.55 + 0.4 * Math.sin(now / 80);
-                        dpPixelRing(H.tx, H.ty + 8, (52 + prog * 46), '#ffffff', 16, 4, 0.85);
+                        ctx.globalAlpha = 0.30 + 0.22 * Math.sin(now / 110);
+                        ctx.fillStyle = '#fb7185';
+                        const dashOff = (now / 26) % 14;
+                        for (let yy = 0; yy < 288; yy += 14) {
+                            ctx.fillRect(Math.floor(H.tx) - 2, Math.floor(H.ty - 288 + yy + dashOff), 4, 6);
+                        }
+                        ctx.globalAlpha = 0.55 + 0.35 * Math.sin(now / 80);
+                        ctx.fillStyle = '#ffe4e6';
+                        ctx.fillRect(Math.floor(H.tx) - 15, Math.floor(H.ty) + 6, 30, 3);
+                        ctx.fillRect(Math.floor(H.tx) - 2, Math.floor(H.ty) - 7, 4, 28);
                         const blink = Math.floor(now / 90) % 2 === 0;
                         ctx.globalAlpha = blink ? 1 : 0.55;
                         ctx.fillStyle = '#ffffff';
@@ -23743,48 +23753,59 @@
                     const px = ax + (hx - ax) * t;
                     const py = ay + (hy - ay) * t - Math.sin(t * Math.PI) * 22;
                     const w = 34 - t * 14;
-                    ctx.fillStyle = i % 3 === 0 ? '#2e1065' : '#1a0930';
+                    ctx.fillStyle = i % 3 === 0 ? '#2b0812' : '#170309';
                     ctx.fillRect(Math.floor(px - w / 2), Math.floor(py - w / 2), Math.floor(w), Math.floor(w));
+                    // v3.2.1 : 팔 위쪽에 산호빛 림 — 어두운 바닥에서 팔 뻗는 방향이 보인다
+                    if (i % 2 === 0) {
+                        ctx.fillStyle = '#f43f5e';
+                        ctx.fillRect(Math.floor(px - w / 2) + 1, Math.floor(py - w / 2), Math.floor(w) - 2, 2);
+                    }
                 }
             }
             ctx.save();
             ctx.translate(hx, hy);
             ctx.scale(scX, scY);
-            // v3.2.0 : 손 본체 밝은 후광 테두리 + 낙하 잔광
-            ctx.fillStyle = '#f0abfc';
-            ctx.globalAlpha = 0.40 + 0.26 * Math.sin(now / 90);
-            ctx.fillRect(-32, -34, 64, 58);
+            // v3.2.1 : 후광 테두리가 아니라 손 본체 자체를 밝은 산호 진홍으로 — 어두운 보라 맵과 완전 대비
+            ctx.fillStyle = '#ff5a6e';
+            ctx.globalAlpha = 0.32 + 0.20 * Math.sin(now / 90);
+            ctx.fillRect(-34, -36, 68, 62);
             if (H.state === 'fall') {
                 ctx.globalAlpha = 0.5;
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(-6, -150, 12, 120);
-                ctx.fillStyle = '#67e8f9';
+                ctx.fillStyle = '#ff5a6e';
                 ctx.fillRect(-2, -150, 4, 120);
             }
             ctx.globalAlpha = 1;
-            // 손바닥
-            ctx.fillStyle = '#120726';
+            // 손바닥 — 진한 진홍 외곽 + 밝은 산호 레드 본체
+            ctx.fillStyle = '#4c0519';
             ctx.fillRect(-28, -30, 56, 50);
-            ctx.fillStyle = '#2e1065';
+            ctx.fillStyle = '#e11d48';
             ctx.fillRect(-24, -26, 48, 42);
-            ctx.fillStyle = '#4c1d95';
-            ctx.fillRect(-20, -22, 40, 26);
-            // 손가락 + 발톱 (내려찍는 동안 더 길게 뻗는다)
+            ctx.fillStyle = '#fb7185';
+            ctx.fillRect(-20, -22, 40, 24);
+            ctx.fillStyle = '#fecdd3';
+            ctx.fillRect(-20, -24, 40, 4);
+            ctx.fillRect(-24, 10, 12, 4);
+            ctx.fillRect(12, 10, 12, 4);
+            // 손가락 + 백색 발톱 (내려찍는 동안 더 길게 뻗는다)
             const claw = (H.state === 'fall' || H.state === 'impact') ? 10 : 0;
             for (let f = 0; f < 4; f++) {
                 const fx = -22 + f * 13;
-                ctx.fillStyle = '#2e1065';
+                ctx.fillStyle = '#be123c';
                 ctx.fillRect(fx, 12, 10, 18 + claw);
-                ctx.fillStyle = '#c084fc';
-                ctx.fillRect(fx + 3, 26 + claw, 4, 5);
+                ctx.fillStyle = '#fdba74';
+                ctx.fillRect(fx + 2, 12, 6, 12 + claw);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(fx + 3, 24 + claw * 1.25, 5, 7);
             }
-            // 눈 — 보랏빛 광
-            ctx.fillStyle = '#f0abfc';
-            ctx.fillRect(-14, -14, 7, 4);
-            ctx.fillRect(7, -14, 7, 4);
+            // 눈 — 노란 불꽃 + 백색 코어
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(-14, -16, 7, 5);
+            ctx.fillRect(7, -16, 7, 5);
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-12, -14, 3, 2);
-            ctx.fillRect(9, -14, 3, 2);
+            ctx.fillRect(-12, -16, 4, 3);
+            ctx.fillRect(9, -16, 4, 3);
             ctx.restore();
             ctx.restore();
         }
@@ -25090,14 +25111,22 @@
                     if (h.state === 'idle') continue;
                     if (h.state === 'warn') {
                         const k = 1 - Math.max(0, h.t) / 0.55;
-                        // v3.2.0 : 바닥색과 겹치지 않게 밝은 경고링 · 부글거리는 거품 · 느낌표
+                        // v3.2.1 : 동그란 경고링은 그리지 않는다 — 거품 · 바닥 은은한 발광 · 느낌표로만 알린다
                         ctx.save();
                         ctx.globalAlpha = 0.22 + 0.16 * Math.sin(now / 70);
                         ctx.fillStyle = kind === 'lava' ? '#fb923c' : '#a3e635';
                         ctx.beginPath(); ctx.ellipse(h.tx, h.ty + 6, 34 + k * 16, (34 + k * 16) * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+                        // 잡힐 자리에서 부글거리는 거품
+                        for (let b = 0; b < 3; b++) {
+                            const ba = now / 160 + b * 2.1 + k * 3;
+                            const brr = 22 + k * 12;
+                            const bx2 = h.tx + Math.cos(ba) * brr;
+                            const by2 = h.ty + 6 + Math.sin(ba) * brr * 0.5;
+                            ctx.globalAlpha = 0.5 + 0.4 * Math.sin(now / 110 + b);
+                            ctx.fillStyle = kind === 'lava' ? '#fde047' : '#d9f99d';
+                            ctx.fillRect(Math.floor(bx2), Math.floor(by2), 4, 3);
+                        }
                         ctx.restore();
-                        dpPixelRing(ax, ay, 10 + k * 24, kind === 'lava' ? '#fb923c' : '#a3e635', 8, 4, 0.3 + 0.55 * k, 0.7);
-                        dpPixelRing(h.tx, h.ty + 6, 30 + k * 18, '#ffffff', 12, 3, 0.45 + 0.45 * k, 0.8);
                         // 움직일 자리에 밝은 느낌표
                         const blink = Math.floor(now / 90) % 2 === 0;
                         ctx.globalAlpha = blink ? 1 : 0.5;
