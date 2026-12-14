@@ -19929,16 +19929,17 @@
                 if (inBattle && player.hp > 0 && hpRatio <= 0.25 &&
                     (gameMode === 'horde' || gameMode === 'boss_rush' || gameMode === 'adventure')) {
                     const nowMs = performance.now();
-                    const beat = Math.pow(Math.max(0, Math.sin((nowMs / 1450) * Math.PI * 2)), 6);   // 세게-약하게 두근
+                    const beat = Math.pow(Math.max(0, Math.sin((nowMs / 1450) * Math.PI * 2)), 4);   // 세게-약하게 두근
                     const danger = Math.min(1, (0.25 - hpRatio) / 0.25);                             // 25% → 0% 로 갈수록 진하게
-                    const a = (0.15 + 0.20 * danger) * (0.55 + 0.45 * beat);
+                    const a = (0.22 + 0.26 * danger) * (0.62 + 0.38 * beat);
                     const vg = ctx.createRadialGradient(
-                        width * 0.5, height * 0.5, Math.min(width, height) * (0.30 + 0.03 * beat),
-                        width * 0.5, height * 0.5, Math.max(width, height) * 0.72
+                        width * 0.5, height * 0.5, Math.min(width, height) * (0.26 + 0.03 * beat),
+                        width * 0.5, height * 0.5, Math.max(width, height) * 0.70
                     );
                     vg.addColorStop(0, 'rgba(239,68,68,0)');
-                    vg.addColorStop(0.55, `rgba(239,68,68,${(a * 0.35).toFixed(3)})`);
-                    vg.addColorStop(1, `rgba(190,18,60,${a.toFixed(3)})`);
+                    vg.addColorStop(0.55, `rgba(239,68,68,${(a * 0.30).toFixed(3)})`);
+                    vg.addColorStop(0.82, `rgba(214,32,64,${(a * 0.70).toFixed(3)})`);
+                    vg.addColorStop(1, `rgba(180,16,54,${a.toFixed(3)})`);
                     ctx.save();
                     ctx.setTransform(1, 0, 0, 1, 0, 0);
                     ctx.fillStyle = vg;
