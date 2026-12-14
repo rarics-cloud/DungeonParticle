@@ -2269,7 +2269,7 @@
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
         const GAME_BUILD_VERSION = 'v3.3.1';
-        const GAME_BUILD_NUMBER = '20261214.14';
+        const GAME_BUILD_NUMBER = '20261214.15';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -23829,6 +23829,7 @@
                         H.hy = H.ty;
                         // v3.3.0 : 내려찍기 전 허공에 가로 차원문을 연다 (손이 그 안에서 빠져나온다)
                         H.airGate = { t: 0, openDur: 0.46, y: H.ty - 240, x: H.tx };
+                        H.fromAir = true;   // v3.3.1 : 위 문에서 내려온 손 — 회수할 때 바닥 문으로 이어진 팔을 그리지 않는다
                         // v3.3.1 : 위쪽 가로 문이 열리면 손은 그쪽으로 옮겨간 것이므로
                         //           바닥/옆의 세로 차원문은 바로 닫는다 (문 두 개가 동시에 떠 있던 문제)
                         advRiftClose(R);
@@ -24348,7 +24349,8 @@
                 ctx.globalAlpha = 1;
             }
             // 팔 — 문에서 손까지 굵은 보랏빛 그림자 팔 (공중 낙하 때는 그리지 않는다)
-            if (!inAir && H.state !== 'impact') {
+            // v3.3.1 : 위 문에서 내려찍은 손이 회수될 때는 바닥 문이 이미 닫혀 있으므로 팔을 잇지 않는다
+            if (!inAir && H.state !== 'impact' && !(H.fromAir && H.state === 'recoil')) {
                 const ax = H.x, ay = H.y - 46;
                 const steps = 13;
                 for (let i = 0; i <= steps; i++) {
@@ -24384,7 +24386,7 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(-2, -70, 4, 56);
             }
-            ctx.globalAlpha = 1;
+            ctx.globalAlpha = (H.fromAir && H.state === 'recoil') ? Math.max(0, 1 - H.t / 0.4) : 1;   // v3.3.1 : 내려찍은 손은 회수하며 흐려진다
             // 실루엣 — 진한 진홍 외곽 (손등 → 손바닥 → 네 손가락, 손가락 길이는 가운데가 길다)
             ctx.fillStyle = '#4c0519';
             ctx.fillRect(-22, -34, 44, 7);
