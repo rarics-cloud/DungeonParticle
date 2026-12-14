@@ -2057,6 +2057,10 @@
                 <button onclick="openMonsterModal()" id="btn-monster-add" class="hidden px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-fuchsia-700 text-white border border-fuchsia-400 shadow hover:bg-fuchsia-600 transition whitespace-nowrap shrink-0" title="튜토리얼 전용 · 몬스터 추가"><svg class="dp-ico" style="width:14px;height:14px" aria-hidden="true"><use href="#dp-i-monster"/></svg> 몬스터 추가</button>
                 <button onclick="openMenuModal()" id="btn-menu" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-700 text-white border border-slate-400 shadow hover:bg-slate-600 transition flex items-center gap-1 whitespace-nowrap shrink-0" title="게임 메뉴"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-gear"/></svg> 메뉴</button>
             </div>
+            <!-- v3.3.12 : 자유 연습장(9단계) 전용 — 모험 군단 AI(포위·기습) 연습 토글. 기본 OFF -->
+            <button type="button" id="btn-legion-ai" onclick="tutLegionToggle()" aria-pressed="false" class="hidden"
+                title="자유 연습장 · 모험 군단 AI(포위 각도·기습 토큰) 연습 토글"
+                style="font-size:9px;font-weight:900;letter-spacing:0.04em;padding:2px 7px;line-height:1.5;color:#cbd5e1;background:rgba(30,41,59,0.85);border:1px solid rgba(100,116,139,0.85);border-radius:2px;image-rendering:pixelated;white-space:nowrap;cursor:pointer;">군단 AI: OFF</button>
         </div>
     </div>
 
@@ -2450,8 +2454,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.11';
-        const GAME_BUILD_NUMBER = '20261215.1';
+        const GAME_BUILD_VERSION = 'v3.3.12';
+        const GAME_BUILD_NUMBER = '20261215.2';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -6018,6 +6022,8 @@
         let tutHammerMobStun = 0;
         let tutHammerBossStun = 0;
         let tutHammerSandbag = null;
+        // v3.3.12 : 자유 연습장 전용 — 모험 군단 AI(포위·기습) 움직임을 켜 보고 끄는 토글 (기본 OFF)
+        let tutLegionAI = false;
 
         const player = {
             x: WORLD_WIDTH / 2,
@@ -9192,6 +9198,8 @@
             const btnMonsterAdd = document.getElementById('btn-monster-add');
             if (btnMonsterAdd) btnMonsterAdd.classList.toggle('hidden', mode !== 'tutorial');
             if (mode !== 'tutorial') closeMonsterModal(true);
+            // v3.3.12 : 군단 AI 토글도 튜토리얼 자유 연습장 전용 — 다른 모드로 나가면 숨기고 OFF
+            if (mode !== 'tutorial') { tutLegionAI = false; try { updateTutLegionButton(); } catch (e) {} }
             // 현재 모드/난이도 배지
             const modeBadge = document.getElementById('hud-mode-badge');
             if (modeBadge) {
@@ -9321,6 +9329,7 @@
             tutHammerMobStun = 0;
             tutHammerBossStun = 0;
             tutHammerSandbag = null;
+            tutLegionAI = false;   // v3.3.12 : 군단 AI 토글도 처음 상태(OFF)로
             // v3.3.6 : 처음부터 다시 시작하면 안내 배너를 반드시 다시 보여 준다
             try { updateTutorialBoxVisibility(); } catch (e) {}
         }
@@ -9382,7 +9391,43 @@
             if (btn) btn.classList.toggle('hidden', !freePlay);
             const skip = document.getElementById('btn-tut-skip');
             if (skip) skip.style.display = (gameMode === 'tutorial' && tutStep < TUT_FREE_PLAY_STEP) ? '' : 'none';
+            // v3.3.12 : 군단 AI 토글은 자유 연습장에서만 — 수업 중이거나 모드를 벗어나면 OFF로 돌린다
+            if (!freePlay) tutLegionAI = false;
+            try { updateTutLegionButton(); } catch (e) {}
             try { updateTutorialBoxVisibility(); } catch (e) {}
+        }
+
+        // ===== v3.3.12 : 자유 연습장 [군단 AI: OFF / ON] 토글 =====
+        //   수업(1~8단계) 중에는 조작·패턴 학습에 방해되지 않도록 단순 추적만 쓰고,
+        //   자유 연습장에서만 원할 때 켜서 모험 일반 방의 포위·기습 움직임을 시험해 볼 수 있게 한다.
+        function updateTutLegionButton() {
+            const btn = document.getElementById('btn-legion-ai');
+            if (!btn) return;
+            const show = gameMode === 'tutorial' && tutStep >= TUT_FREE_PLAY_STEP;
+            btn.classList.toggle('hidden', !show);
+            btn.textContent = '군단 AI: ' + (tutLegionAI ? 'ON' : 'OFF');
+            btn.setAttribute('aria-pressed', tutLegionAI ? 'true' : 'false');
+            btn.style.color = tutLegionAI ? '#6ee7b7' : '#cbd5e1';
+            btn.style.background = tutLegionAI ? 'rgba(6,78,59,0.92)' : 'rgba(30,41,59,0.85)';
+            btn.style.borderColor = tutLegionAI ? 'rgba(16,185,129,0.9)' : 'rgba(100,116,139,0.85)';
+        }
+        function tutLegionToggle() {
+            if (!(gameMode === 'tutorial' && tutStep >= TUT_FREE_PLAY_STEP)) return;
+            tutLegionAI = !tutLegionAI;
+            if (tutLegionAI) {
+                // 이미 소환된 일반 몹에게도 역할·포위 각도를 배정해 바로 포위 훈련이 되게 한다
+                enemies.forEach(en => {
+                    if (!en || en.isBoss || en.hp <= 0 || en.tutSandbag) return;
+                    if (!en.advRole) en.advRole = ADV_ROLE_BY_TYPE[en.type] || 'swarm';
+                    if (!(en.advFlankAngle >= -Math.PI && en.advFlankAngle <= Math.PI)) en.advFlankAngle = advRandomFlankAngle();
+                });
+                showFullscreenToast('군단 AI ON — 몹이 측후방으로 돌아 포위하고, 급습은 2마리까지만 들어옵니다.');
+                playSound('heavy');
+            } else {
+                showFullscreenToast('군단 AI OFF — 몹이 단순 추적합니다.');
+                playSound('slash');
+            }
+            updateTutLegionButton();
         }
 
         function updateTutorialUI() {
@@ -9766,6 +9811,7 @@
         //   한 방에 1.5배를 꽂던 것을 3연타(총합 동일)로 쪼갠다.
         //   v3.3.9 : 총합 피해 1.5배 → 1.3배로 하향 — 1타 0.26배(20%) · 2타 0.39배(30%) · 3타 0.65배(50%)
         //   시차 0 / 55 / 110ms — 1·2타는 넉백 0이라 적이 밀리지 않고, 3타에만 기존 넉백이 들어간다.
+        //   v3.3.12 : 3연타 전체 경직 0(몹이 굳지 않고 계속 파고든다) · 1·2타 히트스톱 0 · 막타 히트스톱 0.025초
         function rapierThrustCombo(x, y, angle, length, hitLen, halfWidth, baseDmg, finalKnockback, color) {
             const hitMults = [0.26, 0.39, 0.65];
             const delays = [0, 55, 110];
@@ -9802,8 +9848,9 @@
                     spawnThrustEffect(ax, ay, useAngle, length * (0.92 + i * 0.05), color, i > 0);
                     // v3.3.6 : 3연타마다 자기 차례의 휘두름음(쉭) — 1·2타 가볍게, 3타 막타는 두껍게
                     playSound('slash', { weapon: 'rapier', comboIdx: i });
-                    // v3.3.11 : 1·2타는 경직 0(몹이 계속 반격·접근), 막타만 기본의 25%로 아주 짧게
-                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0, { weapon: 'rapier', comboIdx: i, staggerMult: i === last ? 0.25 : 0 });
+                    // v3.3.12 : 1·2·3타 모두 경직 0 (몹이 얼거나 밀리지 않고 뚫고 들어온다)
+                    //   1·2타는 히트스톱도 0 — 세계가 매 타 멈춰 몹이 얼어붙은 듯 보이던 원인을 없앤다. 막타만 0.025초
+                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0, { weapon: 'rapier', comboIdx: i, staggerMult: 0, hitStopMult: i === last ? 0.5 : 0 });
                     if (i === last) screenShake = Math.max(screenShake, 3);
                 };
                 if (delay > 0) setTimeout(fire, delay);
@@ -9817,9 +9864,11 @@
             let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
             // v2.9.0 : 광전사 대검 3.25배(0.28 → 약 0.91초)
             // v3.3.11 : 전투 해머 3.8배 → 4.6배(0.28 → 약 1.29초) — 대검(0.91초)과 체감 차이가 확실한 묵직한 한 방
+            // v3.3.12 : 레이피어 1.45배(0.28 → 약 0.406초) — 3연타(0.11초) 뒤 몹이 접근할 틈을 남긴다
             const wk = equipWeaponKey();
             if (wk === 'greatsword') atkCd *= 3.25;
             if (wk === 'war_hammer') atkCd *= 4.6;
+            if (wk === 'rapier') atkCd *= 1.45;
             return Math.max(0.10, atkCd);
         }
 
@@ -10028,7 +10077,8 @@
                 } else if (weaponKey === 'rapier') {
                     // v3.0.5 : 휘두름(부채꼴 slashEffects)을 완전히 걷어냈다 — 대시 공격도 순수 직선 다중 침 찌르기만 남긴다.
                     //          피해는 3연타(합 1.3배)로 나뉘고, 1·2타는 넉백 0이라 밀리지 않고 3타까지 그 자리에서 맞는다.
-                    rapierThrustCombo(player.x, player.y, player.swingAngle, 132, 128, 18, dmg, 250, '#34d399');
+                    // v3.3.12 : 막타 넉백 250 → 120 (몹이 멀리 밀려나 접근하지 못하던 것 완화)
+                    rapierThrustCombo(player.x, player.y, player.swingAngle, 132, 128, 18, dmg, 120, '#34d399');
                     shockwaves.push({ x: startX, y: startY, r: 8, maxR: 58, color: '#34d399', life: 0.2, maxLife: 0.2 });
                     spawnParticles(player.x + Math.cos(player.swingAngle) * 58, player.y + Math.sin(player.swingAngle) * 58, '#34d399', 16, 210);
                     spawnParticles(player.x + Math.cos(player.swingAngle) * 108, player.y + Math.sin(player.swingAngle) * 108, '#d1fae5', 10, 150);
@@ -10084,8 +10134,9 @@
                     dmg, knockback: 320, power: 7
                 });
             } else if (weaponKey === 'rapier') {
-                // v3.3.9 : 3연타 합계 1.3배(0.26/0.39/0.65). 1·2타 넉백 0 → 3타에만 기존 넉백(140)이 들어간다.
-                rapierThrustCombo(player.x, player.y, player.swingAngle, 116, 110, 17, dmg, 140, fx.color);
+                // v3.3.9 : 3연타 합계 1.3배(0.26/0.39/0.65). 1·2타 넉백 0 → 3타에만 넉백이 들어간다.
+                // v3.3.12 : 3타 넉백 140 → 75 (밀려나지 않고 붙어서 압박하게)
+                rapierThrustCombo(player.x, player.y, player.swingAngle, 116, 110, 17, dmg, 75, fx.color);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 40, player.y + Math.sin(player.swingAngle) * 40, fx.color, 12, 190);
                 spawnParticles(player.x + Math.cos(player.swingAngle) * 96, player.y + Math.sin(player.swingAngle) * 96, fx.glow, 8, 120);
             } else if (weaponKey === 'greatsword') {
@@ -10366,7 +10417,12 @@
             const hitWallAny = damageIceWallsInArc(ox, oy, length, angle, 0.6, damage, { isSkill: false });
             const hitStatueAny = advDamageStatuesInRect(ox, oy, angle, length, halfWidth, damage);
             if (hitAny || hitWallAny || hitStatueAny) {
-                hitStop = 0.05;
+                // v3.3.12 : 타격별 히트스톱 배율 — 레이피어 3연타처럼 짧은 간격으로 여러 번 때리는 공격이
+                //   매 타마다 세계를 0.05초씩 멈춰 몹이 얼어붙은 듯 보이지 않도록, 공격 쪽에서 0~1 배율을 넘긴다.
+                //   (hitStopMult 0 또는 noHitStop 이면 히트스톱 없음, 다른 타격이 걸어 둔 더 긴 히트스톱은 줄이지 않는다)
+                const hsMult = (opts && typeof opts.hitStopMult === 'number') ? Math.max(0, opts.hitStopMult) : 1;
+                const hsSec = (opts && opts.noHitStop) ? 0 : 0.05 * hsMult;
+                if (hsSec > 0) hitStop = Math.max(hitStop, hsSec);
                 screenShake = Math.max(screenShake, 4);
                 // v3.3.6 : 무기별 타격음 (레이피어 3연타는 타수별로 다르게)
                 playSound('hit', (opts && opts.weapon) ? opts : { weapon: equipWeaponKey() });
@@ -15558,7 +15614,7 @@
             // v3.3.11 : 모험모드 군단 문맥 — 프레임당 한 번만 계산한다 (몹 수 × 몹 수 반복 방지)
             //   pf = 플레이어가 보는 방향(정면) · vanguardPressure = 전위 탱커가 190px 안에서 정면 압박 중인가
             let advLegionCtx = null;
-            if (gameMode === 'adventure' && advRun && !(ADV_STAGES[advRun.stageId] && ADV_STAGES[advRun.stageId].rooms[advRun.room] && ADV_STAGES[advRun.stageId].rooms[advRun.room].bosses)) {
+            if (advLegionActive()) {
                 const pf = Math.atan2(player.facingY || 0, player.facingX || 1);
                 let pressure = false;
                 for (let k = 0; k < enemies.length; k++) {
@@ -21025,7 +21081,7 @@
             heart:  { melee: ['merman', 'merman', 'merman', 'electric_anemone'], ranged: ['electric_anemone', 'mage', 'electric_anemone'], fill: 'slime' },
             abyss:  { melee: ['wraith_armor', 'wraith_armor', 'wraith_armor', 'gargoyle', 'banshee', 'banshee'], ranged: ['mage', 'mage', 'banshee'], fill: 'banshee' }
         };
-        const ADV_MELEE_TYPES = { slime: 1, goblin: 1, orc: 1, spider: 1, harpy: 1, fire_giant: 1, mummy: 1, minotaur: 1, wraith: 1, banshee: 1, merman: 1, electric_anemone: 1, gargoyle: 1, wraith_armor: 1 };
+        const ADV_MELEE_TYPES = { slime: 1, goblin: 1, orc: 1, spider: 1, harpy: 1, fire_giant: 1, mummy: 1, minotaur: 1, wraith: 1, banshee: 1, merman: 1, electric_anemone: 1, gargoyle: 1, wraith_armor: 1, viper: 1 };   // v3.3.12 : 독사(viper)도 붙어서 무는 근거리다
 
         // ===== v3.3.11 : 모험모드 몬스터 군단 · 역할별 AI =====
         //   swarm(단순 떼거리) · vanguard(전위 탱커/브루저) · flank(측후방 유격·기습) · support(원거리/지원)
@@ -21039,6 +21095,20 @@
         function advRoleOf(en) {
             if (!en) return 'swarm';
             return en.advRole || ADV_ROLE_BY_TYPE[en.type] || 'swarm';
+        }
+        // v3.3.12 : 군단 AI(포위 각도·기습 토큰·전위 오라)를 켜도 되는 상황인가
+        //   · 모험: 보스방이 아닌 일반 방 (기존과 동일)
+        //   · 튜토리얼: 수업 1~8단계는 OFF(단순 추적) — 자유 연습장에서 [군단 AI] 토글로만 ON
+        //   · 호드·보스 러시: 쓰지 않는다
+        function advLegionActive() {
+            if (gameMode === 'adventure') {
+                if (!advRun) return false;
+                const st = ADV_STAGES[advRun.stageId];
+                if (st && st.rooms[advRun.room] && st.rooms[advRun.room].bosses) return false;
+                return true;
+            }
+            if (gameMode === 'tutorial') return !!tutLegionAI && tutStep >= TUT_FREE_PLAY_STEP;
+            return false;
         }
         // 유격형이 돌아 들어갈 각도 — 파티용이 아니라 '플레이어 정면 기준' 각도다.
         //   좌 +75~+120° · 우 -75~-120° · 후방 ±145~±175°
@@ -21061,7 +21131,7 @@
         // 방 전체에서 급습·돌진은 동시에 2마리까지만 — 나머지는 고리에서 차례를 기다린다
         //   retry: 토큰을 못 받았을 때 그 몹의 패턴 쿨타임을 잠시 미뤄 두는 콜백 (엇박자)
         function advRequestAmbush(en, retry) {
-            if (gameMode !== 'adventure') return true;   // 다른 모드는 기존 그대로
+            if (!advLegionActive()) return true;   // 군단 AI가 꺼진 모드·단계는 기존 그대로(토큰 제한 없음)
             const now = performance.now();
             if ((en.advAmbushUntil || 0) > now) { en.advAmbushUntil = now + 1600; return true; }   // 이미 토큰 보유
             let busy = 0;
@@ -21114,10 +21184,13 @@
             const pool = ADV_MOB_POOLS[regionId] || ADV_MOB_POOLS.forest;
             const legion = ADV_LEGION_POOLS[regionId] || ADV_LEGION_POOLS.forest;
             // v3.3.0 : 4+1 구조 — 일반 방은 방당 1웨이브, 마릿수는 방 번호로 정한다
-            //   1방 4~5 · 2방 6~7 · 3방 7~8 · 4방 8~9 (보스 전초전으로 갈수록 두꺼워진다)
-            const band = [[4, 5], [6, 7], [7, 8], [8, 9]][Math.max(0, Math.min(3, roomIdx))];
-            const count = band[0] + (Math.random() < 0.5 ? 0 : band[1] - band[0]);
-            // v3.3.11 : 3박자 군단 편성 — 1방 4~5 = 전위 1 + 유격 2 + 원거리 1~2 / 4방 8~9 = 전위 2~3 + 유격 3~4 + 원거리 2~3
+            //   v3.3.12 : 1방 6~7 · 2방 8~9 · 3방 9~10 · 4방 11~12 (보스 전초전으로 갈수록 두꺼워진다)
+            const band = [[6, 7], [8, 9], [9, 10], [11, 12]][Math.max(0, Math.min(3, roomIdx))];
+            let count = band[0] + (Math.random() < 0.5 ? 0 : band[1] - band[0]);
+            // v3.3.12 : 시공던전 4섬맵은 섬당 2~3마리씩 — 1~2방 10마리 · 3~4방 12마리로 고정해
+            //   4개 섬에 고르게 흩어지고 어느 섬도 링 비지 않게 한다
+            if (shape === 'islands') count = roomIdx <= 1 ? 10 : 12;
+            // v3.3.11 : 3박자 군단 편성 — 1방 6~7 = 전위 2 + 유격 3 + 원거리 2 / 4방 11~12 = 전위 3 + 유격 5~6 + 원거리 3
             let vang = Math.max(1, Math.min(3, Math.round(count * 0.28)));
             let supp = Math.max(1, Math.min(3, Math.round(count * 0.27)));
             if (count >= 8 && Math.random() < 0.5) supp = Math.min(3, supp + 1);
@@ -21137,8 +21210,11 @@
                 if (giants > 2) out[i] = Math.random() < 0.5 ? 'orc' : 'goblin';
             }
             // 근거리(전위·유격)가 전체의 절반 미만이면 기본 몹으로 채운다
+            // v3.3.12 : 근거리 보충은 방 마릿수 상한(1~4방 7·9·10·12, 섬맵은 정해진 10·12)을 넘지 않는 선에서만 한다
+            const sizeCap = Math.max(count, shape === 'islands' ? count : band[1]);
             const meleeN = out.filter((t, i) => roles[i] !== 'support' && ADV_MELEE_TYPES[t]).length;
-            for (let i = 0; i < Math.ceil(count * 0.5) - meleeN; i++) { out.push(i % 2 === 0 ? 'slime' : (pool.fill || 'goblin')); roles.push('flank'); }
+            const padWant = Math.min(Math.max(0, Math.ceil(count * 0.5) - meleeN), Math.max(0, sizeCap - out.length));
+            for (let i = 0; i < padWant; i++) { out.push(i % 2 === 0 ? 'slime' : (pool.fill || 'goblin')); roles.push('flank'); }
             // 배열 순서를 섞되 역할 표시는 함께 움직인다
             for (let i = out.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
@@ -22081,15 +22157,24 @@
             }
             try { playSound('magic'); } catch (e) {}
         }
-        function advPickIslandSpot(isl, pad) {
+        function advPickIslandSpot(isl, pad, avoid) {
             const p = pad || 74;
+            const tooClose = (x, y) => {
+                if (!avoid || !avoid.length) return false;
+                for (let i = 0; i < avoid.length; i++) {
+                    if (Math.hypot(x - avoid[i].x, y - avoid[i].y) < 62) return true;
+                }
+                return false;
+            };
+            let fallback = null;
             for (let k = 0; k < 40; k++) {
                 const x = isl.x1 + p + Math.random() * Math.max(1, (isl.x2 - isl.x1) - p * 2);
                 const y = isl.y1 + p + Math.random() * Math.max(1, (isl.y2 - isl.y1) - p * 2);
                 if (Math.hypot(x - player.x, y - player.y) < 210) continue;
+                if (tooClose(x, y)) { if (!fallback) fallback = { x: x, y: y }; continue; }
                 return { x: x, y: y };
             }
-            return { x: isl.cx, y: isl.cy };
+            return fallback || { x: isl.cx, y: isl.cy };
         }
 
         // ----- 방 셸(바닥 + 외벽) 1회 베이킹 -----
@@ -22559,14 +22644,18 @@
             updateHUD();
         }
 
-        // v2.2.2 : 모험 모드 — 티어 배율 + 플레이어 레벨 비례 스케일링 (일반 몹 Lv.25 / 보스 Lv.40 상한)
-        // 레벨당 체력 +7% · 공격력 +3% · 이동속도 +1.5%
+        // v2.2.2 : 모험 모드 — 티어 배율 + 플레이어 레벨 비례 스케일링 (일반 몹 Lv.35 / 보스 Lv.40 상한)
+        //   레벨당 체력 +10%(일반 몹, v3.3.12) · 공격력 +3% · 이동속도 +1.5%
+        // v3.3.12 : 모험 일반 몹은 기본 체력도 ×1.6 — Lv.1에서도 스킬·평타 한두 대에 펑펑 터지지 않고
+        //   전위·유격 포위 압박이 살아나게 한다. 보스 배율과 호드·보스 러시는 그대로(이 함수는 모험 전용).
         function advScaleEnemy(en, extra) {
             const t = advRun ? advRun.tier : 0;
             // v2.6.0 : 모험 보스는 캐릭터 레벨 +3 기준으로 계산하고 체력 ×1.4 (Lv.40 상한 유지)
             const effLv = en.isBoss ? ((player.lv || 1) + 3) : (player.lv || 1);
-            const lvSteps = Math.max(0, Math.min(effLv, en.isBoss ? 40 : 25) - 1);
-            const hpMul = (1 + t * 0.18 + lvSteps * 0.07) * (extra || 1) * (en.isBoss ? 1.4 : 1);
+            const lvSteps = Math.max(0, Math.min(effLv, en.isBoss ? 40 : 35) - 1);
+            const hpMul = en.isBoss
+                ? (1 + t * 0.18 + lvSteps * 0.07) * (extra || 1) * 1.4
+                : (1.6 + t * 0.25 + lvSteps * 0.10) * (extra || 1);
             const dmgMul = 1 + t * 0.08 + lvSteps * 0.03;
             en.maxHp = Math.max(1, Math.round(en.maxHp * hpMul));
             en.hp = en.maxHp;
@@ -22586,6 +22675,35 @@
             }
             return advRoomPoint(WORLD_WIDTH * (Math.random() < 0.5 ? 0.3 : 0.7), WORLD_HEIGHT * 0.28, 70);
         }
+        // v3.3.12 : 섬맵(시공던전) 한 방의 몹을 4개 섬에 2~3마리씩 나누는 계획.
+        //   섬마다 '전위 1 + 유격/지원' 소조가 되도록 역할 풀에서 돌아가며 한 마리씩 배정한다.
+        //   → 한 섬에 원거리만 몰리거나, 섬이 텅 비어 각개격파되는 일을 막는다.
+        function advIslandSquads(types, roles, islCount) {
+            const roleOf = i => (roles && roles[i]) || 'flank';
+            const pools = { front: [], flank: [], support: [] };
+            types.forEach((t, i) => {
+                const r = roleOf(i);
+                (pools[r] || pools.flank).push(i);
+            });
+            const plan = [];
+            for (let k = 0; k < islCount; k++) plan.push([]);
+            for (let n = 0; n < types.length; n++) {
+                const k = n % islCount;              // 섬을 돌아가며 채운다 — 10마리면 3·3·2·2
+                const own = plan[k];
+                const hasFront = own.some(i => roleOf(i) === 'front');
+                const order = hasFront ? ['flank', 'support', 'front'] : ['front', 'flank', 'support'];
+                let picked = null;
+                for (const want of order) {
+                    if (pools[want].length) { picked = pools[want].shift(); break; }
+                }
+                if (picked !== null) own.push(picked);
+            }
+            // 혹시 역할 분류에 없는 타입이 남았다면 마지막 섬에 붙인다
+            Object.keys(pools).forEach(r => {
+                while (pools[r].length) plan[islCount - 1].push(pools[r].shift());
+            });
+            return plan;
+        }
         function advSpawnWave(st, types) {
             const room = st.rooms[advRun.room];
             const roles = (types && types.advRoles) || null;
@@ -22600,19 +22718,25 @@
             };
             if (advIslands) {
                 // v3.1.0 : 한 방의 몹을 4개 섬에 고르게 나눠 배치 — 플레이어가 섬을 돌며 싸우게 된다
+                // v3.3.12 : 섬마다 전위 + 유격/지원 소조를 배정하고, 같은 섬에 2~3마리씩 묶어 놓는다
                 const isls = advIslands.islands;
-                types.forEach((t, i) => {
-                    const target = isls[(i + advRun.waveIdx * 2 + advRun.room) % isls.length];
-                    const p = advPickIslandSpot(target, 78);
-                    spawnEnemy(t, p.x, p.y);
-                    const en = enemies[enemies.length - 1];
-                    if (en) {
-                        en.island = target.idx;
-                        applyRole(en, i);
-                        advScaleEnemy(en, 1);
-                    }
-                    spawnParticles(p.x, p.y, st.color, 8, 110);
-                });
+                const plan = advIslandSquads(types, roles, isls.length);
+                const placed = [];
+                for (let k = 0; k < isls.length; k++) {
+                    const target = isls[(k + advRun.room) % isls.length];
+                    plan[k].forEach(i => {
+                        const p = advPickIslandSpot(target, 78, placed);
+                        placed.push(p);
+                        spawnEnemy(types[i], p.x, p.y);
+                        const en = enemies[enemies.length - 1];
+                        if (en) {
+                            en.island = target.idx;
+                            applyRole(en, i);
+                            advScaleEnemy(en, 1);
+                        }
+                        spawnParticles(p.x, p.y, st.color, 8, 110);
+                    });
+                }
             } else {
                 types.forEach((t, i) => {
                     // v3.3.11 : 전위는 플레이어 정면, 유격은 배정된 측후방, 지원은 뒤편 멀리서 시작한다
