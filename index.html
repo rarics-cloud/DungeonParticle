@@ -2270,8 +2270,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.3';
-        const GAME_BUILD_NUMBER = '20261214.17';
+        const GAME_BUILD_VERSION = 'v3.3.4';
+        const GAME_BUILD_NUMBER = '20261214.18';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -5765,7 +5765,7 @@
             justDodgeCd: 0,
             justDodgeBuffTimer: 0,
             justDodgeFlash: 0,
-            lastDashStaminaCost: 30
+            lastDashStaminaCost: 20
         };
 
         const SKILL_TREES = {
@@ -8308,7 +8308,7 @@
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
                 hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0, tentGrabTimer: 0,
                 poisonTimer: 0, poisonTickTimer: 0, burnTimer: 0, burnTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, comboBuffTimer: 0,
-                justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 30,
+                justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 20,
                 frozen: false, moveInputX: 0, moveInputY: 0
             });
             resetCombo(); // v2.1 : 판이 바뀌면 콤보도 0부터
@@ -8767,7 +8767,8 @@
                 addFloatingText(player.x, player.y - 32, '🧻 붕대에 묶여 이동 불가!', '#fde68a');
                 return;
             }
-            const dashCost = Math.round(30 * (windElixirTimer > 0 ? 0.5 : 1));
+            // v3.3.4 : 회피 20 (바람 비약 0.5배) — 회피→공격→회피 치고 빠지기가 막히지 않게
+            const dashCost = Math.round(20 * (windElixirTimer > 0 ? 0.5 : 1));
             if (player.stamina < dashCost) {
                 addFloatingText(player.x, player.y - 30, '지구력 부족!', '#a3e635');
                 return;
@@ -8775,7 +8776,7 @@
             player.stamina -= dashCost;
             player.lastDashStaminaCost = dashCost; // v2.7.0 : 저스트 회피 시 실제 소모량을 전부(100%) 돌려준다
             player.justDodgeWindow = 0.22;          // v2.1 : 이 짧은 창 안에 공격을 흘리면 저스트 회피
-            player.staminaRegenDelay = 0.45;
+            player.staminaRegenDelay = 0.22;        // v3.3.4 : 0.45 → 0.22 (회복 대기 단축)
             updateHUD();
             player.dashTimer = 0.16;
             player.dashCooldown = 0.28;
@@ -8829,12 +8830,14 @@
         function performBasicAttack() {
             if (isPaused || player.attackCooldown > 0) return;
             if (player.bubbled) return;   // v2.8.0 : 물방울 속에서는 휘두를 수 없다
-            const atkCost = 10;
+            // v3.3.4 : 기본 공격 10 → 5, 공격 후에도 회피와 같은 0.22초 회복 대기를 둔다
+            const atkCost = 5;
             if (player.stamina < atkCost) {
                 addFloatingText(player.x, player.y - 30, '지구력 부족!', '#a3e635');
                 return;
             }
             player.stamina -= atkCost;
+            player.staminaRegenDelay = 0.22;
             updateHUD();
             const c1Lv = SKILL_UPGRADES.combo[0].lv;
             const p1Lv = SKILL_UPGRADES.power[0].lv;
@@ -9340,15 +9343,27 @@
             wraith_armor: { hp: 265, speed: 33, radius: 28, dmg: 21, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
             merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
             electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
-            abyss_lord:   { hp: 680, speed: 30, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
+            abyss_lord:   { hp: 860, speed: 40, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
             chimera:      { hp: 820, speed: 56, radius: 46, dmg: 26, scale: 3.8, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
-            death_knight: { hp: 880, speed: 35, radius: 46, dmg: 28, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
+            death_knight: { hp: 880, speed: 42, radius: 46, dmg: 28, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
             frost_queen:  { hp: 850, speed: 48, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
             hydra:        { hp: 960, speed: 40, radius: 70, dmg: 27, scale: 9.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
-            tentacle:     { hp: 1080, speed: 25, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
+            tentacle:     { hp: 1080, speed: 34, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
             // v2.5.0 : 샐러맨더킹 — 7보스 중 최상위 이동속도(62) · 불꽃 삼지창 4패턴 · 화상
             salamander_king: { hp: 940, speed: 62, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true }
         };
+
+        // ===== v3.3.4 : 모험모드 몬스터별 경험치 =====
+        //   기존 '일반몹 20 고정 / 보스 120 고정'을 체력·위험도 비례 값으로 바꿔
+        //   7지역 1회 풀 루프(일반몹 약 186마리 + 보스 7마리)에서 Lv.23~24에 도달하게 한다.
+        //   지역별 몹 풀 가중치를 반영한 1루프 기대 경험치는 약 9,500 (Lv23 진입 9,266 / Lv24 진입 10,480).
+        const ADV_MOB_EXP = {
+            slime: 38, goblin: 42, mummy: 40,                              // 약한 기본 몹
+            mage: 48, viper: 46, harpy: 48, spider: 51, wraith: 48,         // 중간
+            banshee: 53, merman: 51, electric_anemone: 48,
+            orc: 58, minotaur: 61, gargoyle: 62, fire_giant: 68, wraith_armor: 64  // 단단한 몹
+        };
+        const ADV_BOSS_EXP = 180;   // 모험모드 보스 처치 경험치 (7보스 공통, 기존 120)
 
         function spawnEnemy(type, x, y) {
             const stats = ENEMY_STATS[type];
@@ -11138,7 +11153,7 @@
             const mpBefore = player.mp;
             player.mp = Math.min(player.maxMp, player.mp + 10);
             const mpGot = Math.round(player.mp - mpBefore);
-            const stCost = Math.round(player.lastDashStaminaCost || 30);
+            const stCost = Math.round(player.lastDashStaminaCost || 20);
             const stBefore = player.stamina;
             // v2.7.0 : 저스트 회피 성공 시 소모한 스태미너를 100% 즉시 돌려준다
             player.stamina = Math.min(player.maxStamina, player.stamina + stCost);
@@ -16623,7 +16638,10 @@
                         // 대량 웨이브에서도 40웨이브 전후에 레벨 50에 도달하도록 처치당 경험치를 조정.
                         // v3.0.2 : 비석 소환 몹(망령·밴시)은 경험치 0 — 방 기본 웨이브 몹만 정상 지급
                         if (!en.noReward) {
-                            player.exp += gameMode === 'horde' ? (en.isBoss ? 45 : ((en.isRush || en.isMinion) ? 2.4 : 5.7)) : (en.isBoss ? 120 : 20);
+                            player.exp += gameMode === 'horde'
+                                ? (en.isBoss ? 45 : ((en.isRush || en.isMinion) ? 2.4 : 5.7))
+                                // v3.3.4 : 모험모드는 몹별 경험치 + 보스 180
+                                : (en.isBoss ? ADV_BOSS_EXP : (ADV_MOB_EXP[en.type] || 40));
                         }
                     }
                     let gainedLevels = 0;
@@ -20811,9 +20829,17 @@
                 advRun.state = 'door';
                 advHazDisarm(); // v2.3.0 : 클리어 후에는 함정·기믹이 멈춰 상인·포탈을 안전하게 이용
                 advOpenPortal('next');
-                const heal = Math.round(player.maxHp * 0.35);
+                // v3.3.4 : 방 클리어 회복 35% → 50% (레벨업 외 회복 수단이 없어 4+1 연속 돌파가 버거웠다)
+                const heal = Math.round(player.maxHp * 0.50);
+                const hpBefore = player.hp;
                 player.hp = Math.min(player.maxHp, player.hp + heal);
+                const healedNow = Math.round(player.hp - hpBefore);
                 player.mp = player.maxMp;
+                if (healedNow > 0) {
+                    addFloatingText(player.x, player.y - 52, `+${healedNow} HP`, '#4ade80');
+                    spawnParticles(player.x, player.y - 8, '#4ade80', 14, 120, { gravity: -40, groundY: player.y + 14, bounces: 0 });
+                    spawnParticles(player.x, player.y - 8, '#bbf7d0', 8, 90, { gravity: -30, groundY: player.y + 14, bounces: 0 });
+                }
                 advBanner('ROOM CLEAR!', advIslands ? '지금 섬 중앙에 워프가 열렸다' : (advXMap ? '교차로 중앙에 워프가 열렸다' : '위쪽 포탈로 이동하세요'), st.color);
                 playSound('levelup');
                 spawnParticles(player.x, player.y, '#facc15', 20, 160);
