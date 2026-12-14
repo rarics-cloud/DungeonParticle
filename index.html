@@ -846,6 +846,7 @@
         }
         .theme-name { font-size: 12px; font-weight: 900; }
         .theme-desc { font-size: 9px; color: #cbd5e1; font-weight: 700; margin-top: 1px; }
+        #horde-theme-overlay .pixel-dialog-box { width: min(92vw, 520px); }
         /* 보스 러시 난이도 */
         #boss-difficulty-overlay {
             position: fixed; inset: 0; z-index: 10048; background: rgba(12, 9, 7, .9);
@@ -24189,7 +24190,7 @@
             let grow;
             if (H.state === 'telegraph') grow = Math.min(1, G.t / (G.openDur || 0.46));
             else if (H.state === 'rise' || H.state === 'fall') grow = 1;
-            else if (H.state === 'impact') grow = Math.max(0, 1 - Math.max(0, G.t - 0.62) / 0.34);
+            else if (H.state === 'impact') grow = Math.max(0, 1 - H.t / 0.3);
             else grow = Math.max(0, 1 - G.t / 0.3);
             if (grow <= 0.02) return;
             const rx = Math.max(1.2, 108 * grow);
