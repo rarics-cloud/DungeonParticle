@@ -1191,7 +1191,9 @@
            ===================================================================== */
         #tutorial-box {
             position: fixed;
-            top: 6px;
+            /* v3.3.6 : 상단 HUD(좌측 HP 카드 · 우측 가방/스텟/메뉴 버튼)를 가리지 않도록 배너를 그 아래로 내린다.
+               실제 값은 layoutTutorialBox() 가 화면 크기에 맞춰 계산해 넣는다(여기는 첫 프레임 기본값). */
+            top: 62px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 15;
@@ -1232,7 +1234,7 @@
         /* v3.3.2 : 모험모드는 상단 중앙 상시 박스(지역·ROOM·처치)를 쓰지 않는다 — 보스 HP 바만 남긴다 */
         body.adv-mode #kill-text { display: none !important; }
         @media screen and (max-height: 520px), screen and (max-width: 768px) {
-            #tutorial-box { top: 3px; width: min(96vw, 700px); padding: 5px 9px 6px; }
+            #tutorial-box { top: 46px; width: min(96vw, 700px); padding: 5px 9px 6px; }
             #tutorial-box .tut-head { font-size: 11px; }
             #tutorial-box #tutorial-step-count { font-size: 10px; }
             #tutorial-box #tutorial-step-text { font-size: 13px; line-height: 1.28; margin-top: 2px; }
@@ -2255,6 +2257,7 @@
                 <p class="text-xs text-slate-400 mt-1">레벨업 시 획득한 포인트(5P)로 능력을 강화하세요. <span id="modal-atk-mult" class="text-rose-300 font-bold ml-1">(총 공격력 배율: 100%)</span></p>
             </div>
             <!-- v3.3.5 : 자동 스텟 분배 프리셋 -->
+            <!-- v3.3.6 : 프리셋은 '다음 레벨업부터'만 적용 — 남은 포인트는 [지금 분배] 버튼으로 원할 때만 투자 -->
             <div id="stat-auto-row" class="mb-3 bg-slate-800/70 border border-emerald-800/70 rounded-xl p-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-xs font-black text-emerald-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-stat"/></svg></span>자동 분배</div>
@@ -2266,6 +2269,7 @@
                     </div>
                 </div>
                 <div id="stat-auto-hint" class="text-[10px] text-slate-400 mt-1 leading-snug">직접 +1 / +5 로 분배합니다. (스킬 포인트 SP는 자동 분배하지 않습니다)</div>
+                <button type="button" id="stat-auto-now-btn" onclick="distributeStatPointsNow()" class="hidden mt-1.5 w-full px-2 py-1.5 rounded-lg text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-300">남은 0 P 지금 분배</button>
             </div>
             <div id="stat-list" class="flex flex-col gap-2.5"></div>
         </div>
@@ -2305,8 +2309,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.5';
-        const GAME_BUILD_NUMBER = '20261214.19';
+        const GAME_BUILD_VERSION = 'v3.3.6';
+        const GAME_BUILD_NUMBER = '20261214.20';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2340,6 +2344,9 @@
         }
         window.addEventListener('resize', resizeCanvas);
         if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
+        // v3.3.6 : 화면 크기·회전이 바뀌면 튜토리얼 배너 위치도 다시 잡는다 (상단 HUD 와 겹치지 않게)
+        window.addEventListener('resize', () => { try { layoutTutorialBox(); } catch (e) {} });
+        window.addEventListener('orientationchange', () => { try { layoutTutorialBox(); } catch (e) {} });
         resizeCanvas();
 
         // ==========================================
@@ -2837,6 +2844,91 @@
             return src;
         }
 
+        // ===== v3.3.6 : 무기 6종별 고유 휘두름음 · 타격음 =====
+        //   같은 Web Audio 신스를 쓰되 무기마다 파형·주파수·길이·필터를 다르게 조합해 결을 나눈다.
+        //   playSound('slash'|'hit', { weapon }) 로 부르면 이 함수가 대신 울리고,
+        //   weapon 을 안 넘긴 기본 호출(UI 내비게이션 등)은 기존 소리를 그대로 쓴다.
+        function playWeaponSlashSfx(weapon, now, opts) {
+            const idx = (opts && opts.comboIdx) || 0;
+            if (weapon === 'greatsword') {
+                // 광전사 대검 : 낮게 깔리며 묵직하게 밀고 나가는 부웅-
+                sfxOsc('sawtooth', 150, 44, now, 0.34, 0.16);
+                sfxOsc('sine', 74, 38, now + 0.01, 0.36, 0.20);
+                sfxNoise(now, 0.30, 0.10, 'lowpass', 1100, 260);
+            } else if (weapon === 'rapier') {
+                if (idx < 2) {
+                    // 1·2타 : 가볍고 짧은 고음 쉭!
+                    sfxNoise(now, 0.055, 0.10, 'highpass', 4200, 2600);
+                    sfxOsc('triangle', 1650, 820, now, 0.06, 0.07);
+                } else {
+                    // 3타 막타 : 살짝 더 두껍고 묵직한 찌르기
+                    sfxNoise(now, 0.10, 0.14, 'highpass', 3000, 1200);
+                    sfxOsc('triangle', 1100, 380, now, 0.12, 0.12);
+                    sfxOsc('sine', 320, 150, now + 0.005, 0.14, 0.10);
+                }
+            } else if (weapon === 'wave_sword') {
+                // 파동검 : 청량하게 바람을 가르는 하이패스 스윕
+                sfxNoise(now, 0.20, 0.12, 'highpass', 900, 5600);
+                sfxOsc('sine', 620, 2400, now, 0.20, 0.09);
+                sfxOsc('triangle', 1240, 3200, now + 0.02, 0.16, 0.05);
+            } else if (weapon === 'resonance_sword') {
+                // 공명 마검 : 몽환적인 마력 화음 + 공기 울림
+                sfxOsc('sine', 560, 880, now, 0.26, 0.10);
+                sfxOsc('sine', 840, 1320, now + 0.01, 0.26, 0.07);
+                sfxOsc('triangle', 1120, 1760, now + 0.02, 0.22, 0.05);
+                sfxNoise(now, 0.20, 0.06, 'bandpass', 1600, 3600);
+            } else if (weapon === 'chain_sword') {
+                // 연쇄 번개검 : 날카로운 전기 스파크가 섮인 휘두름
+                sfxNoise(now, 0.14, 0.13, 'highpass', 2600, 5200);
+                sfxOsc('square', 2400, 620, now, 0.12, 0.09);
+                sfxOsc('sawtooth', 3200, 1400, now + 0.03, 0.08, 0.05);
+            } else {
+                // 기본검 : 경쾌하고 날카로운 표준 베기
+                sfxNoise(now, 0.11, 0.13, 'bandpass', 3400, 900);
+                sfxOsc('triangle', 560, 190, now, 0.10, 0.10);
+            }
+        }
+
+        function playWeaponHitSfx(weapon, now, opts) {
+            const idx = (opts && opts.comboIdx) || 0;
+            if (weapon === 'greatsword') {
+                // 광전사 대검 : 낮고 묵직한 쾅!
+                sfxNoise(now, 0.16, 0.20, 'lowpass', 1400, 220);
+                sfxOsc('sine', 96, 40, now, 0.30, 0.28);
+                sfxOsc('square', 160, 52, now + 0.005, 0.16, 0.14);
+            } else if (weapon === 'rapier') {
+                if (idx < 2) {
+                    // 1·2타 : 가볍게 파고드는 퍽
+                    sfxNoise(now, 0.05, 0.14, 'highpass', 3000);
+                    sfxOsc('square', 620, 240, now, 0.05, 0.10);
+                } else {
+                    // 3타 막타 : 조금 더 두껍고 묵직한 찌르기
+                    sfxNoise(now, 0.09, 0.17, 'highpass', 2200, 900);
+                    sfxOsc('square', 420, 130, now, 0.09, 0.14);
+                    sfxOsc('sine', 180, 84, now + 0.004, 0.14, 0.14);
+                }
+            } else if (weapon === 'wave_sword') {
+                // 파동검 : 파동이 퍼지는 에너지 타격
+                sfxNoise(now, 0.12, 0.13, 'bandpass', 2600, 800);
+                sfxOsc('sine', 1400, 360, now, 0.14, 0.12);
+                sfxOsc('triangle', 2200, 900, now + 0.01, 0.08, 0.06);
+            } else if (weapon === 'resonance_sword') {
+                // 공명 마검 : 은은하게 남는 공명 타격
+                sfxOsc('sine', 980, 420, now, 0.26, 0.14);
+                sfxOsc('sine', 1470, 630, now + 0.01, 0.22, 0.08);
+                sfxNoise(now, 0.10, 0.09, 'bandpass', 1800, 700);
+            } else if (weapon === 'chain_sword') {
+                // 연쇄 번개검 : 찌릿한 전기 타격
+                sfxNoise(now, 0.11, 0.16, 'highpass', 3600, 1800);
+                sfxOsc('square', 1900, 260, now, 0.10, 0.12);
+                sfxOsc('sawtooth', 900, 180, now + 0.02, 0.08, 0.07);
+            } else {
+                // 기본검 : 짧고 단단한 표준 타격
+                sfxNoise(now, 0.055, 0.16, 'highpass', 2600, 1600);
+                sfxOsc('square', 320, 110, now, 0.075, 0.14);
+            }
+        }
+
         function playSound(type, opts) {
             if (!soundEnabled) return;
             try {
@@ -2847,6 +2939,14 @@
                 const gain = audioCtx.createGain();
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
+
+                // v3.3.6 : 전투 중 무기 키가 넘어오면 무기별 전용 휘두름·타격음으로 대체한다
+                if ((type === 'slash' || type === 'hit') && opts && opts.weapon) {
+                    osc.disconnect(); gain.disconnect();
+                    if (type === 'slash') playWeaponSlashSfx(opts.weapon, now, opts);
+                    else playWeaponHitSfx(opts.weapon, now, opts);
+                    return;
+                }
 
                 if (type === 'slash') {
                     osc.type = 'triangle';
@@ -8213,7 +8313,8 @@
         }
 
         // ===== v3.3.5 : 자동 스텟 분배 프리셋 =====
-        //   프리셋이 켜져 있으면 레벨업·프리셋 선택 시 남은 스텟 포인트를 비율대로 즉시 투자한다.
+        //   v3.3.6 : 프리셋을 골라도 보유 중인 포인트를 즉시 쓰지 않는다 — 레벨업으로 새로 얻는 포인트만 자동 투자하고,
+        //            남아 있던 포인트는 스텟 창 [남은 N P 지금 분배] 버튼으로 원할 때 한 번에 투자한다.
         //   스킬 포인트(player.sp)는 손대지 않는다 — 스텟만 자동 분배.
         function statAutoPreset() {
             return STAT_AUTO_PRESETS.find(p => p.id === statAutoMode) || STAT_AUTO_PRESETS[0];
@@ -8251,6 +8352,22 @@
             return autoDistributeStatPoints();
         }
 
+        // v3.3.6 : 스텟 창 [남은 N P 지금 분배] — 프리셋 비율로 남은 포인트를 지금 투자한다 (버튼을 누를 때만)
+        function distributeStatPointsNow() {
+            const preset = statAutoPreset();
+            if (!preset || !preset.pattern) return;
+            if (!(player.statPoints > 0)) {
+                showStatNotice('분배할 스텟 포인트가 없습니다.');
+                return;
+            }
+            statAutoCycle = 0;   // 프리셋 비율 처음부터 돌린다
+            const spent = autoDistributeStatPoints();
+            if (spent > 0) {
+                showStatNotice(`${preset.name} 비율로 ${spent}P 지금 분배했습니다.`);
+                try { playSound('magic'); } catch (e) {}
+            }
+        }
+
         function updateStatAutoUI() {
             const row = document.getElementById('stat-auto-row');
             const active = statAutoPreset();
@@ -8269,9 +8386,19 @@
             }
             const hint = document.getElementById('stat-auto-hint');
             if (hint) {
-                hint.textContent = active.pattern
-                    ? `${active.name} 비율(${active.desc})로 남은 포인트를 바로 분배하고, 레벨업 때도 자동 투자합니다. (스킬 포인트 SP는 수동)`
-                    : '직접 +1 / +5 로 분배합니다. (스킬 포인트 SP는 자동 분배하지 않습니다)';
+                if (active.pattern) {
+                    hint.textContent = player.statPoints > 0
+                        ? `다음 레벨업 시 획득 포인트부터 ${active.name} 비율(${active.desc})로 자동 분배됩니다. 남은 ${player.statPoints}P는 아래 [지금 분배] 버튼으로 바로 투자할 수 있어요. (스킬 포인트 SP는 수동)`
+                        : `다음 레벨업 시 획득 포인트부터 ${active.name} 비율(${active.desc})로 자동 분배됩니다. (스킬 포인트 SP는 수동)`;
+                } else {
+                    hint.textContent = '직접 +1 / +5 로 분배합니다. (스킬 포인트 SP는 자동 분배하지 않습니다)';
+                }
+            }
+            const nowBtn = document.getElementById('stat-auto-now-btn');
+            if (nowBtn) {
+                const showNow = !!active.pattern && player.statPoints > 0;
+                nowBtn.classList.toggle('hidden', !showNow);
+                if (showNow) nowBtn.textContent = `남은 ${player.statPoints} P 지금 분배`;
             }
         }
 
@@ -8280,14 +8407,19 @@
             statAutoMode = mode;
             statAutoCycle = 0;
             saveUserSettings();
-            const spent = autoDistributeStatPoints();
+            // v3.3.6 : 프리셋 선택은 '설정'만 바꾼다 — 보유 중인 포인트는 [지금 분배] 버튼을 누를 때만 투자한다
             preserveModalScrollAndFocus(document.getElementById('stat-modal'), () => {
                 try { renderStatModal(); } catch (e) {}
             });
             updateStatAutoUI();
             try { playSound('magic'); } catch (e) {}
-            if (mode !== 'off' && spent === 0) {
-                showStatNotice('남은 스텟 포인트가 없습니다. 다음 레벨업부터 자동 분배됩니다.');
+            const active = statAutoPreset();
+            if (mode === 'off') {
+                showStatNotice('자동 분배를 껐습니다. 직접 +1 / +5 로 분배합니다.');
+            } else if (player.statPoints > 0) {
+                showStatNotice(`${active.name} 프리셋 선택 — 남은 ${player.statPoints}P는 [지금 분배]를 누르면 투자됩니다. 다음 레벨업부터는 자동 분배됩니다.`);
+            } else {
+                showStatNotice(`${active.name} 프리셋 선택 — 다음 레벨업 시 획득 포인트부터 ${active.name} 비율로 자동 분배됩니다.`);
             }
         }
 
@@ -8583,7 +8715,8 @@
             bossRushFloorArrivedTime = 0;
 
             const tutBox = document.getElementById('tutorial-box');
-            if (tutBox) tutBox.style.display = mode === 'tutorial' ? 'block' : 'none';
+            if (tutBox) tutBox.style.display = 'none';   // v3.3.6 : 모드·단계에 맞춰 updateTutorialBoxVisibility() 가 다시 결정한다
+            try { updateTutorialBoxVisibility(); } catch (e) {}
             // v3.2.0 : 튜토리얼 배너가 켜지면 상단 중앙 처지 수 표시는 가린다 (배너와 겹지지 않게)
             try { document.body.classList.toggle('tut-mode', mode === 'tutorial'); } catch (e) {}
             // v3.3.2 : 모험모드에서는 상단 중앙 상시 박스를 표시하지 않는다
@@ -8717,6 +8850,37 @@
             tutTrainer = null;
             tutMage = null;
             tutStepOneSpawned = false;
+            // v3.3.6 : 처음부터 다시 시작하면 안내 배너를 반드시 다시 보여 준다
+            try { updateTutorialBoxVisibility(); } catch (e) {}
+        }
+
+        // ===== v3.3.6 : 튜토리얼 배너 위치·표시 =====
+        //   배너는 화면 상단 중앙에 넓게 깔리므로, 배너와 가로로 겹치는 상단 HUD(좌측 상태 카드 ·
+        //   우측 가방/스텟/스킬트리/메뉴 버튼)의 아래쪽 끝 바로 밑으로 top 을 내린다.
+        //   겹칠 일이 없으면 기본 위치(PC 62px / 작은 화면 46px)를 쓴다. 화면 크기·회전이 바뀌면 다시 계산.
+        function layoutTutorialBox() {
+            const el = document.getElementById('tutorial-box');
+            if (!el || el.style.display === 'none') return;
+            let compact = false;
+            try { compact = window.matchMedia('(max-height: 520px), (max-width: 768px)').matches; } catch (e) {}
+            let top = compact ? 46 : 62;
+            const box = el.getBoundingClientRect();
+            [document.getElementById('status-card'), document.getElementById('hud-right-controls')].forEach(node => {
+                if (!node) return;
+                const r = node.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) return;
+                if (box.left < r.right && r.left < box.right) top = Math.max(top, Math.round(r.bottom) + 6);
+            });
+            el.style.top = top + 'px';
+        }
+
+        // 8단계(자유 연습장)에서는 안내 배너를 아예 숨긴다 — 자유 연습장 오픈 토스트만 남긴다.
+        function updateTutorialBoxVisibility() {
+            const el = document.getElementById('tutorial-box');
+            if (!el) return;
+            const show = gameMode === 'tutorial' && tutStep < TUT_FREE_PLAY_STEP;
+            el.style.display = show ? 'block' : 'none';
+            if (show) layoutTutorialBox();
         }
 
         function updateTutorialFreePlayUI() {
@@ -8725,6 +8889,7 @@
             if (btn) btn.classList.toggle('hidden', !freePlay);
             const skip = document.getElementById('btn-tut-skip');
             if (skip) skip.style.display = (gameMode === 'tutorial' && tutStep < TUT_FREE_PLAY_STEP) ? '' : 'none';
+            try { updateTutorialBoxVisibility(); } catch (e) {}
         }
 
         function updateTutorialUI() {
@@ -9079,7 +9244,9 @@
                     const ax = player.x, ay = player.y;
                     const hitDmg = Math.max(1, Math.round(baseDmg * hitMults[i]));
                     spawnThrustEffect(ax, ay, useAngle, length * (0.92 + i * 0.05), color, i > 0);
-                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0);
+                    // v3.3.6 : 3연타마다 자기 차례의 휘두름음(쉭) — 1·2타 가볍게, 3타 막타는 두껍게
+                    playSound('slash', { weapon: 'rapier', comboIdx: i });
+                    hitEnemiesInRect(ax, ay, useAngle, hitLen, halfWidth, hitDmg, i === last ? finalKnockback : 0, { weapon: 'rapier', comboIdx: i });
                     if (i === last) screenShake = Math.max(screenShake, 3);
                 };
                 if (delay > 0) setTimeout(fire, delay);
@@ -9130,7 +9297,8 @@
             if (weaponKey === 'greatsword') atkCd *= 3.25;
             player.attackCooldown = Math.max(0.10, atkCd);
             player.swingAngle = Math.atan2(player.facingY, player.facingX);
-            playSound('slash');
+            // v3.3.6 : 무기별 휘두름음 (레이피어는 rapierThrustCombo 가 3연타마다 직접 울린다)
+            if (weaponKey !== 'rapier') playSound('slash', { weapon: weaponKey });
 
             const strMult = 1 + player.stats.str * 0.05;
             const comboMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
@@ -9440,13 +9608,13 @@
 
                 hitStop = 0.055;
                 screenShake = Math.max(screenShake, 5);
-                playSound('hit');
+                playSound('hit', { weapon: equipWeaponKey() });   // v3.3.6 : 무기별 타격음
                 triggerVibration(20);
             }
         }
 
         // v1.9 : 레이피어용 직선 관통 판정 — 좁은 폭으로 길게 찔러 뒷줄까지 맞춘다
-        function hitEnemiesInRect(ox, oy, angle, length, halfWidth, damage, knockback) {
+        function hitEnemiesInRect(ox, oy, angle, length, halfWidth, damage, knockback, opts) {
             if (merchant && !merchantShopOpen && performance.now() >= merchantShopGuardUntil) {
                 if (Math.hypot(merchant.x - ox, merchant.y - oy) <= length + 28) {
                     openMerchantShop();
@@ -9472,7 +9640,8 @@
             if (hitAny || hitWallAny || hitStatueAny) {
                 hitStop = 0.05;
                 screenShake = Math.max(screenShake, 4);
-                playSound('hit');
+                // v3.3.6 : 무기별 타격음 (레이피어 3연타는 타수별로 다르게)
+                playSound('hit', (opts && opts.weapon) ? opts : { weapon: equipWeaponKey() });
                 triggerVibration(18);
             }
         }
