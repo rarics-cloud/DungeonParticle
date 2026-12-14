@@ -2088,8 +2088,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.0.6';
-        const GAME_BUILD_NUMBER = '20261214.7';
+        const GAME_BUILD_VERSION = 'v3.1.0';
+        const GAME_BUILD_NUMBER = '20261214.8';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2803,7 +2803,11 @@
             '<': '#d6d3d1', // 밴시 창백한 회색 피부
             '>': '#3f3f46', // 밴시 잿빛 긴 머리카락
             '/': '#ece9e6', // 밴시 찢어진 소복 드레스
-            '_': '#8e8781'  // 밴시 드레스 그림자/찢긴 자락
+            '_': '#8e8781', // 밴시 드레스 그림자/찢긴 자락
+            // v3.1.0 시공던전 신규몹 '망령 갑옷' — 속이 빈 판금. 불꽃은 기존 L·2·W 키를 그대로 쓴다
+            '|': '#151221', // 망령 갑옷 판금 외곽선/어두운 철
+            '\\': '#37304f', // 망령 갑옷 판금 중간톤
+            '"': '#6d658c'  // 망령 갑옷 판금 하이라이트
         };
 
         // ===== v3.0.6 : 주인공 도트 리뉴얼 (10×12) =====
@@ -3141,6 +3145,27 @@
                 '..//_//_//..',
                 '..._/.._/...',
                 '...._.._....'
+            ],
+            // v3.1.0 시공던전 전용 신규 일반몹 — 망령 갑옷(속이 빈 판금 전사)
+            //  큼직한 투구(이마·뺨 테두리) + 떠 있는 어깨판 + 가슴 이음매로 새어 나오는 보랏빛 불꽃,
+            //  다리 대신 아래로 흘러내리며 사라지는 망령 불꽃 자락 — 갑옷이 비어 있다는 느낌을 준다 (16×16)
+            wraith_armor: [
+                '....||||||||....',
+                '...|""""""""|...',
+                '...|"||||||"|...',
+                '...|"|2||2|"|...',
+                '...|"||||||"|...',
+                '...|""""""""|...',
+                '.|""|""LL""|""|.',
+                '.|""|""11""|""|.',
+                '.|"||""WW""||"|.',
+                '..|"|""22""|"|..',
+                '..|"|""LL""|"|..',
+                '...||""LL""||...',
+                '...|""L22L""|...',
+                '....|"2LL2"|....',
+                '.....L2112L.....',
+                '......2LL2......'
             ],
             // v2.9.0 : 20×20 리뉴얼 — 풍성한 갈기 사자 얼굴·앞발 + 등에 펼친 박쥐 날개 + 뒤로 뻗은 초록 독사 꼬리
             chimera: [
@@ -6980,6 +7005,7 @@
             { type: 'spider',     name: '독거미',        cat: 'normal', tag: '독 / 도트 피해',    trait: '물리면 독이 오른다' },
             { type: 'wraith',     name: '망령',          cat: 'normal', tag: '저주',              trait: '저주로 공격력을 깎는다' },
             { type: 'banshee',    name: '밴시',          cat: 'normal', tag: '빠름 / 은신',        trait: '투명 급습, 근접하면 드러남' },
+            { type: 'wraith_armor', name: '망령 갑옷',    cat: 'normal', tag: '탱커 / 파편',      trait: '부서지면 안에서 망령이 나온다' },
             { type: 'minotaur',   name: '미노타우루스',  cat: 'normal', tag: '도끼 / 부메랑',     trait: '부메랑 도끼를 던진다' },
             { type: 'mummy',      name: '미라',          cat: 'normal', tag: '속박',              trait: '붕대를 쏘아 묶는다' },
             { type: 'viper',      name: '독사',          cat: 'normal', tag: '독침 / 중독',       trait: '사행하며 독침을 쏜다' },
@@ -7449,7 +7475,7 @@
             const x = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x + Math.cos(angle) * dist));
             const y = Math.max(40, Math.min(WORLD_HEIGHT - 40, player.y + Math.sin(angle) * dist));
             spawnEnemy(type, x, y);
-            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
+            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', wraith_armor: '망령 갑옷', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클' };
             addFloatingText(player.x, player.y - 45, `${names[type]} 소환!`, '#facc15');
             playSound('magic');
         }
@@ -7821,7 +7847,7 @@
                 if (gameMode === 'boss_rush' && (bossRushFloor > 1 || killCount > 0)) recordBossRushScore();
             }
             pendingModeRecordSkip = false;
-            if (mode !== 'adventure') advRun = null;
+            if (mode !== 'adventure') { advRun = null; advIslands = null; advXMap = null; }
             advHazClear();
             bossRushSparks = [];
             gameMode = mode;
@@ -8750,6 +8776,8 @@
             mummy:      { hp: 85,  speed: 24, radius: 18, dmg: 5,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
             viper:      { hp: 78,  speed: 56, radius: 18, dmg: 11, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
             gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
+            // v3.1.0 : 망령 갑옷 — 시공던전 전용 탱커. 느리지만 몹시 단단하고, 부서지면 속에서 망령이 나온다
+            wraith_armor: { hp: 265, speed: 33, radius: 28, dmg: 21, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
             merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
             electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
             abyss_lord:   { hp: 680, speed: 30, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
@@ -8785,6 +8813,16 @@
                 isMummy: !!stats.isMummy,
                 isViper: !!stats.isViper,
                 isGargoyle: !!stats.isGargoyle,
+                // v3.1.0 : 망령 갑옷 상태 — 전조 반짝 후 짧은 돌진 / 묵직한 내려찌기
+                isWraithArmor: !!stats.isWraithArmor,
+                waState: 'idle',
+                waTimer: 0,
+                waCd: 2.2 + Math.random() * 1.4,
+                waAngle: 0,
+                waHit: false,
+                waGlow: Math.random() * 6.28,
+                // v3.1.0 : 시공던전 섬 어그로 — 어느 섬에 속했는지 (섬 맵이 아니면 null)
+                island: null,
                 slitherPhase: Math.random() * Math.PI * 2,
                 slitherDir: Math.random() < 0.5 ? 1 : -1,
                 stingerCd: 1.4 + Math.random() * 0.9,
@@ -12007,8 +12045,16 @@
             if (!force && !merchantEligible()) return false;
             const angle = Math.random() * Math.PI * 2;
             const dist = 240 + Math.random() * 180;
-            const mx = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x + Math.cos(angle) * dist));
-            const my = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y + Math.sin(angle) * dist));
+            let mx = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x + Math.cos(angle) * dist));
+            let my = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y + Math.sin(angle) * dist));
+            // v3.1.0 : 4개 섬 맵에서는 상인이 시공 공허 위에 뜨지 않게 플레이어 섬 안으로 데려온다
+            if (gameMode === 'adventure' && advIslands) {
+                const isl = advPlayerIsland();
+                if (isl) {
+                    mx = Math.max(isl.x1 + 60, Math.min(isl.x2 - 60, mx));
+                    my = Math.max(isl.y1 + 76, Math.min(isl.y2 - 60, my));
+                }
+            }
             merchant = {
                 x: mx, y: my, life: 25 + Math.random() * 5, maxLife: 30, bob: Math.random() * Math.PI * 2,
                 targetX: mx, targetY: my, moveTimer: 0
@@ -12043,6 +12089,14 @@
                 merchant.moveTimer = 2.2 + Math.random() * 2.4;
                 merchant.targetX = Math.max(60, Math.min(WORLD_WIDTH - 60, merchant.x + (Math.random() - 0.5) * 360));
                 merchant.targetY = Math.max(60, Math.min(WORLD_HEIGHT - 60, merchant.y + (Math.random() - 0.5) * 300));
+                // v3.1.0 : 섬 맵에서는 섬 밖(공허)으로 걸어 나가지 않는다
+                if (advIslands && advRun) {
+                    const isl = advPlayerIsland();
+                    if (isl) {
+                        merchant.targetX = Math.max(isl.x1 + 50, Math.min(isl.x2 - 50, merchant.targetX));
+                        merchant.targetY = Math.max(isl.y1 + 66, Math.min(isl.y2 - 50, merchant.targetY));
+                    }
+                }
             }
             const dx = merchant.targetX - merchant.x, dy = merchant.targetY - merchant.y;
             const d = Math.hypot(dx, dy);
@@ -12406,7 +12460,8 @@
                 dashAfterimages.push({
                     sprite: pInfo.sprite,
                     x: player.x,
-                    y: pInfo.y,
+                    // v3.1.0 : pInfo에는 y가 없다(cx·cy) — 존재하지 않는 필드를 읽어 잔상이 통째로 사라지던 버그 수정
+                    y: pInfo.cy,
                     scale: pInfo.scale,
                     flip: pInfo.flip,
                     life: 0.18,
@@ -12424,7 +12479,8 @@
                     dashAfterimages.push({
                         sprite: gInfo.sprite,
                         x: player.x - (player.dashVx || 0) * 0.018 * (g + 1),
-                        y: gInfo.y - (player.dashVy || 0) * 0.018 * (g + 1),
+                        // v3.1.0 : 같은 버그 — 고스트 로브 잔상도 cy를 쓴다
+                        y: gInfo.cy - (player.dashVy || 0) * 0.018 * (g + 1),
                         scale: gInfo.scale,
                         flip: gInfo.flip,
                         life: 0.3 + g * 0.07,
@@ -13232,6 +13288,19 @@
                 if (feared) en.fearTimer = Math.max(0, en.fearTimer - dt);
                 if (confused && Math.random() < 0.22) spawnParticles(en.x, en.y - 18, '#c084fc', 1, 30);
                 if (feared && Math.random() < 0.22) spawnParticles(en.x, en.y - 18, '#a855f7', 1, 30);
+
+                // v3.1.0 : 시공던전 섬 어그로 — 플레이어가 다른 섬에 있으면 이 섬 몹은 잠든다
+                //   (허공 너머로 추격·원거리 공격을 하지 않고, 몸통 접촉 피해도 없다)
+                if (advRun && advIslands && !en.isBoss && en.hp > 0) {
+                    if (en.island === null || en.island === undefined) en.island = advIslandIndexOf(en.x, en.y);
+                    const pIsl = advIslandIndexOf(player.x, player.y);
+                    if (pIsl !== null && en.island !== pIsl) {
+                        en.vx = 0; en.vy = 0;
+                        if (Math.random() < 0.035) spawnParticles(en.x, en.y - 16, '#7e22ce', 1, 24);
+                        resolveObstacleCollision(en, en.radius);
+                        continue;
+                    }
+                }
 
                 const lureT = lureTargetFor(en);
                 let tgtX = lureT ? lureT.x : player.x;
@@ -15393,6 +15462,76 @@
                         });
                             playSound('slash');
                     }
+                } else if (en.isWraithArmor) {
+                    // v3.1.0 : 망령 갑옷 — 묵직한 탱커. 전조 반짝 후 '짧은 돌진' 또는 '묵직한 내려찍기'
+                    const rate = en.slowTimer > 0 ? 0.55 : 1;
+                    en.waGlow = (en.waGlow || 0) + dt * 6;
+                    if (en.waState === 'windup') {
+                        en.vx = 0; en.vy = 0;
+                        en.waTimer -= dt * rate;
+                        if (Math.random() < 0.5) {
+                            spawnParticles(en.x + (Math.random() - 0.5) * 24, en.y - 8 + (Math.random() - 0.5) * 18, Math.random() < 0.5 ? '#c084fc' : '#ffffff', 1, 60);
+                        }
+                        if (en.waTimer <= 0) {
+                            en.waAngle = Math.atan2(player.y - en.y, player.x - en.x);
+                            en.waState = en.waAimClose ? 'slam' : 'dash';
+                            en.waTimer = en.waAimClose ? 0.30 : 0.40;
+                            en.waHit = false;
+                            try { playSound('slash'); } catch (e) {}
+                        }
+                    } else if (en.waState === 'dash') {
+                        en.waTimer -= dt * rate;
+                        en.x += Math.cos(en.waAngle) * 470 * dt;
+                        en.y += Math.sin(en.waAngle) * 470 * dt;
+                        if (Math.random() < 0.7) spawnParticles(en.x, en.y + 8, '#a855f7', 2, 90);
+                        if (!en.waHit && Math.hypot(player.x - en.x, player.y - en.y) <= en.radius + 30) {
+                            en.waHit = true;
+                            if (player.invuln > 0) tryJustDodge();
+                            else damagePlayer(Math.round(en.dmg * 1.05), en.x, en.y);
+                        }
+                        if (en.waTimer <= 0) {
+                            en.waState = 'idle';
+                            en.waCd = 2.9 + Math.random() * 1.2;
+                        }
+                    } else if (en.waState === 'slam') {
+                        en.waTimer -= dt * rate;
+                        if (en.waTimer <= 0 && !en.waHit) {
+                            en.waHit = true;
+                            const ax = en.x + Math.cos(en.waAngle) * 46;
+                            const ay = en.y + Math.sin(en.waAngle) * 46;
+                            shockwaves.push({ x: ax, y: ay, r: 12, maxR: 118, color: '#c084fc', life: 0.28, maxLife: 0.28 });
+                            spawnParticles(ax, ay, '#c084fc', 16, 170, { groundY: ay + 12, bounces: 2 });
+                            spawnParticles(ax, ay, '#6d658c', 8, 150, { gravity: 140, groundY: ay + 12, bounces: 1 });
+                            screenShake = Math.max(screenShake, 7);
+                            try { playSound('heavy'); } catch (e) {}
+                            if (Math.hypot(player.x - ax, player.y - ay) <= 104) {
+                                if (player.invuln > 0) tryJustDodge();
+                                else damagePlayer(Math.round(en.dmg * 1.15), ax, ay);
+                            }
+                        }
+                        if (en.waTimer <= 0) {
+                            en.waState = 'idle';
+                            en.waCd = 3.1 + Math.random() * 1.2;
+                        }
+                    } else {
+                        if (dist > 62 && dist > 1) {
+                            en.x += (dx / dist) * spd * dt;
+                            en.y += (dy / dist) * spd * dt;
+                        }
+                        // 갑옷 이음매로 보랏빛 불꽃이 이글어글 새어 나온다
+                        if (Math.random() < 0.14) {
+                            spawnParticles(en.x + (Math.random() - 0.5) * 16, en.y - 10 - Math.random() * 10, Math.random() < 0.5 ? '#a855f7' : '#7e22ce', 1, 22, { gravity: -30, groundY: en.y + 6, bounces: 0 });
+                        }
+                        en.waCd -= dt * rate;
+                        if (en.waCd <= 0 && dx !== 0 && dy !== 0) {
+                            en.waCd = 3.4 + Math.random() * 1.4;
+                            en.waAimClose = dist <= 118;
+                            en.waState = 'windup';
+                            en.waTimer = 0.55;
+                            en.waHit = false;
+                            startAttackTelegraph(en, 0.55);
+                        }
+                    }
                 } else if (en.tutSwing && tutorialTrainerActive(en)) {
                     // v2.9.1 : 튜토리얼 4단계 연습 오크 — 전조(흰 점멸) 후 크게 내려치기
                     if (en.tutSwingCd > 0) en.tutSwingCd -= dt * (en.slowTimer > 0 ? 0.55 : 1);
@@ -15485,6 +15624,24 @@
                     }
                     enemies.splice(i, 1);
                     killCount++;
+                    // v3.1.0 : 망령 갑옷 — 갑옷 파편이 쨍그랑 부서지며 속에서 작은 망령 1마리가 나온다
+                    if (en.isWraithArmor) {
+                        spawnParticles(en.x, en.y - 8, '#6d658c', 20, 230, { gravity: 160, groundY: en.y + 14, bounces: 2 });
+                        spawnParticles(en.x, en.y - 12, '#a855f7', 16, 190);
+                        spawnParticles(en.x, en.y - 12, '#f5f3ff', 6, 150);
+                        shockwaves.push({ x: en.x, y: en.y, r: 8, maxR: 96, color: '#a855f7', life: 0.3, maxLife: 0.3 });
+                        screenShake = Math.max(screenShake, 5);
+                        try { playSound('heavy'); } catch (e) {}
+                        spawnEnemy('wraith', en.x, en.y - 4);
+                        const wr = enemies[enemies.length - 1];
+                        if (wr) {
+                            wr.summoned = true;   // 비석 소환몹과 동일 — 경험치·골드 0
+                            wr.noReward = true;
+                            wr.island = en.island === undefined ? null : en.island;
+                            if (gameMode === 'adventure' && advRun) advScaleEnemy(wr, 0.85);
+                        }
+                        spawnParticles(en.x, en.y - 16, '#c4b5fd', 10, 120);
+                    }
                     onTutorialEnemyKill(en);
                     if (en.isElite) onEliteDeath(en);
                     // v1.9 : 호드 모드 정예·보스 처치 시 확률적으로 빛나는 장비 상자 드랍
@@ -18161,9 +18318,9 @@
             fire:   { melee: ['fire_giant', 'orc', 'orc', 'goblin'], ranged: ['mage', 'goblin'], fill: 'goblin' },
             crypt:  { melee: ['wraith', 'wraith', 'mummy', 'mummy', 'banshee', 'banshee', 'spider'], ranged: ['wraith', 'wraith'], fill: 'mummy' },
             heart:  { melee: ['merman', 'merman', 'merman', 'electric_anemone'], ranged: ['electric_anemone', 'mage', 'electric_anemone'], fill: 'slime' },
-            abyss:  { melee: ['minotaur', 'gargoyle', 'wraith', 'wraith'], ranged: ['mage', 'mage', 'wraith'], fill: 'goblin' }
+            abyss:  { melee: ['wraith_armor', 'wraith_armor', 'wraith_armor', 'gargoyle', 'banshee', 'banshee'], ranged: ['mage', 'mage', 'banshee'], fill: 'banshee' }
         };
-        const ADV_MELEE_TYPES = { slime: 1, goblin: 1, orc: 1, spider: 1, harpy: 1, fire_giant: 1, mummy: 1, minotaur: 1, wraith: 1, banshee: 1, merman: 1, electric_anemone: 1, gargoyle: 1 };
+        const ADV_MELEE_TYPES = { slime: 1, goblin: 1, orc: 1, spider: 1, harpy: 1, fire_giant: 1, mummy: 1, minotaur: 1, wraith: 1, banshee: 1, merman: 1, electric_anemone: 1, gargoyle: 1, wraith_armor: 1 };
         function advWaveRoomSize(shape) {
             // 항아리형·별형은 실제로 좁아서 몹이 몰리면 답답하다 → 좁은 방으로 취급
             return (shape === 'jar' || shape === 'star') ? 'narrow' : 'wide';
@@ -18677,6 +18834,24 @@
                 // v2.10.0 : 묘지 보스방 마름모(◇)
                 const m = 42;
                 add(w / 2, m); add(w - m, h / 2); add(w / 2, h - m); add(m, h / 2);
+            } else if (kind === 'x') {
+                // v3.1.0 : 시공던전 '넓은 X자' — 두 개의 두꺼운 대각선 통로가 교차한다.
+                //   정규화 사각형 안의 십자(+)를 45° 돌려 X로 만든 뒤 W·H로 늘린다.
+                const arm = 0.30;                       // 통로 반폭(정규화) — 클수록 통로가 넓다
+                const plus = [
+                    [arm, arm], [arm, 1], [-arm, 1], [-arm, arm], [-1, arm], [-1, -arm],
+                    [-arm, -arm], [-arm, -1], [arm, -1], [arm, -arm], [1, -arm], [1, arm]
+                ];
+                const rx = w * 0.485, ry = h * 0.485;
+                const cx = w / 2, cy = h / 2;
+                plus.forEach(q => {
+                    const u = (q[0] - q[1]) * 0.7071;
+                    const v = (q[0] + q[1]) * 0.7071;
+                    add(cx + u * rx, cy + v * ry);
+                });
+            } else if (kind === 'islands') {
+                // v3.1.0 : 4개 섬 맵 — 방 자체는 큰 사각형 테두리이고, 안쪽은 시공 공허 + 섬 4개(별도 베이킹)
+                add(26, 26); add(w - 26, 26); add(w - 26, h - 26); add(26, h - 26);
             } else {
                 add(30, 30); add(w - 30, 30); add(w - 30, h - 30); add(30, h - 30);
             }
@@ -18800,11 +18975,174 @@
 
         function advRoomPoint(x, y, pad) { return advShapeProject(advRoomShape, x, y, pad || 0); }
 
+        // =====================================================================
+        // v3.1.0 : 시공던전(abyss) 일반방 전용 공간 구조
+        //  ① 4개 섬(2×2) + 순환 포탈(1↔2↔3↔4↔1) — 섬 밖은 시공 공허, 포탈로만 이동
+        //  ② 넓은 X자 맵 + 대각선 포탈(↖↔↘, ↗↔↙)
+        // =====================================================================
+        let advIslands = null;      // { islands, pads, startIsland, key }
+        let advXMap = null;         // { pads, start, key }
+        let advPortalCd = 0;        // 포탈 재사용 쿨타임(초) — 탄 직후 반대편으로 되빨려 들어가지 않게
+
+        function advBuildIslandMap(W, H) {
+            const mx = 58, my = 54, gapX = 160, gapY = 148;
+            const iw = (W - mx * 2 - gapX) / 2;
+            const ih = (H - my * 2 - gapY) / 2;
+            const grid = [];
+            for (let r = 0; r < 2; r++) {
+                for (let c = 0; c < 2; c++) {
+                    const x1 = mx + c * (iw + gapX);
+                    const y1 = my + r * (ih + gapY);
+                    grid.push({ c: c, r: r, x1: x1, y1: y1, x2: x1 + iw, y2: y1 + ih, cx: x1 + iw / 2, cy: y1 + ih / 2 });
+                }
+            }
+            // 화면 배치: 1(좌상) → 2(우상) → 3(우하) → 4(좌하) → 다시 1
+            const islands = [grid[0], grid[1], grid[3], grid[2]];
+            islands.forEach((isl, k) => {
+                isl.idx = k;
+                isl.num = k + 1;
+                isl.prev = islands[(k + 3) % 4];
+                isl.next = islands[(k + 1) % 4];
+            });
+            const pads = [];
+            islands.forEach(isl => {
+                [isl.prev, isl.next].forEach(nb => {
+                    const p = advIslandEdgePad(isl, nb);
+                    if (!p) return;
+                    p.island = isl.idx;
+                    p.id = 'i' + isl.idx + '>' + nb.idx;
+                    p.to = 'i' + nb.idx + '>' + isl.idx;
+                    p.label = '섬 ' + nb.num;
+                    pads.push(p);
+                });
+            });
+            return { islands: islands, pads: pads, startIsland: 3, key: 'isl' + Math.round(iw) + 'x' + Math.round(ih) };
+        }
+        // 두 섬(가로·세로 이웃)이 마주한 변 가운데에 포탈 패드를 둔다. nx·ny는 섬 안쪽 방향
+        function advIslandEdgePad(a, b) {
+            const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+            if (Math.abs(b.cx - a.cx) > Math.abs(b.cy - a.cy)) {
+                if (b.cx > a.cx) return { x: a.x2, y: cl(a.cy, a.y1 + 96, a.y2 - 96), nx: -1, ny: 0 };
+                return { x: a.x1, y: cl(a.cy, a.y1 + 96, a.y2 - 96), nx: 1, ny: 0 };
+            }
+            if (b.cy > a.cy) return { x: cl(a.cx, a.x1 + 96, a.x2 - 96), y: a.y2, nx: 0, ny: -1 };
+            return { x: cl(a.cx, a.x1 + 96, a.x2 - 96), y: a.y1, nx: 0, ny: 1 };
+        }
+        function advBuildXMap(W, H) {
+            const shape = advShapeBuild('x', W, H);
+            const dirs = [
+                { x: -0.7071, y: -0.7071, n: 'NW' },
+                { x: 0.7071, y: -0.7071, n: 'NE' },
+                { x: 0.7071, y: 0.7071, n: 'SE' },
+                { x: -0.7071, y: 0.7071, n: 'SW' }
+            ];
+            const inside = (x, y, pad) => advPolyContains(shape.poly, x, y) && advPolyNearest(shape.poly, x, y).d >= pad;
+            // 각 대각선 끝점을 이진 탐색으로 찾아 포탈 자리를 잡는다
+            const tips = dirs.map(d => {
+                let lo = 0, hi = Math.max(W, H);
+                for (let k = 0; k < 22; k++) {
+                    const mid = (lo + hi) / 2;
+                    if (inside(shape.cx + d.x * mid, shape.cy + d.y * mid, 74)) lo = mid; else hi = mid;
+                }
+                return { dir: d, x: shape.cx + d.x * lo, y: shape.cy + d.y * lo };
+            });
+            const pads = [];
+            const pairs = [[0, 2], [1, 3]];   // ↖↔↘ , ↗↔↙
+            pairs.forEach((pr, pi) => {
+                const a = tips[pr[0]], b = tips[pr[1]];
+                pads.push({ x: a.x, y: a.y, nx: -a.dir.x, ny: -a.dir.y, id: 'x' + pi + 'a', to: 'x' + pi + 'b', label: b.dir.n + ' 포탈' });
+                pads.push({ x: b.x, y: b.y, nx: -b.dir.x, ny: -b.dir.y, id: 'x' + pi + 'b', to: 'x' + pi + 'a', label: a.dir.n + ' 포탈' });
+            });
+            const sw = tips[3];
+            return { pads: pads, start: { x: sw.x - sw.dir.x * 150, y: sw.y - sw.dir.y * 150 }, key: 'xmap' };
+        }
+        function advIslandIndexOf(x, y) {
+            if (!advIslands) return null;
+            let best = null, bd = Infinity;
+            const list = advIslands.islands;
+            for (let i = 0; i < list.length; i++) {
+                const isl = list[i];
+                if (x >= isl.x1 && x <= isl.x2 && y >= isl.y1 && y <= isl.y2) return isl.idx;
+                const dx = Math.max(isl.x1 - x, 0, x - isl.x2);
+                const dy = Math.max(isl.y1 - y, 0, y - isl.y2);
+                const d = Math.hypot(dx, dy);
+                if (d < bd) { bd = d; best = isl.idx; }
+            }
+            return best;
+        }
+        function advPlayerIsland() {
+            if (!advIslands) return null;
+            if (!advRun) return advIslands.islands[advIslands.startIsland];
+            if (advRun.pIsland === undefined || advRun.pIsland === null) {
+                const found = advIslandIndexOf(player.x, player.y);
+                advRun.pIsland = found === null ? advIslands.startIsland : found;
+            }
+            return advIslands.islands[advRun.pIsland];
+        }
+        function advSpecialPads() {
+            const out = [];
+            if (advIslands) out.push.apply(out, advIslands.pads);
+            if (advXMap) out.push.apply(out, advXMap.pads);
+            return out;
+        }
+        function advSpecialPortalAt(x, y, rad) {
+            const list = advSpecialPads();
+            const r = rad || 36;
+            for (let i = 0; i < list.length; i++) {
+                const p = list[i];
+                if (Math.hypot(x - p.x, y - p.y) <= r) return p;
+            }
+            return null;
+        }
+        function advUpdateSpecialPortals(dt) {
+            if (advPortalCd > 0) advPortalCd = Math.max(0, advPortalCd - dt);
+            if (!advIslands && !advXMap) return;
+            if (!advRun || isPaused) return;
+            if (advRun.state === 'reward' || advRun.state === 'boss_done' || advRun.state === 'boss_down') return;
+            if (advPortalCd > 0) return;
+            const pad = advSpecialPortalAt(player.x, player.y, 38);
+            if (!pad) return;
+            advUseSpecialPortal(pad);
+        }
+        function advUseSpecialPortal(pad) {
+            const dest = advSpecialPads().find(q => q.id === pad.to);
+            if (!dest) return;
+            advPortalCd = 1.15;
+            spawnParticles(player.x, player.y, '#c084fc', 16, 190);
+            spawnParticles(player.x, player.y, '#f0abfc', 8, 130);
+            shockwaves.push({ x: player.x, y: player.y, r: 8, maxR: 74, color: '#c084fc', life: 0.3, maxLife: 0.3 });
+            // 도착 지점은 포탈 안쪽 56px — 바로 되빨려 들어가지 않게 오프셋을 둔다
+            const ax = dest.x + dest.nx * 56;
+            const ay = dest.y + dest.ny * 56;
+            player.x = ax;
+            player.y = ay;
+            player.dashTimer = 0;
+            player.invuln = Math.max(player.invuln || 0, 0.35);
+            if (advIslands && dest.island !== undefined && dest.island !== null) advRun.pIsland = dest.island;
+            shockwaves.push({ x: ax, y: ay, r: 6, maxR: 96, color: '#e9d5ff', life: 0.36, maxLife: 0.36 });
+            spawnParticles(ax, ay, '#e9d5ff', 14, 150);
+            if (dest.island !== undefined && dest.island !== null) {
+                addFloatingText(ax, ay - 52, '섬 ' + advIslands.islands[dest.island].num, '#e9d5ff');
+            }
+            try { playSound('magic'); } catch (e) {}
+        }
+        function advPickIslandSpot(isl, pad) {
+            const p = pad || 74;
+            for (let k = 0; k < 40; k++) {
+                const x = isl.x1 + p + Math.random() * Math.max(1, (isl.x2 - isl.x1) - p * 2);
+                const y = isl.y1 + p + Math.random() * Math.max(1, (isl.y2 - isl.y1) - p * 2);
+                if (Math.hypot(x - player.x, y - player.y) < 210) continue;
+                return { x: x, y: y };
+            }
+            return { x: isl.cx, y: isl.cy };
+        }
+
         // ----- 방 셸(바닥 + 외벽) 1회 베이킹 -----
         // 매 프레임 패턴을 칠하는 대신, 방 형태에 맞춰 도트 바닥과 외벽을 통째로
         // 구워 두고 카메라에 보이는 부분만 drawImage 한다 (형태 클리핑도 정확해진다).
         function advShellKeyFor(kind, shape) {
-            return kind + '|' + (shape ? shape.kind : 'rect') + '|' + WORLD_WIDTH + 'x' + WORLD_HEIGHT;
+            const extra = advIslands ? '|' + advIslands.key : (advXMap ? '|' + advXMap.key : '');
+            return kind + '|' + (shape ? shape.kind : 'rect') + '|' + WORLD_WIDTH + 'x' + WORLD_HEIGHT + extra;
         }
 
         function advShellPath(g, poly) {
@@ -18862,6 +19200,132 @@
             }
         }
 
+        // v3.1.0 : 시공던전 4개 섬 맵 바닥 한 장 — 보랏빛 시공 공허 위에 떠 있는 섬 4개
+        function advBakeIslandFloor(g, shape, spec, kind, poly) {
+            const W = WORLD_WIDTH, H = WORLD_HEIGHT;
+            // 1) 공허 바닥
+            g.fillStyle = '#07040d';
+            g.fillRect(0, 0, W, H);
+            for (let i = 0; i < 30; i++) {
+                const nx = dpHash(i, 3, 911) * W, ny = dpHash(i, 7, 911) * H;
+                const rr = 110 + dpHash(i, 11, 911) * 230;
+                g.globalAlpha = 0.045 + dpHash(i, 13, 911) * 0.06;
+                g.fillStyle = i % 3 === 0 ? '#5b21b6' : (i % 3 === 1 ? '#3b0764' : '#1e1b4b');
+                g.beginPath();
+                g.ellipse(nx, ny, rr, rr * 0.62, 0, 0, Math.PI * 2);
+                g.fill();
+            }
+            g.globalAlpha = 1;
+            // 별 티끌·균열 불티
+            for (let i = 0; i < 640; i++) {
+                const x = Math.floor(dpHash(i, 17, 71) * W), y = Math.floor(dpHash(i, 19, 71) * H);
+                const q = dpHash(i, 23, 71);
+                g.globalAlpha = 0.18 + q * 0.62;
+                g.fillStyle = q > 0.9 ? '#f0abfc' : (q > 0.62 ? '#c084fc' : '#6b21a8');
+                const s = q > 0.955 ? 4 : 2;
+                g.fillRect(x, y, s, s);
+            }
+            g.globalAlpha = 1;
+            // 2) 방 바깥 경계 벽 (공허 너머 외벽)
+            advStampBoundary(g, shape, spec, kind, poly);
+            g.save();
+            advShellPath(g, poly);
+            g.clip();
+            advShellPath(g, poly);
+            g.lineWidth = 24; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.stroke();
+            g.restore();
+            // 3) 섬 4개
+            const isls = advIslands ? advIslands.islands : [];
+            for (let i = 0; i < isls.length; i++) advBakeIslandPlate(g, isls[i], spec);
+        }
+
+        function advBakeIslandPlate(g, isl, spec) {
+            const x1 = Math.floor(isl.x1), y1 = Math.floor(isl.y1);
+            const w = Math.floor(isl.x2 - isl.x1), h = Math.floor(isl.y2 - isl.y1);
+            const seed = 31 + isl.idx * 17;
+            let floorPat = null;
+            try { floorPat = g.createPattern(dpBuildFloorTile('abyss'), 'repeat'); } catch (e) { floorPat = null; }
+            // 떠 있는 느낌의 바깥 그림자
+            g.globalAlpha = 0.6;
+            g.fillStyle = '#040208';
+            g.fillRect(x1 - 16, y1 - 12, w + 32, h + 40);
+            g.globalAlpha = 1;
+            // 섬 바닥 타일
+            g.save();
+            g.beginPath(); g.rect(x1, y1, w, h); g.clip();
+            g.fillStyle = floorPat || '#2b2440';
+            g.fillRect(x1, y1, w, h);
+            for (let i = 0; i < 10; i++) {
+                const sx = x1 + dpHash(i, 3, seed) * w;
+                const sy = y1 + dpHash(i, 5, seed) * h;
+                const rr = 70 + dpHash(i, 7, seed) * 130;
+                g.globalAlpha = 0.06 + dpHash(i, 11, seed) * 0.08;
+                g.fillStyle = i % 2 ? '#7e22ce' : '#1e1b4b';
+                g.beginPath(); g.ellipse(sx, sy, rr, rr * 0.7, 0, 0, Math.PI * 2); g.fill();
+            }
+            g.globalAlpha = 1;
+            // 섬 안쪽으로 떨어지는 그림자
+            for (let k = 0; k < 10; k++) {
+                g.globalAlpha = 0.16 - k * 0.014;
+                g.fillStyle = '#05030a';
+                g.fillRect(x1, y1 + k, w, 2);
+                g.fillRect(x1, y1 + h - k - 2, w, 2);
+                g.fillRect(x1 + k, y1, 2, h);
+                g.fillRect(x1 + w - k - 2, y1, 2, h);
+            }
+            g.globalAlpha = 1;
+            g.restore();
+            // 테두리 — 검은 암반 픽셀 → 보랏빛 발광 테
+            const frame = 12;
+            g.fillStyle = '#0a0612';
+            g.fillRect(x1 - frame, y1 - frame, w + frame * 2, frame);
+            g.fillRect(x1 - frame, y1 + h, w + frame * 2, frame);
+            g.fillRect(x1 - frame, y1, frame, h);
+            g.fillRect(x1 + w, y1, frame, h);
+            // 암반 질감
+            for (let x = x1 - frame; x < x1 + w + frame; x += 8) {
+                for (let L = 0; L < 2; L++) {
+                    const q = dpHash(Math.floor(x / 8), L, seed + 5);
+                    g.fillStyle = q > 0.7 ? '#2a2340' : (q > 0.35 ? '#1a1424' : '#0d0916');
+                    g.fillRect(x, y1 - frame + L * 6, 8, 6);
+                    g.fillRect(x, y1 + h + L * 6, 8, 6);
+                }
+            }
+            for (let y = y1; y < y1 + h; y += 8) {
+                for (let L = 0; L < 2; L++) {
+                    const q = dpHash(L, Math.floor(y / 8), seed + 9);
+                    g.fillStyle = q > 0.7 ? '#2a2340' : (q > 0.35 ? '#1a1424' : '#0d0916');
+                    g.fillRect(x1 - frame + L * 6, y, 6, 8);
+                    g.fillRect(x1 + w + L * 6, y, 6, 8);
+                }
+            }
+            // 보랏빛 발광 테 (도트로 끊어지게)
+            for (let x = x1 - 4; x < x1 + w + 4; x += 8) {
+                const q = dpHash(Math.floor(x / 8), 3, seed + 21);
+                g.fillStyle = q > 0.72 ? '#c084fc' : (q > 0.34 ? '#7e22ce' : '#3b0764');
+                g.fillRect(x, y1 - 4, 8, 4);
+                g.fillRect(x, y1 + h, 8, 4);
+            }
+            for (let y = y1 - 4; y < y1 + h + 4; y += 8) {
+                const q = dpHash(5, Math.floor(y / 8), seed + 23);
+                g.fillStyle = q > 0.72 ? '#c084fc' : (q > 0.34 ? '#7e22ce' : '#3b0764');
+                g.fillRect(x1 - 4, y, 4, 8);
+                g.fillRect(x1 + w, y, 4, 8);
+            }
+            // 둘레에 떨어져 나간 암석 조각
+            for (let k = 0; k < 26; k++) {
+                const side = k % 4;
+                let px, py;
+                if (side === 0) { px = x1 + dpHash(k, 31, seed) * w; py = y1 - frame - 10 - dpHash(k, 37, seed) * 22; }
+                else if (side === 1) { px = x1 + dpHash(k, 31, seed) * w; py = y1 + h + frame + 6 + dpHash(k, 37, seed) * 22; }
+                else if (side === 2) { px = x1 - frame - 10 - dpHash(k, 41, seed) * 22; py = y1 + dpHash(k, 31, seed) * h; }
+                else { px = x1 + w + frame + 6 + dpHash(k, 41, seed) * 22; py = y1 + dpHash(k, 31, seed) * h; }
+                const q = dpHash(k, 43, seed);
+                g.fillStyle = q > 0.6 ? '#241c36' : '#120d1d';
+                g.fillRect(Math.floor(px), Math.floor(py), q > 0.8 ? 8 : 4, q > 0.8 ? 8 : 4);
+            }
+        }
+
         function advBuildRoomShell(kind, shape) {
             const key = advShellKeyFor(kind, shape);
             if (advShell && advShellKey === key) return advShell;
@@ -18878,6 +19342,13 @@
             try { wallPat = g.createPattern(dpBuildWallTile(kind), 'repeat'); } catch (e) { wallPat = null; }
             try { floorPat = g.createPattern(dpBuildFloorTile(kind), 'repeat'); } catch (e) { floorPat = null; }
             const poly = shape ? shape.poly : [{ x: 30, y: 30 }, { x: W - 30, y: 30 }, { x: W - 30, y: H - 30 }, { x: 30, y: H - 30 }];
+            // v3.1.0 : 4개 섬 맵 — 바닥 대신 시공 공허 + 떠 있는 섬 4개를 굽는다
+            if (advIslands && shape && shape.kind === 'islands') {
+                advBakeIslandFloor(g, shape, spec, kind, poly);
+                advShell = cv;
+                advShellKey = key;
+                return cv;
+            }
             // 1) 전체를 도트 벽돌로
             g.fillStyle = wallPat || spec.wall.b;
             g.fillRect(0, 0, W, H);
@@ -19030,6 +19501,12 @@
         // v3.0.4 : 방 시작 지점 — 마름모 보스방은 아래 꼭짓점 구간이 너무 좁아
         //          꼭대기 끝에서 조금 안쪽(가로 폭이 확보되는 지점)에서 시작한다.
         function advRoomStartPoint(pad) {
+            // v3.1.0 : 섬 맵은 시작 섬(4번·좌하) 안에서, X자 맵은 남서쪽 팔 안에서 시작한다
+            if (advIslands) {
+                const isl = advPlayerIsland();
+                return { x: isl.cx, y: isl.y2 - 74 };
+            }
+            if (advXMap) return { x: advXMap.start.x, y: advXMap.start.y };
             const y = (advRoomShape && advRoomShape.kind === 'diamond') ? WORLD_HEIGHT * 0.79 : WORLD_HEIGHT - 150;
             return advRoomPoint(WORLD_WIDTH / 2, y, pad || 46);
         }
@@ -19060,13 +19537,38 @@
             if (st.id === 'crypt') {
                 roomShapeKind = isBossRoom ? 'diamond' : (Math.random() < 0.5 ? 'cross' : 'hollow_rect');
             }
+            // v3.1.0 : 시공던전 일반방은 '4개 섬'과 '넓은 X자' 두 구조를 방마다 번갈아 낸다.
+            //   스테이지 시작마다 어느 쪽을 먼저 보여줄지 뽑아, 한 판 안에서 두 구조를 모두 경험하게 한다.
+            advIslands = null;
+            advXMap = null;
+            advPortalCd = 0;
+            if (st.id === 'abyss' && !isBossRoom) {
+                if (advRun.structureSeed === undefined) advRun.structureSeed = Math.random() < 0.5 ? 0 : 1;
+                const useIslands = ((idx + advRun.structureSeed) % 2) === 0;
+                roomShapeKind = useIslands ? 'islands' : 'x';
+                if (useIslands) advIslands = advBuildIslandMap(WORLD_WIDTH, WORLD_HEIGHT);
+                else advXMap = advBuildXMap(WORLD_WIDTH, WORLD_HEIGHT);
+            }
             advRoomShape = advShapeBuild(roomShapeKind, WORLD_WIDTH, WORLD_HEIGHT);
             advRun.roomShape = advRoomShape;
+            advRun.pIsland = advIslands ? advIslands.startIsland : null;
             try { advBuildRoomShell(st.id, advRoomShape); } catch (e) { advShell = null; advReportError('shell', e); }
-            advRun.gate = advRoomPoint(WORLD_WIDTH / 2, 160, 84);
+            advRun.gate = advIslands
+                ? { x: advPlayerIsland().cx, y: advPlayerIsland().y1 + 96 }
+                : (advXMap ? { x: advXMap.start.x, y: advXMap.start.y - 120 } : advRoomPoint(WORLD_WIDTH / 2, 160, 84));
             advClearField();
             advRun.props = advGenProps(st, idx);
+            // 섬 맵에서는 공허 위에 뜬 소품이 생기지 않게 섬 안쪽 것만 남긴다
+            if (advIslands) {
+                const isls = advIslands.islands;
+                advRun.props = advRun.props.filter(pr => isls.some(isl => pr.x > isl.x1 + 40 && pr.x < isl.x2 - 40 && pr.y > isl.y1 + 46 && pr.y < isl.y2 - 26));
+            }
             advRun.sparks = dpMakeFloorSparks(st.id, isBossRoom ? 58 : 82);
+            // 섬 맵에서는 시공 공허 위에 불티가 뜨지 않게 섬 안쪽 것만 남긴다
+            if (advIslands) {
+                const isls2 = advIslands.islands;
+                advRun.sparks = advRun.sparks.filter(sp => isls2.some(isl => sp.x > isl.x1 && sp.x < isl.x2 && sp.y > isl.y1 && sp.y < isl.y2));
+            }
             // v2.3.0 : 지역별 방 기믹 · 함정 배치 (일반 방 중심, 보스방은 보조 1개) 
             try { advHazInit(st, idx); } catch (e) { advHazClear(); advReportError('hazard-init', e); }
             {
@@ -19122,13 +19624,29 @@
         }
         function advSpawnWave(st, types) {
             const room = st.rooms[advRun.room];
-            types.forEach(t => {
-                const p = advPickSpawn(380);
-                spawnEnemy(t, p.x, p.y);
-                const en = enemies[enemies.length - 1];
-                if (en) advScaleEnemy(en, 1);
-                spawnParticles(p.x, p.y, st.color, 8, 110);
-            });
+            if (advIslands) {
+                // v3.1.0 : 한 방의 몹을 4개 섬에 고르게 나눠 배치 — 플레이어가 섬을 돌며 싸우게 된다
+                const isls = advIslands.islands;
+                types.forEach((t, i) => {
+                    const target = isls[(i + advRun.waveIdx * 2 + advRun.room) % isls.length];
+                    const p = advPickIslandSpot(target, 78);
+                    spawnEnemy(t, p.x, p.y);
+                    const en = enemies[enemies.length - 1];
+                    if (en) {
+                        en.island = target.idx;
+                        advScaleEnemy(en, 1);
+                    }
+                    spawnParticles(p.x, p.y, st.color, 8, 110);
+                });
+            } else {
+                types.forEach(t => {
+                    const p = advPickSpawn(380);
+                    spawnEnemy(t, p.x, p.y);
+                    const en = enemies[enemies.length - 1];
+                    if (en) advScaleEnemy(en, 1);
+                    spawnParticles(p.x, p.y, st.color, 8, 110);
+                });
+            }
             const total = room.waves.length;
             advBanner(`WAVE ${advRun.waveIdx + 1} / ${total}`, `${st.name} · ROOM ${advRun.room + 1} / ${st.rooms.length}`, st.color);
             playSound('heavy');
@@ -19178,6 +19696,8 @@
             }
             // v2.4.0 : 방 형태 경계 · 강물 · 나무 충돌 (방 클리어 후에도 유지)
             try { advPostMovement(dt); } catch (e) { advReportError('post-move', e); }
+            // v3.1.0 : 섬 맵 · X자 맵 포탈 이동 (플레이어만 탄다)
+            try { advUpdateSpecialPortals(dt); } catch (e) { advReportError('special-portal', e); }
 
             if (advRun.state === 'fight') {
                 if (enemies.length > 0) return;
@@ -19210,7 +19730,7 @@
                 const heal = Math.round(player.maxHp * 0.35);
                 player.hp = Math.min(player.maxHp, player.hp + heal);
                 player.mp = player.maxMp;
-                advBanner('ROOM CLEAR!', '위쪽 포탈로 이동하세요', st.color);
+                advBanner('ROOM CLEAR!', advIslands ? '지금 섬 중앙에 워프가 열렸다' : (advXMap ? '교차로 중앙에 워프가 열렸다' : '위쪽 포탈로 이동하세요'), st.color);
                 playSound('levelup');
                 spawnParticles(player.x, player.y, '#facc15', 20, 160);
                 if (advRun.room === 0 && !merchant) {
@@ -19284,7 +19804,16 @@
         }
 
         function advOpenPortal(kind) {
-            const gp = advRun.gate || advRoomPoint(WORLD_WIDTH / 2, 160, 80);
+            // v3.1.0 : 섬 맵은 '지금 서 있는 섬 중앙', X자 맵은 '교차로 중앙'에 다음 방 워프를 소환한다
+            let gp;
+            if (advIslands) {
+                const isl = advPlayerIsland();
+                gp = { x: isl.cx, y: isl.cy };
+            } else if (advXMap) {
+                gp = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
+            } else {
+                gp = advRun.gate || advRoomPoint(WORLD_WIDTH / 2, 160, 80);
+            }
             advRun.portal = { x: gp.x, y: gp.y, kind, t: 0 };
             shockwaves.push({ x: advRun.portal.x, y: advRun.portal.y, r: 8, maxR: 110, color: kind === 'exit' ? '#facc15' : '#38bdf8', life: 0.5, maxLife: 0.5 });
         }
@@ -19371,6 +19900,8 @@
             hordeGameOver = false;
             hordeDeathTimer = null;
             advRun = null;
+            advIslands = null;
+            advXMap = null;
             enemies = [];
             openAdventureSelect();
         }
@@ -20219,7 +20750,7 @@
                 poisonTick: 0,
                 river: null, snow: null, crater: null, craters: [], bossSpot: isBoss ? { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT * 0.40 } : null,
                 fireballs: [], embers: [], snowballs: [],
-                mudHands: [], lavaHands: [],
+                mudHands: [], lavaHands: [], riftFx: null,
                 // v2.10.0 : 묘지 4대 기믹 (벽 창·길로틴 / 영혼불 / 소환 비석 / 좌우 왕복 큰 낫)
                 lances: [], soulfires: [], tombs: [], scythes: [],
                 // v2.8.0 : 바다 4대 기믹 (버블버블 · 조류쓸림 · 밀물썰물 · 물고기떼)
@@ -20425,9 +20956,13 @@
                     hz.statues.push({ x: p.x, y: p.y, hp: 60, maxHp: 60, disabled: 0, fireTimer: 1.8 + i * 1.4, cycle: 3.9, hitFlash: 0, ph: rnd() * 6.28 });
                 }
             } else if (st.id === 'abyss') {
-                for (let i = 0; i < (isBoss ? 1 : 2); i++) {
-                    addTrap('rift', { cycle: (isBoss ? 5.6 : 4.6) + i * 0.5, tele: 1.0, act: 0.35, r: isBoss ? 84 : 104, dmg: isBoss ? 9 : 11, delay: 1.5 + i * 1.3, gap: 330 });
-                }
+                // v3.1.0 : 시공던전의 기믹은 바닥 함정이 아니라 '차원 균열(워프문)'이다.
+                //   보스방은 촘촘하게, 일반 방(4개 섬 · X자)은 훨씬 느슨한 주기로 문이 열린다.
+                hz.riftFx = {
+                    timer: isBoss ? (6.0 + rnd() * 3.0) : (13.0 + rnd() * 7.0),
+                    cycle: isBoss ? (12.5 + rnd() * 4.0) : (23.0 + rnd() * 9.0),
+                    gate: null, bats: null, hand: null, lastKind: null
+                };
             } else if (st.id === 'heart') {
                 for (let i = 0; i < (isBoss ? 1 : 2); i++) {
                     addTrap('tentacle', { cycle: (isBoss ? 4.3 : 3.6) + i * 0.4, tele: 0.9, act: 0.5, r: isBoss ? 50 : 60, dmg: isBoss ? 9 : 10, delay: 1.3 + i * 1.2, gap: 280 });
@@ -20776,6 +21311,8 @@
             if (advHaz.soulfires) advHaz.soulfires.length = 0;
             if (advHaz.scythes) advHaz.scythes.forEach(sc => { sc.state = 'idle'; sc.timer = 99999; sc.hitCd = 99; });
             if (advHaz.tombs) advHaz.tombs.forEach(tb => { tb.spawnTimer = 99999; });
+            // v3.1.0 : 차원 균열도 클리어와 함께 즉시 닫는다 (포탈 앞에서 박쥐떼에 맞는 일 없게)
+            if (advHaz.riftFx) { advHaz.riftFx.gate = null; advHaz.riftFx.bats = null; advHaz.riftFx.hand = null; }
         }
 
         // 순간 공격 피해 — damagePlayer를 거쳐 대시 무적 흘리기(저스트 회피)가 인정된다
@@ -21297,6 +21834,9 @@
 
             // --- v2.6.0 : 늪 진흙손 · 화산 용암손 · 설산 동결 ---
             try { advSpecialGimmicks(dt, hz, px, py); } catch (e) { advReportError('gimmick', e); }
+
+            // --- v3.1.0 : 시공던전 차원 균열(워프문) — 박쥐떼 · 거대 괴물손 ---
+            try { advRiftUpdate(dt); } catch (e) { advReportError('rift', e); }
 
             // --- 빙판 관성 적용 ---
             const damp = 1 / (1 + (onIce ? 1.1 : 4.8) * dt);
@@ -22046,6 +22586,27 @@
                     }
                 }
             }
+            // 2-b) v3.1.0 : 4개 섬 맵 — 플레이어·몬스터는 자기 섬 밖(공허)으로 나갈 수 없다
+            if (advIslands && advRun) {
+                const cur = advPlayerIsland();
+                const padP = 18;
+                if (player.x < cur.x1 + padP) player.x = cur.x1 + padP;
+                if (player.x > cur.x2 - padP) player.x = cur.x2 - padP;
+                if (player.y < cur.y1 + padP) player.y = cur.y1 + padP;
+                if (player.y > cur.y2 - padP) player.y = cur.y2 - padP;
+                for (let i = 0; i < enemies.length; i++) {
+                    const en = enemies[i];
+                    if (!en || en.isBoss || en.hp <= 0) continue;
+                    if (en.island === null || en.island === undefined) en.island = advIslandIndexOf(en.x, en.y);
+                    const isl = advIslands.islands[en.island];
+                    if (!isl) continue;
+                    const padE = Math.max(10, (en.radius || 16) * 0.5);
+                    if (en.x < isl.x1 + padE) en.x = isl.x1 + padE;
+                    if (en.x > isl.x2 - padE) en.x = isl.x2 - padE;
+                    if (en.y < isl.y1 + padE) en.y = isl.y1 + padE;
+                    if (en.y > isl.y2 - padE) en.y = isl.y2 - padE;
+                }
+            }
             // 3) 방 형태 경계 — 플레이어·몬스터를 도형 안으로 되돌린다
             const pp = advShapeProject(advRoomShape, player.x, player.y, 18);
             player.x = pp.x; player.y = pp.y;
@@ -22064,6 +22625,394 @@
                     en.x = ef.x; en.y = ef.y;
                 }
             }
+        }
+
+        // =====================================================================
+        // v3.1.0 : 시공던전 '차원 균열(워프문)' — 보스방 + 일반 방 공통 기믹
+        //  · 열린 워프문에서 ① 보랏빛 박쥐떼가 물고기떼처럼 쫘악 훑고 지나가거나
+        //    ② 거대 괴물손이 튀어나와 '전조 후 쨍 내려찍기' / '잡아서 던지기'를 한다
+        //  · 잡힌 동안 플레이어는 무적 (다른 공격에도 피격되지 않는다)
+        //  · 4개 섬 맵에서는 플레이어가 서 있는 섬 안에서 문이 열린다 (헛방 방지)
+        // =====================================================================
+        function advRiftSpot() {
+            const boss = enemies.find(e => e.isBoss);
+            if (advIslands) {
+                const isl = advPlayerIsland();
+                const x1 = isl.x1 + 92, x2 = isl.x2 - 92;
+                const y1 = isl.y1 + 112, y2 = isl.y2 - 96;
+                for (let k = 0; k < 50; k++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const rr = 150 + Math.random() * 150;
+                    const x = player.x + Math.cos(a) * rr;
+                    const y = player.y + Math.sin(a) * rr * 0.72;
+                    if (x > x1 && x < x2 && y > y1 && y < y2) return { x: x, y: y };
+                }
+                return {
+                    x: Math.max(x1, Math.min(x2, player.x)),
+                    y: Math.max(y1, Math.min(y2, player.y - 140))
+                };
+            }
+            for (let k = 0; k < 60; k++) {
+                const a = Math.random() * Math.PI * 2;
+                const rr = 210 + Math.random() * 210;
+                const x = player.x + Math.cos(a) * rr;
+                const y = player.y + Math.sin(a) * rr * 0.8;
+                if (!advInRoom(x, y, 110)) continue;
+                if (boss && Math.hypot(boss.x - x, boss.y - y) < 180) continue;
+                return { x: x, y: y };
+            }
+            return advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT * 0.3, 110);
+        }
+
+        function advRiftOpen(R) {
+            const spot = advRiftSpot();
+            let kind;
+            // 같은 기믹이 두 번 연속 나오지 않게 한 번씩 번갈아 섞는다
+            if (R.lastKind === 'bats') kind = Math.random() < 0.72 ? 'hand' : 'bats';
+            else if (R.lastKind === 'hand') kind = Math.random() < 0.62 ? 'bats' : 'hand';
+            else kind = Math.random() < 0.55 ? 'bats' : 'hand';
+            R.lastKind = kind;
+            R.gate = { x: spot.x, y: spot.y, t: 0, openDur: 0.95, state: 'opening', kind: kind };
+            addFloatingText(spot.x, spot.y - 110, '차원 균열!', '#e9d5ff');
+            spawnParticles(spot.x, spot.y - 40, '#c084fc', 14, 160);
+            screenShake = Math.max(screenShake, 3);
+            try { playSound('magic'); } catch (e) {}
+        }
+
+        function advRiftFire(R) {
+            const G = R.gate;
+            if (!G) return;
+            if (G.kind === 'bats') {
+                const base = Math.atan2(player.y - G.y, player.x - G.x);
+                const ang = base + (Math.random() - 0.5) * 0.42;
+                const dist = Math.max(620, Math.hypot(player.x - G.x, player.y - G.y) + 340);
+                R.bats = {
+                    x0: G.x, y0: G.y,
+                    dx: Math.cos(ang), dy: Math.sin(ang),
+                    t: 0, dur: Math.max(1.15, dist / 640), speed: 640,
+                    hitCd: 0, travel: 0
+                };
+                try { playSound('heavy'); } catch (e) {}
+                screenShake = Math.max(screenShake, 4);
+            } else {
+                const d = Math.hypot(player.x - G.x, player.y - G.y);
+                const grab = d <= 250 ? Math.random() < 0.62 : Math.random() < 0.25;
+                R.hand = {
+                    x: G.x, y: G.y - 30, hx: G.x, hy: G.y - 30,
+                    tx: player.x, ty: player.y,
+                    state: 'reach', t: 0, grab: grab, hit: false,
+                    angle: Math.atan2(player.y - G.y, player.x - G.x)
+                };
+                try { playSound('magic'); } catch (e) {}
+            }
+        }
+
+        function advRiftClose(R) {
+            if (R.gate && R.gate.state !== 'closing') { R.gate.state = 'closing'; R.gate.t = 0; }
+        }
+
+        // 거대 괴물손 — 뻗기 → (잡기 | 내려찍기 전조) → 쾅 / 던지기 → 후딜 → 문 닫힘
+        function advRiftHandUpdate(R, dt) {
+            const H = R.hand;
+            if (!H) return;
+            const isBoss = !!(advHaz && advHaz.isBossRoom);
+            H.t += dt;
+            if (H.state === 'reach') {
+                const k = Math.min(1, H.t / 0.34);
+                H.hx = H.x + (H.tx - H.x) * k;
+                H.hy = H.y + (H.ty - H.y) * k;
+                if (Math.random() < 0.6) spawnParticles(H.hx, H.hy, '#7e22ce', 1, 70);
+                // 잡기 — 잡히는 순간부터 던져질 때까지 무적
+                if (H.grab && !H.hit && player.invuln <= 0 && (player.tentGrabTimer || 0) <= 0
+                    && Math.hypot(player.x - H.hx, player.y - H.hy) <= 88) {
+                    H.hit = true;
+                    H.state = 'hold';
+                    H.t = 0;
+                    H.hx = player.x;
+                    H.hy = player.y - 8;
+                    player.invuln = Math.max(player.invuln, 1.0);
+                    player.hitStaggerTimer = 0.5;
+                    addFloatingText(player.x, player.y - 46, '거대한 손에 붙잡힘! (무적)', '#e9d5ff');
+                    try { playSound('hit'); } catch (e) {}
+                }
+                if (H.t >= 0.34) {
+                    if (H.grab) { H.state = 'recoil'; H.t = 0; }
+                    else {
+                        H.state = 'telegraph';
+                        H.t = 0;
+                        H.tx = player.x;
+                        H.ty = player.y;
+                        H.hx = H.tx;
+                        H.hy = H.ty;
+                        try { playSound('magic'); } catch (e) {}
+                    }
+                }
+            } else if (H.state === 'telegraph') {
+                if (Math.random() < 0.4) spawnParticles(H.tx + (Math.random() - 0.5) * 70, H.ty - 120 + (Math.random() - 0.5) * 30, '#c084fc', 1, 70);
+                if (H.t >= 0.85) {
+                    H.state = 'slam';
+                    H.t = 0;
+                    const sx = H.tx, sy = H.ty;
+                    shockwaves.push({ x: sx, y: sy, r: 16, maxR: 158, color: '#c084fc', life: 0.34, maxLife: 0.34 });
+                    spawnParticles(sx, sy, '#a855f7', 26, 250, { groundY: sy + 14, bounces: 2 });
+                    spawnParticles(sx, sy, '#f5f3ff', 12, 190);
+                    screenShake = Math.max(screenShake, 13);
+                    try { playSound('heavy'); } catch (e) {}
+                    if (Math.hypot(player.x - sx, player.y - sy) <= 136) {
+                        if (player.invuln > 0) tryJustDodge();
+                        else damagePlayer(isBoss ? 14 : 12, sx, sy);
+                    }
+                }
+            } else if (H.state === 'slam') {
+                if (H.t >= 0.45) { H.state = 'recoil'; H.t = 0; }
+            } else if (H.state === 'hold') {
+                // 잡힌 동안 위치 고정 + 계속 무적 (다른 공격에 피격되지 않는다)
+                player.x = H.hx;
+                player.y = H.hy + 10;
+                player.invuln = Math.max(player.invuln, 0.14);
+                player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, 0.12);
+                if (H.t >= 0.5) {
+                    H.state = 'throw';
+                    H.t = 0;
+                    const ta = H.angle + (Math.random() < 0.5 ? 0.55 : -0.55);
+                    player.invuln = 0;
+                    player.kbVx = Math.cos(ta) * 760;
+                    player.kbVy = Math.sin(ta) * 760;
+                    player.hitStaggerTimer = 0.34;
+                    damagePlayer(isBoss ? 12 : 10, H.hx, H.hy);
+                    spawnParticles(H.hx, H.hy, '#e9d5ff', 18, 210);
+                    screenShake = Math.max(screenShake, 10);
+                }
+            } else if (H.state === 'throw') {
+                if (H.t >= 0.35) { H.state = 'recoil'; H.t = 0; }
+            } else if (H.state === 'recoil') {
+                if (H.t >= 0.4) { R.hand = null; advRiftClose(R); }
+            }
+        }
+
+        function advRiftUpdate(dt) {
+            const hz = advHaz;
+            if (!hz || !hz.riftFx || !hz.active) return;
+            const R = hz.riftFx;
+            if (!R.gate) {
+                R.timer -= dt;
+                if (R.timer <= 0) advRiftOpen(R);
+                return;
+            }
+            const G = R.gate;
+            G.t = (G.t || 0) + dt;
+            if (G.state === 'opening') {
+                if (Math.random() < 0.85) {
+                    spawnParticles(G.x + (Math.random() - 0.5) * 46, G.y - Math.random() * 96, Math.random() < 0.5 ? '#c084fc' : '#6b21a8', 1, 70, { gravity: -40 });
+                }
+                if (G.t >= G.openDur) { G.state = 'active'; G.t = 0; advRiftFire(R); }
+            } else if (G.state === 'closing') {
+                if (G.t >= 0.55) { R.gate = null; R.timer = R.cycle; }
+            }
+            if (R.bats) {
+                const B = R.bats;
+                B.t += dt;
+                if (B.hitCd > 0) B.hitCd = Math.max(0, B.hitCd - dt);
+                const travel = B.speed * B.t;
+                B.travel = travel;
+                const rx = player.x - B.x0, ry = player.y - B.y0;
+                const along = rx * B.dx + ry * B.dy;
+                const perp = Math.abs(-rx * B.dy + ry * B.dx);
+                if (B.hitCd <= 0 && player.invuln <= 0 && along > -40 && along < travel + 40 && perp < 48) {
+                    B.hitCd = 0.5;
+                    damagePlayer(hz.isBossRoom ? 9 : 7, B.x0 + B.dx * Math.max(0, along), B.y0 + B.dy * Math.max(0, along));
+                    player.kbVx = (player.kbVx || 0) + B.dx * 260;
+                    player.kbVy = (player.kbVy || 0) + B.dy * 260;
+                    screenShake = Math.max(screenShake, 6);
+                }
+                if (Math.random() < 0.6) {
+                    const back = Math.random() * 200;
+                    spawnParticles(B.x0 + B.dx * Math.max(0, travel - back) + (Math.random() - 0.5) * 70,
+                        B.y0 + B.dy * Math.max(0, travel - back) + (Math.random() - 0.5) * 46 - 14, '#6b21a8', 1, 60);
+                }
+                if (B.t >= B.dur) { R.bats = null; advRiftClose(R); }
+            }
+            if (R.hand) advRiftHandUpdate(R, dt);
+        }
+
+        // v3.1.0 : 4개 섬 · X자 맵의 순환 포탈 — 바닥에 선 작은 워프문 (밟으면 연결된 반대편으로)
+        function drawAdvSpecialPads(now) {
+            const pads = advSpecialPads();
+            if (!pads.length) return;
+            for (let i = 0; i < pads.length; i++) {
+                const p = pads[i];
+                const px = Math.floor(p.x), py = Math.floor(p.y);
+                if (px < camera.x - 70 || px > camera.x + width + 70 || py < camera.y - 120 || py > camera.y + height + 60) continue;
+                const pulse = 0.5 + 0.5 * Math.sin(now / 300 + i * 1.4);
+                // 바닥에 맺힌 어둠 + 보랏빛 발광 테
+                ctx.globalAlpha = 0.42 + 0.12 * pulse;
+                ctx.fillStyle = '#05030a';
+                ctx.beginPath(); ctx.ellipse(px, py + 4, 38, 17, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 0.55 + 0.3 * pulse;
+                dpPixelRing(px, py + 4, 32, '#7e22ce', 9, 5, 0.8);
+                dpPixelRing(px, py + 4, 22, '#c084fc', 8, 4, 0.75);
+                // 세로로 선 작은 워프문
+                const gcx = px, gcy = py - 24;
+                ctx.globalAlpha = 0.9;
+                ctx.fillStyle = '#0a0512';
+                ctx.beginPath(); ctx.ellipse(gcx, gcy, 13, 26, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 0.32 + 0.18 * pulse;
+                ctx.fillStyle = '#6b21a8';
+                ctx.beginPath(); ctx.ellipse(gcx, gcy, 9, 19, 0, 0, Math.PI * 2); ctx.fill();
+                const nn = 22;
+                for (let k = 0; k < nn; k++) {
+                    const a = (k / nn) * Math.PI * 2;
+                    const q = Math.sin(now / 180 + k * 1.3 + i) * 0.5 + 0.5;
+                    ctx.globalAlpha = 0.72 + 0.28 * q;
+                    ctx.fillStyle = q > 0.62 ? '#e9d5ff' : (q > 0.3 ? '#c084fc' : '#7e22ce');
+                    ctx.fillRect(Math.floor(gcx + Math.cos(a) * 13) - 2, Math.floor(gcy + Math.sin(a) * 26) - 2, 4, 4);
+                }
+                // 문에서 떠오르는 불티
+                for (let k = 0; k < 3; k++) {
+                    const tt = ((now * 0.0005 + k * 0.33 + i * 0.17) % 1);
+                    ctx.globalAlpha = (1 - tt) * 0.85;
+                    ctx.fillStyle = k % 2 ? '#f0abfc' : '#e9d5ff';
+                    ctx.fillRect(Math.floor(gcx + Math.sin((tt + k) * 6.283) * 9), Math.floor(gcy - tt * 42), 3, 3);
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // ----- 차원 균열 렌더링 (문 · 박쥐떼 · 괴물손) -----
+        function drawAdvRiftGate(now) {
+            const hz = advHaz;
+            if (!hz || !hz.riftFx || !hz.riftFx.gate) return;
+            const G = hz.riftFx.gate;
+            const grow = G.state === 'opening' ? Math.min(1, G.t / G.openDur)
+                : (G.state === 'closing' ? Math.max(0, 1 - G.t / 0.55) : 1);
+            if (grow <= 0.02) return;
+            const wob = Math.sin(now / 190) * 3;
+            const rx = 40 * grow + wob * 0.5;
+            const ry = 80 * grow;
+            const cx = G.x, cy = G.y - 64 * grow;
+            ctx.save();
+            // 바닥에 번지는 어둠
+            ctx.globalAlpha = 0.55 * grow;
+            ctx.fillStyle = '#04020a';
+            ctx.beginPath(); ctx.ellipse(G.x, G.y + 6, 64 * grow, 20 * grow, 0, 0, Math.PI * 2); ctx.fill();
+            // 문 안쪽 (칠흑)
+            ctx.globalAlpha = 0.96;
+            ctx.fillStyle = '#0a0512';
+            ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+            // 보랏빛 테두리 도트
+            const n = 44;
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * Math.PI * 2;
+                const px = cx + Math.cos(a) * rx;
+                const py = cy + Math.sin(a) * ry;
+                const q = Math.sin(now / 120 + i * 1.7) * 0.5 + 0.5;
+                ctx.fillStyle = q > 0.66 ? '#e9d5ff' : (q > 0.33 ? '#c084fc' : '#7e22ce');
+                ctx.fillRect(Math.floor(px) - 3, Math.floor(py) - 3, 6, 6);
+            }
+            // 안쪽 소용돌이
+            ctx.globalAlpha = 0.45 + 0.25 * Math.sin(now / 140);
+            ctx.fillStyle = '#6b21a8';
+            for (let i = 0; i < 20; i++) {
+                const a = now / 520 + i * 0.72;
+                const rr = 0.22 + (i % 5) * 0.15;
+                ctx.fillRect(Math.floor(cx + Math.cos(a) * rx * rr), Math.floor(cy + Math.sin(a) * ry * rr), 5, 5);
+            }
+            // 균열 반짝임
+            ctx.globalAlpha = 0.9;
+            const flick = Math.floor(now / 90) % 3;
+            for (let i = 0; i < 7; i++) {
+                const bx = cx + Math.sin(i * 2.3 + now / 700) * rx * 0.82;
+                const by = cy + Math.cos(i * 1.7 + now / 620) * ry * 0.82;
+                ctx.fillStyle = i === flick ? '#ffffff' : '#f0abfc';
+                ctx.fillRect(Math.floor(bx), Math.floor(by), i === flick ? 4 : 2, i === flick ? 4 : 2);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        function drawAdvRiftBats(now) {
+            const hz = advHaz;
+            if (!hz || !hz.riftFx || !hz.riftFx.bats) return;
+            const B = hz.riftFx.bats;
+            const travel = B.travel || 0;
+            const nx = -B.dy, ny = B.dx;
+            for (let row = 0; row < 4; row++) {
+                for (let k = 0; k < 5; k++) {
+                    const along = travel - (row * 32 + k * 54);
+                    if (along < -70) continue;
+                    if (along > travel + 60) continue;
+                    const lane = (row - 1.5) * 26 + Math.sin(now / 130 + k * 0.9 + row) * 8;
+                    const bx = B.x0 + B.dx * along + nx * lane;
+                    const by = B.y0 + B.dy * along * 0.74 + ny * lane * 0.6 - 18 - Math.sin(now / 150 + k) * 6;
+                    if (bx < camera.x - 40 || bx > camera.x + width || by < camera.y - 40 || by > camera.y + height) continue;
+                    const flap = Math.sin(now / 70 + k * 1.3 + row) > 0;
+                    ctx.fillStyle = '#0b0616'; ctx.fillRect(Math.floor(bx) - 3, Math.floor(by) - 2, 7, 5);
+                    ctx.fillStyle = '#3b0764';
+                    if (flap) {
+                        ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 5, 8, 3);
+                        ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) - 5, 8, 3);
+                    } else {
+                        ctx.fillRect(Math.floor(bx) - 10, Math.floor(by) - 1, 8, 3);
+                        ctx.fillRect(Math.floor(bx) + 3, Math.floor(by) - 1, 8, 3);
+                    }
+                    ctx.fillStyle = '#c084fc';
+                    ctx.fillRect(Math.floor(bx) - 1, Math.floor(by) - 1, 3, 3);
+                    ctx.fillStyle = '#f0abfc';
+                    ctx.fillRect(Math.floor(bx) + 1, Math.floor(by) - 1, 1, 1);
+                }
+            }
+        }
+
+        function drawAdvRiftHand(now) {
+            const hz = advHaz;
+            if (!hz || !hz.riftFx || !hz.riftFx.hand) return;
+            const H = hz.riftFx.hand;
+            let hx = H.hx === undefined ? H.x : H.hx;
+            let hy = H.hy === undefined ? H.y : H.hy;
+            if (H.state === 'telegraph') { hx = H.tx; hy = H.ty - 128 - Math.sin(H.t * 9) * 8; }
+            if (H.state === 'slam') { hx = H.tx; hy = H.ty - 16; }
+            ctx.save();
+            // 바닥 예고 링 — 찍힐 자리를 미리 보여 준다
+            if (H.state === 'telegraph' || H.state === 'reach' || H.state === 'slam') {
+                const prog = H.state === 'telegraph' ? Math.min(1, H.t / 0.85) : (H.state === 'slam' ? 1 : 0);
+                ctx.globalAlpha = 0.5 + prog * 0.4;
+                dpPixelRing(H.tx, H.ty + 6, 128 * (0.62 + prog * 0.38), prog > 0.7 ? '#e9d5ff' : '#c084fc', 12, 5, 0.8);
+                ctx.globalAlpha = 0.14 + prog * 0.22;
+                ctx.fillStyle = '#a855f7';
+                ctx.beginPath(); ctx.ellipse(H.tx, H.ty + 6, 122 * (0.5 + prog * 0.5), 66 * (0.5 + prog * 0.5), 0, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            // 팔 — 문에서 손까지 굵은 보랏빛 그림자 팔
+            const ax = H.x, ay = H.y - 46;
+            const steps = 13;
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const px = ax + (hx - ax) * t;
+                const py = ay + (hy - ay) * t - Math.sin(t * Math.PI) * 22;
+                const w = 34 - t * 14;
+                ctx.fillStyle = i % 3 === 0 ? '#2e1065' : '#1a0930';
+                ctx.fillRect(Math.floor(px - w / 2), Math.floor(py - w / 2), Math.floor(w), Math.floor(w));
+            }
+            // 손바닥
+            ctx.fillStyle = '#120726';
+            ctx.fillRect(Math.floor(hx - 28), Math.floor(hy - 30), 56, 50);
+            ctx.fillStyle = '#2e1065';
+            ctx.fillRect(Math.floor(hx - 24), Math.floor(hy - 26), 48, 42);
+            ctx.fillStyle = '#4c1d95';
+            ctx.fillRect(Math.floor(hx - 20), Math.floor(hy - 22), 40, 26);
+            // 손가락 + 발톱
+            for (let f = 0; f < 4; f++) {
+                const fx = hx - 22 + f * 13;
+                ctx.fillStyle = '#2e1065';
+                ctx.fillRect(Math.floor(fx), Math.floor(hy + 12), 10, 18 + (H.state === 'slam' ? 8 : 0));
+                ctx.fillStyle = '#c084fc';
+                ctx.fillRect(Math.floor(fx) + 3, Math.floor(hy + 26 + (H.state === 'slam' ? 6 : 0)), 4, 5);
+            }
+            // 눈 — 보랏빛 광
+            ctx.fillStyle = '#f0abfc';
+            ctx.fillRect(Math.floor(hx - 14), Math.floor(hy - 14), 7, 4);
+            ctx.fillRect(Math.floor(hx + 7), Math.floor(hy - 14), 7, 4);
+            ctx.restore();
         }
 
         // 저주 석상 타격 (근접 공격이 닿으면 잠시 봉인)
@@ -23887,6 +24836,10 @@
                     drawAdvBubbleTrap(t);
                 } catch (e) { advReportError('sea-overlay', e); }
             }
+            // v3.1.0 : 시공던전 거대 괴물손 — 플레이어 몸 앞에 덧그려 손아귀가 잘 보이게
+            if (advHaz.kind === 'abyss' && advHaz.riftFx && advHaz.riftFx.hand) {
+                try { drawAdvRiftHand(t); } catch (e) { advReportError('rift-hand', e); }
+            }
         }
         function drawAdvHazards(viewW, viewH) {
             if (!advHaz) return;
@@ -24037,6 +24990,10 @@
             if (hz.kind === 'crypt') { try { drawAdvCryptGimmicks(now, viewW, viewH); } catch (e) { advReportError('crypt-draw', e); } }
             // 해류
             if (hz.kind === 'heart' && hz.active) drawDeepCurrent(hz.current, now, viewW, viewH);
+            // v3.1.0 : 시공던전 차원 균열 — 워프문 · 박쥐떼
+            if (hz.kind === 'abyss' && hz.riftFx) {
+                try { drawAdvRiftGate(now); drawAdvRiftBats(now); } catch (e) { advReportError('rift-draw', e); }
+            }
         }
 
         // ----- 배경 렌더링 (지역별 팔레트 · 포탈 · 출구 아치) -----
@@ -24062,6 +25019,10 @@
             if (advRun) {
                 if (!advRun.sparks) advRun.sparks = dpMakeFloorSparks(floorKind, 48);
                 dpDrawFloorSparks(advRun.sparks, viewW, viewH, now);
+            }
+            // v3.1.0 : 4개 섬 · X자 맵의 순환 포탈 (바닥 위 · 소품 아래)
+            if (advRun && (advIslands || advXMap)) {
+                try { drawAdvSpecialPads(now); } catch (e) { advReportError('portal-draw', e); }
             }
 
             // 소품 (충돌 없음, 장식)
