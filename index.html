@@ -62,6 +62,9 @@
         #mode-select-overlay, #mode-select-overlay *,
         #boss-difficulty-overlay, #boss-difficulty-overlay *,
         #adv-select-overlay, #adv-select-overlay *,
+        /* v3.3.1 : 호드 맵 테마 선택 창 — 자손(.theme-card)이 * { touch-action: none } 을 받아
+           목록을 손가락으로 스크롤할 수 없던 문제 수정 */
+        #horde-theme-overlay, #horde-theme-overlay *,
         #ready-prompt-overlay, #ready-prompt-overlay *,
         /* v1.9.4 : 동적으로 생성되는 상점·상자·출전 세팅 팝업. 이들이 목록에 없어
            자손이 * { touch-action: none } 을 받아 터치 스크롤이 막히던 문제 수정 */
@@ -826,7 +829,8 @@
         }
         #horde-theme-list {
             display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-            max-height: min(52vh, 278px); overflow-y: auto; padding: 2px 3px 2px 0; touch-action: pan-y;
+            max-height: min(52vh, 278px); overflow-y: auto; padding: 2px 3px 2px 0;
+            touch-action: pan-y !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
         }
         @media screen and (max-width: 560px), screen and (max-height: 430px) {
             #horde-theme-list { grid-template-columns: 1fr; max-height: 44vh; }
@@ -2264,8 +2268,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.0';
-        const GAME_BUILD_NUMBER = '20261214.11';
+        const GAME_BUILD_VERSION = 'v3.3.1';
+        const GAME_BUILD_NUMBER = '20261214.12';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -2415,12 +2419,12 @@
                     [[0, 9, 2], [2, 7, 2], [4, 4, 4], [8, 2, 2], [10, 0, 2], [12, 0, 4]]
                 ]
             },
-            // 묘지 — 오르간풍 고딕 단조 선율
+            // 묘지 — 오르간풍 고딕 단조 선율 (v3.3.1 : 84→116bpm, 8분 하이햇으로 긴장감 있는 고딕 액션 템포)
             crypt: {
-                bpm: 84, root: 48, melRoot: 60, scale: [0, 2, 3, 5, 7, 8, 10],
+                bpm: 116, root: 48, melRoot: 60, scale: [0, 2, 3, 5, 7, 8, 10],
                 prog: [0, 5, 2, 4, 0, 5, 6, 4],
                 bass: 'R.......5.......',
-                kick: 'x.......x.......', snare: '........x.......', hat: '....x.......x...',
+                kick: 'x.......x.......', snare: '........x.......', hat: 'x.x.x.x.x.x.x.x.',
                 padVel: 0.72, leadVel: 0.76,
                 mel: [
                     [[0, 0, 8], [8, 4, 4], [12, 2, 4]],
@@ -2429,12 +2433,12 @@
                     [[0, 7, 6], [6, 9, 4], [10, 7, 6]]
                 ]
             },
-            // 바다 — 넓고 웅장한 파도 패드 & 리드
+            // 바다 — 넓고 웅장한 파도 패드 & 리드 (v3.3.1 : 96→124bpm, 스네어를 2·4박 백비트로 올려 경쾌하게)
             heart: {
-                bpm: 96, root: 55, melRoot: 67, scale: [0, 2, 4, 5, 7, 9, 11],
+                bpm: 124, root: 55, melRoot: 67, scale: [0, 2, 4, 5, 7, 9, 11],
                 prog: [0, 3, 5, 4, 0, 3, 5, 4],
                 bass: 'R.......5...R...',
-                kick: 'x.......x.......', snare: '........x.......', hat: '..x...x...x...x.',
+                kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.',
                 padVel: 0.68, leadVel: 0.78,
                 mel: [
                     [[0, 4, 8], [8, 7, 8]],
@@ -19020,10 +19024,12 @@
                 const bestTxt = bb.bestFloor > 0 ? ` · 최고 ${bb.bestFloor}F` : '';
                 document.getElementById('kill-text').textContent = `[${cfg.label}] STAGE ${bossRushFloor} · 처치: ${killCount} · ${formatRunTime(runElapsed)}${bestTxt}`;
             } else if (gameMode === 'adventure') {
+                // v3.3.1 : 웨이브 표기(W1/1)와 총 방 수(/5)를 미리 알리지 않는다 — 지금 방만 표시하고 보스방은 BOSS
                 const ast = advRun ? ADV_STAGES[advRun.stageId] : null;
                 const aroom = ast ? ast.rooms[advRun.room] : null;
+                const roomTag = (aroom && aroom.bosses) ? 'BOSS' : (advRun ? `ROOM ${advRun.room + 1}` : '');
                 document.getElementById('kill-text').textContent = ast
-                    ? `${ast.name} · ROOM ${advRun.room + 1}/${ast.rooms.length}${aroom && aroom.waves ? ` · W${advRun.waveIdx + 1}/${aroom.waves.length}` : ''} · 처치: ${killCount}`
+                    ? `${ast.name} · ${roomTag} · 처치: ${killCount}`
                     : `모험 모드 · 처치: ${killCount}`;
             } else {
                 document.getElementById('kill-text').textContent = `처치: ${killCount}`;
@@ -19546,7 +19552,7 @@
             }
             box.innerHTML = `<div class="adv-d-title" style="color:${st.color}">${st.name} <span class="adv-d-en">${st.en}</span></div>`
                 + `<div class="adv-d-desc">${st.desc}</div>`
-                + `<div class="adv-d-meta">수호자 <b style="color:${st.color}">${st.bossName}</b> · 방 ${st.rooms.length}개 · 클리어 보상 <b style="color:#fcd477">${def ? def.name : '장비'}</b></div>`;
+                + `<div class="adv-d-meta">수호자 <b style="color:${st.color}">${st.bossName}</b> · 클리어 보상 <b style="color:#fcd477">${def ? def.name : '장비'}</b></div>`;
             if (btn) { btn.disabled = false; btn.textContent = cleared ? '재도전 ▶' : '출발 ▶'; }
         }
 
@@ -20680,8 +20686,7 @@
                     spawnParticles(p.x, p.y, st.color, 8, 110);
                 });
             }
-            const total = room.waves.length;
-            advBanner(`WAVE ${advRun.waveIdx + 1} / ${total}`, `${st.name} · ROOM ${advRun.room + 1} / ${st.rooms.length}`, st.color);
+            // v3.3.1 : 모험은 방당 1웨이브라 웨이브 알림 배너를 띄우지 않는다 (호드 모드의 웨이브 알림은 그대로)
             playSound('heavy');
             updateHUD();
         }
@@ -20916,7 +20921,7 @@
             overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,8,12,.86);backdrop-filter:blur(3px);';
             overlay.innerHTML = `<div style="width:min(90vw,370px);padding:18px;text-align:center;background:#101722;border:3px solid #991b1b;box-shadow:0 0 0 3px #29202a,inset 0 0 0 2px #35465b,0 18px 60px #000;border-radius:2px;color:#fff;font-family:inherit;image-rendering:pixelated;">`
                 + `<div style="font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:2px;color:#ef4444;text-shadow:3px 3px #450a0a">용병이 쓰러졌다</div>`
-                + `<div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">${st ? `<span style="color:${st.color};font-weight:800">${st.name}</span> · ROOM ${advRun.room + 1} / ${st.rooms.length}<br>` : ''}방 시작 시점에서 다시 도전할 수 있습니다.</div>`
+                + `<div style="margin:10px 0 14px;color:#cbd5e1;font-size:clamp(12px,2.4vw,13px);line-height:1.6;">${st ? `<span style="color:${st.color};font-weight:800">${st.name}</span> · ${(st.rooms[advRun.room] && st.rooms[advRun.room].bosses) ? 'BOSS' : `ROOM ${advRun.room + 1}`}<br>` : ''}방 시작 시점에서 다시 도전할 수 있습니다.</div>`
                 + `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">`
                 + `<button onclick="advRetryRoom()" style="padding:9px 20px;background:#991b1b;border:2px solid #f87171;border-radius:2px;color:white;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #450a0a;">방 다시하기</button>`
                 + `<button onclick="advLeaveToSelect()" style="padding:9px 20px;background:#26364a;border:2px solid #718096;border-radius:2px;color:#f1f5f9;font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -2px #101722;">지역 선택</button>`
