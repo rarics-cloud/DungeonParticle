@@ -2352,6 +2352,59 @@
                         해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)<br>
                         <span style="color:#facc15">★ 황금 왕관 정예</span> = 주변 적 <b>이속 +10% · 공속 +15%</b>
                     </div>
+                    <!-- v3.4.8 : 정예 도트 예시 — 황금 왕관 정예 군단장 / 호드 정예 특성 링 -->
+                    <div class="flex items-stretch gap-1.5 mt-1.5">
+                        <div class="flex items-center gap-1.5 flex-1 min-w-0 bg-slate-950/70 border border-amber-500/30 rounded px-1.5 py-1">
+                            <svg viewBox="0 0 8 10" width="30" height="36" shape-rendering="crispEdges" aria-hidden="true" class="shrink-0">
+                                <ellipse cx="4" cy="8.7" rx="3.4" ry="0.8" fill="none" stroke="#facc15" stroke-width="0.5" opacity="0.55"/>
+                                <rect x="1" y="0" width="1" height="1" fill="#facc15"/>
+                                <rect x="3" y="0" width="1" height="1" fill="#fde047"/>
+                                <rect x="5" y="0" width="1" height="1" fill="#facc15"/>
+                                <rect x="1" y="1" width="5" height="1" fill="#fbbf24"/>
+                                <rect x="3" y="1" width="1" height="1" fill="#ef4444"/>
+                                <rect x="1" y="2" width="6" height="1" fill="#3f6212"/>
+                                <rect x="0" y="3" width="8" height="1" fill="#3f6212"/>
+                                <rect x="0" y="4" width="2" height="1" fill="#3f6212"/>
+                                <rect x="2" y="4" width="1" height="1" fill="#ef4444"/>
+                                <rect x="3" y="4" width="2" height="1" fill="#ffffff"/>
+                                <rect x="5" y="4" width="2" height="1" fill="#3f6212"/>
+                                <rect x="1" y="5" width="6" height="1" fill="#3f6212"/>
+                                <rect x="0" y="6" width="8" height="1" fill="#334155"/>
+                                <rect x="0" y="7" width="2" height="1" fill="#334155"/>
+                                <rect x="3" y="7" width="2" height="1" fill="#334155"/>
+                                <rect x="6" y="7" width="2" height="1" fill="#334155"/>
+                                <rect x="1" y="8" width="1" height="1" fill="#78502b"/>
+                                <rect x="6" y="8" width="1" height="1" fill="#78502b"/>
+                                <rect x="2" y="9" width="1" height="1" fill="#78502b"/>
+                                <rect x="5" y="9" width="1" height="1" fill="#78502b"/>
+                            </svg>
+                            <div class="text-[9px] leading-tight text-slate-300 min-w-0">
+                                <b style="color:#facc15">황금 왕관 정예</b><br>금빛 오라 · 주변 이속·공속 버프
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-1 min-w-0 bg-slate-950/70 border border-cyan-500/30 rounded px-1.5 py-1">
+                            <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true" class="shrink-0">
+                                <circle cx="8" cy="8" r="7.3" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="1 1.1"/>
+                                <circle cx="8" cy="8" r="6.2" fill="none" stroke="#f97316" stroke-width="0.7" stroke-dasharray="0.8 1.5" opacity="0.7"/>
+                                <g transform="translate(4,5)">
+                                    <rect x="2" y="0" width="4" height="1" fill="#65a30d"/>
+                                    <rect x="1" y="1" width="6" height="1" fill="#65a30d"/>
+                                    <rect x="1" y="2" width="1" height="1" fill="#65a30d"/>
+                                    <rect x="2" y="2" width="1" height="1" fill="#ef4444"/>
+                                    <rect x="3" y="2" width="2" height="1" fill="#ffffff"/>
+                                    <rect x="5" y="2" width="1" height="1" fill="#ef4444"/>
+                                    <rect x="6" y="2" width="1" height="1" fill="#65a30d"/>
+                                    <rect x="2" y="3" width="4" height="1" fill="#65a30d"/>
+                                    <rect x="1" y="4" width="6" height="1" fill="#78502b"/>
+                                    <rect x="2" y="5" width="1" height="1" fill="#78502b"/>
+                                    <rect x="5" y="5" width="1" height="1" fill="#78502b"/>
+                                </g>
+                            </svg>
+                            <div class="text-[9px] leading-tight text-slate-300 min-w-0">
+                                <b style="color:#7dd3fc">호드 정예 특성 링</b><br>★방어막 ★폭발 ★분열 ★재생 ★질주 ★분노
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
@@ -2518,8 +2571,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.7';
-        const GAME_BUILD_NUMBER = '20261215.19';
+        const GAME_BUILD_VERSION = 'v3.4.8';
+        const GAME_BUILD_NUMBER = '20261215.20';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -8015,7 +8068,7 @@
                 // v3.4.7 : 표시 이름만 마검형 — 저장 키 'special'은 세이브 호환을 위해 그대로 둔다
                 name: '마검형',
                 z: { name: '마검 각인', cd: 4.0, mp: 22 },
-                x: { name: '일섬 검기', cd: 5.0, mp: 28 }
+                x: { name: '마검 강림', cd: 5.0, mp: 28 }
             }
         };
 
@@ -8039,7 +8092,7 @@
             special: [
                 { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 마검 위력 증가', lv: 0, maxLv: 5 },
                 { id: 's2', icon: 'dp-i-sparkle', name: '마검의 각인', desc: () => `마검 각인(Z · 소모 MP ${getSkillMpCost('special', 'z')}) 부채꼴 범위, 표식 폭발 피해 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `일섬 검기(X · 소모 MP ${getSkillMpCost('special', 'x')}) 관통 검기 위력 증가, 적중당 HP +3 (레벨당 +2)`, lv: 0, maxLv: 5 }
+                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `마검 강림(X · 소모 MP ${getSkillMpCost('special', 'x')}) 마법검 위력 증가, 적중당 HP +3 (레벨당 +2) · 2레벨부터 마법검 +1자루`, lv: 0, maxLv: 5 }
             ]
         };
 
@@ -8063,6 +8116,10 @@
         let particles = [];
         let floorPixelRemains = [];
         let slashEffects = [];
+        let groundCracks = [];      // v3.4.8 : 한방형 Z 대지 분쇄 — 바닥에 방사형으로 갈라지는 픽셀 균열
+        let arcaneRunes = [];       // v3.4.8 : 마검 강림 — 보랏빛 도트 마법진
+        let arcaneSwords = [];      // v3.4.8 : 마검 강림 — 하늘에서 시간차로 꽂히는 도트 마법검
+        let giantBladeTrails = [];  // v3.4.8 : 한방형 X 심판의 일격 — 초대형 초승달 대검기 잔상
         let thrustFX = [];           // v2.7.0 : 샐러맨더킹 1타 삼지창 찌르기 직선 화염 궤적
         let dashAfterimages = [];
         let shockwaves = [];
@@ -11278,7 +11335,7 @@
         // ===== v2.9.1 : 튜토리얼 단계 안내 (v3.3.9 : 상태이상·해머 스턴 단계 추가 → 수업 1~8 + 자유 연습장 9) =====
         const TUT_STEP_INFO = {
             1: { label: '1/8', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
-            2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요.' },
+            2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요. 마검형은 Z(마검 각인) → X(마검 강림) 연계로 차원 일제 타격!' },
             3: { label: '3/8', tip: '3. 한방 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
             4: { label: '4/8', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
             5: { label: '5/8', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
@@ -12351,7 +12408,8 @@
         const SPIN_MP_DRAIN = 18;           // 누르고 있는 동안 초당 MP 소모
         const SPIN_TICK = 0.18;             // 다단히트 간격
         const ARCANE_MARK_TIME = 5.0;       // 마검 표식 지속
-        const ARCANE_PROC_CD = 0.3;         // 표식 폭발 내부 쿨
+        const ARCANE_PROC_CD = 0.65;        // v3.4.8 : 표식 폭발 내부 쿨 0.3 → 0.65초 (과도한 폭딜 억제)
+        let arcaneCastSeq = 0;              // v3.4.8 : 마검 각인 시전(castId) 추적 — 같은 시전에서 적 1기당 1회만 피격
         let touchSkillXHeld = false;        // 모바일 X 버튼을 누르고 있는가
         let gpSkillXHeld = false;           // 패드 X 스킬 버튼을 누르고 있는가
 
@@ -12571,14 +12629,15 @@
             }
         }
 
-        // 표식 폭발 — 표식이 묻은 적을 평타든 X든 때리면 터진다 (0.3초 내부 쿨)
+        // 표식 폭발 — 표식이 묻은 적을 평타든 X든 때리면 터진다 (0.65초 내부 쿨)
         function triggerArcaneExplosion(en) {
             if (!en || en.hp <= 0) return;
             const s1Lv = SKILL_UPGRADES.special[0].lv;
             const s2Lv = SKILL_UPGRADES.special[1].lv;
             const strMult = 1 + player.stats.str * 0.05;
             const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
-            const dmg = Math.round((20 + s2Lv * 6 + s1Lv * 3) * getCommonDamageMult() * strMult * comboBuffMult);
+            // v3.4.8 : 폭발 피해 20+s2*6 → 10+s2*3 (과도한 폭딜 완화) · 내부 쿨 0.65초
+            const dmg = Math.round((10 + s2Lv * 3) * getCommonDamageMult() * strMult * comboBuffMult);
             en.arcaneProcCd = ARCANE_PROC_CD;
             const ix2 = en.x, iy2 = en.y;
             shockwaves.push({ x: ix2, y: iy2, r: 6, maxR: 78, color: '#a855f7', life: 0.24, maxLife: 0.24 });
@@ -12606,6 +12665,140 @@
             });
         }
 
+        // ==========================================
+        // v3.4.8 : 한방형 연출 · 마검 강림 이펙트
+        // ==========================================
+        // 대지 분쇄 — 중심에서 방사형으로 갈라지는 바닥 픽셀 균열
+        function spawnGroundCracks(x, y, radius, count) {
+            const pal = ['#7c2d12', '#b45309', '#f59e0b'];
+            for (let i = 0; i < count; i++) {
+                const baseAng = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.36;
+                groundCracks.push({
+                    x, y,
+                    ang: baseAng,
+                    len: radius * (0.52 + Math.random() * 0.58),
+                    life: 1.10 + Math.random() * 0.55,
+                    maxLife: 1.65,
+                    seed: Math.floor(Math.random() * 999),
+                    color: pal[i % pal.length],
+                    hot: i % 2 ? '#fde047' : '#f59e0b'
+                });
+            }
+        }
+        // 대지 분쇄 — 균열에서 튀어오르는 토양·불꽃 파편 (중력을 받고 바닥에 튕긴다)
+        function spawnGroundDebris(x, y, radius, count) {
+            const cols = ['#78350f', '#b45309', '#f59e0b', '#fde047'];
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const d = Math.random() * radius * 0.82;
+                particles.push({
+                    x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.42,
+                    vx: (Math.random() - 0.5) * 130 + Math.cos(a) * 46,
+                    vy: -(140 + Math.random() * 250),
+                    size: 2 + Math.random() * 4,
+                    color: cols[Math.floor(Math.random() * cols.length)],
+                    life: 0.72 + Math.random() * 0.5,
+                    maxLife: 1.25,
+                    isPixelShard: true,
+                    gravity: 640,
+                    groundY: y + 4,
+                    bouncesLeft: 2,
+                    restitution: 0.38,
+                    rot: 0, vRot: 0
+                });
+            }
+        }
+        // 마검 강림 — 하늘에서 꽂히는 보랏빛 도트 마법검 (x, y = 검끝이 닿을 지면)
+        function drawArcaneSwordSprite(x, y) {
+            const cx = Math.floor(x / FX_PX) * FX_PX;
+            const g = Math.floor(y / FX_PX) * FX_PX;
+            const cells = 11;
+            for (let i = 0; i < cells; i++) {
+                const yy = g - i * FX_PX;
+                const w = i < 2 ? 0 : (i < 9 ? 2 : 1);   // 칼날 폭 (칸)
+                fxPixel(cx, yy, i === 0 ? '#ffffff' : (i < 3 ? '#f5d0fe' : '#e9d5ff'));
+                if (w >= 1) {
+                    fxPixel(cx - FX_PX, yy, i < 4 ? '#e9d5ff' : '#c084fc');
+                    fxPixel(cx + FX_PX, yy, i < 4 ? '#e9d5ff' : '#c084fc');
+                }
+                if (w >= 2) {
+                    fxPixel(cx - FX_PX * 2, yy, i < 4 ? '#a855f7' : '#7e22ce');
+                    fxPixel(cx + FX_PX * 2, yy, i < 4 ? '#a855f7' : '#7e22ce');
+                }
+            }
+            // 가드 + 손잡이 + 검끝 광채
+            const gy = g - cells * FX_PX;
+            for (let j = -3; j <= 3; j++) {
+                fxPixel(cx + j * FX_PX, gy, Math.abs(j) >= 3 ? '#7e22ce' : '#e9d5ff');
+            }
+            fxPixel(cx, gy - FX_PX, '#7e22ce');
+            fxPixel(cx, gy - FX_PX * 2, '#a855f7');
+            fxPixel(cx, gy - FX_PX * 3, '#c084fc');
+            if (fxHash(Math.floor(performance.now() / 90), Math.floor(x)) > 0.45) {
+                fxPixel(cx + FX_PX * 3, gy - FX_PX * 2, '#f5d0fe');
+                fxPixel(cx - FX_PX * 3, gy - FX_PX * 5, '#c084fc');
+                fxPixel(cx + FX_PX, gy - FX_PX * 9, '#ffffff');
+            }
+        }
+        // 마검 강림 — 마법검 착지 폭발: 범위 피해 + 보라 파티클 + HP 흡수
+        function landArcaneSword(sw) {
+            sw.landed = true;
+            const { x, y, radius } = sw;
+            shockwaves.push({ x, y, r: 10, maxR: radius, color: '#a855f7', life: 0.26, maxLife: 0.26 });
+            shockwaves.push({ x, y, r: 4, maxR: radius * 0.55, color: '#f5d0fe', life: 0.18, maxLife: 0.18 });
+            spawnParticles(x, y, '#a855f7', 9, 205, { groundY: y + 8, bounces: 2 });
+            spawnParticles(x, y, '#e9d5ff', 5, 150);
+            for (let i = 0; i < 8; i++) {
+                const a = Math.random() * Math.PI * 2;
+                emitSpark(x + Math.cos(a) * 8, y, Math.cos(a) * (60 + Math.random() * 110), -70 - Math.random() * 120, '#c084fc', 0.22 + Math.random() * 0.2, 3);
+            }
+            playSound('heavy');
+            screenShake = Math.max(screenShake, 6);
+            let hitAny = false;
+            enemies.forEach(en => {
+                if (en.hp <= 0) return;
+                if (en.abyssHidden || en.burrowed) return;
+                if (Math.hypot(en.x - x, en.y - y) <= radius + en.radius) {
+                    damageEnemy(en, sw.damage, 150, x, y, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0.7 });
+                    hitAny = true;
+                }
+            });
+            // 적중 시 소량 HP 흡수 — 한 자루당 1회
+            if (hitAny && sw.heal) {
+                healPlayerAmount(sw.heal);
+                spawnParticles(player.x, player.y - 12, '#c084fc', 8, 120);
+            }
+        }
+        // 심판의 일격 — 초대형 진홍/황금 초승달 대검기 (진행 방향으로 볼록한 팔 모양)
+        function drawGiantCrescent(x, y, ang, R, alpha) {
+            const half = 1.14;                 // ±65°
+            const bands = ['#7f1d1d', '#b91c1c', '#dc2626', '#f97316', '#fbbf24', '#fde047', '#fff7ed'];
+            const cx = x - Math.cos(ang) * (R * 0.52);
+            const cy = y - Math.sin(ang) * (R * 0.52);
+            const steps = Math.max(12, Math.ceil((half * 2) * R / FX_PX));
+            const flick = Math.floor(performance.now() / 55);
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            for (let i = 0; i <= steps; i++) {
+                const u = i / steps;
+                const a = ang - half + half * 2 * u;
+                const taper = Math.sin(Math.PI * u);
+                const wCells = Math.max(1, Math.round(1 + taper * 5.2));
+                for (let j = 0; j < bands.length; j++) {
+                    if (j > wCells) break;
+                    if (j > 3 && fxHash(i * 1.7, j * 3.1 + flick) < 0.22) continue;
+                    const rr = R - j * FX_PX;
+                    fxPixel(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, bands[j]);
+                }
+                // 날 밖으로 잔광이 튀는 잔광
+                if (fxHash(i * 2.3, flick) > 0.82) {
+                    const rr = R + FX_PX * 2;
+                    fxPixel(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, '#7f1d1d');
+                }
+            }
+            ctx.restore();
+        }
+
         // X 스킬 입력 — 연계형이면 흘드 채널링, 나머지는 기존 즉발 스킬
         function skillXPress() {
             if (currentTree === 'combo') { startSpinChannel(); return; }
@@ -12626,7 +12819,7 @@
                 addFloatingText(player.x, player.y - 35, '마나 부족!', '#38bdf8');
                 return;
             }
-            applySmartAim();   // v3.3.5 : 조준 보정 (켜져 있을 때만)
+            const aimedTarget = applySmartAim();   // v3.3.5 : 조준 보정 (켜져 있을 때만) / v3.4.8 : 마검 강림 낙하 지점
             player.mp -= mpCost;
             updateHUD();
             // v1.9 : 이 시점부터 0.6초 내 적중은 '스킬 적중'으로 판정 (콤보 연타 지연타 포함)
@@ -12665,24 +12858,38 @@
             if (currentTree === 'power') {
                 if (key === 'z') {
                     playSound('skill', { tree: 'power', key: 'z' }); // v2.1.2 : 한방형 Z 전용 발동음
-                    screenShake = 14;
-                    triggerVibration([40, 30, 60]);
+                    screenShake = 18;
+                    triggerVibration([40, 30, 60, 25, 95]);
                     const range = 150 * (1 + p2Lv * 0.18);
                     const dmg = Math.round(55 * (1 + p1Lv * 0.16 + p2Lv * 0.14) * commonDmgMult * strMult * comboBuffMult);
-                    shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: range, color: '#f59e0b', life: 0.35, maxLife: 0.35 });
-                    spawnParticles(player.x, player.y, '#f59e0b', 28, 220);
+                    // v3.4.8 : 2중 충격파 링 — 붉은 안쪽 링이 먼저 터지고 0.09초 뒤 주황 링이 크게 퍼진다
+                    shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: range * 0.60, color: '#dc2626', life: 0.30, maxLife: 0.30 });
+                    shockwaves.push({ x: player.x, y: player.y, r: 8, maxR: range * 0.34, color: '#fff7ed', life: 0.20, maxLife: 0.20 });
+                    shockwaves.push({ x: player.x, y: player.y, r: 12, maxR: range, color: '#f59e0b', life: 0.40, maxLife: 0.40, delay: 0.09 });
+                    // 바닥 방사형 대지 균열 + 튀어오르는 토양/불꽃 파편
+                    spawnGroundCracks(player.x, player.y + 8, range * 0.98, 12);
+                    spawnGroundDebris(player.x, player.y + 6, range * 0.9, 9);
+                    spawnParticles(player.x, player.y, '#f59e0b', 12, 240);
+                    spawnParticles(player.x, player.y, '#fde047', 6, 190);
+                    spawnParticles(player.x, player.y + 10, '#7c2d12', 8, 165, { groundY: player.y + 22, bounces: 2 });
                     hitEnemiesInArc(player.x, player.y, range + 5, 0, Math.PI * 2, dmg, 340 + p2Lv * 35);
                     // 스킬명 비표시
                 } else {
                     playSound('skill', { tree: 'power', key: 'x' }); // v2.1.2 : 한방형 X 전용 발동음
-                    screenShake = 10;
-                    triggerVibration(50);
+                    screenShake = 14;
+                    triggerVibration([35, 30, 75]);
                     const dmg = Math.round(65 * (1 + p1Lv * 0.16 + p3Lv * 0.18) * commonDmgMult * strMult * comboBuffMult);
+                    // v3.4.8 : 초대형 진홍/황금 초승달 대검기 — 전방을 가르며 관통하고 궤적에 불꽃이 터진다
                     projectiles.push({
-                        x: player.x, y: player.y,
-                        vx: Math.cos(angle) * 520, vy: Math.sin(angle) * 520,
-                        radius: 28 + p3Lv * 6, damage: dmg, color: '#ef4444', life: 0.8, pierce: true
+                        x: player.x + Math.cos(angle) * 26, y: player.y + Math.sin(angle) * 26,
+                        vx: Math.cos(angle) * 540, vy: Math.sin(angle) * 540,
+                        radius: 58 + p3Lv * 8, damage: dmg, color: '#ef4444', life: 0.62, pierce: true,
+                        giantCrescent: true, arcAngle: angle, trailAcc: 0
                     });
+                    shockwaves.push({ x: player.x + Math.cos(angle) * 30, y: player.y + Math.sin(angle) * 30, r: 12, maxR: 104, color: '#dc2626', life: 0.24, maxLife: 0.24 });
+                    spawnParticles(player.x + Math.cos(angle) * 30, player.y + Math.sin(angle) * 30, '#ef4444', 12, 215);
+                    spawnParticles(player.x + Math.cos(angle) * 30, player.y + Math.sin(angle) * 30, '#fde047', 7, 165);
+                    giantBladeTrails.push({ x: player.x + Math.cos(angle) * 24, y: player.y + Math.sin(angle) * 24, angle, radius: 50 + p3Lv * 7, life: 0.20, maxLife: 0.20 });
                     // 스킬명 비표시
                 }
             } else if (currentTree === 'combo') {
@@ -12697,16 +12904,17 @@
                     playSound('skill', { tree: 'special', key: 'z' });
                     screenShake = Math.max(screenShake, 7);
                     triggerVibration(35);
+                    const castId = ++arcaneCastSeq;
                     const blades = 9;
                     const spread = Math.PI * 0.92;   // ±83° → 전방 180° 부챘골
-                    const markDmg = Math.round((34 + s2Lv * 9 + s1Lv * 5) * commonDmgMult * strMult * comboBuffMult);
+                    const markDmg = Math.round((22 + s2Lv * 6 + s1Lv * 3) * commonDmgMult * strMult * comboBuffMult);
                     for (let i = 0; i < blades; i++) {
                         const a2 = angle - spread / 2 + spread * (i / (blades - 1));
                         projectiles.push({
                             x: player.x + Math.cos(a2) * 14, y: player.y + Math.sin(a2) * 14,
                             vx: Math.cos(a2) * 560, vy: Math.sin(a2) * 560,
                             radius: 30 + s2Lv * 3, damage: markDmg, color: '#a855f7', life: 0.46, pierce: true,
-                            markArcane: true, arcanePower: markDmg, arcaneBlade: true, arcAngle: a2
+                            markArcane: true, arcanePower: markDmg, arcaneBlade: true, arcAngle: a2, castId
                         });
                     }
                     slashEffects.push({ x: player.x, y: player.y, angle, radius: 98, arcHalf: spread / 2, life: 0.3, maxLife: 0.3, color: '#c084fc', width: 16 });
@@ -12716,24 +12924,34 @@
                     cutInkProjectilesInArc(player.x, player.y, 130, angle, spread);
                     cutFrostIceWavesInArc(player.x, player.y, 130, angle, spread);
                 } else {
-                    // v3.4.7 : 일섬 검기 — 강제 텔레포트 삭제. 전방 3갈래 관통 보랏빛 검기 + 적중 HP 흡수
+                    // v3.4.8 : 마검 강림 — 전방 지점 보랏빛 도트 마법진 위로 도트 마법검 5~6자루가 시간차로 꽂히며 연쇄 폭발
                     playSound('skill', { tree: 'special', key: 'x' });
-                    screenShake = Math.max(screenShake, 10);
+                    screenShake = Math.max(screenShake, 9);
                     triggerVibration([25, 25, 45]);
-                    const flashDmg = Math.round((52 + s3Lv * 11 + s1Lv * 5) * commonDmgMult * strMult * comboBuffMult);
+                    const swordDmg = Math.round((26 + s3Lv * 6 + s1Lv * 4) * commonDmgMult * strMult * comboBuffMult);
                     const healPer = 3 + s3Lv * 2;
-                    [angle, angle - 0.20, angle + 0.20].forEach(a2 => {
-                        projectiles.push({
-                            x: player.x + Math.cos(a2) * 12, y: player.y + Math.sin(a2) * 12,
-                            vx: Math.cos(a2) * 720, vy: Math.sin(a2) * 720,
-                            radius: 26 + s3Lv * 3, damage: flashDmg, color: '#c084fc', life: 0.5, pierce: true,
-                            lifestealArcane: healPer, arcaneBlade: true, arcAngle: a2
+                    const swordCount = 5 + (s3Lv >= 2 ? 1 : 0);   // 5~6자루
+                    let tx = player.x + Math.cos(angle) * 150;
+                    let ty = player.y + Math.sin(angle) * 150;
+                    if (aimedTarget && aimedTarget.hp > 0) { tx = aimedTarget.x; ty = aimedTarget.y; }
+                    tx = Math.max(60, Math.min(WORLD_WIDTH - 60, tx));
+                    ty = Math.max(60, Math.min(WORLD_HEIGHT - 60, ty));
+                    const runeR = 78 + s3Lv * 5;
+                    arcaneRunes.push({ x: tx, y: ty, r: runeR, life: 1.15, maxLife: 1.15, seed: Math.floor(Math.random() * 500) });
+                    for (let i = 0; i < swordCount; i++) {
+                        const a2 = (i / swordCount) * Math.PI * 2 + 0.4;
+                        const d2 = i === 0 ? 0 : (0.32 + 0.52 * ((i % 3) / 2)) * runeR;
+                        arcaneSwords.push({
+                            x: Math.max(28, Math.min(WORLD_WIDTH - 28, tx + Math.cos(a2) * d2)),
+                            y: Math.max(28, Math.min(WORLD_HEIGHT - 28, ty + Math.sin(a2) * d2 * 0.62)),
+                            delay: i * 0.07 + Math.random() * 0.012,   // 0.06~0.08초 시간차
+                            t: 0, fallDur: 0.20,
+                            damage: swordDmg, heal: healPer,
+                            radius: 60 + s3Lv * 4, landed: false, deadT: 0,
+                            seed: Math.floor(Math.random() * 900)
                         });
-                    });
-                    slashEffects.push({ x: player.x, y: player.y, angle, radius: 88, arcHalf: 0.55, life: 0.22, maxLife: 0.22, color: '#e879f9', width: 16 });
-                    slashEffects.push({ x: player.x, y: player.y, angle, radius: 64, arcHalf: 0.42, life: 0.16, maxLife: 0.16, color: '#f5d0fe', width: 9 });
-                    spawnParticles(player.x, player.y, '#a855f7', 26, 235);
-                    spawnParticles(player.x, player.y, '#fae8ff', 14, 160);
+                    }
+                    spawnParticles(player.x + Math.cos(angle) * 40, player.y + Math.sin(angle) * 40, '#c084fc', 16, 180);
                 }
             }
 
@@ -13149,7 +13367,7 @@
             addDamageNumber(en.x, en.y - (en.isBoss ? 48 : 18), isCrit ? `💥 -${finalDmg}!` : `-${finalDmg}`, isCrit ? '#fb923c' : '#fde047');
             // v1.9 : 장비 적중 효과 (직접 타격에만, 화상·번개 틱에는 재발동하지 않음)
             if (kind === 'hit') onHitEquipEffects(en, finalDmg);
-            // v3.4.7 : 마검형 — 보랏빛 마검 표식이 묻은 적을 평타든 X든 때리면 마검 폭발 (0.3초 내부 쿨)
+            // v3.4.8 : 마검형 — 보랏빛 마검 표식이 묻은 적을 평타든 X든 때리면 마검 폭발 (0.65초 내부 쿨)
             if (isRealHit && en.hp > 0 && (en.arcaneMarkTimer || 0) > 0 && !(opts && opts.noArcaneProc) && (en.arcaneProcCd || 0) <= 0) {
                 triggerArcaneExplosion(en);
             }
@@ -18967,6 +19185,31 @@
                 p.y += p.vy * dt;
                 p.life -= dt;
                 spawnParticles(p.x, p.y, p.color, 1, 50);
+                // v3.4.8 : 심판의 일격 — 지나가는 궤적에 불꽃/파편 잔상과 작은 폭발이 터진다
+                if (p.giantCrescent) {
+                    p.trailAcc = (p.trailAcc || 0) + dt;
+                    if (p.trailAcc >= 0.035) {
+                        p.trailAcc = 0;
+                        p.trailStep = (p.trailStep || 0) + 1;
+                        const ang2 = (typeof p.arcAngle === 'number') ? p.arcAngle : Math.atan2(p.vy, p.vx);
+                        const nx2 = -Math.sin(ang2), ny2 = Math.cos(ang2);
+                        const bx = p.x - Math.cos(ang2) * p.radius * 0.55;
+                        const by = p.y - Math.sin(ang2) * p.radius * 0.55;
+                        for (let j = -3; j <= 3; j++) {
+                            if (fxHash(j + 7, p.trailStep) < 0.35) continue;
+                            emitSpark(bx + nx2 * j * 9, by + ny2 * j * 9,
+                                -Math.cos(ang2) * (25 + Math.random() * 80) + (Math.random() - 0.5) * 70,
+                                -Math.sin(ang2) * (25 + Math.random() * 80) + (Math.random() - 0.5) * 70,
+                                Math.random() < 0.4 ? '#fde047' : (Math.random() < 0.5 ? '#ef4444' : '#f97316'),
+                                0.22 + Math.random() * 0.22, Math.random() < 0.4 ? 4 : 3);
+                        }
+                        giantBladeTrails.push({ x: bx, y: by, angle: ang2, radius: p.radius * 0.92, life: 0.20, maxLife: 0.20 });
+                        if (p.trailStep % 3 === 0) {
+                            shockwaves.push({ x: bx, y: by, r: 5, maxR: 30, color: '#fbbf24', life: 0.13, maxLife: 0.13 });
+                            spawnParticles(bx, by, '#fbbf24', 3, 130);
+                        }
+                    }
+                }
                 cutInkProjectilesNear(p.x, p.y, p.radius); // v2.1 : 플레이어 투사체로도 먹물탄을 터뜨린다
                 cutFrostIceWavesNear(p.x, p.y, p.radius); // v3.3.15 : 플레이어 투사체로 뾰족 얼음파도 패링
                 hitAbyssClonesNear(p.x, p.y, p.radius, 1); // v3.3.19 : 플레이어 투사체로도 분신 파괴
@@ -18978,13 +19221,18 @@
 
                 enemies.forEach(en => {
                     if (Math.hypot(en.x - p.x, en.y - p.y) < p.radius + en.radius) {
+                        // v3.4.8 : 마검 각인 — 같은 시전(castId)에서는 적 1기당 최대 1회만 피격·표식 부여
+                        if (p.markArcane && p.castId && en.arcaneCastId === p.castId) return;
                         if (!en.hitByProj) {
                             const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
                             damageEnemy(en, Math.max(1, Math.round(p.damage * curseMult)), 240, p.x, p.y);
                             en.hitByProj = true;
                             setTimeout(() => { en.hitByProj = false; }, 200);
                             // v3.4.7 : 마검형 검기 — 마검 각인 표식 부여 / 일섬 검기 HP 흡수
-                            if (p.markArcane) applyArcaneMark(en, p.arcanePower || p.damage);
+                            if (p.markArcane) {
+                                en.arcaneCastId = p.castId;
+                                applyArcaneMark(en, p.arcanePower || p.damage);
+                            }
                             if (p.lifestealArcane) {
                                 healPlayerAmount(p.lifestealArcane);
                                 spawnParticles(en.x, en.y - 6, '#c084fc', 6, 110);
@@ -23678,8 +23926,36 @@
                 dkWaveAuras[i].life -= dt;
                 if (dkWaveAuras[i].life <= 0) dkWaveAuras.splice(i, 1);
             }
+            // v3.4.8 : 대지 분쇄 바닥 균열 · 마검 강림 마법진/낙하 검 · 심판의 일격 잔상
+            for (let i = groundCracks.length - 1; i >= 0; i--) {
+                groundCracks[i].life -= dt;
+                if (groundCracks[i].life <= 0) groundCracks.splice(i, 1);
+            }
+            for (let i = arcaneRunes.length - 1; i >= 0; i--) {
+                arcaneRunes[i].life -= dt;
+                if (arcaneRunes[i].life <= 0) arcaneRunes.splice(i, 1);
+            }
+            for (let i = giantBladeTrails.length - 1; i >= 0; i--) {
+                giantBladeTrails[i].life -= dt;
+                if (giantBladeTrails[i].life <= 0) giantBladeTrails.splice(i, 1);
+            }
+            for (let i = arcaneSwords.length - 1; i >= 0; i--) {
+                const sw = arcaneSwords[i];
+                if (sw.delay > 0) { sw.delay -= dt; continue; }
+                sw.t += dt;
+                if (!sw.landed) {
+                    // 떨어지는 동안 위쪽으로 옅은 보라 잔광이 따라 내려온다
+                    if (Math.random() < 0.7) emitSpark(sw.x + (Math.random() - 0.5) * 12, sw.y - 200 * (1 - Math.min(1, sw.t / sw.fallDur)) - Math.random() * 40, (Math.random() - 0.5) * 30, -40, Math.random() < 0.4 ? '#e9d5ff' : '#a855f7', 0.2, 3);
+                    if (sw.t >= sw.fallDur) landArcaneSword(sw);
+                } else {
+                    sw.deadT += dt;
+                    if (sw.deadT > 0.55) arcaneSwords.splice(i, 1);
+                }
+            }
             for (let i = shockwaves.length - 1; i >= 0; i--) {
                 const s = shockwaves[i];
+                // v3.4.8 : delay 를 주면 그 시간만큼 기다렸다가 퍼진다 (한방형 Z 2중 충격파)
+                if (s.delay > 0) { s.delay -= dt; continue; }
                 s.life -= dt;
                 // v3.3.16 : r0 을 주면 그 반경에서 시작해 maxR 까지 퍼진다 (데스나이트 2단 고리용)
                 const sR0 = s.r0 || 0;
@@ -25077,8 +25353,67 @@
                 ctx.restore();
             });
 
+            // v3.4.8 : 대지 분쇄 — 바닥에 갈라진 방사형 픽셀 균열 (링보다 아래)
+            groundCracks.forEach(gc => {
+                const k = Math.max(0, gc.life / gc.maxLife);
+                const t = 1 - k;
+                const grow = Math.min(1, t * 4.2 + 0.15);
+                const len = gc.len * grow;
+                const fade = k > 0.55 ? 1 : Math.max(0, k / 0.55);
+                const segs = Math.max(4, Math.ceil(len / FX_PX));
+                ctx.save();
+                ctx.globalAlpha = fade;
+                for (let i = 1; i <= segs; i++) {
+                    const u = i / segs;
+                    const wob = (fxHash(gc.seed + i, 7) - 0.5) * 0.34;
+                    const px2 = gc.x + Math.cos(gc.ang) * len * u - Math.sin(gc.ang) * len * u * wob * 0.5;
+                    const py2 = gc.y + Math.sin(gc.ang) * len * u * 0.52 + Math.cos(gc.ang) * len * u * wob * 0.3;
+                    // 1) 바닥보다 진한 흙색으로 파인 틈 (폭 2칸)
+                    fxPixel(px2, py2, '#1c0a03');
+                    fxPixel(px2, py2 + FX_PX, '#2a1206');
+                    // 2) 틈 안쪽의 뜨거운 심 — 안쪽 절반에서만 이글거린다 (끝으로 갈수록 식는다)
+                    if (i % 2 === 0 && u < 0.66) fxPixel(px2, py2, u < 0.28 ? '#fbbf24' : gc.color);
+                    // 3) 갈라져 나가는 가지 균열
+                    if (i % 3 === 0 && u < 0.88) {
+                        const ba = gc.ang + (fxHash(gc.seed + i, 11) > 0.5 ? 0.75 : -0.75);
+                        fxPixel(px2 + Math.cos(ba) * 9, py2 + Math.sin(ba) * 6, '#1c0a03');
+                        fxPixel(px2 + Math.cos(ba) * 15, py2 + Math.sin(ba) * 10, u < 0.5 ? gc.color : '#451a03');
+                    }
+                }
+                ctx.restore();
+            });
+
+            // v3.4.8 : 마검 강림 — 보랏빛 도트 마법진 (바닥에 깔린다)
+            arcaneRunes.forEach(rn => {
+                const k = rn.life / rn.maxLife;
+                const t = 1 - k;
+                const grow = Math.min(1, t * 3.6 + 0.1);
+                const R = rn.r * grow;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, k * 2.0);
+                const spin = performance.now() / 900;
+                const tick = Math.floor(performance.now() / 90);
+                const nOut = Math.max(20, Math.min(140, Math.ceil((Math.PI * 2 * R) / (FX_PX * 1.1))));
+                for (let i = 0; i < nOut; i++) {
+                    if (fxHash(i, rn.seed + tick) < 0.16) continue;
+                    const a = spin + (i / nOut) * Math.PI * 2;
+                    fxPixel(rn.x + Math.cos(a) * R, rn.y + Math.sin(a) * R * 0.55, i % 4 === 0 ? '#f5d0fe' : '#a855f7');
+                }
+                const nIn = Math.ceil(nOut * 0.6);
+                for (let i = 0; i < nIn; i++) {
+                    const a = -spin * 1.7 + (i / nIn) * Math.PI * 2;
+                    fxPixel(rn.x + Math.cos(a) * R * 0.62, rn.y + Math.sin(a) * R * 0.62 * 0.55, '#c084fc');
+                }
+                for (let i = 0; i < 6; i++) {
+                    const a = spin * 0.8 + (i / 6) * Math.PI * 2;
+                    fxPixel(rn.x + Math.cos(a) * R * 0.30, rn.y + Math.sin(a) * R * 0.30 * 0.55, '#e9d5ff');
+                }
+                ctx.restore();
+            });
+
             // 충격파: 도트 픽셀 링이 퍼져나가며 흩어진다
             shockwaves.forEach(s => {
+                if (s.delay > 0) return;
                 const k = s.life / s.maxLife;
                 const r = Math.max(2, s.r);
                 // v3.3.16 : arcHalf 를 주면 그 부채꼴 안에만 링을 그린다 (360° 오해 방지)
@@ -26297,8 +26632,41 @@
                 ctx.restore();
             });
 
+            // v3.4.8 : 심판의 일격 — 초대형 초승달 대검기 잔상
+            giantBladeTrails.forEach(tr => {
+                drawGiantCrescent(tr.x, tr.y, tr.angle, tr.radius, (tr.life / tr.maxLife) * 0.42);
+            });
+
+            // v3.4.8 : 마검 강림 — 하늘에서 시간차로 꽂히는 도트 마법검
+            arcaneSwords.forEach(sw => {
+                ctx.save();
+                if (sw.landed) {
+                    ctx.globalAlpha = (sw.deadT || 0) < 0.22 ? 1 : Math.max(0, 1 - ((sw.deadT || 0) - 0.22) / 0.33);
+                    drawArcaneSwordSprite(sw.x, sw.y);
+                } else if (sw.delay <= 0) {
+                    const u = Math.min(1, sw.t / sw.fallDur);
+                    const fallDist = 240;
+                    const sy = sw.y - fallDist * (1 - u);
+                    // 낙하 궤적 — 위쪽으로 옅은 보라 잔광
+                    ctx.globalAlpha = 0.9 * u;
+                    for (let i = 1; i <= 6; i++) {
+                        const u2 = u - i * 0.05;
+                        if (u2 <= 0) continue;
+                        if (fxHash(i, sw.seed) < 0.3) continue;
+                        fxPixel(sw.x, sw.y - fallDist * (1 - u2), i < 3 ? '#c084fc' : '#7e22ce');
+                    }
+                    ctx.globalAlpha = 1;
+                    drawArcaneSwordSprite(sw.x, sy);
+                }
+                ctx.restore();
+            });
+
             // 투사체: 도트 픽셀 덩어리 (가장자리는 깜빡이며 흩어짐)
             projectiles.forEach(p => {
+                if (p.giantCrescent) {
+                    drawGiantCrescent(p.x, p.y, (typeof p.arcAngle === 'number') ? p.arcAngle : Math.atan2(p.vy, p.vx), p.radius, Math.min(1, p.life / 0.2));
+                    return;
+                }
                 // v3.4.7 : 마검형 검기 — 진행 방향으로 뻗은 보랏빛 칼날(가운데는 흰 코어, 꼬리는 가늘게)
                 if (p.arcaneBlade) {
                     const ang = (typeof p.arcAngle === 'number') ? p.arcAngle : Math.atan2(p.vy, p.vx);
