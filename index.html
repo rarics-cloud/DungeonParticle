@@ -2454,8 +2454,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.15';
-        const GAME_BUILD_NUMBER = '20261215.5';
+        const GAME_BUILD_VERSION = 'v3.3.16';
+        const GAME_BUILD_NUMBER = '20261215.6';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4737,6 +4737,33 @@
         // v3.3.13 : 직전 1개만 빼면 A→B→A→B 왕복이 생기므로 직전 2개(lastPattern·prevPattern)를 함께 기억한다.
         //   - 바로 직전 패턴은 후보에서 제외
         //   - 그 전 패턴(prevPattern)은 가중치 0.35로 낮춰 세 번째 패턴이 끼어들 여지를 만든다
+        // v3.3.16 : 보스별 신규 패턴 인덱스 (v3.3.13에서 추가된 패턴)
+        //   패턴 풀이 5~8개로 늘어나면서 신규 패턴이 짧은 전투에서 거의 안 보이던 문제 — 신규 패턴에 가중치를 준다
+        const BOSS_NEW_PATTERNS = {
+            hydra: [3, 4],            // 3갈래 독 브레스 훑기 · 3머리 릴레이 강타
+            chimera: [3],             // 도약 포효 & 독 착지
+            salamander_king: [4, 5],  // 화염 고리 질주 · 교대 화염 기둥
+            death_knight: [6, 7],     // 3단 파동 참격 · 경로 봉쇄 낫
+            frost_queen: [3, 4],      // 빙결 포위 · 엇박자 서리 창
+            tentacle: [4, 5],         // 순차 다리 쓸기 · 십자 교차 협공
+            abyss_lord: [4, 5]        // 환영 교란 · 공허 반전 폭발
+        };
+        const NEW_PATTERN_WEIGHT = 1.6;   // 신규 패턴 가중치 (1.55~1.65 범위)
+
+        function bossNewPatternsOf(en) {
+            if (!en) return [];
+            if (en.newPatterns) return en.newPatterns;
+            let key = null;
+            if (en.type === 'hydra') key = 'hydra';
+            else if (en.isChimera || en.type === 'chimera') key = 'chimera';
+            else if (en.isSalamanderKing || en.type === 'salamander_king') key = 'salamander_king';
+            else if (en.isDeathKnight || en.type === 'death_knight') key = 'death_knight';
+            else if (en.type === 'frost_queen') key = 'frost_queen';
+            else if (en.isTentacle || en.type === 'tentacle') key = 'tentacle';
+            else if (en.isAbyssLord || en.type === 'abyss_lord') key = 'abyss_lord';
+            return key ? (BOSS_NEW_PATTERNS[key] || []) : [];
+        }
+
         function pickBossPatternFrom(en, pool) {
             if (!pool || pool.length === 0) return 0;
             if (pool.length === 1) {
@@ -4746,9 +4773,12 @@
             }
             let candidates = pool.filter(p => p !== en.lastPattern);
             if (candidates.length === 0) candidates = pool.slice();
+            // v3.3.16 : 신규 패턴은 1.6배 가중치 — 직전 제외 · 전전 0.35배 규칙은 그대로 유지
+            const fresh = bossNewPatternsOf(en);
             let total = 0;
             const weights = candidates.map((p) => {
-                const w = (p === en.prevPattern) ? 0.35 : 1;
+                let w = (p === en.prevPattern) ? 0.35 : 1;
+                if (fresh.indexOf(p) >= 0) w *= NEW_PATTERN_WEIGHT;
                 total += w;
                 return w;
             });
@@ -6333,6 +6363,7 @@
             curseTimer: 0,
             curseReduction: 0.35,
             snareTimer: 0,
+            freezeTimer: 0,     // v3.3.16 : 서리여왕 빙결 — 미라 붕대(snare)와 분리한 전용 상태
             comboBuffTimer: 0,
             comboAtkBonus: 0.25,
             // v2.1 : 저스트 회피 — 대시 중 아슬아슬하게 공격을 흘리면 MP·스태미너를 되찾는다 (v2.7.0 : 스태미너 100% 반환)
@@ -9341,7 +9372,7 @@
                 dashTimer: 0, dashCooldown: 0, dashVx: 0, dashVy: 0, dashAttackWindow: 0,
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
                 hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0, tentGrabTimer: 0,
-                poisonTimer: 0, poisonTickTimer: 0, burnTimer: 0, burnTickTimer: 0, curseTimer: 0, snareTimer: 0, frostSlowTimer: 0, freezeImmuneT: 0, comboBuffTimer: 0,
+                poisonTimer: 0, poisonTickTimer: 0, burnTimer: 0, burnTickTimer: 0, curseTimer: 0, snareTimer: 0, freezeTimer: 0, frostSlowTimer: 0, freezeImmuneT: 0, comboBuffTimer: 0,
                 justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 20,
                 frozen: false, moveInputX: 0, moveInputY: 0
             });
@@ -9964,6 +9995,11 @@
             }
             if ((player.snareTimer || 0) > 0) {
                 addFloatingText(player.x, player.y - 32, '🧻 붕대에 묶여 이동 불가!', '#fde68a');
+                return;
+            }
+            // v3.3.16 : 빙결도 대시를 막는다 (문구는 붕대가 아닌 얼음)
+            if ((player.freezeTimer || 0) > 0) {
+                addFloatingText(player.x, player.y - 32, '❄️ 얼어붙어 이동 불가!', '#bae6fd');
                 return;
             }
             // v3.3.4 : 회피 20 (바람 비약 0.5배) — 회피→공격→회피 치고 빠지기가 막히지 않게
@@ -11285,6 +11321,11 @@
         //   안으로 파고들거나(고리 비기) 바깥으로 빠지는(부채꼴 밖으로 횡이동) 판단을 요구한다.
         // v3.3.14 : 3단 파동 참격 — 바닥 예고선/경고링 없이 '낫 모션 + 굵은 픽셀 검기 + 파티클'로만 읽힌다
         const DK_WAVE_STRIKE_DELAY = 0.12;   // 전조가 끝나고 1단이 실제로 터지기까지 한 박자
+        // v3.3.16 : 히드라 엇박자 돌진(패턴 3) — 속도(px/s)와 지속(초)에서 이동 거리를 계산해
+        //   바닥 예고선 길이도 돌진 거리와 똑같은 값으로 그린다 (dash1 ≈ 381px · dash2 ≈ 394px).
+        const HYDRA_DASH_SPEED = 680;
+        const HYDRA_DASH1_TIME = 0.56;
+        const HYDRA_DASH2_TIME = 0.58;
 
         // ===== v3.3.15 : 데스나이트 3단 파동 참격 — 선홍색 경고링/범위 예고 =====
         //   전조와 단계 사이 대기 동안, 어디까지 터지는지 바닥에 선홍색 점선으로만 가볍게 깔아 준다.
@@ -11353,10 +11394,12 @@
             }
         }
         // 발동 순간의 파편 — 핏빛과 은백색 픽셀 조각이 사방으로 터진다 (프레임당 부하를 위해 수를 제한)
-        function spawnDkWaveBurst(cx, cy, radius, arcHalf, angle, count) {
+        // v3.3.16 : innerR 을 주면 그 반경 밖에서만 생긴다 (2단 고리 132~248)
+        function spawnDkWaveBurst(cx, cy, radius, arcHalf, angle, count, innerR) {
+            const r0 = Math.max(0, innerR || 0);
             for (let i = 0; i < count; i++) {
                 const a = angle + (Math.random() - 0.5) * (arcHalf * 2);
-                const d = radius * (0.25 + Math.random() * 0.7);
+                const d = r0 + (radius - r0) * (0.15 + Math.random() * 0.8);
                 const px = cx + Math.cos(a) * d;
                 const py = cy + Math.sin(a) * d * 0.9;
                 const r = Math.random();
@@ -11366,8 +11409,8 @@
                     vy: Math.sin(a) * (30 + Math.random() * 90) - (30 + Math.random() * 90),
                     size: Math.random() < 0.35 ? 4 : 3,
                     color: r < 0.45 ? '#f43f5e' : (r < 0.7 ? '#fb7185' : (r < 0.88 ? '#ffe4e6' : '#e2e8f0')),
-                    life: 0.32 + Math.random() * 0.32,
-                    maxLife: 0.64,
+                    life: 0.14 + Math.random() * 0.14,
+                    maxLife: 0.28,
                     isPixelShard: true,
                     gravity: 330,
                     groundY: cy + 18 + Math.random() * 12,
@@ -11382,45 +11425,15 @@
             if (!W) return;
             if (W.phase === 'windup') {
                 W.t -= dt * rate;
-                // 낫을 머리 위로 크게 젖혀들고(en.dkRaiseTimer) 발밑에서 붉은 기운·돌파편·먼지가 피어오른다
-                const chargeK = Math.max(0, Math.min(1, 1 - W.t / 0.45));
-                // 낫을 뒤로 크게 젖힌 만큼 발밑에서 붉은 기운이 세차게 피어오른다 (2~3개/프레임)
-                for (let q = 0; q < (chargeK > 0.55 ? 2 : 1); q++) {
-                    const ca = Math.random() * Math.PI * 2;
-                    const cr = 10 + Math.random() * 34;
-                    emitSpark(en.x + Math.cos(ca) * cr, en.y + 16 + Math.random() * 8,
-                        Math.cos(ca) * (24 + 52 * chargeK), -80 - Math.random() * 110,
-                        Math.random() < 0.45 ? '#f43f5e' : (Math.random() < 0.6 ? '#ff7b8a' : '#ffe4e6'),
-                        0.34 + Math.random() * 0.24, 4);
-                }
-                if (Math.random() < 0.9) {
-                    // 돌파편: 발밑에서 돌이 튀어 오른다
-                    spawnParticles(en.x + (Math.random() - 0.5) * 60, en.y + 18 + Math.random() * 8,
-                        Math.random() < 0.5 ? '#4b5563' : '#6b7280', 1, 120 + 70 * chargeK,
-                        { groundY: en.y + 22, bounces: 1 });
-                }
-                if (Math.random() < 0.55) {
-                    // 낫이 땅을 긁는 자리에서 흙먼지가 낮게 퍼진다
-                    spawnParticles(en.x + (Math.random() - 0.5) * 80, en.y + 22,
-                        Math.random() < 0.5 ? '#8a5a2c' : '#4b5563', 1, 90,
-                        { groundY: en.y + 26, bounces: 0 });
-                }
-                if (Math.random() < 0.45) {
-                    // 짙은 응혈 먼지 — 붉은 기운이 낮게 깔린다
-                    spawnParticles(en.x + (Math.random() - 0.5) * 70, en.y + 20, '#2f1116', 1, 45,
-                        { groundY: en.y + 24, bounces: 0 });
-                }
+                // v3.3.16 : 전조 중에는 붉은 기운·파편을 뿌리지 않는다 —
+                //   바닥의 선홍색 경고링(점선 범위)만 깜박여 '곧 세 번 터진다'는 것만 읽히게 한다.
                 if (W.t <= 0) {
                     W.phase = 'waves';
-                    // 전조가 끝나는 순간 발밑에서 먼지·붉은 기운이 크게 터진다
-                    spawnParticles(en.x, en.y + 18, '#f43f5e', 20, 230, { groundY: en.y + 24, bounces: 2 });
-                    spawnParticles(en.x, en.y + 18, '#4b5563', 14, 190, { groundY: en.y + 24, bounces: 2 });
-                    spawnFlameParticles(en.x, en.y + 10, 34, 10);
                     W.t = 0.95;
                     W.cd = DK_WAVE_STRIKE_DELAY;
                     W.step = 0;
                     try { playSound('heavy'); } catch (e) {}
-                    screenShake = Math.max(screenShake, 7);
+                    screenShake = Math.max(screenShake, 5);
                 }
                 return;
             }
@@ -11439,19 +11452,22 @@
                     en.dkSwingAngle = sa;
                     if (W.step === 0) {
                         // 1단 — 안쪽 부채꼴 (반경 122, 반각 58°)
-                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 122, life: 0.28, maxLife: 0.28, color: '#f43f5e', width: 52, arcHalf: 58 * Math.PI / 180 });
-                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 112, life: 0.24, maxLife: 0.24, color: '#ffe4e6', width: 24, arcHalf: 58 * Math.PI / 180 });
-                        shockwaves.push({ x: en.x, y: en.y, r: 16, maxR: 122, color: '#f43f5e', life: 0.3, maxLife: 0.3 });
-                        shockwaves.push({ x: en.x, y: en.y, r: 8, maxR: 108, color: '#ffe4e6', life: 0.24, maxLife: 0.24 });
-                        // v3.3.15 : 진홍빛 오라 + 핏빛·은백 파편 폭발
-                        dkWaveAuras.push({ x: en.x, y: en.y, r: 130, life: 0.26, maxLife: 0.26 });
+                        // v3.3.16 : 붉은 기운·파편은 타격 프레임 한 순간만 — 수명을 짧게 잡아 다음 단계 전에 사라진다
+                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 122, life: 0.18, maxLife: 0.18, color: '#f43f5e', width: 52, arcHalf: 58 * Math.PI / 180 });
+                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 112, life: 0.15, maxLife: 0.15, color: '#ffe4e6', width: 24, arcHalf: 58 * Math.PI / 180 });
+                        // v3.3.16 : 360° 원형 충격파를 없애고 오직 피격 부채꼴(±58°) 안에서만 퍼진다
+                        shockwaves.push({ x: en.x, y: en.y, r: 16, maxR: 122, color: '#f43f5e', life: 0.17, maxLife: 0.17, arcAng: sa, arcHalf: 58 * Math.PI / 180 });
+                        shockwaves.push({ x: en.x, y: en.y, r: 8, maxR: 108, color: '#ffe4e6', life: 0.14, maxLife: 0.14, arcAng: sa, arcHalf: 58 * Math.PI / 180 });
+                        // v3.3.15 : 진홍빛 오라 + 핏빛·은백 파편 폭발 (v3.3.16 : 부채꼴 안에만 · 한 순간만)
+                        dkWaveAuras.push({ x: en.x, y: en.y, r: 122, life: 0.15, maxLife: 0.15, arcAng: sa, arcHalf: 58 * Math.PI / 180 });
                         spawnDkWaveBurst(en.x, en.y, 122, 58 * Math.PI / 180, sa, 20);
-                        spawnParticles(en.x, en.y + 16, '#4b5563', 12, 180, { groundY: en.y + 22, bounces: 2 });
+                        spawnParticles(en.x, en.y + 16, '#4b5563', 12, 180, { groundY: en.y + 22, bounces: 1, angle: sa, arcHalf: 58 * Math.PI / 180, lifeBase: 0.14, lifeSpread: 0.12 });
                         for (let k = 0; k < 16; k++) {
                             const ka = sa + (Math.random() - 0.5) * (116 * Math.PI / 180);
                             const kr = 30 + Math.random() * 92;
                             spawnParticles(en.x + Math.cos(ka) * kr, en.y + Math.sin(ka) * kr * 0.85,
-                                Math.random() < 0.5 ? '#f43f5e' : (Math.random() < 0.6 ? '#ffe4e6' : '#e2e8f0'), 1, 150);
+                                Math.random() < 0.5 ? '#f43f5e' : (Math.random() < 0.6 ? '#ffe4e6' : '#e2e8f0'), 1, 150,
+                                { lifeBase: 0.14, lifeSpread: 0.12 });
                         }
                         if (pd <= 122 && Math.abs(dA) <= 58 * Math.PI / 180) damagePlayer(Math.round(en.dmg * 0.9), en.x, en.y);
                         else tryJustDodge();
@@ -11462,41 +11478,50 @@
                         [150, 190, 232].forEach((rr, ri) => {
                             slashEffects.push({
                                 x: en.x, y: en.y, angle: 0, radius: rr,
-                                life: 0.30 + ri * 0.02, maxLife: 0.30 + ri * 0.02,
+                                life: 0.17 + ri * 0.01, maxLife: 0.17 + ri * 0.01,
                                 color: ri === 1 ? '#ffe4e6' : '#f43f5e',
                                 width: 34, fullCircle: true
                             });
                         });
-                        shockwaves.push({ x: en.x, y: en.y, r: 132, maxR: 248, color: '#f43f5e', life: 0.34, maxLife: 0.34 });
-                        shockwaves.push({ x: en.x, y: en.y, r: 190, maxR: 268, color: '#ffe4e6', life: 0.24, maxLife: 0.24 });
-                        // v3.3.15 : 360° 고리 전체에 진홍빛 오라가 퍼진다
-                        dkWaveAuras.push({ x: en.x, y: en.y, r: 250, life: 0.30, maxLife: 0.30 });
-                        spawnDkWaveBurst(en.x, en.y, 190, Math.PI, 0, 24);
-                        spawnParticles(en.x, en.y + 16, '#4b5563', 14, 210, { groundY: en.y + 22, bounces: 2 });
+                        // v3.3.16 : 안쪽(0~132)·바깥(248+)은 비우고, 오직 이 고리 안에서만 링이 퍼진다
+                        shockwaves.push({ x: en.x, y: en.y, r0: 132, maxR: 248, color: '#f43f5e', life: 0.18, maxLife: 0.18 });
+                        shockwaves.push({ x: en.x, y: en.y, r0: 170, maxR: 248, color: '#ffe4e6', life: 0.15, maxLife: 0.15 });
+                        // v3.3.15 : 360° 고리 전체에 진홍빛 오라가 퍼진다 (v3.3.16 : 고리 안쪽 132~248만 · 한 순간만)
+                        dkWaveAuras.push({ x: en.x, y: en.y, r: 248, inner: 132, life: 0.16, maxLife: 0.16 });
+                        spawnDkWaveBurst(en.x, en.y, 248, Math.PI, 0, 24, 132);
+                        // 바닥 돌먼지도 고리 위에서만 튀어 안쪽을 채우지 않는다
+                        for (let k = 0; k < 14; k++) {
+                            const ka = Math.random() * Math.PI * 2;
+                            const kr = 132 + Math.random() * 116;
+                            spawnParticles(en.x + Math.cos(ka) * kr, en.y + Math.sin(ka) * kr * 0.85 + 4,
+                                '#4b5563', 1, 170, { groundY: en.y + 22, bounces: 1, lifeBase: 0.14, lifeSpread: 0.12 });
+                        }
                         for (let k = 0; k < 30; k++) {
                             const ka = Math.random() * Math.PI * 2;
                             const kr = 132 + Math.random() * 116;
                             spawnParticles(en.x + Math.cos(ka) * kr, en.y + Math.sin(ka) * kr * 0.85,
-                                Math.random() < 0.5 ? '#f43f5e' : '#ffe4e6', 1, 170);
+                                Math.random() < 0.5 ? '#f43f5e' : '#ffe4e6', 1, 170, { lifeBase: 0.14, lifeSpread: 0.12 });
                         }
                         if (Math.abs(pd - 190) <= 58) damagePlayer(Math.round(en.dmg * 0.95), en.x, en.y);
                         else tryJustDodge();
                         try { playSound('slash'); } catch (e) {}
                     } else {
                         // 3단 — 바깥 부채꼴 (반경 315, 반각 52°)
-                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 315, life: 0.34, maxLife: 0.34, color: '#f43f5e', width: 46, arcHalf: 52 * Math.PI / 180 });
-                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 304, life: 0.30, maxLife: 0.30, color: '#ffe4e6', width: 22, arcHalf: 52 * Math.PI / 180 });
-                        shockwaves.push({ x: en.x, y: en.y, r: 20, maxR: 315, color: '#f43f5e', life: 0.4, maxLife: 0.4 });
-                        shockwaves.push({ x: en.x, y: en.y, r: 60, maxR: 300, color: '#ffe4e6', life: 0.26, maxLife: 0.26 });
-                        // v3.3.15 : 가장 큰 3단 — 넓은 진홍빛 오라와 대량 파편
-                        dkWaveAuras.push({ x: en.x, y: en.y, r: 340, life: 0.34, maxLife: 0.34 });
+                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 315, life: 0.20, maxLife: 0.20, color: '#f43f5e', width: 46, arcHalf: 52 * Math.PI / 180 });
+                        slashEffects.push({ x: en.x, y: en.y, angle: sa, radius: 304, life: 0.16, maxLife: 0.16, color: '#ffe4e6', width: 22, arcHalf: 52 * Math.PI / 180 });
+                        // v3.3.16 : 360° 원형 충격파·오라를 없애고 앞쪽 52° 부채꼴 안에서만 터진다
+                        shockwaves.push({ x: en.x, y: en.y, r: 20, maxR: 315, color: '#f43f5e', life: 0.20, maxLife: 0.20, arcAng: sa, arcHalf: 52 * Math.PI / 180 });
+                        shockwaves.push({ x: en.x, y: en.y, r: 60, maxR: 300, color: '#ffe4e6', life: 0.16, maxLife: 0.16, arcAng: sa, arcHalf: 52 * Math.PI / 180 });
+                        // v3.3.15 : 가장 큰 3단 — 넓은 진홍빛 오라와 대량 파편 (v3.3.16 : 부채꼴 안에만 · 한 순간만)
+                        dkWaveAuras.push({ x: en.x, y: en.y, r: 315, life: 0.17, maxLife: 0.17, arcAng: sa, arcHalf: 52 * Math.PI / 180 });
                         spawnDkWaveBurst(en.x, en.y, 315, 52 * Math.PI / 180, sa, 26);
-                        spawnParticles(en.x, en.y + 16, '#4b5563', 16, 230, { groundY: en.y + 22, bounces: 2 });
+                        spawnParticles(en.x, en.y + 16, '#4b5563', 16, 230, { groundY: en.y + 22, bounces: 1, angle: sa, arcHalf: 52 * Math.PI / 180, lifeBase: 0.14, lifeSpread: 0.12 });
                         for (let k = 0; k < 32; k++) {
                             const ka = sa + (Math.random() - 0.5) * (104 * Math.PI / 180);
                             const kr = 120 + Math.random() * 195;
                             spawnParticles(en.x + Math.cos(ka) * kr, en.y + Math.sin(ka) * kr * 0.85,
-                                Math.random() < 0.45 ? '#f43f5e' : (Math.random() < 0.6 ? '#ffe4e6' : '#e2e8f0'), 1, 200);
+                                Math.random() < 0.45 ? '#f43f5e' : (Math.random() < 0.6 ? '#ffe4e6' : '#e2e8f0'), 1, 200,
+                                { lifeBase: 0.14, lifeSpread: 0.12 });
                         }
                         if (pd <= 315 && Math.abs(dA) <= 52 * Math.PI / 180) damagePlayer(Math.round(en.dmg * 1.0), en.x, en.y);
                         else tryJustDodge();
@@ -12948,8 +12973,15 @@
             const groundY = options.groundY ?? (y + 18 + Math.random() * 14);
             const bounceCount = options.bounces ?? 2;
             const gravity = options.gravity ?? 380;
+            // v3.3.16 : arcHalf 를 주면 그 부채꼴 방향으로만 튀게 한다 (피격 범위와 이펙트 일치)
+            //            lifeBase/lifeSpread 를 주면 수명을 짧게 잡아 타격 프레임의 폭발만 남길 수 있다
+            const hasArc = options.arcHalf !== undefined;
+            const lifeBase = options.lifeBase ?? 0.36;
+            const lifeSpread = options.lifeSpread ?? 0.30;
             for (let i = 0; i < count; i++) {
-                const a = Math.random() * Math.PI * 2;
+                const a = hasArc
+                    ? (options.angle || 0) + (Math.random() - 0.5) * 2 * options.arcHalf
+                    : Math.random() * Math.PI * 2;
                 const s = Math.random() * speed + 35;
                 const vyInit = Math.sin(a) * s - 55;
                 particles.push({
@@ -12958,8 +12990,8 @@
                     vy: vyInit,
                     size: Math.random() * 4 + 2,
                     color,
-                    life: 0.36 + Math.random() * 0.30,
-                    maxLife: 0.66,
+                    life: lifeBase + Math.random() * lifeSpread,
+                    maxLife: lifeBase + lifeSpread,
                     isPixelShard: true,
                     gravity,
                     groundY: groundY + (Math.random() - 0.5) * 14,
@@ -16135,6 +16167,7 @@
             }
             if (player.curseTimer > 0) player.curseTimer = Math.max(0, player.curseTimer - dt);
             if (player.snareTimer > 0) player.snareTimer = Math.max(0, player.snareTimer - dt);
+            if ((player.freezeTimer || 0) > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
             if (player.frostSlowTimer > 0) player.frostSlowTimer = Math.max(0, player.frostSlowTimer - dt);
             if ((player.freezeImmuneT || 0) > 0) player.freezeImmuneT = Math.max(0, player.freezeImmuneT - dt);
             if ((player.reverseTimer || 0) > 0) player.reverseTimer = Math.max(0, player.reverseTimer - dt);
@@ -16267,7 +16300,8 @@
             player.moveInputY = mag > 0.05 ? iy / mag : 0;
             // v2.10.0 : 영혼불에 닿으면 잠시(1.6초) 이동 조작 방향이 반대로 뒤집힌다
             if ((player.reverseTimer || 0) > 0) { ix = -ix; iy = -iy; }
-            if (player.dashTimer <= 0 && (player.attackLockTimer || 0) <= 0 && (player.hitStaggerTimer || 0) <= 0 && (player.snareTimer || 0) <= 0 && !player.frozen && !player.bubbled && mag > 0.05) {
+            // v3.3.16 : 빙결(freezeTimer)도 속박과 똑같이 이동을 막는다 — 다만 연출은 미라 붕대가 아닌 얼음 감옥
+            if (player.dashTimer <= 0 && (player.attackLockTimer || 0) <= 0 && (player.hitStaggerTimer || 0) <= 0 && (player.snareTimer || 0) <= 0 && (player.freezeTimer || 0) <= 0 && !player.frozen && !player.bubbled && mag > 0.05) {
                 ix /= mag;
                 iy /= mag;
                 const frostMult = (player.frostSlowTimer || 0) > 0 ? (hasEquip('frost_armor') ? 0.80 : 0.55) : 1;
@@ -17308,13 +17342,17 @@
                             en.hydraState = 'dash1';
                             // v3.3.14 : 0.22s×360(≈79px) → 0.36s×480(≈173px) — 1차부터 시원하게 파고든다
                             // v3.3.15 : 0.56s×680 ≈ 381px — 1차 돌진을 2차(≈394px) 수준으로 대폭 늘렸다
-                            en.hydraTimer = 0.56;
+                            // v3.3.16 : 지속·속도를 상수로 묶어 바닥 예고선 길이와 실제 이동 거리가 항상 같다
+                            en.hydraTimer = HYDRA_DASH1_TIME;
                             playSound('slash');
                         }
                     } else if (en.hydraState === 'dash1') {
-                        en.hydraTimer -= dt * rate;
-                        en.x += Math.cos(en.hydraDashAngle) * 680 * dt * rate;
-                        en.y += Math.sin(en.hydraDashAngle) * 680 * dt * rate;
+                        // v3.3.16 : 마지막 프레임이 타이머를 넘어가 돌진 거리가 한 프레임만큼 더 늘어나지 않도록
+                        //   남은 시간만큼만 이동한다 — 실제 이동거리가 정확히 680×0.56 ≈ 381px
+                        const stepT = Math.min(dt * rate, en.hydraTimer);
+                        en.hydraTimer -= stepT;
+                        en.x += Math.cos(en.hydraDashAngle) * HYDRA_DASH_SPEED * stepT;
+                        en.y += Math.sin(en.hydraDashAngle) * HYDRA_DASH_SPEED * stepT;
                         if (Math.random() < 0.75) spawnParticles(en.x, en.y, Math.random() < 0.5 ? '#7dd3fc' : '#c084fc', 1, 85);
                         if (en.hydraTimer <= 0) {
                             en.hydraState = 'dash_pause';
@@ -17327,13 +17365,14 @@
                         if (en.hydraTimer <= 0) {
                             en.hydraState = 'dash2';
                             // v3.3.13 : 2차 돌진을 0.44s×580(≈255px) → 0.58s×680(≈394px)로 대폭 늘렸다
-                            en.hydraTimer = 0.58;
+                            en.hydraTimer = HYDRA_DASH2_TIME;
                             playSound('heavy');
                         }
                     } else if (en.hydraState === 'dash2') {
-                        en.hydraTimer -= dt * rate;
-                        en.x += Math.cos(en.hydraDashAngle) * 680 * dt * rate;
-                        en.y += Math.sin(en.hydraDashAngle) * 680 * dt * rate;
+                        const stepT2 = Math.min(dt * rate, en.hydraTimer);
+                        en.hydraTimer -= stepT2;
+                        en.x += Math.cos(en.hydraDashAngle) * HYDRA_DASH_SPEED * stepT2;
+                        en.y += Math.sin(en.hydraDashAngle) * HYDRA_DASH_SPEED * stepT2;
                         if (Math.random() < 0.75) spawnParticles(en.x, en.y, Math.random() < 0.5 ? '#c084fc' : '#38bdf8', 2, 100);
                         if (Math.random() < 0.35) {
                             shockwaves.push({ x: en.x, y: en.y + 12, r: 8, maxR: 46, color: '#a855f7', life: 0.2, maxLife: 0.2 });
@@ -20243,12 +20282,17 @@
             for (let i = shockwaves.length - 1; i >= 0; i--) {
                 const s = shockwaves[i];
                 s.life -= dt;
-                s.r = s.maxR * (1 - s.life / s.maxLife);
+                // v3.3.16 : r0 을 주면 그 반경에서 시작해 maxR 까지 퍼진다 (데스나이트 2단 고리용)
+                const sR0 = s.r0 || 0;
+                s.r = sR0 + (s.maxR - sR0) * (1 - s.life / s.maxLife);
                 if (s.life > 0 && s.r > 6) {
                     // 충격파 링에서 바깥으로 튀는 픽셀 파편
                     const cnt = Math.min(3, 1 + Math.floor(s.r / 70));
                     for (let n = 0; n < cnt; n++) {
-                        const ang = Math.random() * Math.PI * 2;
+                        // v3.3.16 : 부채꼴 충격파는 파편도 그 부채꼴 안에서만 튀게 한다
+                        const ang = (s.arcHalf === undefined)
+                            ? Math.random() * Math.PI * 2
+                            : (s.arcAng || 0) + (Math.random() - 0.5) * 2 * s.arcHalf;
                         const sp = 30 + Math.random() * 70;
                         emitSpark(s.x + Math.cos(ang) * s.r, s.y + Math.sin(ang) * s.r,
                                   Math.cos(ang) * sp, Math.sin(ang) * sp,
@@ -21344,17 +21388,32 @@
             });
 
             // v3.3.15 : 발동 순간 퍼지는 진홍빛 오라 (1단 안쪽 → 2단 고리 → 3단 바깥)
+            // v3.3.16 : 실제 피격 범위 밖으로 번지지 않도록 부채꼴(arcHalf)·고리(inner) 지원
             dkWaveAuras.forEach(a => {
                 const k = Math.max(0, a.life / a.maxLife);
                 if (k <= 0) return;
+                const inner = Math.max(0, a.inner || 0);
+                const outer = a.r;
+                const half = (a.arcHalf === undefined) ? Math.PI : a.arcHalf;
+                const baseA = (a.arcHalf === undefined) ? 0 : (a.arcAng || 0);
                 ctx.save();
-                const ag = ctx.createRadialGradient(a.x, a.y, a.r * 0.1, a.x, a.y, a.r);
-                ag.addColorStop(0, 'rgba(244,63,94,' + (0.26 * k).toFixed(3) + ')');
-                ag.addColorStop(0.55, 'rgba(251,113,133,' + (0.14 * k).toFixed(3) + ')');
+                const midR = (inner + outer) / 2;
+                const span = Math.max(12, outer - inner);
+                const ag = ctx.createRadialGradient(a.x, a.y, Math.max(0, midR - span * 0.62), a.x, a.y, midR + span * 0.62);
+                ag.addColorStop(0, 'rgba(244,63,94,' + (0.06 * k).toFixed(3) + ')');
+                ag.addColorStop(0.42, 'rgba(251,113,133,' + (0.20 * k).toFixed(3) + ')');
                 ag.addColorStop(1, 'rgba(244,63,94,0)');
                 ctx.fillStyle = ag;
                 ctx.beginPath();
-                ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+                if (half >= Math.PI - 1e-6) {
+                    // 360° 고리 — 바깥 원 + 안쪽 구멍(반대 방향)
+                    ctx.arc(a.x, a.y, outer, 0, Math.PI * 2);
+                    if (inner > 0.5) ctx.arc(a.x, a.y, inner, 0, Math.PI * 2, true);
+                } else {
+                    ctx.arc(a.x, a.y, outer, baseA - half, baseA + half);
+                    ctx.arc(a.x, a.y, inner, baseA + half, baseA - half, true);
+                    ctx.closePath();
+                }
                 ctx.fill();
                 ctx.restore();
             });
@@ -21363,14 +21422,18 @@
             shockwaves.forEach(s => {
                 const k = s.life / s.maxLife;
                 const r = Math.max(2, s.r);
-                const n = Math.max(10, Math.min(200, Math.ceil(2 * Math.PI * r / FX_PX)));
+                // v3.3.16 : arcHalf 를 주면 그 부채꼴 안에만 링을 그린다 (360° 오해 방지)
+                const sHalf = (s.arcHalf === undefined) ? Math.PI : s.arcHalf;
+                const sBase = (s.arcHalf === undefined) ? 0 : (s.arcAng || 0);
+                const a0 = sBase - sHalf, a1 = sBase + sHalf;
+                const n = Math.max(6, Math.min(200, Math.ceil(Math.abs(a1 - a0) * r / FX_PX)));
                 const seed = Math.floor((1 - k) * 14) + s.maxR;
                 const dissolve = 0.12 + (1 - k) * 0.35;
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, k * 1.6);
                 for (let i = 0; i < n; i++) {
                     if (fxHash(i, seed) < dissolve) continue;
-                    const ang = (i / n) * Math.PI * 2;
+                    const ang = a0 + (a1 - a0) * (i / n);
                     const cs = Math.cos(ang), sn = Math.sin(ang);
                     fxPixel(s.x + cs * r, s.y + sn * r, s.color);
                     if (k > 0.4) fxPixel(s.x + cs * (r - FX_PX), s.y + sn * (r - FX_PX), '#ffffff');
@@ -21696,7 +21759,10 @@
                     }
                     // 패턴 3 엇박자 돌진 전조
                     if (en.hydraState === 'dash_windup1' || en.hydraState === 'dash_pause') {
-                        const len = en.hydraState === 'dash_windup1' ? 110 : 250;
+                        // v3.3.16 : 예고선 길이를 실제 돌진 거리와 실측 일치시킨다 (110/250 하드코딩 제거)
+                        const len = en.hydraState === 'dash_windup1'
+                            ? HYDRA_DASH_SPEED * HYDRA_DASH1_TIME
+                            : HYDRA_DASH_SPEED * HYDRA_DASH2_TIME;
                         ctx.save();
                         ctx.translate(en.x, en.y);
                         ctx.rotate(en.hydraDashAngle);
@@ -22575,6 +22641,82 @@
                 ctx.strokeRect(Math.floor(player.x - 12), Math.floor(player.y + 4), 24, 5);
                 ctx.restore();
             }
+
+            // v3.3.16 : 빙결 — 미라 붕대 대신 반투명 푸른 얼음 결정 감옥으로 플레이어를 감싼다
+            if ((player.freezeTimer || 0) > 0) {
+                const ft = performance.now() * 0.001;
+                const px = Math.floor(player.x), py = Math.floor(player.y);
+                ctx.save();
+                // 발밑 푸른 빙판 빛
+                const fg = ctx.createRadialGradient(px, py + 8, 4, px, py + 8, 42);
+                fg.addColorStop(0, 'rgba(125,211,252,0.34)');
+                fg.addColorStop(1, 'rgba(56,189,248,0)');
+                ctx.fillStyle = fg;
+                ctx.beginPath(); ctx.arc(px, py + 8, 42, 0, Math.PI * 2); ctx.fill();
+
+                // 1) 얼음 덩어리 바탕 — 감옥처럼 큼지막한 반투명 블록 (안의 캐릭터가 비쳐 보인다)
+                ctx.globalAlpha = 0.26;
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(px - 18, py - 40, 36, 54);
+                ctx.globalAlpha = 0.20;
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(px - 14, py - 36, 28, 20);
+
+                // 2) 기둥 · 뚜껑 — 각진 픽셀 결정 (바깥 테두리)
+                ctx.globalAlpha = 0.62;
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillRect(px - 20, py - 34, 4, 44);
+                ctx.fillRect(px + 16, py - 34, 4, 44);
+                ctx.globalAlpha = 0.72;
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(px - 20, py - 40, 40, 6);            // 뚜껑
+                ctx.fillRect(px - 20, py - 40, 6, 10);
+                ctx.fillRect(px + 14, py - 40, 6, 10);
+                ctx.globalAlpha = 0.55;
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(px - 20, py + 6, 40, 6);            // 바닥 두꺼운 얼음
+                ctx.fillRect(px - 24, py - 26, 4, 16);
+                ctx.fillRect(px + 20, py - 26, 4, 16);
+
+                // 3) 모서리 결정 촉 — 네 귀퉁이에 각진 조각을 덧대 사각 틀이 아닌 얼음 덩어리로 읽히게
+                ctx.globalAlpha = 0.66;
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(px - 24, py - 42, 4, 4);
+                ctx.fillRect(px - 26, py - 38, 4, 6);
+                ctx.fillRect(px + 20, py - 42, 4, 4);
+                ctx.fillRect(px + 22, py - 38, 4, 6);
+                ctx.globalAlpha = 0.56;
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillRect(px - 26, py + 10, 4, 6);
+                ctx.fillRect(px - 22, py + 14, 4, 4);
+                ctx.fillRect(px + 22, py + 10, 4, 6);
+                ctx.fillRect(px + 18, py + 14, 4, 4);
+                // 위쪽으로 솟은 결정 기둥
+                ctx.globalAlpha = 0.5;
+                ctx.fillStyle = '#bae6fd';
+                ctx.fillRect(px - 8, py - 48, 4, 8);
+                ctx.fillRect(px + 4, py - 46, 3, 6);
+
+                // 4) 결정면 하이라이트 (각진 면)
+                ctx.globalAlpha = 0.35;
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(px - 16, py - 30, 8, 4);
+                ctx.fillRect(px - 8, py - 26, 4, 10);
+                ctx.fillRect(px + 6, py - 20, 8, 4);
+                ctx.fillRect(px - 14, py - 8, 6, 10);
+                ctx.fillRect(px + 2, py - 2, 10, 4);
+
+                // 5) 반짝이는 픽셀
+                const sparkPos = [[-17, -34], [11, -28], [19, -10], [-9, 4], [2, -44], [-23, -18], [13, 2]];
+                for (let s = 0; s < sparkPos.length; s++) {
+                    const a = 0.25 + 0.75 * Math.abs(Math.sin(ft * 2.6 + s * 1.7));
+                    ctx.globalAlpha = a;
+                    ctx.fillStyle = s % 3 === 0 ? '#ffffff' : '#bae6fd';
+                    ctx.fillRect(px + sparkPos[s][0], py + sparkPos[s][1], 4, 4);
+                }
+                ctx.globalAlpha = 1;
+                ctx.restore();
+            }
             ctx.globalAlpha = 1;
 
             // v1.9.3 : 픽셀 십자가 회복 파티클
@@ -22910,6 +23052,7 @@
             if (player.curseTimer > 0) statuses.push(`저주 ${player.curseTimer.toFixed(1)}s`);
             if ((player.frostSlowTimer || 0) > 0) statuses.push(`서리 ${player.frostSlowTimer.toFixed(1)}s`);
             if ((player.snareTimer || 0) > 0) statuses.push(`속박 ${player.snareTimer.toFixed(1)}s`);
+            if ((player.freezeTimer || 0) > 0) statuses.push(`빙결 ${player.freezeTimer.toFixed(1)}s`);
             if ((player.comboBuffTimer || 0) > 0) statuses.push(`공격+25% ${player.comboBuffTimer.toFixed(1)}s`);
             if ((player.justDodgeBuffTimer || 0) > 0) statuses.push(`저스트+25% ${player.justDodgeBuffTimer.toFixed(1)}s`);
             if (hasEquip('berserker_armor')) statuses.push('HP상한 40%');
@@ -22979,6 +23122,7 @@
             if (player.curseTimer > 0) statuses.push(`저주 ${player.curseTimer.toFixed(1)}s`);
             if ((player.frostSlowTimer || 0) > 0) statuses.push(`서리 ${player.frostSlowTimer.toFixed(1)}s`);
             if ((player.snareTimer || 0) > 0) statuses.push(`속박 ${player.snareTimer.toFixed(1)}s`);
+            if ((player.freezeTimer || 0) > 0) statuses.push(`빙결 ${player.freezeTimer.toFixed(1)}s`);
             if ((player.comboBuffTimer || 0) > 0) statuses.push(`공격+25% ${player.comboBuffTimer.toFixed(1)}s`);
             if ((player.justDodgeBuffTimer || 0) > 0) statuses.push(`저스트+25% ${player.justDodgeBuffTimer.toFixed(1)}s`);
             document.getElementById('lv-text').textContent = statuses.length > 0 ? `Lv.${player.lv} [${statuses.join('/')}]` : `Lv.${player.lv}`;
@@ -23380,7 +23524,8 @@
         }
 
         // v3.3.15 : 서리여왕의 얼음 창·뾰족 얼음파도에 맞으면 실제로 얼어붙는다(이동 불가).
-        //   - 0.95초 속박(addPlayerSnare). 프로스트 아머는 addPlayerSnare 안에서 지속 60% 감소 → 약 0.38초.
+        // v3.3.16 : 미라 붕대 속박(addPlayerSnare)을 쓰지 않고 player.freezeTimer 로 분리했다.
+        //   - 0.95초 빙결(프로스트 아머는 0.4배 → 약 0.38초). 이동·대시가 막히는 규칙은 속박과 같다.
         //   - 연속 빙결로 무한히 갇히지 않도록 2.4초 빙결 면역을 둔다. 면역 중 피격은 서리 감속만 남긴다.
         //   - 평타·스킬로 베어 버리면(패링) 빙결 자체가 없다 — 쩍 하고 깨지며 넘어가는 재미.
         let lastPlayerFreezeSfxAt = -1e9;
@@ -23390,7 +23535,8 @@
                 player.frostSlowTimer = Math.max(player.frostSlowTimer || 0, 1.3 * (hasEquip('frost_armor') ? 0.4 : 1));
                 return false;
             }
-            addPlayerSnare(0.95);
+            const freezeDur = 0.95 * (hasEquip('frost_armor') ? 0.4 : 1);
+            player.freezeTimer = Math.max(player.freezeTimer || 0, freezeDur);
             player.frostSlowTimer = Math.max(player.frostSlowTimer || 0, 2.2 * (hasEquip('frost_armor') ? 0.4 : 1));
             player.freezeImmuneT = 2.4;
             addFloatingText(player.x, player.y - 44, '❄️ 빙결!', '#bae6fd');
