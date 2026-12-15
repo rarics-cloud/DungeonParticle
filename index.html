@@ -2504,8 +2504,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.5';
-        const GAME_BUILD_NUMBER = '20261215.17';
+        const GAME_BUILD_VERSION = 'v3.4.6';
+        const GAME_BUILD_NUMBER = '20261215.18';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -7625,6 +7625,7 @@
         let hordeRestActive = false;
         let hordeRestEndAt = 0;
         let hordeRestShownSec = -1;
+        let hordeRestShownShopHold = false;   // v3.4.6 : 상점 창으로 정비 시간이 멈춘 상태 표기
         const HORDE_REST_SECONDS = 9;
         let levelUpSequenceActive = false;
         let pendingLevelUpCount = 0;
@@ -11227,8 +11228,8 @@
             4: { label: '4/8', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
             5: { label: '5/8', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
             6: { label: '6/8', tip: '6. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
-            7: { label: '7/8', tip: '7. 적 머리 위 색 도트 = 상태이상! 주황/빨강=화상 · 하늘=서리 · 연두=중독 · 보라=혼란 · 자홍=공포 · 노랑=기절 / 해머로 잡몹 1초 기절 · 보스는 노란 스택 3개 → 0.7초 기절 (4.5초 안에 이어 치기)',
-                 html: '7. 적 머리 위 <b>색 도트</b> = 상태이상!<br><span style="color:#fb923c">주황/빨강=화상</span> · <span style="color:#7dd3fc">하늘=서리</span> · <span style="color:#a3e635">연두=중독</span> · <span style="color:#c084fc">보라=혼란</span> · <span style="color:#e879f9">자홍=공포</span> · <span style="color:#fde047">노랑=기절</span><br>해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)' },
+            7: { label: '7/8', tip: '7. 적 머리 위 색 도트 = 상태이상! 주황/빨강=화상 · 하늘=서리 · 연두=중독 · 보라=혼란 · 자홍=공포 · 노랑=기절 / 해머로 잡몹 1초 기절 · 보스는 노란 스택 3개 → 0.7초 기절 (4.5초 안에 이어 치기) / 황금 왕관 정예(군단장) = 주변 적 이속 +10% · 공속 +15%',
+                 html: '7. 적 머리 위 <b>색 도트</b> = 상태이상!<br><span style="color:#fb923c">주황/빨강=화상</span> · <span style="color:#7dd3fc">하늘=서리</span> · <span style="color:#a3e635">연두=중독</span> · <span style="color:#c084fc">보라=혼란</span> · <span style="color:#e879f9">자홍=공포</span> · <span style="color:#fde047">노랑=기절</span><br>해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)<br><span style="color:#facc15">★ 황금 왕관 정예</span> = 주변 적 <b>이속 +10% · 공속 +15%</b>' },
             8: { label: '8/8', tip: '8. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
             9: { label: '자유 연습장', tip: '9. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
         };
@@ -14778,7 +14779,8 @@
                 const baseHp = en.maxHp / 2.2;
                 for (let k = 0; k < 3; k++) {
                     const a = (k / 3) * Math.PI * 2 + Math.random();
-                    spawnEnemy(en.type, en.x + Math.cos(a) * 26, en.y + Math.sin(a) * 26);
+                    // v3.4.6 : 분열 조각도 조금 더 넓게 퍼지게 (광역기 한 번에 다 맞지 않게)
+                    spawnEnemy(en.type, en.x + Math.cos(a) * 46, en.y + Math.sin(a) * 46);
                     const m = enemies[enemies.length - 1];
                     if (!m) continue;
                     m.maxHp = Math.max(12, Math.round(baseHp * 0.35));
@@ -14787,6 +14789,11 @@
                     m.scale = en.scale * 0.75;
                     m.radius = Math.max(10, en.radius * 0.7);
                     m.isMinion = true;
+                    // v3.4.6 : 모험 모드 분열 조각도 방·섬 정보를 물려받게 한다
+                    if (gameMode === 'adventure') {
+                        m.island = en.island === undefined ? null : en.island;
+                        if (advRun) m.advRole = en.advRole || null;
+                    }
                 }
                 spawnParticles(en.x, en.y, '#a3e635', 16, 170);
                 addFloatingText(en.x, en.y - 34, '🧬 분열!', '#bef264');
@@ -16452,7 +16459,9 @@
             const def = st ? EQUIP_DEF_MAP[st.reward] : null;
             if (!st || !def) return false;
             if (bossUnlockModalOpen) return true;
-            const alreadyOwned = isEquipUnlocked(def.key);
+            // v3.4.6 : '이미 보유' 판정도 지금 인벤토리 기준 — 도감에만 해금된 장비라면
+            //   상점에서 골드로 살 수 있으므로 '해금 완료'로 막지 않는다
+            const alreadyOwned = inventoryItems.some(it => it && it.key === def.key);
             const reward = ADV_BOSS_CLEAR_GOLD;
             const price = advShopItemPrice(def.key);
             gold += reward;
@@ -16485,10 +16494,10 @@
                         </div>
                     </div>
                     <div class="mt-2 text-[11px] font-black ${alreadyOwned ? 'text-cyan-300' : 'text-amber-300'}">${alreadyOwned
-                        ? `이미 도감에 있는 장비입니다 · 골드 보상만 받습니다`
+                        ? `이미 보유 중인 장비입니다 · 골드 보상만 받습니다`
                         : `상점에 [${def.name}] 해금!`}</div>
                     <p class="text-[10px] text-slate-400 mt-1 leading-snug">${alreadyOwned
-                        ? `장비는 이미 보유/해금 상태입니다. 이번 클리어로 골드만 추가 지급되었습니다.`
+                        ? `장비는 이미 인벤토리에 있습니다. 이번 클리어로 골드만 추가 지급되었습니다.`
                         : `모험 상점(지역 선택 · 인게임)에서 <span class="text-amber-300 font-black">${price.toLocaleString('ko-KR')} G</span> 로 구매할 수 있습니다.`}</p>
                     <div class="mt-1.5 text-[10px] font-black text-cyan-300">지역 클리어 보상 +${reward} G</div>
                     <button type="button" class="pixel-btn w-full py-1.5 mt-3" onclick="closeBossUnlockPopup()">확인</button>
@@ -17689,18 +17698,26 @@
             updateHordeRestHud();
             try { playSound('magic'); } catch (e) {}
         }
+        // v3.4.6 : 떠돌이 상인 · 장비 상인 상점 창이 열려 있는 동안은 정비 카운트다운을 멈춘다
+        function hordeMerchantShopOpen() {
+            return !!(merchantShopOpen || equipShopOpen);
+        }
         function updateHordeRestHud() {
             const hud = document.getElementById('horde-rest-hud');
             if (!hud || hud.classList.contains('hidden')) return;
             const sec = Math.max(0, Math.ceil((hordeRestEndAt - performance.now()) / 1000));
-            if (sec === hordeRestShownSec) return;
+            const shopHold = hordeMerchantShopOpen();
+            if (sec === hordeRestShownSec && shopHold === hordeRestShownShopHold) return;
             hordeRestShownSec = sec;
+            hordeRestShownShopHold = shopHold;
             const num = hud.querySelector('.hr-num');
             if (num) num.textContent = String(sec);
             const sub = hud.querySelector('.hr-sub');
-            if (sub) sub.textContent = merchant
-                ? '떠돌이 상인이 찾아왔습니다 · 공격하면 상점이 열립니다'
-                : '잠시 숨을 고르고 다음 웨이브를 준비하세요';
+            if (sub) sub.textContent = shopHold
+                ? '상점 창을 닫으면 남은 정비 시간이 다시 흘러갑니다'
+                : (merchant
+                    ? '떠돌이 상인이 찾아왔습니다 · 공격하면 상점이 열립니다'
+                    : '잠시 숨을 고르고 다음 웨이브를 준비하세요');
         }
         function hideHordeRestHud() {
             const hud = document.getElementById('horde-rest-hud');
@@ -17737,9 +17754,19 @@
             hordeRestEndAt = 0;
             advanceHordeWave();
         }
-        // 상점·인벤토리로 잠시 멈춰 있어도 카운트다운이 멈추지 않도록 게임 루프에서 매 프레임 확인한다
+        // 상점·인벤토리로 잠시 멈춰 있어도 카운트다운이 멈추지 않도록 게임 루프에서 매 프레임 확인한다.
+        // v3.4.6 : 단, 떠돌이 상인 · 장비 상인 상점 창이 열려 있는 동안에는 카운트다운을 멈춘다.
+        //   (상점을 보느라 시간이 다 흘러 강제로 다음 웨이브로 넘어가고 상점 창이 닫히던 문제)
+        //   벽시계 종료 시각(hordeRestEndAt)을 프레임마다 그만큼 앞으로 밀어 남은 시간을 보존한다.
+        //   상점이 열린 동안은 게임 업데이트가 멈춰 있어 merchant.life·equipMerchant.life 도 줄지 않는다.
         function tickHordeRest() {
             if (!hordeRestActive) return;
+            if (hordeMerchantShopOpen()) {
+                const holdMs = Math.max(0, (lastRealDt || 0)) * 1000;
+                if (holdMs > 0) hordeRestEndAt += holdMs;
+                updateHordeRestHud();
+                return;
+            }
             updateHordeRestHud();
             if (performance.now() >= hordeRestEndAt) advanceHordeWave();
         }
@@ -18077,7 +18104,9 @@
                 list.innerHTML = advShopEquipPool().map(d => {
                     const price = advShopItemPrice(d.key);
                     const bossStage = advBossRewardStage(d.key);
-                    const owned = isEquipUnlocked(d.key);
+                    // v3.4.6 : '보유' 판정은 지금 인벤토리 기준 — 도감(영구 해금)만 보고 막으면
+                    //   다른 판·다른 모드에서 해금만 된 장비를 이번 모험에서 살 수 없었다
+                    const owned = inventoryItems.some(it => it && it.key === d.key);
                     // v3.4.4 : 지역 보스 보상 장비는 그 지역을 클리어하기 전엔 잠금
                     const locked = !!bossStage && !owned && !isRewardRegionCleared(d.key);
                     const poor = gold < price;
@@ -18093,7 +18122,7 @@
                         <div class="text-right shrink-0">
                             <div class="adv-shop-price">${price.toLocaleString('ko-KR')} G</div>
                             ${owned
-                                ? `<button type="button" class="adv-shop-buy" disabled style="color:#86efac;border-color:#15803d;background:#052e16">해금 완료 ✔</button>`
+                                ? `<button type="button" class="adv-shop-buy" disabled style="color:#86efac;border-color:#15803d;background:#052e16">보유 중 ✔</button>`
                                 : locked
                                     ? `<div class="adv-shop-lock">잠금 · ${bossStage.name} 클리어 시 해금</div>`
                                     : `<button type="button" class="adv-shop-buy${poor ? ' poor' : ''}" onclick="buyAdvShopEquip('${d.key}')">${poor ? '골드 부족' : '구매'}</button>`}
@@ -18126,8 +18155,10 @@
         function buyAdvShopEquip(key) {
             const d = EQUIP_DEF_MAP[key];
             if (!d) return;
-            if (isEquipUnlocked(key)) {
-                showFullscreenToast(`${d.name}은(는) 이미 도감에 해금된 장비입니다.`);
+            // v3.4.6 : 이미 도감에 해금됐어도 지금 인벤토리에 없으면 구매할 수 있어야 한다
+            //   (예전: isEquipUnlocked 로 막아 '해금 완료'만 뜨고 살 수 없던 버그)
+            if (inventoryItems.some(it => it && it.key === key)) {
+                showFullscreenToast(`${d.name}은(는) 이미 인벤토리에 있는 장비입니다.`);
                 return;
             }
             // v3.4.4 : 지역 보스 보상 장비는 해당 지역을 클리어한 뒤에만 구매할 수 있다
@@ -25339,7 +25370,7 @@
                     ctx.fillStyle = tr.color;
                     ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(`★ ${tr.name}`, en.x, en.y - en.radius - 12);
+                    ctx.fillText(`★ ${tr.name}`, en.x, en.y - en.radius - (en.isLegionLeader ? 30 : 12));
                     if (en.shield > 0) {
                         // 방어막: 도트 링 + 방어막 게이지
                         const sr = en.radius + 13;
@@ -28700,9 +28731,12 @@
         function advLegionMemberSpot(home, role, k, island) {
             const toPlayer = Math.atan2(player.y - home.y, player.x - home.x);
             let offA = 0, offD = 0;
-            if (role === 'front') { offA = (k === 0 ? -0.40 : 0.40); offD = 76; }
-            else if (role === 'flank') { offA = 1.72; offD = 96; }
-            else if (role === 'support') { offA = Math.PI; offD = 118; }
+            // v3.4.6 : 군단이 오밁조밁해 광역기에 몰살되던 문제 — 진형 간격을 대부분 넓혐다
+            //   정예 군단장(거점) ↔ 전위 2기 약 100~120px · 유격은 측면 140~160px · 원거리는 후방 190~200px
+            if (role === 'leader') { offA = 0; offD = 0; }
+            else if (role === 'front') { offA = (k === 0 ? -0.55 : 0.55); offD = 118; }
+            else if (role === 'flank') { offA = (k % 2 === 0 ? 1.78 : -1.78); offD = 158; }
+            else if (role === 'support') { offA = Math.PI; offD = 196; }
             let x = home.x + Math.cos(toPlayer + offA) * offD;
             let y = home.y + Math.sin(toPlayer + offA) * offD * 0.86;
             if (island) {
@@ -28720,9 +28754,11 @@
             if (!sq) return;
             if (!en.garrisonTarget || (en.garrisonT || 0) <= 0
                 || Math.hypot(en.x - en.garrisonTarget.x, en.y - en.garrisonTarget.y) < 16) {
+                // v3.4.6 : 군단 중심이 아니라 자기 진형 자리 주변을 작게 순찰한다 (뭉침 방지)
+                const post = en.legionPost || { x: sq.x, y: sq.y };
                 const a = Math.random() * Math.PI * 2;
-                const rr = 30 + Math.random() * (sq.r * 0.5);
-                let tp = advRoomPoint(sq.x + Math.cos(a) * rr, sq.y + Math.sin(a) * rr * 0.82, 30);
+                const rr = 16 + Math.random() * 42;
+                let tp = advRoomPoint(post.x + Math.cos(a) * rr, post.y + Math.sin(a) * rr * 0.82, 30);
                 if (advIslands && en.island !== null && en.island !== undefined) {
                     const isl = advIslands.islands[en.island];
                     if (isl) {
@@ -28786,9 +28822,10 @@
                         const A = list[a], B = list[b];
                         const dx = B.x - A.x, dy = B.y - A.y;
                         const d = Math.hypot(dx, dy);
-                        const minD = (A.radius || 16) + (B.radius || 16) + 8;
+                        // v3.4.6 : 한 점에 겹쳐 서면 광역기 한 번에 전멸 — 최소 간격을 크게 벌린다
+                        const minD = (A.radius || 16) + (B.radius || 16) + 68;
                         if (d >= minD || d < 0.001) continue;
-                        const push = (minD - d) * 0.35;
+                        const push = (minD - d) * 0.5;
                         A.x -= (dx / d) * push; A.y -= (dy / d) * push;
                         B.x += (dx / d) * push; B.y += (dy / d) * push;
                     }
@@ -28874,8 +28911,20 @@
                             en.hp = en.maxHp;
                             en.dmg = Math.round(en.dmg * 1.35);
                             en.kbResistance = Math.max(en.kbResistance || 0, 0.55);
+                            // v3.4.6 : 모험 모드에도 호드 모드의 정예병(ELITE_TRAITS)을 그대로 부여한다
+                            //   → 황금 왕관·금빛 오라 링(군단장) + 재생·분노·폭발·분열·방어막·질주 특성까지
+                            try {
+                                const traitIds = Object.keys(ELITE_TRAITS);
+                                const traitId = traitIds[Math.floor(Math.random() * traitIds.length)];
+                                en.isElite = true;
+                                applyEliteTrait(en, traitId);
+                                const tr = ELITE_TRAITS[traitId] || { name: '', color: '#fbbf24' };
+                                addFloatingText(en.x, en.y - 48, `★ 정예 군단장 · ${tr.name} ★`, tr.color);
+                            } catch (e) { advReportError('legion-elite-trait', e); }
                             rec.leader = en;
                         }
+                        // v3.4.6 : 진형이 한 점에 몰리지 않도록 자기 자리를 기억해 두고 순찰한다
+                        en.legionPost = { x: spot.x, y: spot.y };
                         en.squad = rec;
                         rec.members.push(en);
                     }
@@ -30355,18 +30404,19 @@
                 // 화산 — 용암판 1 + 용암 틈 2 (호드에서는 화상 시간을 짧게)
                 addZone('lavaslab', 115 + rnd() * 30, 320);
                 for (let i = 0; i < 2; i++) addZone('lava', 74 + rnd() * 16, 260);
-                // v3.4.5 : 화산 분화구 1~2개 — 피해 기믹이라 주기를 아주 길게 잡아 웨이브당 1~2회만 터진다
+                // v3.4.5 : 화산 분화구 1~2개
+                // v3.4.6 : 24~33초는 너무 안 보인다 → 분화 주기를 11~15초 간격으로 앞당긴다 (한 웨이브당 1~2회 체감)
                 hz.craters = [];
                 hz.crater = null;
                 {
                     const nCrater = 1 + (rnd() < 0.5 ? 1 : 0);
-                    const cycle = 26 + rnd() * 5;
+                    const cycle = 11 + rnd() * 3.5;
                     for (let i = 0; i < nCrater; i++) {
                         const p = freeSpot(440);
                         if (!p) break;
                         hz.craters.push({
                             x: p.x, y: p.y, r: 100, state: 'idle',
-                            timer: 9 + i * 13 + rnd() * 4, cycle: cycle, flash: 0, phase: i, horde: true
+                            timer: 4 + i * 7 + rnd() * 3, cycle: cycle, flash: 0, phase: i, horde: true
                         });
                     }
                     hz.crater = hz.craters[0] || null;
@@ -30395,7 +30445,8 @@
                         r: 16, speed: 40
                     });
                 }
-                // v3.4.5 : 돌아가는 대낫 1~2개 — 피해 기믹이라 주기를 아주 길게(24~32초) 잡는다
+                // v3.4.5 : 돌아가는 대낫 1~2개
+                // v3.4.6 : 24~32초 → 11~16초 간격 (휘두르는 시간 포함)으로 앞당긴다
                 hz.scythes = [];
                 {
                     const dc = hz.depthCntMult, dd = hz.depthCdMult;
@@ -30404,11 +30455,13 @@
                     hz.depthCntMult = dc; hz.depthCdMult = dd;
                     hz.scythes.forEach((sc, i) => {
                         sc.dmg = 6;
-                        sc.timer = 10 + i * 15 + rnd() * 5;
+                        // v3.4.6 : 첫 발동만 조금 빨리 (3~5초 / 7~9초) — 이후는 위 리셋 공식대로 11~16초 주기
+                        sc.timer = 3 + i * 4 + rnd() * 2;
                     });
                 }
             } else if (kind === 'heart') {
-                // 바다 — 조류(강화) + 물방울 감금(억까 방지용 넉넉한 쿨타임)
+                // 바다 — 조류(강화) + 물방울 감금
+                // v3.4.6 : 물방울 생성 주기 30~38초 → 11~15초 간격으로 앞당긴다 (억까는 유지)
                 hz.current.timer = 3.6;
                 hz.current.waveDur = 1.05;
                 hz.bubble = { vents: [], trap: null, cd: 0, shakeDirX: 0, shakeDirY: 0, lastShakeAt: 0 };
@@ -30419,17 +30472,17 @@
                         if (!p) continue;
                         hz.bubble.vents.push({
                             x: p.x, y: p.y, r: 34,
-                            state: 'charge', timer: 16 + k * 10 + rnd() * 4,
-                            cycle: 30 + rnd() * 8, life: 0, ph: rnd() * 6.28, flash: 0, drift: rnd() * 6.28
+                            state: 'charge', timer: 7 + k * 6 + rnd() * 3,
+                            cycle: 8 + rnd() * 4, life: 0, ph: rnd() * 6.28, flash: 0, drift: rnd() * 6.28
                         });
                     }
                 }
             } else if (kind === 'abyss') {
-                // v3.4.5 : 시공 — 차원 텔포(연결된 균열 발판 2개) + 괴물손.
-                //   괴물손은 피해 기믹이라 문이 아주 천천히(26~33초) 열린다. 박쥐떼는 호드에서 쓰지 않는다.
+                // v3.4.5 : 시공 — 차원 텔포(연결된 균열 발판 2개) + 괴물손. 박쥐떼는 호드에서 쓰지 않는다.
+                // v3.4.6 : 괴물손이 26~33초에 한 번은 너무 드물다 → 12~16초 간격으로 앞당긴다
                 hz.riftFx = {
-                    timer: 9 + rnd() * 4,
-                    cycle: 26 + rnd() * 7,
+                    timer: 5 + rnd() * 3,
+                    cycle: 8.5 + rnd() * 3.5,   // v3.4.6 : 문 여닫힘(약 3.8초) 포함 12~16초 간격
                     gate: null, bats: null, hand: null, lastKind: null
                 };
                 hz.telePads = [];
@@ -31164,8 +31217,15 @@
                     // v3.0.2 : 벽에 박혀 정지한 0.45초 동안은 접촉 피격 판정 없음 (sweep 중에만 피격)
                     if (sc.timer <= 0) {
                         sc.state = 'idle';
-                        // v3.4.5 : 호드에서는 큰 낫이 24~32초에 한 번만 돌아온다
-                        sc.timer = hz.horde ? (24 + Math.random() * 8) : (2.4 + Math.random() * 1.8) * (hz.depthCdMult || 1);
+                        // v3.4.5 : 호드에서는 큰 낫을 드물게
+                        // v3.4.6 : 한 웨이브당 확실히 보이도록 총 주기가 11~16초가 되게 맞춘다.
+                        //   (예고 0.85 + 휘두르는 시간 + 박힌 채 0.45 초를 빼고 쉬는 시간을 정한다)
+                        if (hz.horde) {
+                            const sweepDur = Math.abs(sc.b - sc.a) / (sc.speed || 330);
+                            sc.timer = Math.max(2.5, (11.5 + Math.random() * 3.5) - (1.3 + sweepDur));
+                        } else {
+                            sc.timer = (2.4 + Math.random() * 1.8) * (hz.depthCdMult || 1);
+                        }
                         sc.dir *= -1;
                     }
                 }
@@ -32333,7 +32393,7 @@
                     // 퐁! — 탈출 직후 억울한 즉사를 막게 주변 몹을 밀어낸다
                     player.bubbled = false;
                     player.invuln = Math.max(player.invuln, 0.6);
-                    bb.cd = hz.horde ? 9.0 : 3.2;   // v3.4.5 : 호드에서는 다음 감금까지 넉넉히
+                    bb.cd = hz.horde ? 7.0 : 3.2;   // v3.4.5 : 호드에서는 다음 감금까지 넉넉히 / v3.4.6 : 주기 단축에 맞춰 7초
                     advBubblePopFx(player.x, player.y - 14, true);
                     for (let i = 0; i < enemies.length; i++) {
                         const en = enemies[i];
