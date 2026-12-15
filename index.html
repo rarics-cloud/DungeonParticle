@@ -2598,8 +2598,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.10';
-        const GAME_BUILD_NUMBER = '20261216.1';
+        const GAME_BUILD_VERSION = 'v3.4.11';
+        const GAME_BUILD_NUMBER = '20261216.2';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -7999,6 +7999,10 @@
         // v3.3.12 : 자유 연습장 전용 — 모험 군단 AI(포위·기습) 움직임을 켜 보고 끄는 토글 (기본 OFF)
         let tutLegionAI = false;
 
+        // v3.4.11 : 기본 MP 자연 회복 — 바탕값 2.0/s + 레벨당 0.25/s (Lv.40 = 11.75/s)
+        const MP_REGEN_BASE = 2.0;
+        const MP_REGEN_PER_LV = 0.25;
+
         const player = {
             x: WORLD_WIDTH / 2,
             y: WORLD_HEIGHT / 2,
@@ -8015,7 +8019,7 @@
             spinChainMoveTimer: 0,  // Z→X 연계 이속 +20% (5초)
             mp: 60,
             maxMp: 60,
-            mpRegen: 5.0,
+            mpRegen: MP_REGEN_BASE,
             stamina: 100,
             maxStamina: 100,
             staminaRegen: 22.0,
@@ -8081,21 +8085,23 @@
         const SKILL_TREES = {
             power: {
                 name: '파괴형',
-                z: { name: '대지 분쇄', cd: 3.5, mp: 20 },
-                x: { name: '심판의 일격', cd: 5.0, mp: 30 }
+                // v3.4.11 : 스킬 MP 소모 ~1.5배 상향 (Z 20→30 · X 30→45)
+                z: { name: '대지 분쇄', cd: 3.5, mp: 30 },
+                x: { name: '심판의 일격', cd: 5.0, mp: 45 }
             },
             combo: {
                 name: '연계형',
                 // v3.4.7 : Z는 미끄러지는 연속 돌진 연참, X는 누르고 있는 동안 지속되는 홀드 회전 베기
-                //   X는 시작 MP(8)를 쓰고 누르는 동안 초당 18 MP를 더 태운다 (drain)
-                z: { name: '질풍 연참', cd: 3.0, mp: 18 },
-                x: { name: '회전 베기', cd: 4.5, mp: 8, drain: 18 }
+                //   X는 시작 MP(14)를 쓰고 누르는 동안 초당 24 MP를 더 태운다 (drain)
+                // v3.4.11 : 스킬 MP 소모 ~1.5배 상향 (Z 18→26 · X 시작 8→14 · 초당 18→24)
+                z: { name: '질풍 연참', cd: 3.0, mp: 26 },
+                x: { name: '회전 베기', cd: 4.5, mp: 14, drain: 24 }
             },
             special: {
                 // v3.4.7 : 표시 이름만 마검형 — 저장 키 'special'은 세이브 호환을 위해 그대로 둔다
                 name: '마검형',
-                z: { name: '마검 각인', cd: 4.0, mp: 22 },
-                x: { name: '마검 강림', cd: 5.0, mp: 28 }
+                z: { name: '마검 각인', cd: 4.0, mp: 32 },
+                x: { name: '마검 강림', cd: 5.0, mp: 42 }
             }
         };
 
@@ -8107,7 +8113,7 @@
 
         const SKILL_UPGRADES = {
             power: [
-                { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '기본 공격 및 파괴형 스킬 피해 +16%', lv: 0, maxLv: 5 },
+                { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '파괴형 스킬 피해 +16%', lv: 0, maxLv: 5 },
                 { id: 'p2', icon: 'dp-i-blast', name: '지진파 확장', desc: () => `대지 분쇄(Z · 소모 MP ${getSkillMpCost('power', 'z')}) 범위 +18%, 넉백 & 위력 증가`, lv: 0, maxLv: 5 },
                 { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가`, lv: 0, maxLv: 5 }
             ],
@@ -11025,7 +11031,7 @@
             grid.innerHTML = `
                 <div class="col-span-full bg-slate-800/90 border border-cyan-500/30 rounded-xl px-3 py-2 text-[11px] text-cyan-200 flex flex-wrap gap-x-4 gap-y-1">
                     <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span><b>파괴형</b> Z: MP ${pZ} / X: MP ${pX} <em class="not-italic text-amber-300">(연계: 공격력 +25%)</em></span>
-                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-bolt"/></svg></span><b>연계형</b> Z: MP ${cZ} / X: MP ${cX} <em class="not-italic text-cyan-300">(연계: 공속 +30% · 이속 +20% 5초 · MP +12)</em></span>
+                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-bolt"/></svg></span><b>연계형</b> Z: MP ${cZ} / X: MP ${cX} <em class="not-italic text-cyan-300">(연계: 공속 +30% · 이속 +20% 5초)</em></span>
                     <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sparkle"/></svg></span><b>마검형</b> Z: MP ${sZ} / X: MP ${sX} <em class="not-italic text-purple-300">(연계: 표식 적에 차원 일제 타격)</em></span>
                     <span class="text-slate-400">(현재 MP: ${Math.floor(player.mp)}/${player.maxMp})</span>
                 </div>
@@ -11137,7 +11143,7 @@
         // 모드가 바뀔 때마다 스텟/스킬/레벨/장비를 전부 초기화 (튜토리얼과 호드는 진행도를 공유하지 않는다)
         function resetPlayerProgress() {
             Object.assign(player, {
-                speed: 220, hp: 100, maxHp: 100, uncappedMaxHp: 100, mp: 60, maxMp: 60, mpRegen: 5.0,
+                speed: 220, hp: 100, maxHp: 100, uncappedMaxHp: 100, mp: 60, maxMp: 60, mpRegen: MP_REGEN_BASE,
                 stamina: 100, maxStamina: 100, staminaRegen: 22.0,
                 lv: 1, exp: 0, nextExp: 100, sp: 1, statPoints: 0,
                 stats: { str: 0, vit: 0, int: 0, luk: 0 },
@@ -11591,6 +11597,7 @@
             } else if (tutStep === 6) {
                 clearAllEnemies(true);
                 player.lv += 1;
+                player.mpRegen += MP_REGEN_PER_LV;   // v3.4.11 : 레벨업당 자연 회복 +0.25/s
                 player.statPoints += 5;
                 player.sp += 2;
                 addFloatingText(player.x, player.y - 58, 'LEVEL UP! 스텟 +5 · 스킬 +2', '#facc15');
@@ -12185,7 +12192,7 @@
             player.stamina -= atkCost;
             player.staminaRegenDelay = 0.22;
             updateHUD();
-            const p1Lv = SKILL_UPGRADES.power[0].lv;
+            // v3.4.11 : 묵직한 검격(p1)은 파괴형 스킬에만 적용 — 기본 평타 피해에서 (1 + p1Lv * 0.16) 제거
             const weaponKey = equipWeaponKey();
             const fx = weaponFx();
 
@@ -12215,7 +12222,7 @@
             const strMult = 1 + player.stats.str * 0.05;
             const comboMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
             const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
-            let dmg = Math.max(1, Math.round(22 * (1 + p1Lv * 0.16) * getCommonDamageMult() * strMult * comboMult * curseMult));
+            let dmg = Math.max(1, Math.round(22 * getCommonDamageMult() * strMult * comboMult * curseMult));
 
             if (isDashAttack) {
                 const startX = player.x;
@@ -12456,7 +12463,7 @@
         const SPIN_BASE_DURATION = 3.0;     // 회전 베기 기본 최대 지속
         const SPIN_C3_BONUS = 0.1;          // c3 레벨당 최대 지속 +0.1초 (5레벨 = 3.5초)
         const SPIN_INVULN_TIME = 2.0;       // 회전 시작 뒤 2.0초 무적
-        const SPIN_MP_DRAIN = 18;           // 누르고 있는 동안 초당 MP 소모
+        const SPIN_MP_DRAIN = 24;           // 누르고 있는 동안 초당 MP 소모 (v3.4.11 : 18 → 24, SKILL_TREES.combo.x.drain 과 동기화)
         const SPIN_TICK = 0.18;             // 다단히트 간격
         const ARCANE_MARK_TIME = 5.0;       // 마검 표식 지속
         const ARCANE_PROC_CD = 0.65;        // v3.4.8 : 표식 폭발 내부 쿨 0.3 → 0.65초 (과도한 폭딜 억제)
@@ -12517,12 +12524,12 @@
             if (isChain) applySpinChainBonus();
         }
 
-        // Z→X 연계 — 공속 +30% · 이속 +20% (5초) · MP +12
+        // Z→X 연계 — 공속 +30% · 이속 +20% (5초)
         function applySpinChainBonus() {
             player.spinChainAtkTimer = 5.0;
             player.spinChainMoveTimer = 5.0;
-            player.mp = Math.min(player.maxMp, player.mp + 12);
-            addFloatingText(player.x, player.y - 68, '⚡ 연계: 공속 +30% · 이속 +20% (5초) · MP +12', '#22d3ee');
+            // v3.4.11 : 연계 시 +12 MP 회복 제거 (MP 관리하는 맞을 살리기 위해)
+            addFloatingText(player.x, player.y - 68, '⚡ 연계: 공속 +30% · 이속 +20% (5초)', '#22d3ee');
             shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 130, color: '#22d3ee', life: 0.32, maxLife: 0.32 });
             spawnParticles(player.x, player.y, '#22d3ee', 26, 220);
             updateHUD();
@@ -12540,7 +12547,7 @@
                 player.mp = Math.max(0, player.mp - drain);
                 sc.drainAcc += drain;
                 // v3.4.10 : 홀드 중 MP 가 깎이는데 HUD 를 안 불러 바·숫자가 멈춰 보이던 문제 —
-                //   깎이는 프레임마다 바로 맞춘다 (시작 소모 → 초당 18 지속 소모가 눈에 보이게)
+                //   깎이는 프레임마다 바로 맞춘다 (시작 소모 → 초당 24 지속 소모가 눈에 보이게)
                 updateHUD();
             }
             // 다단히트 — 회전하면서 주변을 계속 베고, 날아오는 직선탄도 베어 낸다
@@ -12937,7 +12944,10 @@
             const s2Lv = SKILL_UPGRADES.special[1].lv;
             const s3Lv = SKILL_UPGRADES.special[2].lv;
             const strMult = 1 + player.stats.str * 0.05;
-            const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
+            // v3.4.11 : 파괴형 Z→X 연계로 나가는 심판의 일격(X) 자체 피해에도 +25% 를 바로 적용
+            //   (전에는 X 피해를 다 계산한 뒤에 4.5초 버프를 켜서 연계 X 본체는 +25% 를 못 받았다)
+            const chainXSelfBuff = isChainCombo && currentTree === 'power' && key === 'x';
+            const comboBuffMult = (player.comboBuffTimer > 0 || chainXSelfBuff) ? (1 + player.comboAtkBonus) : 1;
             const commonDmgMult = getCommonDamageMult();
             if (currentTree === 'power') {
                 if (key === 'z') {
@@ -13452,25 +13462,26 @@
         let fireballs = []; // 불꽃거인 포물선 불덩이
 
         // 모든 몬스터의 기본 능력치 (스폰/도감 공용 단일 소스)
+        // v3.4.11 : 일반몹 전체(보스 제외) HP ×1.40 · 공격력 ×1.18 · 이동속도 ×1.10 상향 — 보스 8종은 그대로
         const ENEMY_STATS = {
-            slime:      { hp: 40,  speed: 28, radius: 13, dmg: 8,  scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            goblin:     { hp: 65,  speed: 44, radius: 17, dmg: 12, scale: 3.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            mage:       { hp: 60,  speed: 30, radius: 19, dmg: 14, scale: 3.4, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            orc:        { hp: 140, speed: 26, radius: 26, dmg: 18, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            fire_giant: { hp: 280, speed: 22, radius: 34, dmg: 22, scale: 4.8, ranged: false, isGiant: true,  isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            harpy:      { hp: 75,  speed: 62, radius: 18, dmg: 15, scale: 3.2, ranged: false, isGiant: false, isHarpy: true,  isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            spider:     { hp: 125, speed: 34, radius: 26, dmg: 14, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: true,  isWraith: false, isChimera: false, isBoss: false },
-            wraith:     { hp: 95,  speed: 36, radius: 20, dmg: 13, scale: 3.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: true,  isMinotaur: false, isChimera: false, isBoss: false },
+            slime:      { hp: 56,  speed: 31, radius: 13, dmg: 9,  scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            goblin:     { hp: 91,  speed: 48, radius: 17, dmg: 14, scale: 3.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            mage:       { hp: 84,  speed: 33, radius: 19, dmg: 17, scale: 3.4, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            orc:        { hp: 196, speed: 29, radius: 26, dmg: 21, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            fire_giant: { hp: 392, speed: 24, radius: 34, dmg: 26, scale: 4.8, ranged: false, isGiant: true,  isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            harpy:      { hp: 105,  speed: 68, radius: 18, dmg: 18, scale: 3.2, ranged: false, isGiant: false, isHarpy: true,  isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            spider:     { hp: 175, speed: 37, radius: 26, dmg: 17, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: true,  isWraith: false, isChimera: false, isBoss: false },
+            wraith:     { hp: 133,  speed: 40, radius: 20, dmg: 15, scale: 3.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: true,  isMinotaur: false, isChimera: false, isBoss: false },
             // v2.10.0 : 밴시 — 묘지 신규 일반몹. 묘지 몹 중 가장 빠르고, 급습하며 반투명해진다
-            banshee:    { hp: 96,  speed: 68, radius: 21, dmg: 13, scale: 3.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isBanshee: true, isMinotaur: false, isChimera: false, isBoss: false },
-            minotaur:   { hp: 185, speed: 28, radius: 27, dmg: 19, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: true,  isMummy: false, isChimera: false, isBoss: false },
-            mummy:      { hp: 85,  speed: 24, radius: 18, dmg: 5,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
-            viper:      { hp: 78,  speed: 56, radius: 18, dmg: 11, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
-            gargoyle:   { hp: 210, speed: 44, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
+            banshee:    { hp: 134,  speed: 75, radius: 21, dmg: 15, scale: 3.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isBanshee: true, isMinotaur: false, isChimera: false, isBoss: false },
+            minotaur:   { hp: 259, speed: 31, radius: 27, dmg: 22, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: true,  isMummy: false, isChimera: false, isBoss: false },
+            mummy:      { hp: 119,  speed: 26, radius: 18, dmg: 6,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
+            viper:      { hp: 109,  speed: 62, radius: 18, dmg: 13, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
+            gargoyle:   { hp: 294, speed: 48, radius: 27, dmg: 24, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
             // v3.1.0 : 망령 갑옷 — 시공던전 전용 탱커. 느리지만 몹시 단단하고, 부서지면 속에서 망령이 나온다
-            wraith_armor: { hp: 265, speed: 33, radius: 28, dmg: 21, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
-            merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
-            electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
+            wraith_armor: { hp: 371, speed: 36, radius: 28, dmg: 25, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
+            merman:     { hp: 165, speed: 62, radius: 22, dmg: 18, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
+            electric_anemone: { hp: 146, speed: 48, radius: 21, dmg: 14, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
             abyss_lord:   { hp: 860, speed: 58, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
             chimera:      { hp: 820, speed: 78, radius: 46, dmg: 26, scale: 3.8, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
             death_knight: { hp: 880, speed: 62, radius: 46, dmg: 28, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
@@ -13480,8 +13491,8 @@
             // v2.5.0 : 샐러맨더킹 — 불꽃 삼지창 4패턴 · 화상 / v3.4.4 : 기본 이동속도 62 → 84
             salamander_king: { hp: 940, speed: 84, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true },
             // v3.4.0 : 황금 사막 일반몹 — 사막전갈(꼬리 180° 휘두르기 + 직선 독침) · 모래지렁이(모래 잠행 무적 → 솟구치기 + 모래 뱉기)
-            desert_scorpion: { hp: 165, speed: 40, radius: 24, dmg: 17, scale: 4.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDesertScorpion: true },
-            sandworm:        { hp: 185, speed: 36, radius: 26, dmg: 18, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isSandworm: true },
+            desert_scorpion: { hp: 231, speed: 44, radius: 24, dmg: 20, scale: 4.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDesertScorpion: true },
+            sandworm:        { hp: 259, speed: 40, radius: 26, dmg: 21, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isSandworm: true },
             // v3.4.0 : 신규 보스 스콜피온 킹 — 보스 중 가장 빠른 기본 이동속도 · 6대 패턴 / v3.4.4 : 66 → 88
             scorpion_king:   { hp: 1020, speed: 88, radius: 42, dmg: 28, scale: 5.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: false, isScorpionKing: true, isBoss: true }
         };
@@ -15575,6 +15586,7 @@
                 if (player.lv >= 50) break;
                 player.lv++;
                 player.sp++;
+                player.mpRegen += MP_REGEN_PER_LV;   // v3.4.11 : 레벨업당 자연 회복 +0.25/s
                 grantStatPoints(5);   // v3.3.5 : 자동 분배 프리셋이 켜져 있으면 바로 투자
                 gained++;
             }
@@ -23751,6 +23763,7 @@
                         player.exp -= player.nextExp;
                         player.lv++;
                         player.sp++;
+                        player.mpRegen += MP_REGEN_PER_LV;   // v3.4.11 : 레벨업당 자연 회복 +0.25/s
                         grantStatPoints(5);   // v3.3.5 : 자동 분배 프리셋이 켜져 있으면 바로 투자
                         player.hp = player.maxHp;
                         player.mp = player.maxMp;
