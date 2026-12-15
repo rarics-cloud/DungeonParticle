@@ -2454,8 +2454,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.19';
-        const GAME_BUILD_NUMBER = '20261215.9';
+        const GAME_BUILD_VERSION = 'v3.3.20';
+        const GAME_BUILD_NUMBER = '20261215.10';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4892,6 +4892,7 @@
             en.windupTimer = 0;
             en.windupAction = null;
             en.abyssChain = [];
+            en.abyssBladeQueue = [];   // v3.3.20 : 대기 중이던 공허 검기 발사 큐도 함께 정리
             en.abyssFollowTimer = 0;
             en.abyssNova = null;
             en.abyssCloneTimer = 0;
@@ -5320,15 +5321,21 @@
         }
 
         // ===== v3.3.19 : 공허 중력 폭발 (Abyss Gravity Nova) =====
-        //   기존 '한바퀴 붕 도는 궤도 돌진'을 없앴다. 제자리에 멈춰 공허의 핵을 모으며 도트 픽셀 중력장(반경 210px)을
-        //   펼치고, 그 안의 플레이어를 중심 쪽으로 부드럽게 끌어당긴다(85~105px/s — 걸어서도 빠져나올 수 있다).
-        //   0.85초 전조가 끝나면 중심 135px 공허 폭발 + 사방 8방향 픽셀 차원 검기. 회피로 흘리면 저스트 회피가 발동한다.
-        const ABYSS_NOVA_WINDUP = 0.85;          // 전조 + 흡인 시간
-        const ABYSS_NOVA_PULL_R = 210;           // 중력장 반경 (도트 경계 링)
-        const ABYSS_NOVA_BLAST_R = 135;          // 중심 공허 폭발 반경
-        const ABYSS_NOVA_PULL_SPD = 95;          // 흡인 속도 (85~105px/s)
+        //   기존 '한바퀴 붕 도는 궤도 돌진'을 없앴다. 제자리에 멈춰 공허의 핵을 모으며 도트 픽셀 중력장을 펼치고,
+        //   그 안의 플레이어를 중심 쪽으로 확실하게 끌어당긴다.
+        //   v3.3.20 : 시간 0.85→2.1초 · 반경 210→320px · 폭발 135→175px · 흡인 95→145px/s 로 대폭 강화.
+        //     2.1초 전조가 끝나면 중심 175px 공허 폭발 + 사방 8방향 '대형' 픽셀 차원 검기(0.15초 간격 순차 발사).
+        const ABYSS_NOVA_WINDUP = 2.1;           // 전조 + 흡인 시간 (v3.3.20)
+        const ABYSS_NOVA_PULL_R = 320;           // 중력장 반경 (도트 경계 링, v3.3.20)
+        const ABYSS_NOVA_BLAST_R = 175;          // 중심 공허 폭발 반경 (v3.3.20)
+        const ABYSS_NOVA_PULL_SPD = 145;         // 흡인 기본 속도 — 가장자리 ~102 · 중심 ~167px/s (v3.3.20)
         const ABYSS_NOVA_BLADES = 8;             // 사방 차원 검기 수
-
+        const ABYSS_NOVA_BLADE_GAP = 0.15;       // v3.3.20 : 8방향 검기 순차 발사 간격 — 8발이 약 1.05초에 걸쳐 소용돌이처럼 (한 발씩 보고 피할 수 있게)
+        // v3.3.20 : 공허 검기 대형화 — 렌더 2.4배(반경 19→46 · 20→48), 충돌 반경 19→26
+        const ABYSS_BLADE_SCALE = 2.4;
+        const ABYSS_BLADE_R = 46;                // 렌더 반경 (기본 검기) — 8방향·분신 탄 공용
+        const ABYSS_BLADE_R_BIG = 48;            // 렌더 반경 (차원 대참격 3갈래)
+        const ABYSS_BLADE_HIT_R = 26;            // 플레이어 피격 판정 반경 (렌더 크기의 약 0.56배)
         function abyssGravityNova(en) {
             if (!en || en.hp <= 0) return;
             en.abyssActionCd = 3.4;
@@ -5360,39 +5367,67 @@
             if (N.phase === 'pull') {
                 N.t -= dt * rate;
                 const prog = Math.max(0, Math.min(1, 1 - Math.max(0, N.t) / N.maxT));
-                // 중심으로 나선 흡인되는 보라·남보라 도트 점 (중력장 안쪽을 빙글 돈다)
-                const dotN = Math.random() < 0.5 ? 3 : 2;
-                for (let i = 0; i < dotN; i++) {
+                // v3.3.20 : 바깥에서 중심으로 빠르게 빨려 들어가는 보라·남보라·시안 '픽셀 줄기' — 3~5개 도트를 줄줄이 깔아 꼬리처럼
+                const strands = Math.random() < 0.55 ? 4 : 3;
+                for (let st = 0; st < strands; st++) {
                     const a = Math.random() * Math.PI * 2;
-                    const rr = N.radius * (0.40 + Math.random() * 0.58);
-                    const inward = 150 + Math.random() * 120;
-                    const swirl = (95 + Math.random() * 85) * (Math.random() < 0.86 ? 1 : -1);
+                    const rr = N.radius * (0.70 + Math.random() * 0.28);
                     const dirX = Math.cos(a);
-                    const dirY = Math.sin(a) * 0.78;
-                    const life = 0.22 + Math.random() * 0.18;
+                    const dirY = Math.sin(a) * 0.86;
+                    const inward = 235 + Math.random() * 175;                 // 시원하게 끌려 들어오는 체감
+                    const swirl = (70 + Math.random() * 70) * (Math.random() < 0.85 ? 1 : -1);
+                    const seg = 3 + (Math.random() < 0.65 ? 1 : 0) + (prog > 0.5 ? 1 : 0);
+                    for (let s = 0; s < seg; s++) {
+                        const shrink = 1 - s * 0.055;
+                        const life = 0.20 + Math.random() * 0.16;
+                        particles.push({
+                            x: N.cx + dirX * rr * shrink,
+                            y: N.cy - 4 + dirY * rr * shrink,
+                            vx: -dirX * inward - dirY * swirl,
+                            vy: -dirY * inward * 0.86 + dirX * swirl * 0.9,
+                            size: s === 0 ? 5 : (s === 1 ? 4 : 2),
+                            color: s === 0
+                                ? (Math.random() < 0.45 ? '#67e8f9' : '#a855f7')
+                                : (Math.random() < 0.55 ? '#4c1d95' : '#7c3aed'),
+                            life: life,
+                            maxLife: life,
+                            shrink: true
+                        });
+                    }
+                }
+                // 안쪽에서 빙글빙글 돌며 핵으로 조여드는 작은 도트
+                const swirlN = Math.random() < 0.7 ? 2 : 1;
+                for (let i = 0; i < swirlN; i++) {
+                    const a2 = Math.random() * Math.PI * 2;
+                    const rr2 = N.radius * (0.16 + Math.random() * 0.34);
+                    const sp2 = 90 + Math.random() * 90;
+                    const life2 = 0.18 + Math.random() * 0.16;
                     particles.push({
-                        x: N.cx + dirX * rr,
-                        y: N.cy - 4 + dirY * rr,
-                        vx: -dirX * inward - dirY * swirl,
-                        vy: -dirY * inward * 0.9 + dirX * swirl * 0.9,
-                        size: Math.random() < 0.45 ? 4 : (Math.random() < 0.75 ? 3 : 2),
-                        color: Math.random() < 0.5 ? '#a855f7' : (Math.random() < 0.65 ? '#4c1d95' : '#c084fc'),
-                        life: life,
-                        maxLife: life,
+                        x: N.cx + Math.cos(a2) * rr2,
+                        y: N.cy - 4 + Math.sin(a2) * rr2 * 0.8,
+                        vx: -Math.cos(a2) * sp2 - Math.sin(a2) * 120,
+                        vy: -Math.sin(a2) * sp2 * 0.9 + Math.cos(a2) * 108,
+                        size: Math.random() < 0.5 ? 4 : 3,
+                        color: Math.random() < 0.5 ? '#c084fc' : (Math.random() < 0.6 ? '#67e8f9' : '#e9d5ff'),
+                        life: life2,
+                        maxLife: life2,
                         shrink: true
                     });
                 }
-                if (Math.random() < 0.5) {
-                    const a2 = Math.random() * Math.PI * 2;
-                    spawnParticles(N.cx + Math.cos(a2) * 12, N.cy - 8 + Math.sin(a2) * 10,
-                        Math.random() < 0.5 ? '#e9d5ff' : '#67e8f9', 1, 55);
+                // 후반으로 갈수록 중심 핵에서 백색·보라 도트가 어른거린다
+                if (prog > 0.35 && Math.random() < 0.75) {
+                    const a3 = Math.random() * Math.PI * 2;
+                    const rr3 = 10 + Math.random() * (14 + prog * 26);
+                    spawnParticles(N.cx + Math.cos(a3) * rr3, N.cy - 8 + Math.sin(a3) * rr3 * 0.8,
+                        Math.random() < 0.5 ? '#e9d5ff' : '#67e8f9', 1, 90);
                 }
-                // 중력장 안의 플레이어를 중심 쪽으로 부드럽게 끌어당긴다 (회피 중에는 35%만 — 대시로 탈출 가능)
+                // 중력장 안의 플레이어를 중심 쪽으로 확실하게 끌어당긴다 (회피 중에는 35%만 — 대시로 탈출 가능)
                 const pdx = N.cx - player.x;
                 const pdy = N.cy - player.y;
                 const pd = Math.hypot(pdx, pdy);
                 if (pd < N.radius && pd > 8) {
-                    const falloff = 0.55 + 0.45 * (1 - Math.min(1, pd / N.radius));
+                    // v3.3.20 : 가장자리도 약하지 않게 — 0.70~1.15배(약 102~167px/s)로 꾸준히 끌려온다
+                    const falloff = 0.70 + 0.45 * (1 - Math.min(1, pd / N.radius));
                     const pullSpd = ABYSS_NOVA_PULL_SPD * falloff * (player.dashTimer > 0 ? 0.35 : 1);
                     player.x += (pdx / pd) * pullSpd * dt * rate;
                     player.y += (pdy / pd) * pullSpd * dt * rate;
@@ -5415,11 +5450,12 @@
             const R = N.blastR;
             N.phase = 'recover';
             N.t = 0.42;
-            // 폭발 순간 보라·시안·백색 도트 파편이 사방으로 흩어진다
-            shockwaves.push({ x: cx, y: cy, r: 10, maxR: R * 1.2, color: '#c084fc', life: 0.34, maxLife: 0.34 });
-            shockwaves.push({ x: cx, y: cy, r: 8, maxR: R * 0.8, color: '#67e8f9', life: 0.26, maxLife: 0.26 });
-            shockwaves.push({ x: cx, y: cy, r: 6, maxR: R * 0.45, color: '#ffffff', life: 0.2, maxLife: 0.2 });
-            spawnParticles(cx, cy, '#c084fc', 26, 250, { groundY: cy + 16, bounces: 2 });
+            // 폭발 순간 보라·시안·백색 도트 파편이 사방으로 흩어진다 (v3.3.20 : 링 4장 · 더 멀리까지 · 파편 증가)
+            shockwaves.push({ x: cx, y: cy, r: 10, maxR: R * 1.35, color: '#c084fc', life: 0.44, maxLife: 0.44 });
+            shockwaves.push({ x: cx, y: cy, r: 8, maxR: R * 1.05, color: '#67e8f9', life: 0.36, maxLife: 0.36 });
+            shockwaves.push({ x: cx, y: cy, r: 6, maxR: R * 0.72, color: '#ffffff', life: 0.28, maxLife: 0.28 });
+            shockwaves.push({ x: cx, y: cy, r: 4, maxR: R * 0.42, color: '#e9d5ff', life: 0.22, maxLife: 0.22 });
+            spawnParticles(cx, cy, '#c084fc', 34, 270, { groundY: cy + 16, bounces: 2 });
             spawnParticles(cx, cy, '#67e8f9', 18, 215, { groundY: cy + 16, bounces: 2 });
             spawnParticles(cx, cy, '#ffffff', 14, 195, { groundY: cy + 16, bounces: 1 });
             spawnParticles(cx, cy, '#7c3aed', 20, 230, { groundY: cy + 16, bounces: 2 });
@@ -5443,7 +5479,8 @@
                     restitution: 0.4
                 });
             }
-            screenShake = Math.max(screenShake, 12);
+            screenShake = Math.max(screenShake, 16);
+            hitStop = Math.max(hitStop, 0.05);
             try { playSound('heavy'); } catch (e) {}
             // 중심 폭발 피해 — 무적으로 흘리면 저스트 회피, 맞으면 바깥으로 넉백
             const pdx = player.x - cx;
@@ -5459,33 +5496,66 @@
                     player.kbVy = Math.sin(kbAng) * 470;
                 }
             }
-            // 사방 8방향 픽셀 차원 검기 — 폭발 반경 바로 바깥에서 퍼져 나간다
+            // 사방 8방향 대형 픽셀 차원 검기 — 폭발 반경 바로 바깥에서 회전 순서대로 0.15초 간격으로 하나씩 퍼져 나간다 (v3.3.20)
+            const novaQueue = [];
             for (let k = 0; k < ABYSS_NOVA_BLADES; k++) {
                 const a = (Math.PI * 2 * k) / ABYSS_NOVA_BLADES;
-                abyssSpawnVoidBlade(
-                    cx + Math.cos(a) * (R * 0.74),
-                    cy + Math.sin(a) * (R * 0.74) - 6,
-                    a, 305, Math.max(4, Math.round(en.dmg * 0.65)), 19, '#a855f7', '#67e8f9'
-                );
+                novaQueue.push({
+                    delay: k * ABYSS_NOVA_BLADE_GAP,
+                    x: cx + Math.cos(a) * (R * 0.74),
+                    y: cy + Math.sin(a) * (R * 0.74) - 6,
+                    ang: a,
+                    spd: 305,
+                    dmg: Math.max(5, Math.round(en.dmg * 0.65)),
+                    radius: ABYSS_BLADE_R,
+                    hitR: ABYSS_BLADE_HIT_R,
+                    body: '#a855f7',
+                    edge: '#67e8f9',
+                    sound: true
+                });
             }
+            en.abyssBladeQueue = (en.abyssBladeQueue || []).concat(novaQueue);
         }
 
         // ===== v3.3.19 : 분신 3체 · 표식 분신 순간이동 · 차원 대참격 =====
-        const ABYSS_CLONE_WINDUP = 1.15;                        // 분신 전조 — 이 사이 플레이어가 부술 수 있다
-        const ABYSS_CLONE_HITS = 2;                             // 일반 분신 체력 (기본검 2대 · 스킬 1대)
-        const ABYSS_GREAT_SLASH_RANGE = 155;                    // 차원 대참격 반경
-        const ABYSS_GREAT_SLASH_HALF = (62 * Math.PI) / 180;    // ±62° 부채꼴
-        const ABYSS_GREAT_SLASH_WINDUP = 0.28;                  // 도착 직후 짧은 자세
+        //   v3.3.20 : 분신 유지 1.15→5.0초, 일반 분신 1타 즉시 파괴(hp 1), 유지 중 분신별 엇박자(1.6/3.4 · 2.3/4.1초) 대형 검기 발사,
+        //             차원 대참격 반경 155→205px · ±62°→±64° · 3갈래 검기 대형화(반경 20→48) + 0.18초 간격 순차 발사.
+        const ABYSS_CLONE_WINDUP = 5.0;                         // 분신 유지 — 이 5초 사이 플레이어가 부술 수 있다 (v3.3.20)
+        const ABYSS_CLONE_HITS = 1;                             // 일반 분신 체력 — 단 1타에 '파짓!' (v3.3.20)
+        const ABYSS_CLONE_SHOT_TIMES = [[1.6, 3.4], [2.3, 4.1]];   // v3.3.20 : 일반 분신별 엇박자 발사 시점 (분신 1=1.6/3.4 · 분신 2=2.3/4.1)
+        const ABYSS_GREAT_SLASH_RANGE = 205;                    // 차원 대참격 반경 (v3.3.20)
+        const ABYSS_GREAT_SLASH_HALF = (64 * Math.PI) / 180;    // ±64° 부채꼴 (v3.3.20)
+        const ABYSS_GREAT_SLASH_WINDUP = 0.30;                  // 도착 직후 짧은 자세 (v3.3.20)
+        const ABYSS_GREAT_SLASH_BLADE_GAP = 0.18;               // v3.3.20 : 3갈래 검기 순차 발사 간격 (한 발씩 리듬감 있게)
+
+        // v3.3.20 : 공허 검기 발사 큐 — 여러 발을 한 프레임에 뿌리지 않고 시간차로 하나씩 내보낸다.
+        //   보스 사망 · clearBossArtifacts · 모드 초기화에서 함께 비운다.
+        function updateAbyssBladeQueue(en, dt, rate) {
+            const q = en && en.abyssBladeQueue;
+            if (!q || !q.length) return;
+            for (let i = 0; i < q.length; i++) q[i].delay -= dt * rate;
+            for (let i = 0; i < q.length; i++) {
+                if (q[i].delay > 0) continue;
+                const b = q[i];
+                abyssSpawnVoidBlade(b.x, b.y, b.ang, b.spd, b.dmg, b.radius, b.body, b.edge, b.hitR);
+                if (b.sound) { try { playSound('slash'); } catch (e) {} }
+                q.splice(i, 1);
+                break;      // 한 프레임에 한 발만 — 회전하며 하나씩 나가는 리듬
+            }
+        }
 
         // 공허 검기 — 도트 픽셀 차원 검기 탄환. 기존 어둠 검기와 같이 보스 핵심 투사체라 베어 터뜨릴 수 없다.
-        function abyssSpawnVoidBlade(x, y, ang, spd, dmg, radius, colBody, colEdge) {
+        //   v3.3.20 : radius 는 렌더 크기(2.4배 대형), hitR 은 플레이어 피격 판정 반경(19→26)이다.
+        function abyssSpawnVoidBlade(x, y, ang, spd, dmg, radius, colBody, colEdge, hitR) {
+            const RR = radius || ABYSS_BLADE_R;
             enemyProjectiles.push({
                 x: x,
                 y: y,
                 vx: Math.cos(ang) * spd,
                 vy: Math.sin(ang) * spd,
                 angle: ang,
-                radius: radius || 18,
+                radius: RR,
+                hitR: hitR || Math.max(ABYSS_BLADE_HIT_R, Math.round(RR * 0.56)),
                 dmg: dmg,
                 life: 2.4,
                 color: colBody || '#a855f7',
@@ -5525,8 +5595,8 @@
         function abyssCloneSummon(en) {
             if (!en || en.hp <= 0) return;
             en.abyssActionCd = 4.6;
-            en.abyssCastTimer = ABYSS_CLONE_WINDUP;
-            en.abyssCloneTimer = ABYSS_CLONE_WINDUP;   // 전조 타이머 — 0이 되면 순간이동 + 차원 대참격
+            en.abyssCastTimer = 1.4;                    // v3.3.20 : 양팔을 치켜드는 모션은 짧게, 5초 유지는 분신이 담당한다
+            en.abyssCloneTimer = ABYSS_CLONE_WINDUP;    // 분신 유지 타이머 — 0이 되면 순간이동 + 차원 대참격
             en.vx = 0;
             en.vy = 0;
             for (let i = abyssClones.length - 1; i >= 0; i--) {
@@ -5535,6 +5605,7 @@
             const markIdx = Math.floor(Math.random() * 3);
             const baseAng = Math.random() * Math.PI * 2;
             const ringDist = 170 + Math.random() * 60;      // 170~230px
+            let normIdx = 0;                                // v3.3.20 : 일반 분신 엇박자 발사 시점 배정용
             for (let k = 0; k < 3; k++) {
                 const a = baseAng + (Math.PI * 2 * k) / 3 + (Math.random() - 0.5) * 0.2;
                 const d = ringDist + (Math.random() - 0.5) * 30;
@@ -5548,6 +5619,9 @@
                     kind: isMark ? 'mark' : 'normal',
                     phase: 'windup',
                     hp: isMark ? 99 : ABYSS_CLONE_HITS,
+                    maxHp: isMark ? 99 : ABYSS_CLONE_HITS,
+                    age: 0,                                     // v3.3.20 : 유지 시간 동안의 경과 (대형 검기 발사 시점 판단)
+                    shots: isMark ? [] : ABYSS_CLONE_SHOT_TIMES[(normIdx++) % ABYSS_CLONE_SHOT_TIMES.length].slice(),
                     flash: 0,
                     bob: Math.random() * Math.PI * 2,
                     life: ABYSS_CLONE_WINDUP,
@@ -5573,6 +5647,19 @@
                 if (!c || c.owner !== en) continue;
                 if (c.flash > 0) c.flash = Math.max(0, c.flash - dt);
                 c.life = Math.max(0, (c.life || 0) - dt * rate);
+                c.age = (c.age || 0) + dt * rate;
+                // v3.3.20 : 5초 유지 동안 살아 있는 일반 분신이 엇박자(분신1 1.6/3.4초 · 분신2 2.3/4.1초)로 대형 공허 검기를 날린다
+                //           (가만히 두면 계속 위험하다 — 부수러 갈 이유를 만든다)
+                if (c.kind === 'normal' && c.shots && c.shots.length && c.age >= c.shots[0]) {
+                    c.shots.shift();
+                    const sa = Math.atan2(player.y - c.y, player.x - c.x);
+                    abyssSpawnVoidBlade(c.x + Math.cos(sa) * 26, c.y - 12 + Math.sin(sa) * 22,
+                        sa, 305, Math.max(5, Math.round(en.dmg * 0.55)), ABYSS_BLADE_R, '#a855f7', '#67e8f9', ABYSS_BLADE_HIT_R);
+                    spawnParticles(c.x, c.y - 12, '#7c3aed', 12, 165);
+                    spawnParticles(c.x, c.y - 12, '#67e8f9', 6, 135);
+                    shockwaves.push({ x: c.x, y: c.y - 8, r: 6, maxR: 58, color: '#a855f7', life: 0.2, maxLife: 0.2 });
+                    try { playSound('slash'); } catch (e) {}
+                }
                 if (Math.random() < 0.72) {
                     const a = Math.random() * Math.PI * 2;
                     const rr = 18 + Math.random() * 36;
@@ -5594,12 +5681,25 @@
             if (!en || en.hp <= 0) return;
             const group = abyssClones.filter((c) => c && c.owner === en);
             const mark = group.find((c) => c.kind === 'mark') || null;
-            // 전조가 끝날 때까지 살아남은 일반 분신은 사라지기 직전 플레이어에게 보라 공허 검기 1발씩 실제로 날린다
+            // 전조가 끝날 때까지 살아남은 일반 분신은 사라지기 직전 플레이어에게 대형 보라 공허 검기를 0.18초 간격으로 하나씩 날린다
             let volley = 0;
             group.forEach((c) => {
                 if (c.kind !== 'normal') return;
                 const ang = Math.atan2(player.y - c.y, player.x - c.x);
-                abyssSpawnVoidBlade(c.x, c.y - 10, ang, 330, Math.max(4, Math.round(en.dmg * 0.6)), 17, '#a855f7', '#7c3aed');
+                en.abyssBladeQueue = en.abyssBladeQueue || [];
+                en.abyssBladeQueue.push({
+                    delay: volley * ABYSS_GREAT_SLASH_BLADE_GAP,
+                    x: c.x,
+                    y: c.y - 10,
+                    ang: ang,
+                    spd: 330,
+                    dmg: Math.max(5, Math.round(en.dmg * 0.6)),
+                    radius: ABYSS_BLADE_R,
+                    hitR: ABYSS_BLADE_HIT_R,
+                    body: '#a855f7',
+                    edge: '#7c3aed',
+                    sound: true
+                });
                 spawnParticles(c.x, c.y - 10, '#7c3aed', 12, 160);
                 volley++;
             });
@@ -5790,10 +5890,23 @@
                     player.hitStaggerTimer = Math.max(player.hitStaggerTimer || 0, 0.28);
                 }
             }
-            // 3갈래 공허 검기 — 참격과 함께 플레이어 방향으로
-            [-0.34, 0, 0.34].forEach((off) => {
-                abyssSpawnVoidBlade(en.x + Math.cos(ang) * 34, en.y + Math.sin(ang) * 34 - 6,
-                    ang + off, 390, Math.max(5, Math.round(en.dmg * 0.85)), 20, '#a855f7', '#f43f5e');
+            // v3.3.20 : 3갈래 대형 공허 검기 — -20° → 0° → +20° 순서로 0.18초 간격으로 한 발씩
+            en.abyssBladeQueue = en.abyssBladeQueue || [];
+            [-20, 0, 20].forEach((deg, bi) => {
+                const off = (deg * Math.PI) / 180;
+                en.abyssBladeQueue.push({
+                    delay: bi * ABYSS_GREAT_SLASH_BLADE_GAP,
+                    x: en.x + Math.cos(ang) * 34,
+                    y: en.y + Math.sin(ang) * 34 - 6,
+                    ang: ang + off,
+                    spd: 390,
+                    dmg: Math.max(6, Math.round(en.dmg * 0.85)),
+                    radius: ABYSS_BLADE_R_BIG,
+                    hitR: ABYSS_BLADE_HIT_R,
+                    body: '#a855f7',
+                    edge: '#f43f5e',
+                    sound: true
+                });
             });
         }
 
@@ -11483,6 +11596,7 @@
                 abyssActionCd: 2.4,
                 // v3.3.19 : 공허 중력 폭발 · 분신 3체 · 차원 대참격 상태
                 abyssNova: null,
+                abyssBladeQueue: [],
                 abyssCloneTimer: 0,
                 abyssGreatSlash: null,
                 abyssGrabState: 'none', // 'none' | 'windup' | 'reach' | 'hold' | 'throw' | 'flail'
@@ -16999,8 +17113,27 @@
                 ep.x += ep.vx * dt;
                 ep.y += ep.vy * dt;
                 ep.life -= dt;
+                // v3.3.20 : 대형 공허 검기는 날아가며 보라 도트 잔상을 흘린다
+                if (ep.isAbyssBlade) {
+                    const nTrail = Math.random() < 0.8 ? 2 : 1;
+                    for (let ti = 0; ti < nTrail; ti++) {
+                        const back = 12 + Math.random() * (ep.radius * 0.55);
+                        const life = 0.16 + Math.random() * 0.14;
+                        particles.push({
+                            x: ep.x - Math.cos(ep.angle || 0) * back + (Math.random() - 0.5) * 10,
+                            y: ep.y - Math.sin(ep.angle || 0) * back + (Math.random() - 0.5) * 10,
+                            vx: -Math.cos(ep.angle || 0) * 40 + (Math.random() - 0.5) * 40,
+                            vy: -Math.sin(ep.angle || 0) * 40 + (Math.random() - 0.5) * 40,
+                            size: Math.random() < 0.4 ? 4 : 3,
+                            color: Math.random() < 0.5 ? '#a855f7' : (Math.random() < 0.6 ? '#7c3aed' : '#e9d5ff'),
+                            life: life,
+                            maxLife: life,
+                            shrink: true
+                        });
+                    }
+                }
 
-                if (Math.hypot(ep.x - player.x, ep.y - player.y) < ep.radius + 14) {
+                if (Math.hypot(ep.x - player.x, ep.y - player.y) < (ep.hitR || ep.radius) + 14) {
                     if (player.invuln <= 0) {
                         if (ep.applyInk) {
                             // v2.0 : 먹물 피격 — 약 2.5초 화면이 짙게 흐려진다
@@ -17686,6 +17819,9 @@
 
                 // v1.9.4 : 보스 근접 휘두르기 — 붙어서 바로 때리는 대신 짧은 전조 뒤에 크게 벤다
                 const bossBusy = (en.abyssGrabState && en.abyssGrabState !== 'none')
+                    || !!en.abyssNova                          // v3.3.20 : 중력장 전개 중에는 근접 휘두르기를 섞지 않는다 (흡인 + 폭발만)
+                    || (en.abyssCloneTimer || 0) > 0           // v3.3.20 : 분신 유지 중에도 근접 휘두르기 금지
+                    || !!en.abyssGreatSlash                    // v3.3.20 : 차원 대참격 중에도 금지
                     || (en.dkSpinAdvanceTimer || 0) > 0
                     || (en.dkDashState && en.dkDashState !== 'none')
                     || (en.chimeraLungeTimer || 0) > 0
@@ -19437,11 +19573,13 @@
                     }
                 } else if (en.isBoss && en.isAbyssLord) {
                     // 심연의 군주 AI:
-                    // 1) 공허 중력 폭발 — 제자리에서 흡인(0.85초) 뒤 폭발 + 사방 8방향 차원 검기 (v3.3.19)
+                    // 1) 공허 중력 폭발 — 제자리에서 흡인(2.1초) 뒤 폭발 + 사방 8방향 대형 차원 검기 (v3.3.20)
                     // 2) 근거리에서 팔을 쭉 뻗어 플레이어를 잡고 던지는 패턴
                     // 3) 원형 광역기 & 무차별 낙뢰 · 공허 순간이동 · 분신 3체 · 공허 반전 폭발
                     const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate(en);
                     if (en.abyssCastTimer > 0) en.abyssCastTimer = Math.max(0, en.abyssCastTimer - dt);
+                    // v3.3.20 : 대기 중인 공허 검기를 시간차로 하나씩 발사 (8방향 0.15초 · 3갈래/잔여 분신 0.18초 간격)
+                    updateAbyssBladeQueue(en, dt, rate);
                     if (en.abyssGrabCd > 0) en.abyssGrabCd = Math.max(0, en.abyssGrabCd - dt * rate);
                     if ((en.abyssTpCd || 0) > 0) en.abyssTpCd = Math.max(0, en.abyssTpCd - dt * rate);
                     if (en.abyssTpFlash > 0) en.abyssTpFlash = Math.max(0, en.abyssTpFlash - dt);
@@ -20345,7 +20483,8 @@
                 // v1.9 : 혼란·공포 상태의 일반 몹은 플레이어를 공격하지 않는다
                 // v2.2.2 : 보스도 몸통에 닿으면 접촉 피해를 입힌다 (v1.9.4의 접촉 면제 되돌림)
                 // v2.1.4 : 일반 몹·보스 몸통 접촉(단순 이동 충돌)은 저스트 회피 대상에서 제외 — 실제 공격 모션(하피·가고일 급습, 머맨 도약 등)만 저스트 회피가 된다
-                if (!lureT && !confused && !feared && !en.isAnemone && !en.tutSwing && dist < en.radius + 16) {
+                // v3.3.20 : 공허 중력 폭발 중에는 몸통 접촉 피해 없음 — 흡인에 끌려온 플레이어가 접촉+폭발로 2연타 맞지 않게
+                if (!lureT && !confused && !feared && !en.isAnemone && !en.tutSwing && !en.abyssNova && dist < en.radius + 16) {
                     if (player.invuln <= 0) {
                         if (en.isSpider || en.isViper) {
                             player.poisonTimer = Math.max(player.poisonTimer, 4.0);
@@ -21195,14 +21334,33 @@
                     ctx.fillRect(Math.floor(c.x) - 5, Math.floor(c.y - 21 + bob), 10, 10);
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(Math.floor(c.x) - 2, Math.floor(c.y - 18 + bob), 4, 4);
+                    // v3.3.20 : 표식 분신 유지 카운트다운 — 5초 중 남은 시간을 도트 12칸으로
+                    const mRemain = Math.max(0, Math.min(1, (c.life || 0) / (c.maxLife || ABYSS_CLONE_WINDUP)));
+                    const mBarN = 12;
+                    for (let k = 0; k < mBarN; k++) {
+                        const on = k / mBarN < mRemain;
+                        ctx.globalAlpha = on ? 0.9 : 0.25;
+                        ctx.fillStyle = on ? (k / mBarN < 0.34 ? '#67e8f9' : '#f43f5e') : '#450a0a';
+                        ctx.fillRect(Math.floor(c.x) - (mBarN * 5) / 2 + k * 5, Math.floor(c.y - 72 + bob), 4, 4);
+                    }
                 } else {
-                    // 일반 분신 체력 점 — 남은 타격 수 (2 → 1)
+                    // 일반 분신 체력 점 — v3.3.20 : hp 1 (단 1타에 파짓)
                     const hpN = Math.max(0, c.hp);
-                    for (let k = 0; k < ABYSS_CLONE_HITS; k++) {
+                    const hpMax = Math.max(1, c.maxHp || ABYSS_CLONE_HITS);
+                    for (let k = 0; k < hpMax; k++) {
                         const on = k < hpN;
                         ctx.globalAlpha = on ? 0.9 : 0.3;
                         ctx.fillStyle = on ? '#c084fc' : '#3b0764';
-                        ctx.fillRect(Math.floor(c.x) - (ABYSS_CLONE_HITS * 6) / 2 + k * 6, Math.floor(c.y - 62 + bob), 5, 5);
+                        ctx.fillRect(Math.floor(c.x) - (hpMax * 6) / 2 + k * 6, Math.floor(c.y - 62 + bob), 5, 5);
+                    }
+                    // v3.3.20 : 남은 유지 시간 도트 바 — 5초 중 얼마나 남았는지 한눈에
+                    const remainF = Math.max(0, Math.min(1, (c.life || 0) / (c.maxLife || ABYSS_CLONE_WINDUP)));
+                    const barN = 10;
+                    for (let k = 0; k < barN; k++) {
+                        const on = k / barN < remainF;
+                        ctx.globalAlpha = on ? 0.75 : 0.22;
+                        ctx.fillStyle = on ? '#a855f7' : '#2e1065';
+                        ctx.fillRect(Math.floor(c.x) - (barN * 4) / 2 + k * 4, Math.floor(c.y - 70 + bob), 3, 3);
                     }
                 }
                 ctx.globalAlpha = 1;
@@ -22343,44 +22501,107 @@
                     }
 
                     if (en.type === 'abyss_lord') {
-                        // v3.3.19 : 공허 중력 폭발 — 도트 픽셀 중력장 경계 링 + 중심으로 조여드는 점 + 공허 핵
+                        // v3.3.19 : 공허 중력 폭발 — 도트 픽셀 중력장
+                        // v3.3.20 : 반경 320px · 4겹 회전 도트 링 + 중심으로 수축하는 보라·백색 도트 핵
                         const NV = en.abyssNova;
                         if (NV && NV.phase === 'pull') {
                             const wnow = performance.now();
                             const nprog = Math.max(0, Math.min(1, 1 - Math.max(0, NV.t) / NV.maxT));
-                            const RingR = NV.radius * (0.6 + 0.4 * nprog);
+                            const RingR = NV.radius * (0.72 + 0.28 * nprog);
                             ctx.save();
-                            // 1) 중력장 경계 — 도트 점이 링을 따라 박혀 있다 (보라·남보라, 가끔 시안)
-                            for (let k = 0; k < 48; k++) {
-                                const a = (Math.PI * 2 * k) / 48 + wnow / 1100;
+                            // 0) 중력장 바탕 — 보랏빛 공허 장판 (중심이 짙고 경계로 옅어진다). 판이 한눈에 읽히게 하는 바탕색
+                            ctx.globalAlpha = 0.72 + 0.28 * nprog;
+                            const fieldGrad = ctx.createRadialGradient(NV.cx, NV.cy, RingR * 0.04, NV.cx, NV.cy, RingR);
+                            fieldGrad.addColorStop(0, 'rgba(76,29,149,0.46)');
+                            fieldGrad.addColorStop(0.5, 'rgba(109,40,217,0.26)');
+                            fieldGrad.addColorStop(0.85, 'rgba(124,58,237,0.13)');
+                            fieldGrad.addColorStop(1, 'rgba(124,58,237,0)');
+                            ctx.fillStyle = fieldGrad;
+                            ctx.beginPath();
+                            ctx.ellipse(NV.cx, NV.cy, RingR, RingR * 0.88, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.globalAlpha = 1;
+                            // 1) 바깥 경계 링 — 96개 도트가 회전 (6개마다 큰 도트 · 12개마다 시안)
+                            for (let k = 0; k < 96; k++) {
+                                const a = (Math.PI * 2 * k) / 96 + wnow / 1400;
                                 const rr = RingR + Math.sin(wnow / 170 + k * 0.7) * 3;
                                 const xx = NV.cx + Math.cos(a) * rr;
                                 const yy = NV.cy + Math.sin(a) * rr * 0.88;
                                 const tw = 0.5 + 0.5 * Math.sin(wnow / 80 + k * 0.9);
-                                ctx.globalAlpha = (0.30 + 0.52 * tw) * (0.45 + 0.55 * nprog);
-                                ctx.fillStyle = k % 9 === 0 ? '#67e8f9' : (k % 2 ? '#a855f7' : '#6d28d9');
-                                ctx.fillRect(Math.floor(xx) - 2, Math.floor(yy) - 2, 5, 5);
+                                const bigD = k % 6 === 0;
+                                ctx.globalAlpha = (0.74 + 0.26 * tw) * (0.86 + 0.14 * nprog);
+                                ctx.fillStyle = k % 12 === 0 ? '#67e8f9' : (k % 2 ? '#c084fc' : '#a855f7');
+                                const r1s = bigD ? 8 : 6;
+                                ctx.fillRect(Math.floor(xx) - (bigD ? 4 : 3), Math.floor(yy) - (bigD ? 4 : 3), r1s, r1s);
+                                // 내부 하이라이트 — 바탕색과 구분되게 또렷한 점으로
+                                ctx.fillStyle = k % 12 === 0 ? '#ffffff' : '#e9d5ff';
+                                ctx.fillRect(Math.floor(xx) - 1, Math.floor(yy) - 1, 3, 3);
                             }
-                            // 2) 안쪽으로 조여드는 두 번째 점선 링
-                            for (let k = 0; k < 30; k++) {
-                                const a = (Math.PI * 2 * k) / 30 - wnow / 700;
-                                const rr = RingR * 0.62;
-                                ctx.globalAlpha = (0.22 + 0.38 * nprog) * (0.4 + 0.6 * Math.abs(Math.sin(wnow / 120 + k)));
-                                ctx.fillStyle = k % 3 === 0 ? '#a855f7' : '#7c3aed';
+                            // 2) 두 번째 링 (0.78R) — 반대 방향으로 도는 72개 도트
+                            for (let k = 0; k < 72; k++) {
+                                const a = (Math.PI * 2 * k) / 72 - wnow / 900;
+                                const rr = RingR * 0.78 + Math.sin(wnow / 150 + k) * 3;
+                                const tw = 0.45 + 0.55 * Math.abs(Math.sin(wnow / 130 + k * 0.8));
+                                ctx.globalAlpha = (0.58 + 0.42 * tw) * (0.6 + 0.4 * nprog);
+                                ctx.fillStyle = k % 6 === 0 ? '#67e8f9' : (k % 2 ? '#a855f7' : '#7c3aed');
+                                ctx.fillRect(Math.floor(NV.cx + Math.cos(a) * rr) - 2, Math.floor(NV.cy + Math.sin(a) * rr * 0.87) - 2, 5, 5);
+                            }
+                            // 3) 세 번째 링 (0.55R)
+                            for (let k = 0; k < 52; k++) {
+                                const a = (Math.PI * 2 * k) / 52 + wnow / 640;
+                                const rr = RingR * 0.55 + Math.sin(wnow / 120 + k * 0.6) * 2;
+                                ctx.globalAlpha = (0.52 + 0.40 * nprog) * (0.55 + 0.45 * Math.abs(Math.sin(wnow / 110 + k)));
+                                ctx.fillStyle = k % 4 === 0 ? '#e9d5ff' : (k % 2 ? '#a855f7' : '#7c3aed');
                                 ctx.fillRect(Math.floor(NV.cx + Math.cos(a) * rr) - 2, Math.floor(NV.cy + Math.sin(a) * rr * 0.85) - 2, 4, 4);
                             }
-                            // 3) 중심 공허 핵 — 모을수록 커지고 시안 테두리가 번쩍인다
-                            const coreR = 10 + 18 * nprog;
-                            ctx.globalAlpha = 0.5 + 0.4 * nprog;
+                            // 4) 네 번째 링 (0.33R) — 핵을 감싸며 빠르게 회전
+                            for (let k = 0; k < 34; k++) {
+                                const a = (Math.PI * 2 * k) / 34 - wnow / 400;
+                                const rr = RingR * 0.33;
+                                ctx.globalAlpha = (0.44 + 0.40 * nprog) * (0.55 + 0.45 * Math.abs(Math.sin(wnow / 90 + k * 1.3)));
+                                ctx.fillStyle = k % 2 ? '#67e8f9' : '#c084fc';
+                                ctx.fillRect(Math.floor(NV.cx + Math.cos(a) * rr) - 2, Math.floor(NV.cy + Math.sin(a) * rr * 0.84) - 2, 4, 4);
+                            }
+                            // 4-2) 8방향 방사형 스포크 — 중심에서 경계까지 도트가 박혀 중력장 구조가 또렷하게 읽힌다
+                            for (let s = 0; s < 8; s++) {
+                                const a = (Math.PI * 2 * s) / 8 + wnow / 2600;
+                                const ca = Math.cos(a), sa = Math.sin(a) * 0.88;
+                                for (let d = 0.22; d <= 1.001; d += 0.065) {
+                                    const fade = 1 - Math.abs(d - 0.6) * 0.6;
+                                    ctx.globalAlpha = (0.34 + 0.30 * nprog) * (0.45 + 0.55 * Math.abs(Math.sin(wnow / 150 + d * 7 + s)));
+                                    ctx.fillStyle = s % 2 ? '#7c3aed' : '#a855f7';
+                                    ctx.fillRect(Math.floor(NV.cx + ca * RingR * d) - 2, Math.floor(NV.cy + sa * RingR * d) - 2, 4, 4);
+                                }
+                            }
+
+                            // 4-3) 수축 링 — 바깥에서 중심으로 오므라드는 도트 링 ("빨려 들어간다"는 체감의 핵심)
+                            const shrinkR = RingR * (1 - nprog * 0.78);
+                            for (let k = 0; k < 40; k++) {
+                                const a = (Math.PI * 2 * k) / 40 - wnow / 320;
+                                const tw = 0.5 + 0.5 * Math.sin(wnow / 70 + k * 1.1);
+                                ctx.globalAlpha = (0.62 + 0.38 * nprog) * (0.6 + 0.4 * tw);
+                                ctx.fillStyle = k % 3 === 0 ? '#ffffff' : (k % 2 ? '#67e8f9' : '#c084fc');
+                                ctx.fillRect(Math.floor(NV.cx + Math.cos(a) * shrinkR) - 2, Math.floor(NV.cy + Math.sin(a) * shrinkR * 0.87) - 2, 5, 5);
+                            }
+                            // 5) 중심 공허 핵 — 모을수록 커지고 보라·백색 도트가 함께 커진다
+                            const coreR = 14 + 30 * nprog;
+                            const coreBreathe = 1 + Math.sin(wnow / 90) * 0.06;
+                            const CR = coreR * coreBreathe;
+                            ctx.globalAlpha = 0.55 + 0.35 * nprog;
                             ctx.fillStyle = '#1e1b4b';
-                            ctx.fillRect(Math.floor(NV.cx - coreR), Math.floor(NV.cy - coreR * 0.9 - 6), Math.floor(coreR * 2), Math.floor(coreR * 1.8));
-                            ctx.globalAlpha = 0.7 + 0.3 * Math.sin(wnow / 70);
-                            ctx.fillStyle = '#7c3aed';
-                            ctx.fillRect(Math.floor(NV.cx - coreR * 0.6), Math.floor(NV.cy - coreR * 0.55 - 6), Math.floor(coreR * 1.2), Math.floor(coreR * 1.1));
-                            ctx.fillStyle = '#c084fc';
-                            ctx.fillRect(Math.floor(NV.cx) - 5, Math.floor(NV.cy) - 11, 10, 10);
+                            ctx.fillRect(Math.floor(NV.cx - CR), Math.floor(NV.cy - CR * 0.9 - 6), Math.floor(CR * 2), Math.floor(CR * 1.8));
+                            // 수축하는 보라 도트 — 큰 사각 → 작은 사각 → 백색 심지
+                            for (let s = 0; s < 4; s++) {
+                                const f = 1 - s * 0.22;
+                                const pulse = Math.sin(wnow / (70 + s * 26) + s) * (0.5 + 0.5 * nprog);
+                                ctx.globalAlpha = (0.30 + 0.30 * pulse) + 0.25 * nprog;
+                                ctx.fillStyle = s === 0 ? '#7c3aed' : (s === 1 ? '#a855f7' : (s === 2 ? '#c084fc' : '#e9d5ff'));
+                                ctx.fillRect(Math.floor(NV.cx - CR * 0.78 * f), Math.floor(NV.cy - CR * 0.72 * f - 6), Math.max(4, Math.floor(CR * 1.56 * f)), Math.max(4, Math.floor(CR * 1.44 * f)));
+                            }
+                            ctx.globalAlpha = 0.85 + 0.15 * Math.sin(wnow / 60);
                             ctx.fillStyle = '#ffffff';
-                            ctx.fillRect(Math.floor(NV.cx) - 2, Math.floor(NV.cy) - 9, 4, 4);
+                            const wr = Math.max(3, Math.round(3 + 6 * nprog));
+                            ctx.fillRect(Math.floor(NV.cx) - wr, Math.floor(NV.cy - 6) - wr, wr * 2, wr * 2);
                             ctx.globalAlpha = 1;
                             ctx.restore();
                         }
@@ -23117,9 +23338,12 @@
                     ctx.fillRect(3, -3, 2, 6);
                     ctx.restore();
                 } else if (ep.isAbyssBlade) {
-                    // v3.3.19 : 공허 검기 — 도트 픽셀 초승달 검기 (보라 몸통 + 진홍/시안 잔광)
+                    // v3.3.19 : 공허 검기 — 도트 픽셀 초승달 검기
+                    // v3.3.20 : 2.4배 대형화 — 렌더 반경 46/48, 두께도 비례해서 키우고 보라 몸통 + 시안/진홍 테두리 + 백색 끝점
                     const bk = Math.max(0, Math.min(1, ep.life / 0.45));
-                    const RB = Math.max(12, ep.radius || 18);
+                    const RB = Math.max(14, ep.radius || ABYSS_BLADE_R);
+                    const th = Math.max(3, Math.round(RB * 0.16));       // 몸통 두께 (46 → 7)
+                    const SEG = 18;
                     const arcPt = (u) => {
                         const v = 1 - u;
                         return {
@@ -23130,23 +23354,48 @@
                     ctx.save();
                     ctx.translate(Math.floor(ep.x), Math.floor(ep.y));
                     ctx.rotate(ep.angle || 0);
-                    ctx.globalAlpha = 0.92 * bk;
-                    for (let i = 0; i <= 12; i++) {
-                        const pt = arcPt(i / 12);
-                        const bulge = Math.sin((i / 12) * Math.PI);
-                        const sz = 3 + Math.round(bulge * 3);
-                        ctx.fillStyle = '#12021f';
-                        ctx.fillRect(Math.floor(pt.x - sz * 0.6), Math.floor(pt.y - sz * 0.5), sz, sz + 1);
-                        ctx.fillStyle = i % 2 === 0 ? '#a855f7' : '#7c3aed';
-                        ctx.fillRect(Math.floor(pt.x - sz * 0.25), Math.floor(pt.y - sz * 0.5), Math.max(2, sz - 1), sz);
-                        if (i === 0 || i === 12) {
-                            ctx.fillStyle = ep.edgeColor || '#67e8f9';
-                            ctx.fillRect(Math.floor(pt.x), Math.floor(pt.y) - 1, 4, 4);
+                    ctx.globalAlpha = 0.95 * bk;
+                    for (let pass = 0; pass < 3; pass++) {
+                        for (let i = 0; i <= SEG; i++) {
+                            const u = i / SEG;
+                            const pt = arcPt(u);
+                            const bulge = Math.sin(u * Math.PI);
+                            if (pass === 0) {
+                                // 1) 바깥 어두운 도트 테두리
+                                const os = Math.max(3, Math.round(th * (0.75 + 1.0 * bulge))) + 2;
+                                ctx.globalAlpha = 0.9 * bk;
+                                ctx.fillStyle = '#12021f';
+                                ctx.fillRect(Math.floor(pt.x - os * 0.55), Math.floor(pt.y - os * 0.55), os, os + 1);
+                            } else if (pass === 1) {
+                                // 2) 보라·남보라 몸통
+                                const sz = Math.max(3, Math.round(th * (0.6 + 0.95 * bulge)));
+                                ctx.globalAlpha = 0.95 * bk;
+                                ctx.fillStyle = i % 2 === 0 ? (ep.color || '#a855f7') : '#7c3aed';
+                                ctx.fillRect(Math.floor(pt.x - sz * 0.45), Math.floor(pt.y - sz * 0.5), Math.max(2, sz - 1), sz);
+                                // 앞쪽(사정거리 방향) 시안 테두리
+                                ctx.fillStyle = ep.edgeColor || '#67e8f9';
+                                ctx.fillRect(Math.floor(pt.x + sz * 0.4), Math.floor(pt.y - sz * 0.32), 2, Math.max(2, Math.round(sz * 0.62)));
+                            } else {
+                                // 3) 안쪽 밝은 도트 — 검기가 도톰하게 읽힌다
+                                const hz = Math.max(2, Math.round(th * 0.42 * (0.5 + bulge)));
+                                ctx.globalAlpha = 0.8 * bk;
+                                ctx.fillStyle = '#e9d5ff';
+                                ctx.fillRect(Math.floor(pt.x - hz * 0.5), Math.floor(pt.y - hz * 0.5), hz, hz);
+                            }
                         }
                     }
-                    ctx.globalAlpha = 0.5 * bk;
+                    // 양 끝 — 백색·시안 날카로운 끝점
+                    ctx.globalAlpha = 0.95 * bk;
+                    [0, 1].forEach((uu) => {
+                        const tip = arcPt(uu);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(Math.floor(tip.x) - 2, Math.floor(tip.y) - 2, 5, 5);
+                        ctx.fillStyle = ep.edgeColor || '#67e8f9';
+                        ctx.fillRect(Math.floor(tip.x) - 3, Math.floor(tip.y) - 3, 7, 2);
+                    });
+                    ctx.globalAlpha = 0.55 * bk;
                     ctx.fillStyle = ep.edgeColor || '#67e8f9';
-                    ctx.fillRect(4, -2, 6, 4);
+                    ctx.fillRect(Math.floor(RB * 0.28), -3, Math.max(6, Math.round(RB * 0.2)), 5);
                     ctx.restore();
                 } else {
                     ctx.fillStyle = ep.color;
