@@ -2454,8 +2454,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.3.20';
-        const GAME_BUILD_NUMBER = '20261215.10';
+        const GAME_BUILD_VERSION = 'v3.3.21';
+        const GAME_BUILD_NUMBER = '20261215.11';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4896,6 +4896,7 @@
             en.abyssFollowTimer = 0;
             en.abyssNova = null;
             en.abyssCloneTimer = 0;
+            en.abyssHidden = false;     // v3.3.21 : 사망·전투 종료·모드 초기화 시 은신 상태 안전 해제
             en.abyssGreatSlash = null;
             en.abyssActionCd = Math.max(en.abyssActionCd || 0, 1.2);
             if (en.abyssGrabState && en.abyssGrabState !== 'none') {
@@ -5522,7 +5523,11 @@
         //             차원 대참격 반경 155→205px · ±62°→±64° · 3갈래 검기 대형화(반경 20→48) + 0.18초 간격 순차 발사.
         const ABYSS_CLONE_WINDUP = 5.0;                         // 분신 유지 — 이 5초 사이 플레이어가 부술 수 있다 (v3.3.20)
         const ABYSS_CLONE_HITS = 1;                             // 일반 분신 체력 — 단 1타에 '파짓!' (v3.3.20)
-        const ABYSS_CLONE_SHOT_TIMES = [[1.6, 3.4], [2.3, 4.1]];   // v3.3.20 : 일반 분신별 엇박자 발사 시점 (분신 1=1.6/3.4 · 분신 2=2.3/4.1)
+        // v3.3.21 : 분신 검기 템포 상향 — 5초 동안 각 분신이 2발 → 3발을 엇박자로 쏜다
+        //           (분신 1 = 1.0/2.2/3.4초 · 분신 2 = 1.5/2.7/3.9초 · 0.5초 간격으로 서로 어긋난다)
+        const ABYSS_CLONE_SHOT_TIMES = [[1.0, 2.2, 3.4], [1.5, 2.7, 3.9]];
+        const ABYSS_CLONE_BLADE_SPD = 400;                      // v3.3.21 : 분신 공허 검기 탄속 305 → 400 (약 1.31배)
+        const ABYSS_CLONE_VOLLEY_SPD = 430;                     // v3.3.21 : 분신이 사라지기 직전 일제 사격 탄속 330 → 430 (약 1.30배)
         const ABYSS_GREAT_SLASH_RANGE = 205;                    // 차원 대참격 반경 (v3.3.20)
         const ABYSS_GREAT_SLASH_HALF = (64 * Math.PI) / 180;    // ±64° 부채꼴 (v3.3.20)
         const ABYSS_GREAT_SLASH_WINDUP = 0.30;                  // 도착 직후 짧은 자세 (v3.3.20)
@@ -5599,6 +5604,15 @@
             en.abyssCloneTimer = ABYSS_CLONE_WINDUP;    // 분신 유지 타이머 — 0이 되면 순간이동 + 차원 대참격
             en.vx = 0;
             en.vy = 0;
+            // v3.3.21 : 분신 3체가 활성화된 5초 동안 군주 본체는 공허 속에 숨는다
+            //   → 보라 도트 픽셀로 흩어지며 사라지고, 그동안 그려지지도 맞지도 않고 몸통도 부딪히지 않는다
+            en.abyssHidden = true;
+            spawnParticles(en.x, en.y - 12, '#7c3aed', 26, 225, { gravity: 150, groundY: en.y + 16, bounces: 1 });
+            spawnParticles(en.x, en.y - 18, '#a855f7', 18, 190);
+            spawnParticles(en.x, en.y - 24, '#c084fc', 12, 160);
+            spawnParticles(en.x, en.y - 26, '#67e8f9', 8, 130);
+            shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 124, color: '#7c3aed', life: 0.32, maxLife: 0.32 });
+            screenShake = Math.max(screenShake, 4);
             for (let i = abyssClones.length - 1; i >= 0; i--) {
                 if (abyssClones[i] && abyssClones[i].owner === en) abyssClones.splice(i, 1);
             }
@@ -5654,7 +5668,7 @@
                     c.shots.shift();
                     const sa = Math.atan2(player.y - c.y, player.x - c.x);
                     abyssSpawnVoidBlade(c.x + Math.cos(sa) * 26, c.y - 12 + Math.sin(sa) * 22,
-                        sa, 305, Math.max(5, Math.round(en.dmg * 0.55)), ABYSS_BLADE_R, '#a855f7', '#67e8f9', ABYSS_BLADE_HIT_R);
+                        sa, ABYSS_CLONE_BLADE_SPD, Math.max(5, Math.round(en.dmg * 0.55)), ABYSS_BLADE_R, '#a855f7', '#67e8f9', ABYSS_BLADE_HIT_R);
                     spawnParticles(c.x, c.y - 12, '#7c3aed', 12, 165);
                     spawnParticles(c.x, c.y - 12, '#67e8f9', 6, 135);
                     shockwaves.push({ x: c.x, y: c.y - 8, r: 6, maxR: 58, color: '#a855f7', life: 0.2, maxLife: 0.2 });
@@ -5692,7 +5706,7 @@
                     x: c.x,
                     y: c.y - 10,
                     ang: ang,
-                    spd: 330,
+                    spd: ABYSS_CLONE_VOLLEY_SPD,
                     dmg: Math.max(5, Math.round(en.dmg * 0.6)),
                     radius: ABYSS_BLADE_R,
                     hitR: ABYSS_BLADE_HIT_R,
@@ -5711,8 +5725,11 @@
             abyssTpVortex(en.x, en.y);
             en.x = markX;
             en.y = markY;
+            // v3.3.21 : 은신 해제 — 표식 분신 자리에서 '짠!' 하고 다시 나타난다
+            en.abyssHidden = false;
             en.abyssTpFlash = 0.6;
             abyssTpVortex(en.x, en.y);
+            addFloatingText(en.x, en.y - 62, '짠!', '#c084fc', 15);
             try { playSound('tp'); } catch (e) {}
             // 남아 있던 분신은 모두 흩어져 사라진다
             for (let i = abyssClones.length - 1; i >= 0; i--) {
@@ -10560,6 +10577,7 @@
             for (let i = 0; i < enemies.length; i++) {
                 const en = enemies[i];
                 if (!en || en.dead || !(en.hp > 0)) continue;
+                if (en.abyssHidden) continue;   // v3.3.21 : 공허 은신 중인 본체는 조준 대상에서 제외 (분신을 보게)
                 const dx = en.x - cx, dy = en.y - cy;
                 const d = Math.hypot(dx, dy);
                 if (d < 1 || d > 260) continue;
@@ -10571,6 +10589,7 @@
             for (let i = 0; i < enemies.length; i++) {
                 const en = enemies[i];
                 if (!en || en.dead || !(en.hp > 0)) continue;
+                if (en.abyssHidden) continue;   // v3.3.21 : 은신 중인 본체는 조준 대상에서 제외
                 const dx = en.x - cx, dy = en.y - cy;
                 const d = Math.hypot(dx, dy);
                 if (d < 1 || d > 160) continue;
@@ -11148,6 +11167,7 @@
             cutFrostIceWavesInArc(ox, oy, range, centerAngle, arcWidth); // v3.3.15 : 뾰족 얼음파도 패링
             let hitAny = false;
             enemies.forEach(en => {
+                if (en.abyssHidden) return;     // v3.3.21 : 은신 중인 본체는 판정에서도 제외 (헛타격 연출 방지)
                 const dx = en.x - ox;
                 const dy = en.y - oy;
                 const dist = Math.hypot(dx, dy);
@@ -11203,6 +11223,7 @@
             const ux = Math.cos(angle), uy = Math.sin(angle);
             let hitAny = false;
             enemies.forEach(en => {
+                if (en.abyssHidden) return;     // v3.3.21 : 은신 중인 본체는 판정에서도 제외
                 const dx = en.x - ox, dy = en.y - oy;
                 const along = dx * ux + dy * uy;
                 const perp = Math.abs(-dx * uy + dy * ux);
@@ -11281,6 +11302,8 @@
         }
 
         function damageEnemy(en, dmg, knockback, srcX, srcY, opts) {
+            // v3.3.21 : 공허 은신 중인 심연의 군주 본체는 어떤 공격에도 맞지 않는다 (분신만 상대한다)
+            if (en && en.abyssHidden) return;
             const kind = (opts && opts.kind) || 'hit';
             // v3.3.11 : 타격별 경직 배율 — 레이피어 연타처럼 짧은 간격으로 여러 번 때리는 공격이
             //   몹을 무한 경직으로 묶어 버리지 않도록, 공격 쪽에서 0(경직 없음)~1(기본)을 지정한다.
@@ -11598,6 +11621,7 @@
                 abyssNova: null,
                 abyssBladeQueue: [],
                 abyssCloneTimer: 0,
+                abyssHidden: false,     // v3.3.21 : 분신 3체 소환 중 본체 은신(무적·미표시)
                 abyssGreatSlash: null,
                 abyssGrabState: 'none', // 'none' | 'windup' | 'reach' | 'hold' | 'throw' | 'flail'
                 // v2.10.0 : 공허 순간이동 · 추적 연속 낙뢰 · 잡기 실패 허우적
@@ -20484,7 +20508,8 @@
                 // v2.2.2 : 보스도 몸통에 닿으면 접촉 피해를 입힌다 (v1.9.4의 접촉 면제 되돌림)
                 // v2.1.4 : 일반 몹·보스 몸통 접촉(단순 이동 충돌)은 저스트 회피 대상에서 제외 — 실제 공격 모션(하피·가고일 급습, 머맨 도약 등)만 저스트 회피가 된다
                 // v3.3.20 : 공허 중력 폭발 중에는 몸통 접촉 피해 없음 — 흡인에 끌려온 플레이어가 접촉+폭발로 2연타 맞지 않게
-                if (!lureT && !confused && !feared && !en.isAnemone && !en.tutSwing && !en.abyssNova && dist < en.radius + 16) {
+                // v3.3.21 : 공허 은신 중에는 몸통 접촉 피해도 없다 — 보이지 않는 몸에 부딪히지 않는다
+                if (!lureT && !confused && !feared && !en.isAnemone && !en.tutSwing && !en.abyssNova && !en.abyssHidden && dist < en.radius + 16) {
                     if (player.invuln <= 0) {
                         if (en.isSpider || en.isViper) {
                             player.poisonTimer = Math.max(player.poisonTimer, 4.0);
@@ -22129,6 +22154,9 @@
             }
             drawAbyssClones();
             enemies.forEach(en => {
+                // v3.3.21 : 공허 은신 중인 군주 본체는 스프라이트·그림자·머리 위 HP바·전조 일체 그리지 않는다
+                //   (상단 보스 HP 바는 updateBossHpBar 가 따로 그리므로 그대로 유지된다)
+                if (en.abyssHidden) return;
                 // v2.9.1 : 보스 5종은 숨쉬기·걸음 바운스·그림자 호흡을 매 프레임 계산
                 const bossVis = (en.isBoss && BOSS_LIFE_TYPES[en.type]) ? computeBossLifeAnim(en) : null;
                 // v3.0.1 : 급습으로 완전히 사라진 밴시는 그림자도 남기지 않는다
