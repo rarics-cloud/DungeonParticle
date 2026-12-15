@@ -5725,11 +5725,11 @@
             abyssTpVortex(en.x, en.y);
             en.x = markX;
             en.y = markY;
-            // v3.3.21 : 은신 해제 — 표식 분신 자리에서 '짠!' 하고 다시 나타난다
+            // v3.3.21 : 은신 해제 — 표식 분신 자리에서 '짠!' 하고 다시 나타난다 (이름표 위로 띄워 겹치지 않게)
             en.abyssHidden = false;
             en.abyssTpFlash = 0.6;
             abyssTpVortex(en.x, en.y);
-            addFloatingText(en.x, en.y - 62, '짠!', '#c084fc', 15);
+            addFloatingText(en.x, en.y - 84, '짠!', '#c084fc', 15);
             try { playSound('tp'); } catch (e) {}
             // 남아 있던 분신은 모두 흩어져 사라진다
             for (let i = abyssClones.length - 1; i >= 0; i--) {
