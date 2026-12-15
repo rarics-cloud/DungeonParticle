@@ -2598,8 +2598,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.13';
-        const GAME_BUILD_NUMBER = '20261216.4';
+        const GAME_BUILD_VERSION = 'v3.4.14';
+        const GAME_BUILD_NUMBER = '20261216.5';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3108,6 +3108,8 @@
         let lastPajitSfxAt = -1e9;      // v3.3.19 : 분신 파괴 '파짓!' 중복 발음 방지
         let lastArcaneStrikeSfxAt = -1e9;   // v3.4.13 : 마검 '차원 일제 타격' 낙뢰음 중복 발음 방지
         let lastArcaneSparkSfxAt = -1e9;    // v3.4.13 : 마검 표식 폭발 미니 스파크음 중복 발음 방지
+        let lastChargeTickSfxAt = -1e9;     // v3.4.14 : 차지 도트 링 칸 소리 중복 방지
+        let lastChargeFullSfxAt = -1e9;     // v3.4.14 : 풀차지 완충음 중복 방지
         let sfxNoiseBuf = null;
 
         // 짧은 노이즈(찰칵·쓩·쾅)용 공용 버퍼 — 매번 만들지 않고 한 번만 만들어 재사용
@@ -3515,6 +3517,30 @@
                     sfxOsc('square', 1850, 620, now, 0.055, 0.07);             // 릿, 짧게 끊기는 크랙
                     sfxOsc('sine', 3300, 2500, now + 0.015, 0.09, 0.05);       // 쨍한 잔스파크
                     sfxOsc('triangle', 700, 300, now + 0.01, 0.10, 0.05);      // 작게 깔리는 몸통
+                    return;
+                } else if (type === 'chargeTick') {
+                    // v3.4.14 : 차지 도트 링이 한 칸 찰 때마다 톡 — 칸이 늘수록 음이 살짝 올라간다
+                    const t = performance.now();
+                    if (t - lastChargeTickSfxAt < 28) return;
+                    lastChargeTickSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    const cell = Math.max(0, Math.min(24, (opts && opts.cell) || 0));
+                    const purple = opts && opts.tree === 'special';
+                    sfxOsc('triangle', (purple ? 760 : 700) + cell * 26, (purple ? 1180 : 1080) + cell * 26, now, 0.055, 0.040);
+                    return;
+                } else if (type === 'chargeFull') {
+                    // v3.4.14 : 풀차지 — 경쾌하게 올라가는 세 음 + 쨍한 반짝임 (파괴형은 따뜻한 황금, 마검형은 서늘한 연보라)
+                    const t = performance.now();
+                    if (t - lastChargeFullSfxAt < 120) return;
+                    lastChargeFullSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    const purple = opts && opts.tree === 'special';
+                    const base = purple ? 940 : 820;
+                    sfxOsc('triangle', base, base * 1.5, now, 0.10, 0.085);
+                    sfxOsc('sine', base * 1.5, base * 2.0, now + 0.06, 0.13, 0.065);
+                    sfxOsc('sine', base * 2.0, base * 2.6, now + 0.12, 0.16, 0.045);
+                    sfxNoise(now + 0.02, 0.20, 0.045, 'highpass', purple ? 4600 : 3800, 9000);
+                    sfxOsc('square', base * 0.5, base * 0.32, now + 0.10, 0.14, 0.035);
                     return;
                 } else if (type === 'pcspeaker_death') {
                     osc.disconnect();
@@ -8056,6 +8082,7 @@
             // v3.4.7 : 연계형 — 질풍 연참 돌진 상태 / 회전 베기 흘드 채널링 상태
             windDash: null,
             spinChannel: null,
+            chargeX: null,          // v3.4.14 : 파괴형·마검형 X 꾹 누르기(차지) 상태
             spinChainAtkTimer: 0,   // Z→X 연계 공속 +30% (5초)
             spinChainMoveTimer: 0,  // Z→X 연계 이속 +20% (5초)
             mp: BASE_MAX_MP,
@@ -8154,7 +8181,7 @@
             power: [
                 { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '파괴형 스킬 피해 +16% (파괴형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 'p2', icon: 'dp-i-blast', name: '지진파 확장', desc: () => `대지 분쇄(Z · 소모 MP ${getSkillMpCost('power', 'z')}) 범위 +18%, 넉백 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
+                { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가 · 꾹 눌러 모으면 최대 반경·피해 +45%`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
             ],
             combo: [
                 { id: 'c1', icon: 'dp-i-run', name: '신속의 발걸음', desc: '이동속도 +8% & 기본 공격 쿨감 (연계형 선택 중에만)', lv: 0, maxLv: 5 },
@@ -8164,7 +8191,7 @@
             special: [
                 { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 마검 위력 증가 (마검형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 's2', icon: 'dp-i-sparkle', name: '마검의 각인', desc: () => `마검 각인(Z · 소모 MP ${getSkillMpCost('special', 'z')}) 부채꼴 범위, 표식 폭발 피해 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `마검 강림(X · 소모 MP ${getSkillMpCost('special', 'x')}) 마법검 위력 증가, 적중당 HP +3 (레벨당 +2) · 2레벨부터 마법검 +1자루`, lv: 0, maxLv: 7 }   // v3.4.12 : X 스킬만 최대 Lv.7
+                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `마검 강림(X · 소모 MP ${getSkillMpCost('special', 'x')}) 마법검 위력 증가, 적중당 HP +3 (레벨당 +2) · 1/3/5레벨마다 마법검 +1자루 · 꾹 눌러 모으면 더 멀리·더 넓게·검 +2자루`, lv: 0, maxLv: 7 }   // v3.4.12 : X 스킬만 최대 Lv.7
             ]
         };
 
@@ -9032,6 +9059,7 @@
         function cycleSkillTree() {
             // v3.4.7 : 회전 베기 채널링·질풍 연참 도중에 스킬형을 바꾸면 먼저 깔끔하게 끝낸다
             if (player.spinChannel) endSpinChannel('release');
+            if (player.chargeX) endXCharge('cancel');   // v3.4.14 : 스킬형을 바꾸면 차지도 깨끗이 취소
             if (player.windDash) endWindDash();
             const order = ['power', 'combo', 'special'];
             const nextIdx = (order.indexOf(currentTree) + 1) % order.length;
@@ -9890,6 +9918,10 @@
             if (kUp === (keyBinds.skillX || 'x') && player.spinChannel && !isSpinHoldInputActive()) {
                 endSpinChannel('release');
             }
+            // v3.4.14 : 파괴형·마검형 X 차지도 키에서 손을 떼는 순간 발사
+            if (kUp === (keyBinds.skillX || 'x') && player.chargeX && !isSpinHoldInputActive()) {
+                endXCharge('fire');
+            }
         });
 
         canvas.addEventListener('mousedown', (e) => {
@@ -10093,6 +10125,7 @@
             document.getElementById('touch-btn-x').addEventListener(evt, () => {
                 touchSkillXHeld = false;
                 if (player.spinChannel && !isSpinHoldInputActive()) endSpinChannel('release');
+                if (player.chargeX && !isSpinHoldInputActive()) endXCharge('fire');   // v3.4.14 : 차지 발사
             }, { passive: true });
         });
 
@@ -10107,6 +10140,7 @@
                 if (e.pointerType === 'touch') return;
                 touchSkillXHeld = false;
                 if (player.spinChannel && !isSpinHoldInputActive()) endSpinChannel('release');
+                if (player.chargeX && !isSpinHoldInputActive()) endXCharge('fire');   // v3.4.14 : 차지 발사
             });
         });
 
@@ -11134,12 +11168,13 @@
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
                 hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0, tentGrabTimer: 0,
                 // v3.4.7 : 모드 시작마다 흘드 채널링·돌진·연계 버프를 깨끗이 초기화
-                windDash: null, spinChannel: null, spinChainAtkTimer: 0, spinChainMoveTimer: 0,
+                windDash: null, spinChannel: null, chargeX: null, spinChainAtkTimer: 0, spinChainMoveTimer: 0,
                 poisonTimer: 0, poisonTickTimer: 0, burnTimer: 0, burnTickTimer: 0, curseTimer: 0, snareTimer: 0, freezeTimer: 0, frostSlowTimer: 0, freezeImmuneT: 0, comboBuffTimer: 0,
                 justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 20,
                 frozen: false, moveInputX: 0, moveInputY: 0
             });
             resetCombo(); // v2.1 : 판이 바뀌면 콤보도 0부터
+            xChargeLockout = false;   // v3.4.14 : 새 판에서는 차지 잠금도 초기화
             pendingHammerSwings.length = 0;   // v3.3.10 : 판이 바뀌면 예약된 해머 착지도 버린다
             // v1.8 : 소모품 수량·상인·버프 초기화 (장착 슬롯은 유지)
             // v1.8.1 : 튜토리얼은 6종을 최대치로 채워 두고, 호드·보스 러시는 기존처럼 0으로 초기화
@@ -11821,6 +11856,8 @@
                 return;
             }
             player.stamina -= dashCost;
+            // v3.4.14 : 회피로 X 차지를 즉시 캔슬 — MP·쿨타임 모두 소모하지 않는다
+            if (player.chargeX) endXCharge('cancel');
             player.lastDashStaminaCost = dashCost; // v2.7.0 : 저스트 회피 시 실제 소모량을 전부(100%) 돌려준다
             // v3.4.0 : 0.22 → 0.26초 — 캐릭터에 딱 붙어야만 발동하던 빡빡함을 조금 풀었다 (스쳐 피하기 판정과 함께)
             player.justDodgeWindow = 0.26;          // v2.1 : 이 짧은 창 안에 공격을 흘리면 저스트 회피
@@ -12454,6 +12491,7 @@
         let arcaneXPending = null;          // v3.4.9 : 이번 X 마법검의 남은 착지 수 · 전부 착지하는 프레임에 차원 일제 타격을 쏜다
         let touchSkillXHeld = false;        // 모바일 X 버튼을 누르고 있는가
         let gpSkillXHeld = false;           // 패드 X 스킬 버튼을 누르고 있는가
+        let xChargeLockout = false;         // v3.4.14 : 회피로 차지를 캔슬한 뒤 X 를 다시 눌렀다 뗄 때까지 재시작 금지
 
         function skillSpinMaxDuration() {
             const c3Lv = SKILL_UPGRADES.combo[2].lv;
@@ -12584,6 +12622,200 @@
                 screenShake = Math.max(screenShake, 5);
             }
             updateHUD();
+        }
+
+        // ==========================================
+        // v3.4.14 : 파괴형·마검형 X 꾹 누르기(차지) + 한 칸씩 차는 도트 링
+        //   짧게 탭하면 그대로 발사, 꾹 누르면 0.85초에 풀차지(이속 감소 없음·피격 유지·회피 캔슬 MP 0)
+        // ==========================================
+        const X_CHARGE_FULL_TIME = 0.85;    // 풀차지까지 걸리는 시간
+        const X_CHARGE_MAX_HOLD = 2.6;      // 안전장치 — 이 시간을 넘기면 자동으로 풀차지 발사
+        const X_CHARGE_RING_CELLS = 24;     // 도트 링 칸 수 (한 칸씩 차오른다)
+
+        function xChargeColors(treeKey) {
+            // 파괴형 = 주황/황금 · 마검형 = 보라/자색
+            return treeKey === 'special'
+                ? { dim: '#4c1d95', ring: '#a855f7', hot: '#c084fc', bright: '#e9d5ff', flash: '#ffffff' }
+                : { dim: '#7c2d12', ring: '#f59e0b', hot: '#fbbf24', bright: '#fde047', flash: '#fff7ed' };
+        }
+
+        function startXCharge() {
+            if (isPaused) return;
+            if (player.bubbled) return;
+            if (player.chargeX) return;
+            if (xChargeLockout) return;     // 회피 캔슬 직후 X 를 다시 누르기 전까지는 재시작하지 않는다
+            if (player.cdX > 0) return;
+            const mpCost = getSkillMpCost(currentTree, 'x');
+            if (player.mp < mpCost) {
+                addFloatingText(player.x, player.y - 35, '마나 부족!', '#38bdf8');
+                return;
+            }
+            // Z→X 연계 여부는 '누른 순간'에 판정한다 (차지 시간이 1.8초 연계창을 잡아먹지 않게)
+            const nowSec = performance.now() / 1000;
+            const isChain = player.lastZTime > 0 && (nowSec - player.lastZTime) <= 1.8;
+            player.chargeX = { t: 0, ratio: 0, tree: currentTree, isChain, full: false, flash: 0, sparkAcc: 0, tick: 0 };
+            const col = xChargeColors(currentTree);
+            spawnParticles(player.x, player.y + 10, col.ring, 6, 60, { gravity: -30, groundY: player.y + 16, bounces: 0, lifeBase: 0.22, lifeSpread: 0.18 });
+            if (isChain) addFloatingText(player.x, player.y - 62, '연계 차지!', currentTree === 'special' ? '#c084fc' : '#fbbf24');
+        }
+
+        // 차지 종료 — mode 'fire' = 발사, mode 'cancel' = 회피 캔슬(쿨·MP 소모 없음)
+        function endXCharge(mode) {
+            const ch = player.chargeX;
+            if (!ch) return;
+            player.chargeX = null;
+            if (mode === 'cancel') {
+                xChargeLockout = true;
+                addFloatingText(player.x, player.y - 44, '차지 취소', '#94a3b8');
+                return;
+            }
+            useSkill('x', { fromCharge: true, chargeRatio: ch.ratio, isChain: ch.isChain });
+        }
+
+        function updateXCharge(dt) {
+            const ch = player.chargeX;
+            if (!ch) {
+                // X 에서 손을 완전히 뗀 뒤에는 회피 캔슬 잠금을 풀어 준다
+                if (xChargeLockout && !isSpinHoldInputActive()) xChargeLockout = false;
+                return;
+            }
+            const prevRatio = ch.ratio;
+            ch.t += dt;
+            ch.ratio = Math.min(1, ch.t / X_CHARGE_FULL_TIME);
+            if (ch.flash > 0) ch.flash = Math.max(0, ch.flash - dt);
+            const col = xChargeColors(ch.tree);
+            // 링이 한 칸 찰 때마다 그 자리에서 픽셀이 톡 튄다
+            const cells = X_CHARGE_RING_CELLS;
+            const prevCell = Math.floor(prevRatio * cells);
+            const nowCell = Math.floor(ch.ratio * cells);
+            if (nowCell > prevCell) {
+                const a = -Math.PI / 2 + (Math.PI * 2 * (nowCell % cells)) / cells;   // 12시 → 시계 방향
+                emitSpark(player.x + Math.cos(a) * 40, player.y + 12 + Math.sin(a) * 16,
+                    Math.cos(a) * 26, Math.sin(a) * 12 - 26, col.bright, 0.22, 3);
+                // 소리는 두 칸마다(12번) 톡 — 24번 연속은 기계음처럼 들려서 절반만 울린다
+                if (Math.floor(nowCell / 2) > Math.floor(prevCell / 2)) playSound('chargeTick', { tree: ch.tree, cell: nowCell });
+            }
+            // 주변에서 안쪽으로 빨려 들어오는 도트 입자
+            ch.sparkAcc += dt;
+            while (ch.sparkAcc >= 0.045) {
+                ch.sparkAcc -= 0.045;
+                const a = Math.random() * Math.PI * 2;
+                const rr = 50 + Math.random() * 28;
+                emitSpark(player.x + Math.cos(a) * rr, player.y + 10 + Math.sin(a) * rr * 0.45,
+                    -Math.cos(a) * 130, -Math.sin(a) * 60 - 8,
+                    Math.random() < 0.5 ? col.hot : col.bright, 0.26, 3);
+            }
+            if (!ch.full && ch.ratio >= 1) {
+                // 풀차지 — 링 전체가 번쩍 + 십자 별빛 + 경쾌한 완충음
+                ch.full = true;
+                ch.flash = 0.5;
+                playSound('chargeFull', { tree: ch.tree });
+                triggerVibration([12, 22, 12]);
+                shockwaves.push({ x: player.x, y: player.y + 10, r: 8, maxR: 96, color: col.flash, life: 0.34, maxLife: 0.34 });
+                shockwaves.push({ x: player.x, y: player.y + 10, r: 4, maxR: 58, color: col.bright, life: 0.24, maxLife: 0.24 });
+                spawnParticles(player.x, player.y + 4, col.hot, 14, 150, { gravity: -20, groundY: player.y + 18, bounces: 0, lifeBase: 0.26, lifeSpread: 0.2 });
+                spawnParticles(player.x, player.y, col.bright, 8, 110, { gravity: -10, groundY: player.y + 16, bounces: 0, lifeBase: 0.24, lifeSpread: 0.16 });
+            }
+            if (ch.full) {
+                // 풀차지 유지 중 반짝반짝 — 십자 별빛이 링 둘레를 돌며 터진다
+                ch.tick += dt;
+                if (ch.tick >= 0.09) {
+                    ch.tick = 0;
+                    const a = Math.random() * Math.PI * 2;
+                    const rr = 34 + Math.random() * 16;
+                    emitSpark(player.x + Math.cos(a) * rr, player.y + 10 + Math.sin(a) * rr * 0.5,
+                        Math.cos(a) * 20, -40 - Math.random() * 30, Math.random() < 0.5 ? '#ffffff' : col.bright, 0.3, 4);
+                }
+            }
+            if (ch.t >= X_CHARGE_MAX_HOLD) { endXCharge('fire'); return; }
+            // 손을 뗐으면 발사 — 키보드·터치·패드 어느 입력이든 여기서 한 번에 처리
+            if (!isSpinHoldInputActive()) endXCharge('fire');
+        }
+
+        // 차지 도트 링 연출 — 12시 방향부터 시계 방향으로 한 칸씩 차오른다
+        function drawXChargeFx() {
+            const ch = player.chargeX;
+            if (!ch) return;
+            const now = performance.now();
+            const col = xChargeColors(ch.tree);
+            const px = player.x, py = player.y + 12;
+            const cells = X_CHARGE_RING_CELLS;
+            const filled = Math.min(cells, Math.floor(ch.ratio * cells + 1e-6));
+            const rx = Math.round(46 * (1 + 0.10 * ch.ratio));
+            const ry = Math.round(18 * (1 + 0.10 * ch.ratio));
+            ctx.save();
+            // 빈 자리 가이드 링 — 바닥 색이 어떤 색이든 "모으는 원"이 보이도록 아주 얇게 깔아 둔다
+            ctx.globalAlpha = 0.18 + 0.06 * ch.ratio;
+            ctx.strokeStyle = col.dim;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            // 아직 안 찬 칸 — 흐린 도트로 자리만 잡아 둔다
+            for (let i = 0; i < cells; i++) {
+                const a = -Math.PI / 2 + (Math.PI * 2 * i) / cells;
+                const cx = Math.floor(px + Math.cos(a) * rx);
+                const cy = Math.floor(py + Math.sin(a) * ry);
+                if (i < filled) continue;
+                ctx.globalAlpha = 0.50;
+                ctx.fillStyle = 'rgba(8, 6, 2, 0.85)';
+                ctx.fillRect(cx - 2, cy - 2, 4, 4);
+                ctx.globalAlpha = 0.42 + 0.14 * Math.sin(now / 220 + i * 0.6);
+                ctx.fillStyle = col.dim;
+                ctx.fillRect(cx - 1, cy - 1, 3, 3);
+            }
+            // 찬 칸 — 바깥쪽은 진한 색, 안쪽은 밝은 하이라이트인 4px 도트 두 알
+            for (let i = 0; i < filled; i++) {
+                const a = -Math.PI / 2 + (Math.PI * 2 * i) / cells;
+                const cx = Math.floor(px + Math.cos(a) * rx);
+                const cy = Math.floor(py + Math.sin(a) * ry);
+                const newest = (i === filled - 1);
+                ctx.globalAlpha = 0.55;
+                ctx.fillStyle = 'rgba(8, 6, 2, 0.85)';
+                ctx.fillRect(cx - 3, cy - 3, 6, 6);
+                ctx.globalAlpha = newest ? 1 : 0.92;
+                ctx.fillStyle = col.ring;
+                ctx.fillRect(cx - 2, cy - 2, 4, 4);
+                ctx.globalAlpha = newest ? 1 : 0.8;
+                ctx.fillStyle = col.bright;
+                ctx.fillRect(cx - 2, cy - 4, 4, 2);
+                if (newest) {
+                    ctx.globalAlpha = 0.85;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(cx - 1, cy - 2, 2, 2);
+                }
+            }
+            // 풀차지 — 링 전체가 황금/백열로 번쩍이고 링 위를 십자 별빛(✦)이 돈다
+            if (ch.full) {
+                const beat = 0.5 + 0.5 * Math.sin(now / 65);
+                const flash = Math.max(beat, ch.flash * 2);
+                ctx.globalAlpha = 0.45 + 0.45 * flash;
+                ctx.strokeStyle = ch.tree === 'special' ? '#e9d5ff' : '#fff7ed';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(px, py, rx + 4, ry + 2, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                for (let i = 0; i < 5; i++) {
+                    const a = now / 340 + (Math.PI * 2 * i) / 5;
+                    const sx = px + Math.cos(a) * (rx + 12);
+                    const sy = py + Math.sin(a) * (ry + 8) - 4;
+                    const tw = 0.55 + 0.45 * Math.sin(now / 90 + i * 1.7);
+                    ctx.globalAlpha = 0.55 + 0.45 * tw;
+                    // 십자 별빛 — 가로 5px · 세로 5px 픽셀 (✦)
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Math.floor(sx) - 2, Math.floor(sy), 5, 1);
+                    ctx.fillRect(Math.floor(sx), Math.floor(sy) - 2, 1, 5);
+                    ctx.fillStyle = col.bright;
+                    ctx.fillRect(Math.floor(sx) - 1, Math.floor(sy) - 1, 3, 3);
+                }
+                // 모인 기운이 가운데로 — 세로로 치솟는 황금/연보라 기둥 2줄
+                ctx.globalAlpha = 0.30 + 0.30 * flash;
+                ctx.fillStyle = col.bright;
+                ctx.fillRect(Math.floor(px) - 6, Math.floor(py) - 26 - flash * 6, 3, 18);
+                ctx.fillRect(Math.floor(px) + 4, Math.floor(py) - 22 - flash * 4, 2, 14);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
         }
 
         // 질풍 연참 — 벽/장애물에 끼이지 않는 연속 돌진 베기
@@ -12877,17 +13109,24 @@
             ctx.restore();
         }
 
-        // X 스킬 입력 — 연계형이면 흘드 채널링, 나머지는 기존 즉발 스킬
+        // X 스킬 입력 — 연계형이면 흘드 채널링, 파괴형·마검형은 꾹 누르기(차지) 시작
         function skillXPress() {
             if (currentTree === 'combo') { startSpinChannel(); return; }
-            useSkill('x');
+            // v3.4.14 : 짧게 탭하면 차지 없이 그대로 발사, 꾹 누르면 0.85초에 풀차지
+            startXCharge();
         }
 
-        function useSkill(key) {
+        function useSkill(key, opts) {
+            const xOpts = opts || null;
+            const fromCharge = !!(xOpts && xOpts.fromCharge);
             if (isPaused) return;
             if (player.bubbled) return;   // v2.8.0 : 물방울 속에서는 스킬도 나가지 않는다
             // v3.4.7 : 연계형 X(회전 베기)는 '누르고 있는 동안' 지속되는 홀드 채널링 — 시작·지속·종료를 따로 맡긴다
             if (key === 'x' && currentTree === 'combo') { startSpinChannel(); return; }
+            // v3.4.14 : 파괴형·마검형 X 는 차지를 먼저 시작하고, 실제 발사는 손을 뗏 때(endXCharge) 들어온다
+            if (key === 'x' && !fromCharge) { startXCharge(); return; }
+            // v3.4.14 : 차지 비율 0~1 — 풀차지일 때만 각 스킬 강화가 최대치로 붙는다
+            const chargeRatio = fromCharge ? Math.max(0, Math.min(1, (xOpts && xOpts.chargeRatio) || 0)) : 1;
             const tree = SKILL_TREES[currentTree];
             if (key === 'z' && player.cdZ > 0) return;
             if (key === 'x' && player.cdX > 0) return;
@@ -12907,9 +13146,15 @@
             let isChainCombo = false;
             if (key === 'z') {
                 player.lastZTime = nowSec;
-            } else if (key === 'x' && (nowSec - player.lastZTime) <= 1.8) {
-                isChainCombo = true;
-                player.lastZTime = 0;
+            } else if (key === 'x') {
+                if (fromCharge) {
+                    // v3.4.14 : 연계 여부는 누른 순간 판정해 둔 값 — 실제 연계 버프는 지금 붙인다
+                    isChainCombo = !!xOpts.isChain;
+                    if (isChainCombo) player.lastZTime = 0;
+                } else if ((nowSec - player.lastZTime) <= 1.8) {
+                    isChainCombo = true;
+                    player.lastZTime = 0;
+                }
             }
 
             // v3.4.12 : 마력 순환(s1)은 마검형 선택 중에만 — 다른 유형에선 스킬 쿨감 0
@@ -12957,20 +13202,32 @@
                     // 스킬명 비표시
                 } else {
                     playSound('skill', { tree: 'power', key: 'x' }); // v2.1.2 : 파괴형 X 전용 발동음
-                    screenShake = 14;
-                    triggerVibration([35, 30, 75]);
-                    const dmg = Math.round(65 * (1 + p1Lv * 0.16 + p3Lv * 0.18) * commonDmgMult * strMult * comboBuffMult);
+                    screenShake = 14 + 6 * chargeRatio;
+                    triggerVibration(chargeRatio >= 0.999 ? [35, 25, 95, 25, 60] : [35, 30, 75]);
+                    // v3.4.14 : 차지 비율만큼 초승달 반경 +45% · 사거리/속도 +30% · 피해 +45%
+                    const chargeRadiusMult = 1 + 0.45 * chargeRatio;
+                    const chargeSpeedMult = 1 + 0.30 * chargeRatio;
+                    const dmg = Math.round(65 * (1 + p1Lv * 0.16 + p3Lv * 0.18) * commonDmgMult * strMult * comboBuffMult * (1 + 0.45 * chargeRatio));
+                    const cresR = (58 + p3Lv * 8) * chargeRadiusMult;
+                    const cresSpeed = 540 * chargeSpeedMult;
                     // v3.4.8 : 초대형 진홍/황금 초승달 대검기 — 전방을 가르며 관통하고 궤적에 불꽃이 터진다
                     projectiles.push({
                         x: player.x + Math.cos(angle) * 26, y: player.y + Math.sin(angle) * 26,
-                        vx: Math.cos(angle) * 540, vy: Math.sin(angle) * 540,
-                        radius: 58 + p3Lv * 8, damage: dmg, color: '#ef4444', life: 0.62, pierce: true,
+                        vx: Math.cos(angle) * cresSpeed, vy: Math.sin(angle) * cresSpeed,
+                        radius: cresR, damage: dmg, color: '#ef4444', life: 0.62, pierce: true,
                         giantCrescent: true, arcAngle: angle, trailAcc: 0
                     });
-                    shockwaves.push({ x: player.x + Math.cos(angle) * 30, y: player.y + Math.sin(angle) * 30, r: 12, maxR: 104, color: '#dc2626', life: 0.24, maxLife: 0.24 });
-                    spawnParticles(player.x + Math.cos(angle) * 30, player.y + Math.sin(angle) * 30, '#ef4444', 12, 215);
-                    spawnParticles(player.x + Math.cos(angle) * 30, player.y + Math.sin(angle) * 30, '#fde047', 7, 165);
-                    giantBladeTrails.push({ x: player.x + Math.cos(angle) * 24, y: player.y + Math.sin(angle) * 24, angle, radius: 50 + p3Lv * 7, life: 0.20, maxLife: 0.20 });
+                    shockwaves.push({ x: player.x + Math.cos(angle) * 30, y: player.y + Math.sin(angle) * 30, r: 12, maxR: 104 * chargeRadiusMult, color: '#dc2626', life: 0.24, maxLife: 0.24 });
+                    spawnParticles(player.x + Math.cos(angle) * 30, player.y + Math.sin(angle) * 30, '#ef4444', 12 + Math.round(6 * chargeRatio), 215);
+                    spawnParticles(player.x + Math.cos(angle) * 30, player.y + Math.sin(angle) * 30, '#fde047', 7 + Math.round(4 * chargeRatio), 165);
+                    giantBladeTrails.push({ x: player.x + Math.cos(angle) * 24, y: player.y + Math.sin(angle) * 24, angle, radius: (50 + p3Lv * 7) * chargeRadiusMult, life: 0.20, maxLife: 0.20 });
+                    // 풀차지 — 떠나는 자리에 황금 섬광 링이 터지고 백열 파편이 튄다
+                    if (chargeRatio >= 0.999) {
+                        shockwaves.push({ x: player.x, y: player.y + 6, r: 10, maxR: 150, color: '#fff7ed', life: 0.30, maxLife: 0.30 });
+                        shockwaves.push({ x: player.x, y: player.y + 6, r: 6, maxR: 96, color: '#fbbf24', life: 0.22, maxLife: 0.22, delay: 0.05 });
+                        spawnParticles(player.x, player.y, '#fff7ed', 16, 230);
+                        spawnParticles(player.x, player.y, '#fbbf24', 10, 170);
+                    }
                     // 스킬명 비표시
                 }
             } else if (currentTree === 'combo') {
@@ -13005,25 +13262,39 @@
                     cutInkProjectilesInArc(player.x, player.y, 130, angle, spread);
                     cutFrostIceWavesInArc(player.x, player.y, 130, angle, spread);
                 } else {
-                    // v3.4.8 : 마검 강림 — 전방 지점 보랏빛 도트 마법진 위로 도트 마법검 5~6자루가 시간차로 꽂히며 연쇄 폭발
+                    // v3.4.8 : 마검 강림 — 전방 지점 보랏빛 도트 마법진 위로 도트 마법검 6~9자루가 시간차로 꽂히며 연쇄 폭발
+                    // v3.4.14 : 기본 범위 확대(runeR 115 + s3Lv*7 · 검 적중 반경 84 + s3Lv*5 · 기본 6자루)
+                    //            + 꾹 누른 차지 비율만큼 "더 멀리 · 더 넓게 · 검 +2자루 · 피해 +35%"
                     playSound('skill', { tree: 'special', key: 'x' });
-                    screenShake = Math.max(screenShake, 9);
-                    triggerVibration([25, 25, 45]);
-                    const swordDmg = Math.round((26 + s3Lv * 6 + s1Lv * 4) * commonDmgMult * strMult * comboBuffMult);
+                    screenShake = Math.max(screenShake, 9 + 6 * chargeRatio);
+                    triggerVibration(chargeRatio >= 0.999 ? [25, 20, 60, 20, 40] : [25, 25, 45]);
+                    const chargeDmgMult = 1 + 0.35 * chargeRatio;
+                    const swordDmg = Math.round((26 + s3Lv * 6 + s1Lv * 4) * commonDmgMult * strMult * comboBuffMult * chargeDmgMult);
                     const healPer = 3 + s3Lv * 2;
-                    const swordCount = 5 + (s3Lv >= 2 ? 1 : 0);   // 5~6자루
+                    // 기본 6자루 + s3 1·3·5레벨마다 +1 (최대 9) + 풀차지 +2 (최대 11)
+                    const swordCount = 6 + (s3Lv >= 1 ? 1 : 0) + (s3Lv >= 3 ? 1 : 0) + (s3Lv >= 5 ? 1 : 0)
+                        + (chargeRatio >= 0.999 ? 2 : 0);
                     // v3.4.9 : 이번 시전 태그 — 검에 실제로 맞은 적만 표시해 두고, 전부 착지한 뒤 그 적에게만 차원 일제 타격
                     const arcaneXTag = ++arcaneXSeq;
                     // v3.4.13 : 차원 일제 타격 위력을 X 시전 때 항상 미리 세팅한다.
                     //   (전에는 Z→X 연계 창 1.8초 안에만 chainDmg가 붙어서, Z 5초 표식이 남아 있어도 1.8초만 지나면 번개가 안 떨어졌다)
-                    const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult);
+                    // v3.4.14 : 번개 위력도 차지에 100% 연동
+                    const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult * chargeDmgMult);
                     arcaneXPending = { tag: arcaneXTag, remaining: swordCount, chainDmg: chainDmg };
-                    let tx = player.x + Math.cos(angle) * 150;
-                    let ty = player.y + Math.sin(angle) * 150;
-                    if (aimedTarget && aimedTarget.hp > 0) { tx = aimedTarget.x; ty = aimedTarget.y; }
+                    // v3.4.14 : 기본 150px → 풀차지 270px (스마트 에임 중이면 표식 적 너머로 최대 520px)
+                    const castDist = 150 + 120 * chargeRatio;
+                    let tx = player.x + Math.cos(angle) * castDist;
+                    let ty = player.y + Math.sin(angle) * castDist;
+                    if (aimedTarget && aimedTarget.hp > 0) {
+                        const tAng = Math.atan2(aimedTarget.y - player.y, aimedTarget.x - player.x);
+                        const tDist = Math.min(520, Math.hypot(aimedTarget.x - player.x, aimedTarget.y - player.y) + 120 * chargeRatio);
+                        tx = player.x + Math.cos(tAng) * tDist;
+                        ty = player.y + Math.sin(tAng) * tDist;
+                    }
                     tx = Math.max(60, Math.min(WORLD_WIDTH - 60, tx));
                     ty = Math.max(60, Math.min(WORLD_HEIGHT - 60, ty));
-                    const runeR = 78 + s3Lv * 5;
+                    // 마법진 반경 — 기본 115 + s3Lv*7 (Lv.0 115 ~ Lv.7 164), 풀차지 +35% (~155 ~ 220)
+                    const runeR = (115 + s3Lv * 7) * (1 + 0.35 * chargeRatio);
                     arcaneRunes.push({ x: tx, y: ty, r: runeR, life: 1.15, maxLife: 1.15, seed: Math.floor(Math.random() * 500) });
                     for (let i = 0; i < swordCount; i++) {
                         const a2 = (i / swordCount) * Math.PI * 2 + 0.4;
@@ -13035,12 +13306,18 @@
                             delay: swDelay,
                             t: 0, fallDur: 0.20,
                             damage: swordDmg, heal: healPer,
-                            radius: 60 + s3Lv * 4, landed: false, deadT: 0,
+                            radius: 84 + s3Lv * 5, landed: false, deadT: 0,
                             hitTag: arcaneXTag,
                             seed: Math.floor(Math.random() * 900)
                         });
                     }
-                    spawnParticles(player.x + Math.cos(angle) * 40, player.y + Math.sin(angle) * 40, '#c084fc', 16, 180);
+                    spawnParticles(player.x + Math.cos(angle) * 40, player.y + Math.sin(angle) * 40, '#c084fc', 16 + Math.round(8 * chargeRatio), 180);
+                    // 풀차지 — 마법진 자리에 연보라/백색 섬광 링이 먼저 터진다
+                    if (chargeRatio >= 0.999) {
+                        shockwaves.push({ x: tx, y: ty, r: 12, maxR: runeR * 1.1, color: '#f5d0fe', life: 0.34, maxLife: 0.34 });
+                        spawnParticles(tx, ty, '#e9d5ff', 18, 210, { gravity: 120, groundY: ty + 10, bounces: 0 });
+                        spawnParticles(player.x, player.y, '#f5d0fe', 12, 190);
+                    }
                 }
             }
 
@@ -15579,7 +15856,7 @@
                 gained++;
             }
             player.hp = player.maxHp;
-            player.mp = player.maxMp;
+            // v3.4.14 : 레벨업 MP 회복 제거 — HP·지구력만 회복하고 MP 는 레벨업 전 수치 그대로 둔다
             player.stamina = player.maxStamina;
             if (gained > 0) {
                 addFloatingText(player.x, player.y - 54, `LEVEL UP! +${gained} (Lv.${player.lv})`, '#facc15');
@@ -15913,6 +16190,7 @@
                 // v3.4.7 : 사망 시 흘드 채널링·돌진 상태 정리
                 player.spinChannel = null;
                 player.windDash = null;
+                player.chargeX = null;   // v3.4.14 : 사망 시 차지도 버린다 (MP 소모 없음)
                 const pInfo = getCurrentPlayerSpriteInfo();
                 disintegrateSpriteIntoPixels(pInfo.sprite, pInfo.cx, pInfo.cy, pInfo.scale, pInfo.flip, {
                     srcX: pInfo.cx, srcY: pInfo.cy + 8, speed: 105,
@@ -19199,6 +19477,7 @@
             // v3.4.7 : 연계형 회전 베기 흘드 채널링 — 버튼/키에서 손을 떼면 즉시 종료
             if (player.spinChannel && !isSpinHoldInputActive()) endSpinChannel('release');
             updateSpinChannel(dt);
+            updateXCharge(dt);   // v3.4.14 : 파괴형·마검형 X 꾹 누르기 차지 진행/발사
             updateWindDash(dt);
             // v2.6.0 : 동결(설산) 흔들기 판정이 입력 방향을 읽을 수 있게 매 프레임 기록
             player.moveInputX = mag > 0.05 ? ix / mag : 0;
@@ -23755,7 +24034,7 @@
                         player.sp++;
                         grantStatPoints(5);   // v3.3.5 : 자동 분배 프리셋이 켜져 있으면 바로 투자
                         player.hp = player.maxHp;
-                        player.mp = player.maxMp;
+                        // v3.4.14 : 레벨업 MP 회복 제거 (호드·모험 처치 루프) — HP·지구력만 회복
                         player.stamina = player.maxStamina;
                         player.nextExp = gameMode === 'horde' ? 155 : (gameMode === 'adventure' ? Math.round(player.nextExp * 1.12) : Math.round(player.nextExp * 1.3));
                         gainedLevels++;
@@ -26521,6 +26800,7 @@
 
             // v3.4.7 : 연계형 회전 베기 채널링 연출 (검기 궤적 · 무적 오라 · 남은 지속 게이지)
             drawSpinChannelFx();
+            drawXChargeFx();   // v3.4.14 : X 차지 도트 링 (플레이어 발치)
 
             // v2.7.0 : 샐러맨더킹 1타 — 삼지창이 지나간 직선 화염 궤적 (좁고 길다)
             thrustFX.forEach(tf => {
