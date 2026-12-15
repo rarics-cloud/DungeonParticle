@@ -2160,7 +2160,7 @@
         <div class="flex items-end gap-3 pointer-events-auto">
             <!-- 스킬형 전환(모바일) + Z / X 스킬 : 전환 버튼을 Z/X 바로 위에 배치 -->
             <div id="touch-skill-cluster" class="flex flex-col items-center gap-1.5">
-                <button type="button" id="touch-btn-skill-switch" aria-label="스킬형 전환" title="탭하여 스킬형 전환 (한방 → 연계 → 특수)">
+                <button type="button" id="touch-btn-skill-switch" aria-label="스킬형 전환" title="탭하여 스킬형 전환 (한방 → 연계 → 마검)">
                     <svg id="touch-skill-switch-icon" class="skill-switch-icon dp-ico" style="width:22px;height:22px" aria-hidden="true"><use href="#dp-i-blast"/></svg>
                     <span id="touch-skill-switch-label" class="skill-switch-label">한방</span>
                 </button>
@@ -2339,6 +2339,20 @@
                     <span class="menu-panel-title"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg>전투</span>
                     <button type="button" class="menu-back-btn" onclick="closeMenuPanel()">← 메뉴</button>
                 </div>
+                <!-- v3.4.7 : 상태이상·정예 안내를 메뉴 안에도 둔다 (튜토리얼 7단계를 안 본 사람도 확인할 수 있게) -->
+                <div class="bg-slate-900/70 border border-amber-500/40 rounded-lg px-3 py-2">
+                    <div class="text-xs font-black text-amber-200 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span>상태이상 · 정예 안내</div>
+                    <div class="text-[10px] text-slate-300 leading-snug mt-1">
+                        적 머리 위 <b>색 도트</b> = 상태이상 —
+                        <span style="color:#fb923c">주황/빨강=화상</span> · <span style="color:#7dd3fc">하늘=서리</span> ·
+                        <span style="color:#a3e635">연두=중독</span> · <span style="color:#c084fc">보라=혼란</span> ·
+                        <span style="color:#e879f9">자홍=공포</span> · <span style="color:#fde047">노랑=기절</span>
+                    </div>
+                    <div class="text-[10px] text-slate-300 leading-snug mt-1">
+                        해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)<br>
+                        <span style="color:#facc15">★ 황금 왕관 정예</span> = 주변 적 <b>이속 +10% · 공속 +15%</b>
+                    </div>
+                </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
                         <div class="text-xs font-black text-rose-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg></span>조준 보정 (스마트 에임)</div>
@@ -2504,8 +2518,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.6';
-        const GAME_BUILD_NUMBER = '20261215.18';
+        const GAME_BUILD_VERSION = 'v3.4.7';
+        const GAME_BUILD_NUMBER = '20261215.19';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3365,7 +3379,7 @@
                     sfxNoise(now, 0.22, 0.08, 'bandpass', 620, 2600);
                     return;
                 } else if (type === 'skill') {
-                    // v2.1.2 : Z/X 스킬 발동음 — 스킬형(한방/연계/특수)과 Z/X에 맞춰 결을 바꾼다
+                    // v2.1.2 : Z/X 스킬 발동음 — 스킬형(한방/연계/마검)과 Z/X에 맞춰 결을 바꾼다
                     const t = performance.now();
                     if (t - lastSkillSfxAt < 80) return;
                     lastSkillSfxAt = t;
@@ -3385,7 +3399,7 @@
                         sfxOsc('triangle', 700, 2300, now + 0.09, 0.15, 0.10);
                         sfxNoise(now, 0.17, 0.09, 'highpass', 2100);
                     } else {
-                        // 특수형 : 서늘하게 감기는 공기 + 반짝이는 화음
+                        // v3.4.7 : 마검형 : 서늘하게 감기는 공기 + 반짝이는 화음
                         sfxOsc('sine', 460, 1560, now, 0.34, 0.09);
                         sfxOsc('sine', 690, 2340, now + 0.02, 0.34, 0.05);
                         sfxOsc('triangle', 1380, 2760, now + 0.05, 0.24, 0.05);
@@ -7762,6 +7776,8 @@
             if (hasEquip('bracelet')) m *= 1.12;
             if (hasEquip('berserker_armor')) m *= 1.10;
             if ((player.convertBuffTimer || 0) > 0) m *= 1.10;
+            // v3.4.7 : 연계형 Z→X 연계 — 5초 공격속도 +30%
+            if ((player.spinChainAtkTimer || 0) > 0) m *= 1.30;
             return m;
         }
         function eqDamageMult() { return hasEquip('berserker_armor') ? 1.10 : 1; }
@@ -7912,6 +7928,11 @@
             uncappedMaxHp: 100,   // v1.9 : 장비 상한 계산용 (장비 없는 원래 최대 HP)
             convertBuffTimer: 0, // v1.9 : 전환의 코어 공속 버프
             ghostGrace: 0,       // v1.9 : 고스트 로브 추가 무적
+            // v3.4.7 : 연계형 — 질풍 연참 돌진 상태 / 회전 베기 흘드 채널링 상태
+            windDash: null,
+            spinChannel: null,
+            spinChainAtkTimer: 0,   // Z→X 연계 공속 +30% (5초)
+            spinChainMoveTimer: 0,  // Z→X 연계 이속 +20% (5초)
             mp: 60,
             maxMp: 60,
             mpRegen: 5.0,
@@ -7985,18 +8006,16 @@
             },
             combo: {
                 name: '연계형',
+                // v3.4.7 : Z는 미끄러지는 연속 돌진 연참, X는 누르고 있는 동안 지속되는 홀드 회전 베기
+                //   X는 시작 MP(8)를 쓰고 누르는 동안 초당 18 MP를 더 태운다 (drain)
                 z: { name: '질풍 연참', cd: 3.0, mp: 18 },
-                x: { name: '회전 베기', cd: 4.5, mp: 25 }
+                x: { name: '회전 베기', cd: 4.5, mp: 8, drain: 18 }
             },
             special: {
-                name: '특수형',
-                z: { name: '빙결 표식', cd: 4.0, mp: 22 },
-                x: { name: '섬광 검기', cd: 5.0, mp: 28 }
-            },
-            flame: {
-                name: '화염형',
-                z: { name: '화염 폭풍', cd: 3.8, mp: 24 },
-                x: { name: '유성 낙하', cd: 5.5, mp: 35 }
+                // v3.4.7 : 표시 이름만 마검형 — 저장 키 'special'은 세이브 호환을 위해 그대로 둔다
+                name: '마검형',
+                z: { name: '마검 각인', cd: 4.0, mp: 22 },
+                x: { name: '일섬 검기', cd: 5.0, mp: 28 }
             }
         };
 
@@ -8014,13 +8033,13 @@
             ],
             combo: [
                 { id: 'c1', icon: 'dp-i-run', name: '신속의 발걸음', desc: '이동속도 +8% & 기본 공격 쿨감', lv: 0, maxLv: 5 },
-                { id: 'c2', icon: 'dp-i-bolt', name: '연참 가속', desc: () => `질풍 연참(Z · 소모 MP ${getSkillMpCost('combo', 'z')}) 레벨당 타격 +1회 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 'c3', icon: 'dp-i-cyclone', name: '폭풍 회전', desc: () => `회전 베기(X · 소모 MP ${getSkillMpCost('combo', 'x')}) 범위 +15%, 쿨감 & 위력 증가`, lv: 0, maxLv: 5 }
+                { id: 'c2', icon: 'dp-i-bolt', name: '연참 가속', desc: () => `질풍 연참(Z · 소모 MP ${getSkillMpCost('combo', 'z')}) 레벨당 타격 +1회 · 돌진 거리 & 위력 증가`, lv: 0, maxLv: 5 },
+                { id: 'c3', icon: 'dp-i-cyclone', name: '폭풍 회전', desc: () => `회전 베기(X · 소모 MP ${getSkillMpCost('combo', 'x')}) 범위 +12%, 최대 지속 +0.1초(최대 3.5초) & 쿨감 · 위력 증가`, lv: 0, maxLv: 5 }
             ],
             special: [
-                { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 충격파 위력 증가', lv: 0, maxLv: 5 },
-                { id: 's2', icon: 'dp-i-snow', name: '혹한의 저주', desc: () => `빙결 표식(Z · 소모 MP ${getSkillMpCost('special', 'z')}) 범위, 슬로우 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 's3', icon: 'dp-i-sparkle', name: '생명 흡수', desc: () => `섬광 검기(X · 소모 MP ${getSkillMpCost('special', 'x')}) HP +10 회복 & 위력 증가`, lv: 0, maxLv: 5 }
+                { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 마검 위력 증가', lv: 0, maxLv: 5 },
+                { id: 's2', icon: 'dp-i-sparkle', name: '마검의 각인', desc: () => `마검 각인(Z · 소모 MP ${getSkillMpCost('special', 'z')}) 부채꼴 범위, 표식 폭발 피해 & 위력 증가`, lv: 0, maxLv: 5 },
+                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `일섬 검기(X · 소모 MP ${getSkillMpCost('special', 'x')}) 관통 검기 위력 증가, 적중당 HP +3 (레벨당 +2)`, lv: 0, maxLv: 5 }
             ]
         };
 
@@ -8882,6 +8901,9 @@
         }
 
         function cycleSkillTree() {
+            // v3.4.7 : 회전 베기 채널링·질풍 연참 도중에 스킬형을 바꾸면 먼저 깔끔하게 끝낸다
+            if (player.spinChannel) endSpinChannel('release');
+            if (player.windDash) endWindDash();
             const order = ['power', 'combo', 'special'];
             const nextIdx = (order.indexOf(currentTree) + 1) % order.length;
             selectSkillTree(order[nextIdx]);
@@ -9716,7 +9738,8 @@
             } else if (k === keyBinds.skillZ) {
                 useSkill('z');
             } else if (k === keyBinds.skillX) {
-                useSkill('x');
+                // v3.4.7 : X 흘드 — 키누름은 홀드 시작, 키에서 떼면 keyup에서 채널링을 끝낸다
+                skillXPress();
             } else if (k === keyBinds.consumable1) {
                 e.preventDefault();
                 useConsumable(0);
@@ -9727,7 +9750,12 @@
         });
 
         window.addEventListener('keyup', (e) => {
-            keys[e.key.toLowerCase()] = false;
+            const kUp = e.key.toLowerCase();
+            keys[kUp] = false;
+            // v3.4.7 : 회전 베기 흘드 — X 키에서 손을 떼면 즉시 종료 + 쿨타임
+            if (kUp === (keyBinds.skillX || 'x') && player.spinChannel && !isSpinHoldInputActive()) {
+                endSpinChannel('release');
+            }
         });
 
         canvas.addEventListener('mousedown', (e) => {
@@ -9921,8 +9949,32 @@
         document.getElementById('touch-btn-x').addEventListener('touchstart', (e) => {
             e.preventDefault();
             initAudio();
-            useSkill('x');
+            // v3.4.7 : 연계형 X는 버튼을 누르고 있는 동안 회전 베기가 지속된다
+            touchSkillXHeld = true;
+            skillXPress();
         }, { passive: false });
+
+        // v3.4.7 : 모바일 X 흘드 해제 — 손을 떼거나 취소되면 무조건 회전이 끝난다
+        ['touchend', 'touchcancel'].forEach(evt => {
+            document.getElementById('touch-btn-x').addEventListener(evt, () => {
+                touchSkillXHeld = false;
+                if (player.spinChannel && !isSpinHoldInputActive()) endSpinChannel('release');
+            }, { passive: true });
+        });
+
+        // v3.4.7 : 마우스·펜으로도 X 버튼을 누르고 있을 수 있게 (터치는 위 touch 핸들러가 담당)
+        document.getElementById('touch-btn-x').addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch') return;
+            touchSkillXHeld = true;
+            skillXPress();
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(evt => {
+            document.getElementById('touch-btn-x').addEventListener(evt, (e) => {
+                if (e.pointerType === 'touch') return;
+                touchSkillXHeld = false;
+                if (player.spinChannel && !isSpinHoldInputActive()) endSpinChannel('release');
+            });
+        });
 
         // ==========================================
         // 6. 모드 & 스킬트리 전환 + 육성 모달
@@ -10363,7 +10415,7 @@
             const labels = [
                 { key: 'attack', icon: 'dp-i-sword', name: '기본 공격 (장검 베기)' },
                 { key: 'dash', icon: 'dp-i-run', name: '회피' },
-                { key: 'switchTree', icon: 'dp-i-swap', name: '스킬형 전환 (한방/연계/특수)' },
+                { key: 'switchTree', icon: 'dp-i-swap', name: '스킬형 전환 (한방/연계/마검)' },
                 { key: 'skillZ', icon: 'dp-i-blast', name: '스킬 1 (Z)' },
                 { key: 'skillX', icon: 'dp-i-int', name: '스킬 2 (X)' },
                 { key: 'consumable1', icon: 'dp-i-pack', name: '소모품 1' },
@@ -10865,7 +10917,8 @@
             if (key === 'z') {
                 return base + nodes[1].lv * 3;
             } else {
-                return base + nodes[2].lv * 4;
+                // v3.4.7 : 홀드형(지속 MP 소모) 스킬은 초기 소모만 레벨당 +1 (지속 소모가 따로 있다)
+                return base + nodes[2].lv * (SKILL_TREES[treeKey][key].drain ? 1 : 4);
             }
         }
 
@@ -10878,8 +10931,8 @@
             grid.innerHTML = `
                 <div class="col-span-full bg-slate-800/90 border border-cyan-500/30 rounded-xl px-3 py-2 text-[11px] text-cyan-200 flex flex-wrap gap-x-4 gap-y-1">
                     <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span><b>한방형</b> Z: MP ${pZ} / X: MP ${pX} <em class="not-italic text-amber-300">(연계: 공격력 +25%)</em></span>
-                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-bolt"/></svg></span><b>연계형</b> Z: MP ${cZ} / X: MP ${cX} <em class="not-italic text-cyan-300">(연계: MP 회복 · 지력 계수 적용)</em></span>
-                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-snow"/></svg></span><b>특수형</b> Z: MP ${sZ} / X: MP ${sX} <em class="not-italic text-purple-300">(연계: 주변 충격파 발사)</em></span>
+                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-bolt"/></svg></span><b>연계형</b> Z: MP ${cZ} / X: MP ${cX} <em class="not-italic text-cyan-300">(연계: 공속 +30% · 이속 +20% 5초 · MP +12)</em></span>
+                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sparkle"/></svg></span><b>마검형</b> Z: MP ${sZ} / X: MP ${sX} <em class="not-italic text-purple-300">(연계: 표식 적에 차원 일제 타격)</em></span>
                     <span class="text-slate-400">(현재 MP: ${Math.floor(player.mp)}/${player.maxMp})</span>
                 </div>
                 <div class="col-span-full rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3">
@@ -10912,7 +10965,7 @@
             const themes = {
                 power: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span>한방형 육성</span>`, border: 'border-amber-500/50', bg: 'bg-amber-950/20', btn: 'bg-amber-600 hover:bg-amber-500' },
                 combo: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-bolt"/></svg></span>연계형 육성</span>`, border: 'border-cyan-500/50', bg: 'bg-cyan-950/20', btn: 'bg-cyan-600 hover:bg-cyan-500' },
-                special: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-snow"/></svg></span>특수형 육성</span>`, border: 'border-purple-500/50', bg: 'bg-purple-950/20', btn: 'bg-purple-600 hover:bg-purple-500' }
+                special: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sparkle"/></svg></span>마검형 육성</span>`, border: 'border-purple-500/50', bg: 'bg-purple-950/20', btn: 'bg-purple-600 hover:bg-purple-500' }
             };
 
             ['power', 'combo', 'special'].forEach(treeKey => {
@@ -10998,6 +11051,8 @@
                 dashTimer: 0, dashCooldown: 0, dashVx: 0, dashVy: 0, dashAttackWindow: 0,
                 staminaRegenDelay: 0, cdZ: 0, cdX: 0, lastZTime: 0,
                 hitStaggerTimer: 0, kbVx: 0, kbVy: 0, convertBuffTimer: 0, ghostGrace: 0, tentGrabTimer: 0,
+                // v3.4.7 : 모드 시작마다 흘드 채널링·돌진·연계 버프를 깨끗이 초기화
+                windDash: null, spinChannel: null, spinChainAtkTimer: 0, spinChainMoveTimer: 0,
                 poisonTimer: 0, poisonTickTimer: 0, burnTimer: 0, burnTickTimer: 0, curseTimer: 0, snareTimer: 0, freezeTimer: 0, frostSlowTimer: 0, freezeImmuneT: 0, comboBuffTimer: 0,
                 justDodgeWindow: 0, justDodgeCd: 0, justDodgeBuffTimer: 0, justDodgeFlash: 0, lastDashStaminaCost: 20,
                 frozen: false, moveInputX: 0, moveInputY: 0
@@ -11200,7 +11255,7 @@
         const TOUCH_SKILL_SWITCH_STYLE = {
             power:   { icon: 'dp-i-blast', label: '한방', color: '#fde68a', bg: 'rgba(120, 53, 15, 0.88)', border: '#fbbf24' },
             combo:   { icon: 'dp-i-bolt', label: '연계', color: '#bae6fd', bg: 'rgba(12, 74, 110, 0.88)', border: '#38bdf8' },
-            special: { icon: 'dp-i-snow', label: '특수', color: '#e9d5ff', bg: 'rgba(76, 29, 149, 0.88)', border: '#c084fc' }
+            special: { icon: 'dp-i-sparkle', label: '마검', color: '#e9d5ff', bg: 'rgba(76, 29, 149, 0.88)', border: '#c084fc' }
         };
         function updateTouchSkillSwitch() {
             const btn = document.getElementById('touch-btn-skill-switch');
@@ -11639,6 +11694,9 @@
         // ==========================================
         function performDash() {
             if (isPaused || player.dashCooldown > 0 || player.dashTimer > 0) return;
+            // v3.4.7 : 회전 베기 채널링 중에 회피를 쓰면 회전을 끝내고 빠져나간다 (쿨타임은 정상 적용)
+            if (player.spinChannel) endSpinChannel('release');
+            if (player.windDash) endWindDash();
             if (player.bubbled) {
                 // v2.8.0 : 물방울에 갇힌 동안에는 회피로 빠져나갈 수 없다 — 흔들어서 터뜨린다
                 addFloatingText(player.x, player.y - 40, '물방울에 갇혔다! 흔들어서 터뜨려!', '#7dd3fc');
@@ -11727,6 +11785,10 @@
             touchAttackHeld = false;
             mouseAttackHeld = false;
             gpAttackHeld = false;
+            // v3.4.7 : 창을 벗어나면 회전 베기 흘드도 같이 놓아 준다 (최대 지속까지 계속 도는 것 방지)
+            touchSkillXHeld = false;
+            gpSkillXHeld = false;
+            if (player.spinChannel) endSpinChannel('release');
         }
 
         function isAttackHeld() {
@@ -11998,6 +12060,7 @@
 
         function performBasicAttack() {
             if (isPaused || player.attackCooldown > 0) return;
+            if (player.spinChannel) return;   // v3.4.7 : 회전 베기 중에는 평타를 섞지 않는다 (회전에 집중)
             if (player.bubbled) return;   // v2.8.0 : 물방울 속에서는 휘두를 수 없다
             // v3.3.4 : 기본 공격 10 → 5, 공격 후에도 회피와 같은 0.22초 회복 대기를 둔다
             const atkCost = 5;
@@ -12279,9 +12342,281 @@
             }
         }
 
+        // ==========================================
+        // v3.4.7 : 연계형(홀드 회전) · 마검형(각인 폭발) 스킬 본체
+        // ==========================================
+        const SPIN_BASE_DURATION = 3.0;     // 회전 베기 기본 최대 지속
+        const SPIN_C3_BONUS = 0.1;          // c3 레벨당 최대 지속 +0.1초 (5레벨 = 3.5초)
+        const SPIN_INVULN_TIME = 2.0;       // 회전 시작 뒤 2.0초 무적
+        const SPIN_MP_DRAIN = 18;           // 누르고 있는 동안 초당 MP 소모
+        const SPIN_TICK = 0.18;             // 다단히트 간격
+        const ARCANE_MARK_TIME = 5.0;       // 마검 표식 지속
+        const ARCANE_PROC_CD = 0.3;         // 표식 폭발 내부 쿨
+        let touchSkillXHeld = false;        // 모바일 X 버튼을 누르고 있는가
+        let gpSkillXHeld = false;           // 패드 X 스킬 버튼을 누르고 있는가
+
+        function skillSpinMaxDuration() {
+            const c3Lv = SKILL_UPGRADES.combo[2].lv;
+            return SPIN_BASE_DURATION + Math.min(5, c3Lv) * SPIN_C3_BONUS;
+        }
+
+        function isSpinHoldInputActive() {
+            if (touchSkillXHeld) return true;
+            if (gpSkillXHeld) return true;
+            const bound = keyBinds.skillX || 'x';
+            if (keys[bound]) return true;
+            if (bound === 'x' && keys['x']) return true;
+            return false;
+        }
+
+        // 회전 베기 — 누르기 시작
+        function startSpinChannel() {
+            if (isPaused) return;
+            if (player.bubbled) return;
+            if (player.spinChannel) return;
+            if (player.cdX > 0) return;
+            const mpCost = getSkillMpCost('combo', 'x');
+            if (player.mp < mpCost) {
+                addFloatingText(player.x, player.y - 35, '마나 부족!', '#38bdf8');
+                return;
+            }
+            applySmartAim();
+            player.mp -= mpCost;
+            updateHUD();
+            player.skillHitWindow = performance.now() + 600;
+            const nowSec = performance.now() / 1000;
+            const isChain = player.lastZTime > 0 && (nowSec - player.lastZTime) <= 1.8;
+            if (isChain) player.lastZTime = 0;
+            player.spinChannel = {
+                t: 0,
+                tickAcc: SPIN_TICK,     // 시작과 동시에 1회전 타격
+                drainAcc: 0,
+                maxDur: skillSpinMaxDuration(),
+                spinAngle: Math.atan2(player.facingY, player.facingX),
+                isChain
+            };
+            player.attackLockTimer = 0;
+            screenShake = Math.max(screenShake, 8);
+            triggerVibration([30, 20, 30]);
+            playSound('skill', { tree: 'combo', key: 'x' });
+            if (gameMode === 'tutorial') onTutorialSkillUse('x');
+            spawnParticles(player.x, player.y, '#38bdf8', 22, 200);
+            spawnParticles(player.x, player.y, '#e0f2fe', 10, 150);
+            shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: 100, color: '#38bdf8', life: 0.26, maxLife: 0.26 });
+            if (isChain) applySpinChainBonus();
+        }
+
+        // Z→X 연계 — 공속 +30% · 이속 +20% (5초) · MP +12
+        function applySpinChainBonus() {
+            player.spinChainAtkTimer = 5.0;
+            player.spinChainMoveTimer = 5.0;
+            player.mp = Math.min(player.maxMp, player.mp + 12);
+            addFloatingText(player.x, player.y - 68, '⚡ 연계: 공속 +30% · 이속 +20% (5초) · MP +12', '#22d3ee');
+            shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 130, color: '#22d3ee', life: 0.32, maxLife: 0.32 });
+            spawnParticles(player.x, player.y, '#22d3ee', 26, 220);
+            updateHUD();
+        }
+
+        function updateSpinChannel(dt) {
+            const sc = player.spinChannel;
+            if (!sc) return;
+            sc.t += dt;
+            // 앞 2.0초는 완전 무적
+            if (sc.t <= SPIN_INVULN_TIME) player.invuln = Math.max(player.invuln || 0, 0.08);
+            // 누르고 있는 동안 초당 MP 지속 소모
+            if (player.mp > 0) {
+                const drain = SPIN_MP_DRAIN * dt;
+                player.mp = Math.max(0, player.mp - drain);
+                sc.drainAcc += drain;
+            }
+            // 다단히트 — 회전하면서 주변을 계속 베고, 날아오는 직선탄도 베어 낸다
+            sc.tickAcc += dt;
+            while (sc.tickAcc >= SPIN_TICK) {
+                sc.tickAcc -= SPIN_TICK;
+                spinChannelTick();
+                if (!player.spinChannel) return;
+            }
+            // 회전 검기 궤적 — 칼날이 도는 자리에 시안 파티클
+            sc.spinAngle += dt * 13.0;
+            const a = sc.spinAngle;
+            const rr = 66 + Math.random() * 48;
+            spawnParticles(player.x + Math.cos(a) * rr, player.y + Math.sin(a) * rr * 0.72,
+                Math.random() < 0.45 ? '#38bdf8' : (Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc'), 1, 55);
+            if (Math.random() < 0.35) emitSpark(player.x + Math.cos(a) * rr, player.y + Math.sin(a) * rr * 0.72, Math.cos(a) * 40, Math.sin(a) * 40, '#bae6fd', 0.25, 3);
+            if (player.mp <= 0.05) { endSpinChannel('mp'); return; }
+            if (sc.t >= sc.maxDur) { endSpinChannel('time'); return; }
+        }
+
+        function spinChannelTick() {
+            const sc = player.spinChannel;
+            if (!sc) return;
+            const c1Lv = SKILL_UPGRADES.combo[0].lv;
+            const c3Lv = SKILL_UPGRADES.combo[2].lv;
+            const strMult = 1 + player.stats.str * 0.05;
+            const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
+            const range = 118 * (1 + c3Lv * 0.12);
+            const dmg = Math.round(26 * (1 + c1Lv * 0.08 + c3Lv * 0.14) * getCommonDamageMult() * strMult * comboBuffMult);
+            slashEffects.push({ x: player.x, y: player.y, angle: sc.spinAngle, radius: range - 16, arcHalf: 2.5, life: 0.14, maxLife: 0.14, color: '#38bdf8', width: 14 });
+            slashEffects.push({ x: player.x, y: player.y, angle: sc.spinAngle - 1.2, radius: range - 34, arcHalf: 1.6, life: 0.11, maxLife: 0.11, color: '#e0f2fe', width: 8 });
+            // 주변 다단히트 + 주변 직선탄 패링/파괴 (hitEnemiesInArc 내부에서 처리)
+            hitEnemiesInArc(player.x, player.y, range, 0, Math.PI * 2, dmg, 120);
+            if (Math.random() < 0.55) playSound('slash');
+        }
+
+        function endSpinChannel(reason) {
+            const sc = player.spinChannel;
+            if (!sc) return;
+            player.spinChannel = null;
+            const c3Lv = SKILL_UPGRADES.combo[2].lv;
+            const s1Lv = SKILL_UPGRADES.special[0].lv;
+            const cdMult = Math.max(0.55, 1 - s1Lv * 0.07);
+            player.cdX = SKILL_TREES.combo.x.cd * cdMult * Math.max(0.65, 1 - c3Lv * 0.06);
+            player.attackLockTimer = Math.max(player.attackLockTimer || 0, 0.06);
+            if (reason !== 'release' || sc.t > 0.5) {
+                shockwaves.push({ x: player.x, y: player.y, r: 18, maxR: 128, color: '#38bdf8', life: 0.3, maxLife: 0.3 });
+                slashEffects.push({ x: player.x, y: player.y, angle: sc.spinAngle, radius: 96, arcHalf: Math.PI, life: 0.24, maxLife: 0.24, color: '#7dd3fc', width: 16, fullCircle: true });
+                spawnParticles(player.x, player.y, '#38bdf8', 18, 190);
+                spawnParticles(player.x, player.y, '#e0f2fe', 8, 140);
+                screenShake = Math.max(screenShake, 5);
+            }
+            updateHUD();
+        }
+
+        // 질풍 연참 — 벽/장애물에 끼이지 않는 연속 돌진 베기
+        function startWindDash(angle) {
+            const c2Lv = SKILL_UPGRADES.combo[1].lv;
+            const hits = 4 + c2Lv;
+            const dist = 210 + c2Lv * 18;
+            const dur = 0.44;
+            player.windDash = {
+                t: 0, dur, angle,
+                speed: dist / dur,
+                hits, hitIdx: 0,
+                blocked: 0,
+                afterAcc: 0,
+                slashSeed: Math.random() * 100
+            };
+            player.attackLockTimer = Math.max(player.attackLockTimer || 0, dur);
+            player.facingX = Math.cos(angle);
+            player.facingY = Math.sin(angle);
+            triggerVibration([20, 20, 20, 20]);
+            playSound('skill', { tree: 'combo', key: 'z' });
+            spawnParticles(player.x, player.y, '#22d3ee', 14, 170);
+        }
+
+        function updateWindDash(dt) {
+            const wd = player.windDash;
+            if (!wd) return;
+            wd.t += dt;
+            const step = wd.speed * dt;
+            const bx = player.x, by = player.y;
+            player.x = Math.max(24, Math.min(WORLD_WIDTH - 24, player.x + Math.cos(wd.angle) * step));
+            player.y = Math.max(24, Math.min(WORLD_HEIGHT - 24, player.y + Math.sin(wd.angle) * step));
+            resolveObstacleCollision(player, 14);
+            const moved = Math.hypot(player.x - bx, player.y - by);
+            // 벽에 막히면 앞으로 밀어 넣지 않고 그 자리에서 나머지 타격을 마친다 (끼임 방지)
+            if (moved < step * 0.55) wd.blocked += dt;
+            else wd.blocked = Math.max(0, wd.blocked - dt * 0.5);
+            player.attackLockTimer = Math.max(player.attackLockTimer || 0, 0.05);
+            wd.afterAcc += dt;
+            if (wd.afterAcc >= 0.045) {
+                wd.afterAcc = 0;
+                const pInfo = getCurrentPlayerSpriteInfo();
+                dashAfterimages.push({ sprite: pInfo.sprite, x: player.x, y: pInfo.cy, scale: pInfo.scale, flip: pInfo.flip, life: 0.22, maxLife: 0.22 });
+                if (Math.random() < 0.85) spawnParticles(player.x, player.y, '#22d3ee', 2, 90);
+            }
+            while (wd.hitIdx < wd.hits && wd.t >= wd.dur * ((wd.hitIdx + 0.6) / wd.hits)) {
+                windDashHit(wd);
+                wd.hitIdx++;
+                if (!player.windDash) return;
+            }
+            if (wd.t >= wd.dur || wd.blocked > 0.14) endWindDash();
+        }
+
+        function windDashHit(wd) {
+            const c1Lv = SKILL_UPGRADES.combo[0].lv;
+            const c2Lv = SKILL_UPGRADES.combo[1].lv;
+            const strMult = 1 + player.stats.str * 0.05;
+            const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
+            const dmg = Math.round(18 * (1 + c1Lv * 0.10 + c2Lv * 0.14) * getCommonDamageMult() * strMult * comboBuffMult);
+            const before = comboCount;
+            slashEffects.push({
+                x: player.x, y: player.y,
+                angle: wd.angle + (Math.random() - 0.5) * 0.7,
+                radius: 82, arcHalf: 1.15, life: 0.16, maxLife: 0.16, color: '#22d3ee', width: 11
+            });
+            hitEnemiesInArc(player.x, player.y, 92, wd.angle, Math.PI * 1.05, dmg, 90);
+            // v3.4.7 : 연참은 타격할 때마다 콤보 +2 추가
+            if (comboCount > before) { addComboHit(); addComboHit(); }
+            if (Math.random() < 0.6) playSound('slash');
+        }
+
+        function endWindDash() {
+            if (!player.windDash) return;
+            player.windDash = null;
+            player.attackLockTimer = Math.max(player.attackLockTimer || 0, 0.08);
+            spawnParticles(player.x, player.y, '#22d3ee', 10, 150);
+        }
+
+        // 마검 표식 — 적에게 보랏빛 마검 각인을 남긴다
+        function applyArcaneMark(en, power) {
+            if (!en || en.hp <= 0) return;
+            const wasMarked = (en.arcaneMarkTimer || 0) > 0;
+            en.arcaneMarkTimer = ARCANE_MARK_TIME;
+            en.arcaneMarkPower = power || 0;
+            if (!wasMarked) {
+                spawnParticles(en.x, en.y - 10, '#c084fc', 10, 145);
+                spawnParticles(en.x, en.y - 14, '#e9d5ff', 5, 100);
+                shockwaves.push({ x: en.x, y: en.y, r: 4, maxR: 36, color: '#a855f7', life: 0.2, maxLife: 0.2 });
+            }
+        }
+
+        // 표식 폭발 — 표식이 묻은 적을 평타든 X든 때리면 터진다 (0.3초 내부 쿨)
+        function triggerArcaneExplosion(en) {
+            if (!en || en.hp <= 0) return;
+            const s1Lv = SKILL_UPGRADES.special[0].lv;
+            const s2Lv = SKILL_UPGRADES.special[1].lv;
+            const strMult = 1 + player.stats.str * 0.05;
+            const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
+            const dmg = Math.round((20 + s2Lv * 6 + s1Lv * 3) * getCommonDamageMult() * strMult * comboBuffMult);
+            en.arcaneProcCd = ARCANE_PROC_CD;
+            const ix2 = en.x, iy2 = en.y;
+            shockwaves.push({ x: ix2, y: iy2, r: 6, maxR: 78, color: '#a855f7', life: 0.24, maxLife: 0.24 });
+            slashEffects.push({ x: ix2, y: iy2, angle: Math.random() * Math.PI * 2, radius: 42, life: 0.16, maxLife: 0.16, color: '#c084fc', width: 9, fullCircle: true });
+            spawnParticles(ix2, iy2, '#a855f7', 14, 180, { groundY: iy2 + 14, bounces: 1 });
+            spawnParticles(ix2, iy2, '#e9d5ff', 8, 135);
+            emitSpark(ix2, iy2 - 10, (Math.random() - 0.5) * 60, -80, '#f5d0fe', 0.3, 4);
+            damageEnemy(en, dmg, 60, ix2, iy2 - 6, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0 });
+        }
+
+        // 차원 일제 타격 — 표식(또는 주변) 적 머리 위로 보라 번개가 촤자작 연쇄 낙하
+        function arcaneLightningStrike(x, y, dmg, big) {
+            lightningBolts.push({ x, y, life: 0.34, maxLife: 0.34, seed: Math.random() * 100 });
+            shockwaves.push({ x, y, r: 8, maxR: big ? 124 : 96, color: '#a855f7', life: 0.3, maxLife: 0.3 });
+            spawnParticles(x, y, '#c084fc', 22, 250, { groundY: y + 10, bounces: 2 });
+            spawnParticles(x, y, '#ffffff', 12, 220, { groundY: y + 10, bounces: 2 });
+            spawnParticles(x, y, '#7e22ce', 10, 180);
+            playSound('lightning');
+            screenShake = Math.max(screenShake, 7);
+            enemies.forEach(en => {
+                if (en.hp <= 0) return;
+                if (Math.hypot(en.x - x, en.y - y) <= (big ? 124 : 96)) {
+                    damageEnemy(en, dmg, 180, x, y, { kind: 'arcane', noCrit: true, noArcaneProc: true });
+                }
+            });
+        }
+
+        // X 스킬 입력 — 연계형이면 흘드 채널링, 나머지는 기존 즉발 스킬
+        function skillXPress() {
+            if (currentTree === 'combo') { startSpinChannel(); return; }
+            useSkill('x');
+        }
+
         function useSkill(key) {
             if (isPaused) return;
             if (player.bubbled) return;   // v2.8.0 : 물방울 속에서는 스킬도 나가지 않는다
+            // v3.4.7 : 연계형 X(회전 베기)는 '누르고 있는 동안' 지속되는 홀드 채널링 — 시작·지속·종료를 따로 맡긴다
+            if (key === 'x' && currentTree === 'combo') { startSpinChannel(); return; }
             const tree = SKILL_TREES[currentTree];
             if (key === 'z' && player.cdZ > 0) return;
             if (key === 'x' && player.cdX > 0) return;
@@ -12352,81 +12687,53 @@
                 }
             } else if (currentTree === 'combo') {
                 if (key === 'z') {
-                    playSound('skill', { tree: 'combo', key: 'z' }); // v2.1.2 : 연계형 Z 전용 발동음
-                    triggerVibration([20, 20, 20, 20]);
-                    player.x += Math.cos(angle) * 75;
-                    player.y += Math.sin(angle) * 75;
-                    const hits = 4 + c2Lv;
-                    const hitDmg = Math.round(18 * (1 + c1Lv * 0.10 + c2Lv * 0.14) * commonDmgMult * strMult * comboBuffMult);
-                    for (let i = 0; i < hits; i++) {
-                        setTimeout(() => {
-                            slashEffects.push({
-                                x: player.x, y: player.y,
-                                angle: angle + (Math.random() - 0.5) * 0.8,
-                                radius: 72, life: 0.16, maxLife: 0.16, color: '#22d3ee', width: 10
-                            });
-                            hitEnemiesInArc(player.x, player.y, 85, angle, Math.PI, hitDmg, 90);
-                            playSound('slash');
-                        }, i * 60);
-                    }
-                    // 스킬명 비표시
-                } else {
-                    playSound('skill', { tree: 'combo', key: 'x' }); // v2.1.2 : 연계형 X 전용 발동음
-                    screenShake = 8;
-                    triggerVibration([30, 20, 30]);
-                    const range = 115 * (1 + c3Lv * 0.15);
-                    const spinDmg = Math.round(48 * (1 + c1Lv * 0.10 + c3Lv * 0.16) * commonDmgMult * strMult * comboBuffMult);
-                    shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: range, color: '#38bdf8', life: 0.4, maxLife: 0.4 });
-                    slashEffects.push({ x: player.x, y: player.y, angle: 0, radius: range - 10, life: 0.35, maxLife: 0.35, color: '#38bdf8', width: 20, fullCircle: true });
-                    hitEnemiesInArc(player.x, player.y, range, 0, Math.PI * 2, spinDmg, 260);
-                    // 스킬명 비표시
+                    // v3.4.7 : 질풍 연참 — 잔상을 남기며 미끄러지듯 돌진하며 연속 베기 (타격마다 콤보 +2)
+                    startWindDash(angle);
                 }
+                // X는 useSkill 상단에서 홀드 채널링(startSpinChannel)으로 빠진다
             } else if (currentTree === 'special') {
                 if (key === 'z') {
-                    playSound('skill', { tree: 'special', key: 'z' }); // v2.1.2 : 특수형 Z 전용 발동음
-                    screenShake = 7;
+                    // v3.4.7 : 마검 각인 — 전방 180° 부채꼴 마력 검기를 부챘으로 날린다 (빙결·슬로우 삭제)
+                    playSound('skill', { tree: 'special', key: 'z' });
+                    screenShake = Math.max(screenShake, 7);
                     triggerVibration(35);
-                    const range = 170 + s2Lv * 22;
-                    const frostDmg = Math.round((35 + s2Lv * 8 + s1Lv * 6) * commonDmgMult * strMult * comboBuffMult);
-                    shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: range, color: '#60a5fa', life: 0.45, maxLife: 0.45 });
-                    spawnParticles(player.x, player.y, '#93c5fd', 32, 200);
-                    cutInkProjectilesNear(player.x, player.y, range + 5); // v2.1 : 서리고리로 먹물탄 베기
-                    cutFrostIceWavesNear(player.x, player.y, range + 5); // v3.3.15 : 뾰족 얼음파도도 갈라진다
-                    enemies.forEach(en => {
-                        if (Math.hypot(en.x - player.x, en.y - player.y) < range + 5) {
-                            damageEnemy(en, frostDmg, 120, player.x, player.y);
-                            en.slowTimer = 3.0 + s2Lv * 0.9;
-                        }
-                    });
-                    // 스킬명 비표시
-                } else {
-                    playSound('skill', { tree: 'special', key: 'x' }); // v2.1.2 : 특수형 X 전용 발동음
-                    screenShake = 10;
-                    triggerVibration([25, 25, 45]);
-                    if (s3Lv > 0) {
-                        const heal = s3Lv * 10;
-                        player.hp = Math.min(player.maxHp, player.hp + heal);
-                        addFloatingText(player.x, player.y - 55, `+${heal} HP`, '#4ade80');
-                        updateHUD();
+                    const blades = 9;
+                    const spread = Math.PI * 0.92;   // ±83° → 전방 180° 부챘골
+                    const markDmg = Math.round((34 + s2Lv * 9 + s1Lv * 5) * commonDmgMult * strMult * comboBuffMult);
+                    for (let i = 0; i < blades; i++) {
+                        const a2 = angle - spread / 2 + spread * (i / (blades - 1));
+                        projectiles.push({
+                            x: player.x + Math.cos(a2) * 14, y: player.y + Math.sin(a2) * 14,
+                            vx: Math.cos(a2) * 560, vy: Math.sin(a2) * 560,
+                            radius: 30 + s2Lv * 3, damage: markDmg, color: '#a855f7', life: 0.46, pierce: true,
+                            markArcane: true, arcanePower: markDmg, arcaneBlade: true, arcAngle: a2
+                        });
                     }
-                    const startX = player.x;
-                    const startY = player.y;
-                    shockwaves.push({ x: startX, y: startY, r: 8, maxR: 78, color: '#a855f7', life: 0.28, maxLife: 0.28 });
-                    slashEffects.push({ x: startX, y: startY, angle: angle + Math.PI, radius: 46, life: 0.22, maxLife: 0.22, color: '#c084fc', width: 12, fullCircle: true });
-                    spawnParticles(startX, startY, '#a855f7', 26, 175);
-                    spawnParticles(startX, startY, '#e9d5ff', 14, 120);
-
-                    player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, startX + Math.cos(angle) * 140));
-                    player.y = Math.max(30, Math.min(WORLD_HEIGHT - 30, startY + Math.sin(angle) * 140));
-
-                    const flashDmg = Math.round((58 + s3Lv * 10 + s1Lv * 6) * commonDmgMult * strMult * comboBuffMult);
-                    shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 130, color: '#c084fc', life: 0.35, maxLife: 0.35 });
-                    shockwaves.push({ x: player.x, y: player.y, r: 6, maxR: 68, color: '#f5d0fe', life: 0.24, maxLife: 0.24 });
-                    slashEffects.push({ x: player.x, y: player.y, angle: angle, radius: 56, life: 0.24, maxLife: 0.24, color: '#e879f9', width: 14, fullCircle: true });
-                    spawnParticles(player.x, player.y, '#e879f9', 36, 235);
-                    spawnParticles(player.x, player.y, '#fae8ff', 18, 150);
-                    hitEnemiesInArc(player.x, player.y, 130, 0, Math.PI * 2, flashDmg, 250);
-                    // 스킬명 비표시
+                    slashEffects.push({ x: player.x, y: player.y, angle, radius: 98, arcHalf: spread / 2, life: 0.3, maxLife: 0.3, color: '#c084fc', width: 16 });
+                    shockwaves.push({ x: player.x, y: player.y, r: 12, maxR: 122, color: '#a855f7', life: 0.3, maxLife: 0.3 });
+                    spawnParticles(player.x, player.y, '#c084fc', 26, 210);
+                    spawnParticles(player.x, player.y, '#e9d5ff', 12, 155);
+                    cutInkProjectilesInArc(player.x, player.y, 130, angle, spread);
+                    cutFrostIceWavesInArc(player.x, player.y, 130, angle, spread);
+                } else {
+                    // v3.4.7 : 일섬 검기 — 강제 텔레포트 삭제. 전방 3갈래 관통 보랏빛 검기 + 적중 HP 흡수
+                    playSound('skill', { tree: 'special', key: 'x' });
+                    screenShake = Math.max(screenShake, 10);
+                    triggerVibration([25, 25, 45]);
+                    const flashDmg = Math.round((52 + s3Lv * 11 + s1Lv * 5) * commonDmgMult * strMult * comboBuffMult);
+                    const healPer = 3 + s3Lv * 2;
+                    [angle, angle - 0.20, angle + 0.20].forEach(a2 => {
+                        projectiles.push({
+                            x: player.x + Math.cos(a2) * 12, y: player.y + Math.sin(a2) * 12,
+                            vx: Math.cos(a2) * 720, vy: Math.sin(a2) * 720,
+                            radius: 26 + s3Lv * 3, damage: flashDmg, color: '#c084fc', life: 0.5, pierce: true,
+                            lifestealArcane: healPer, arcaneBlade: true, arcAngle: a2
+                        });
+                    });
+                    slashEffects.push({ x: player.x, y: player.y, angle, radius: 88, arcHalf: 0.55, life: 0.22, maxLife: 0.22, color: '#e879f9', width: 16 });
+                    slashEffects.push({ x: player.x, y: player.y, angle, radius: 64, arcHalf: 0.42, life: 0.16, maxLife: 0.16, color: '#f5d0fe', width: 9 });
+                    spawnParticles(player.x, player.y, '#a855f7', 26, 235);
+                    spawnParticles(player.x, player.y, '#fae8ff', 14, 160);
                 }
             }
 
@@ -12436,18 +12743,29 @@
                     if (gameMode === 'tutorial' && tutStep === 3) tutCompleteStep(3);
                     shockwaves.push({ x: player.x, y: player.y, r: 12, maxR: 120, color: '#f59e0b', life: 0.25, maxLife: 0.25 });
                     addFloatingText(player.x, player.y - 62, '⚔️ 연계 효과: 공격력 +25% (4.5s)!', '#fbbf24');
-                } else if (currentTree === 'combo') {
-                    const restoreMp = Math.round(18 * (1 + player.stats.int * 0.06) + (player.lv - 1) * 1.5);
-                    player.mp = Math.min(player.maxMp, player.mp + restoreMp);
-                    updateHUD();
-                    addFloatingText(player.x, player.y - 62, `⚡ 연계 효과: MP +${restoreMp} 회복!`, '#22d3ee');
                 } else if (currentTree === 'special') {
-                    const waveRange = 175 + s2Lv * 25;
-                    const waveDmg = Math.round((34 + s1Lv * 7 + s2Lv * 5) * commonDmgMult * strMult);
-                    shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: waveRange, color: '#a855f7', life: 0.38, maxLife: 0.38 });
-                    spawnParticles(player.x, player.y, '#d8b4fe', 26, 210);
-                    hitEnemiesInArc(player.x, player.y, waveRange, 0, Math.PI * 2, waveDmg, 280);
-                    addFloatingText(player.x, player.y - 62, '❄️ 연계 효과: 충격파 발사!!', '#d8b4fe');
+                    // v3.4.7 : 차원 일제 타격 — 표식이 묻은 적(없으면 가까운 적) 머리 위로 보라 번개가 연쇄 낙하
+                    const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult);
+                    let targets = enemies.filter(en => en.hp > 0 && (en.arcaneMarkTimer || 0) > 0
+                        && Math.hypot(en.x - player.x, en.y - player.y) <= 520);
+                    if (!targets.length) {
+                        targets = enemies.filter(en => en.hp > 0 && Math.hypot(en.x - player.x, en.y - player.y) <= 320)
+                            .sort((a2, b2) => Math.hypot(a2.x - player.x, a2.y - player.y) - Math.hypot(b2.x - player.x, b2.y - player.y))
+                            .slice(0, 3);
+                    }
+                    targets = targets.slice(0, 8);
+                    if (targets.length) {
+                        targets.forEach((en, i) => {
+                            setTimeout(() => {
+                                if (!en || en.hp <= 0) return;
+                                arcaneLightningStrike(en.x, en.y - 6, chainDmg, false);
+                            }, i * 70);
+                        });
+                        addFloatingText(player.x, player.y - 64, '🌩️ 차원 일제 타격!!', '#d8b4fe');
+                    } else {
+                        // 주변에 아무도 없으면 시전자 앞쪽 지점에 번개만 떨어진다
+                        arcaneLightningStrike(player.x + Math.cos(angle) * 76, player.y + Math.sin(angle) * 76, chainDmg, false);
+                    }
                 }
             }
         }
@@ -12486,6 +12804,11 @@
             // v3.3.19 : 심연의 군주 분신 — 기본검 2대, 강한 스킬(넉백 330+) 1대에 산산조각
             if (hitAbyssClonesInArc(ox, oy, range, centerAngle, arcWidth, knockback >= 330 ? 2 : 1)) hitAny = true;
             if (hitAny || hitWallAny || hitStatueAny) {
+                // v3.4.7 : 회전 베기 채널링 · 질풍 연참 돌진 중에는 이동 잠금·무적 초기화·반발을 건드리지 않는다
+                if (player.spinChannel || player.windDash) {
+                    hitStop = Math.max(hitStop, 0.04);
+                    screenShake = Math.max(screenShake, 4);
+                } else {
                 player.dashTimer = 0;
                 player.dashVx = 0;
                 player.dashVy = 0;
@@ -12505,6 +12828,7 @@
                 screenShake = Math.max(screenShake, 5);
                 playSound('hit', { weapon: equipWeaponKey() });   // v3.3.6 : 무기별 타격음
                 triggerVibration(20);
+                }
             }
             // v3.4.0 : 곡도 회피 버프 — 적중 여부를 돌려줘 버프를 '맞았을 때만' 소모하게 한다
             return hitAny || hitWallAny || hitStatueAny;
@@ -12825,6 +13149,10 @@
             addDamageNumber(en.x, en.y - (en.isBoss ? 48 : 18), isCrit ? `💥 -${finalDmg}!` : `-${finalDmg}`, isCrit ? '#fb923c' : '#fde047');
             // v1.9 : 장비 적중 효과 (직접 타격에만, 화상·번개 틱에는 재발동하지 않음)
             if (kind === 'hit') onHitEquipEffects(en, finalDmg);
+            // v3.4.7 : 마검형 — 보랏빛 마검 표식이 묻은 적을 평타든 X든 때리면 마검 폭발 (0.3초 내부 쿨)
+            if (isRealHit && en.hp > 0 && (en.arcaneMarkTimer || 0) > 0 && !(opts && opts.noArcaneProc) && (en.arcaneProcCd || 0) <= 0) {
+                triggerArcaneExplosion(en);
+            }
             // 흡혈 송곳니 : 적 처치 시 HP +5 (v1.9.3 상향)
             if (en.hp <= 0 && hasEquip('vamp_fang')) healPlayerAmount(5, { vamp: true });
         }
@@ -15226,10 +15554,13 @@
             // 공격자(강한 몬스터일수록) 기반 넉백 및 히트 경직 강화
             // v1.9 체인 메일 : 받는 모든 피해 10% 고정 감소
             amount = Math.max(1, Math.round(amount * eqDamageTakenMult()));
+            // v3.4.7 : 회전 베기 채널링 — 무적 2.0초가 지난 뒤부터는 피해 40% 감소 + 경직 면역
+            const spinLate = !!(player.spinChannel && player.spinChannel.t > SPIN_INVULN_TIME);
+            if (spinLate) amount = Math.max(1, Math.round(amount * 0.6));
             const strengthFactor = Math.min(2.6, Math.max(0.75, amount / 10));
             // v2.4.0 : 빙판 위에서는 넉백이 더 멀리 밀려간다
             const iceKb = (gameMode === 'adventure' && advPlayerOnIce) ? 1.75 : 1;
-            const kbSpeed = 165 * Math.pow(strengthFactor, 1.25) * iceKb;
+            const kbSpeed = 165 * Math.pow(strengthFactor, 1.25) * iceKb * (spinLate ? 0.45 : 1);
             if (srcX !== null && srcY !== null) {
                 const ang = Math.atan2(player.y - srcY, player.x - srcX);
                 player.kbVx = Math.cos(ang) * kbSpeed;
@@ -15237,6 +15568,7 @@
             }
             let staggerDur = Math.min(0.36, 0.14 + (strengthFactor - 0.75) * 0.12);
             if (hasEquip('plate_armor')) staggerDur *= 0.45; // 판금 갑옷 : 피격 경직 55% 단축
+            if (spinLate) staggerDur = 0;                    // v3.4.7 : 회전 후반부는 경직 면역
             player.hitStaggerTimer = staggerDur;
             hitStop = Math.max(hitStop, Math.min(0.085, 0.035 + (strengthFactor - 0.75) * 0.025));
 
@@ -15289,6 +15621,9 @@
             if (hasEquip('fear_skull') && Math.random() < 0.12) fearNormalEnemies(player.x, player.y, 120, 2.0);
 
             if (player.hp <= 0 && (gameMode === 'horde' || gameMode === 'boss_rush' || gameMode === 'adventure') && hordeDeathTimer === null) {
+                // v3.4.7 : 사망 시 흘드 채널링·돌진 상태 정리
+                player.spinChannel = null;
+                player.windDash = null;
                 const pInfo = getCurrentPlayerSpriteInfo();
                 disintegrateSpriteIntoPixels(pInfo.sprite, pInfo.cx, pInfo.cy, pInfo.scale, pInfo.flip, {
                     srcX: pInfo.cx, srcY: pInfo.cy + 8, speed: 105,
@@ -18517,6 +18852,9 @@
             }
             if ((player.ghostGrace || 0) > 0) player.ghostGrace = Math.max(0, player.ghostGrace - dt);
             if ((player.convertBuffTimer || 0) > 0) player.convertBuffTimer = Math.max(0, player.convertBuffTimer - dt);
+            // v3.4.7 : 연계형 Z→X 연계 버프 (공속 +30% · 이속 +20% · 5초)
+            if ((player.spinChainAtkTimer || 0) > 0) player.spinChainAtkTimer = Math.max(0, player.spinChainAtkTimer - dt);
+            if ((player.spinChainMoveTimer || 0) > 0) player.spinChainMoveTimer = Math.max(0, player.spinChainMoveTimer - dt);
             recalcMaxHpByEquip();
             for (let i = dashAfterimages.length - 1; i >= 0; i--) {
                 dashAfterimages[i].life -= dt;
@@ -18532,6 +18870,7 @@
 
             const gps = safeGetGamepads();
             gpAttackHeld = false;
+            gpSkillXHeld = false;   // v3.4.7 : 패드 X 스킬 흘드 여부
             for (let i = 0; i < gps.length; i++) {
                 const gp = gps[i];
                 if (!gp) continue;
@@ -18547,6 +18886,8 @@
                 const curBtns = gp.buttons.map(b => !!b?.pressed);
                 // v3.3.5 : 패드 공격 버튼을 누르고 있는 동안 연속 공격
                 gpAttackHeld = (gpBinds.attack !== null && gpBinds.attack !== undefined) ? !!curBtns[gpBinds.attack] : false;
+                // v3.4.7 : 회전 베기 흘드 — 패드 X 스킬 버튼도 누르고 있으면 지속된다
+                gpSkillXHeld = (gpBinds.skillX !== null && gpBinds.skillX !== undefined) ? !!curBtns[gpBinds.skillX] : false;
 
                 if (!isPaused && performance.now() >= modalCloseInputGuardUntil) {
                     const justPressed = (btnIdx) => btnIdx !== null && btnIdx !== undefined && !!curBtns[btnIdx] && !gpPrevAllButtons[btnIdx];
@@ -18556,7 +18897,7 @@
                         cycleSkillTree();
                     }
                     if (justPressed(gpBinds.skillZ)) useSkill('z');
-                    if (justPressed(gpBinds.skillX)) useSkill('x');
+                    if (justPressed(gpBinds.skillX)) skillXPress();   // v3.4.7 : 연계형은 흘드 시작
                     if (justPressed(gpBinds.consumable1)) useConsumable(0);
                     if (justPressed(gpBinds.consumable2)) useConsumable(1);
                 }
@@ -18566,6 +18907,10 @@
             }
 
             const mag = Math.hypot(ix, iy);
+            // v3.4.7 : 연계형 회전 베기 흘드 채널링 — 버튼/키에서 손을 떼면 즉시 종료
+            if (player.spinChannel && !isSpinHoldInputActive()) endSpinChannel('release');
+            updateSpinChannel(dt);
+            updateWindDash(dt);
             // v2.6.0 : 동결(설산) 흔들기 판정이 입력 방향을 읽을 수 있게 매 프레임 기록
             player.moveInputX = mag > 0.05 ? ix / mag : 0;
             player.moveInputY = mag > 0.05 ? iy / mag : 0;
@@ -18578,7 +18923,7 @@
                 ix /= mag;
                 iy /= mag;
                 const frostMult = (player.frostSlowTimer || 0) > 0 ? (hasEquip('frost_armor') ? 0.80 : 0.55) : 1;
-                const moveSpeed = player.speed * (1 + SKILL_UPGRADES.combo[0].lv * 0.08) * frostMult * (windElixirTimer > 0 ? 1.25 : 1) * eqMoveSpeedMult() * advEnvSpeedMult;
+                const moveSpeed = player.speed * (1 + SKILL_UPGRADES.combo[0].lv * 0.08) * ((player.spinChainMoveTimer || 0) > 0 ? 1.20 : 1) * frostMult * (windElixirTimer > 0 ? 1.25 : 1) * eqMoveSpeedMult() * advEnvSpeedMult;
                 player.x += ix * moveSpeed * dt;
                 player.y += iy * moveSpeed * dt;
                 player.facingX = ix;
@@ -18638,6 +18983,12 @@
                             damageEnemy(en, Math.max(1, Math.round(p.damage * curseMult)), 240, p.x, p.y);
                             en.hitByProj = true;
                             setTimeout(() => { en.hitByProj = false; }, 200);
+                            // v3.4.7 : 마검형 검기 — 마검 각인 표식 부여 / 일섬 검기 HP 흡수
+                            if (p.markArcane) applyArcaneMark(en, p.arcanePower || p.damage);
+                            if (p.lifestealArcane) {
+                                healPlayerAmount(p.lifestealArcane);
+                                spawnParticles(en.x, en.y - 6, '#c084fc', 6, 110);
+                            }
                         }
                     }
                 });
@@ -19454,6 +19805,13 @@
                     en.chillTimer = Math.max(0, en.chillTimer - dt);
                     // v1.9.2 : 서리 핵 — 서리 파티클이 흩날린다
                     if (Math.random() < 0.16) spawnParticles(en.x + (Math.random() - 0.5) * 22, en.y - 8 - Math.random() * 14, Math.random() < 0.5 ? '#7dd3fc' : '#e0f2fe', 1, 38);
+                }
+                // v3.4.7 : 마검 표식 지속 · 표식 폭발 내부 쿨
+                if ((en.arcaneMarkTimer || 0) > 0) {
+                    en.arcaneMarkTimer = Math.max(0, en.arcaneMarkTimer - dt);
+                    if ((en.arcaneProcCd || 0) > 0) en.arcaneProcCd = Math.max(0, en.arcaneProcCd - dt);
+                    if (Math.random() < 0.10) spawnParticles(en.x + (Math.random() - 0.5) * 16, en.y - 16, Math.random() < 0.5 ? '#c084fc' : '#a855f7', 1, 34);
+                    if (en.arcaneMarkTimer <= 0) en.arcaneProcCd = 0;
                 }
                 const confused = (en.confuseTimer || 0) > 0;
                 const feared = (en.fearTimer || 0) > 0;
@@ -23808,7 +24166,8 @@
             }
             ctx.restore();
         }
-        function drawEnemyStatusDots(en) {            const dots = enemyStatusDots(en);
+        function drawEnemyStatusDots(en) {
+            const dots = enemyStatusDots(en);
             if (!dots.length) return;
             // 보스는 HP 바 바로 위, 일반 몹은 머리 위(체력 바보다 한 줄 위)
             const baseY = en.isBoss
@@ -23828,6 +24187,108 @@
                 ctx.fillStyle = 'rgba(255,255,255,0.55)';  // 위쪽 1px 하이라이트
                 ctx.fillRect(x, y, 4, 1);
             }
+            ctx.restore();
+        }
+
+        // v3.4.7 : 마검형 — 적 머리 위 작은 보라 마검 표식 + 발치 표식 링 + 도는 픽셀
+        function drawArcaneMarkFx(en) {
+            if (!en || en.hp <= 0 || (en.arcaneMarkTimer || 0) <= 0) return;
+            const now = performance.now();
+            const r = en.radius || 16;
+            const pulse = 0.5 + 0.5 * Math.sin(now / 170 + (en.x + en.y) * 0.05);
+            const cx = Math.floor(en.x);
+            const gy = Math.floor(en.y - (r * 1.25 + 30));
+            ctx.save();
+            // 발치 보라 링 — 두 갈레의 픽셀 링이 숨쉬듯
+            ctx.globalAlpha = 0.30 + 0.38 * pulse;
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(en.x, en.y + 12, r * 1.30, r * 0.46, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 0.14 + 0.16 * pulse;
+            ctx.strokeStyle = '#e9d5ff';
+            ctx.beginPath();
+            ctx.ellipse(en.x, en.y + 12, r * 1.58, r * 0.58, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            // 머리 위 마검 표식 — 보랏빛 칼날 + 가드 + 손잡이 (픽셀)
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = 'rgba(24, 6, 40, 0.72)';
+            ctx.fillRect(cx - 5, gy - 11, 11, 23);
+            ctx.fillStyle = '#7e22ce';
+            ctx.fillRect(cx - 1, gy - 9, 3, 13);
+            ctx.fillStyle = '#e9d5ff';
+            ctx.fillRect(cx, gy - 8, 1, 10);
+            ctx.fillStyle = '#c084fc';
+            ctx.fillRect(cx - 4, gy + 3, 9, 2);
+            ctx.fillStyle = '#4c1d95';
+            ctx.fillRect(cx - 1, gy + 5, 3, 4);
+            // 표식을 도는 보라·연보라 픽셀 2개
+            for (let i = 0; i < 2; i++) {
+                const a = now / 420 + i * Math.PI;
+                ctx.globalAlpha = 0.45 + 0.5 * Math.abs(Math.sin(now / 200 + i));
+                ctx.fillStyle = i ? '#f5d0fe' : '#c084fc';
+                ctx.fillRect(Math.floor(en.x + Math.cos(a) * (r * 0.85)) - 1, Math.floor(gy + 2 + Math.sin(a) * 7), 3, 3);
+            }
+            ctx.restore();
+        }
+
+        // v3.4.7 : 연계형 회전 베기 채널링 연출 — 도는 검기 궤적 · 남은 지속/MP 게이지 · 무적 오라
+        function drawSpinChannelFx() {
+            const sc = player.spinChannel;
+            if (!sc) return;
+            const now = performance.now();
+            const remain = Math.max(0, sc.maxDur - sc.t);
+            const ratio = Math.max(0, Math.min(1, remain / sc.maxDur));
+            const invuln = sc.t <= SPIN_INVULN_TIME;
+            const px = player.x, py = player.y;
+            ctx.save();
+            // 무적 오라 (앞 2초) — 발치에서 피어오르는 하늘빛 링 2겹
+            if (invuln) {
+                const beat = 0.5 + 0.5 * Math.sin(now / 90);
+                ctx.globalAlpha = 0.30 + 0.30 * beat;
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(px, py + 14, 30 + beat * 6, 13 + beat * 3, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.globalAlpha = 0.16 + 0.20 * beat;
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.beginPath();
+                ctx.ellipse(px, py + 14, 44 + beat * 8, 19 + beat * 4, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                // 후반부 — 피해 40% 감소 오라 (주항색)
+                ctx.globalAlpha = 0.26 + 0.16 * Math.sin(now / 140);
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(px, py + 14, 34, 14, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            // 도는 잔상 검기 — 회전 각도 뒤쪽으로 흐르는 얇은 픽셀 호 3개
+            for (let t = 0; t < 3; t++) {
+                const a0 = sc.spinAngle - t * 0.55;
+                ctx.globalAlpha = 0.55 - t * 0.15;
+                const rr = 74 - t * 8;
+                for (let i = 0; i <= 10; i++) {
+                    const a = a0 - i * 0.075;
+                    ctx.fillStyle = t === 0 ? '#e0f2fe' : (t === 1 ? '#38bdf8' : '#0ea5e9');
+                    ctx.fillRect(Math.floor(px + Math.cos(a) * rr) - 1, Math.floor(py + Math.sin(a) * rr * 0.74) - 1, 3, 3);
+                }
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+            // 남은 지속 게이지 (머리 위) — MP 흐름은 HUD MP 바가 그대로 보여 준다
+            const gw = 52, gh = 5;
+            const gx = Math.floor(px - gw / 2), gy2 = Math.floor(py - 52);
+            ctx.save();
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+            ctx.fillRect(gx - 1, gy2 - 1, gw + 2, gh + 2);
+            ctx.fillStyle = invuln ? '#7dd3fc' : '#38bdf8';
+            ctx.fillRect(gx, gy2, Math.max(1, Math.round(gw * ratio)), gh);
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.fillRect(gx, gy2, Math.max(1, Math.round(gw * ratio)), 1);
             ctx.restore();
         }
 
@@ -25358,6 +25819,8 @@
                     ctx.fillRect(en.x - 16, en.y - 26, 32 * (en.hp / en.maxHp), 4);
                 }
                 // v3.3.8 : 상태이상(화상·서리·중독·혼란·공포·경직) 미니 도트
+                // v3.4.7 : 마검형 표식(보라 마검)을 상태이상 도트보다 위에 그린다
+                try { drawArcaneMarkFx(en); } catch (e) { console.error('arcane-mark-fx:', e); }
                 try { drawEnemyStatusDots(en); } catch (e) { console.error('enemy-status-dots:', e); }
                 if (en.isElite) {
                     const tr = ELITE_TRAITS[en.eliteTrait] || { name: '', color: '#fbbf24' };
@@ -25640,6 +26103,9 @@
                 ctx.restore();
             });
 
+            // v3.4.7 : 연계형 회전 베기 채널링 연출 (검기 궤적 · 무적 오라 · 남은 지속 게이지)
+            drawSpinChannelFx();
+
             // v2.7.0 : 샐러맨더킹 1타 — 삼지창이 지나간 직선 화염 궤적 (좁고 길다)
             thrustFX.forEach(tf => {
                 const k = tf.life / tf.maxLife;
@@ -25833,6 +26299,34 @@
 
             // 투사체: 도트 픽셀 덩어리 (가장자리는 깜빡이며 흩어짐)
             projectiles.forEach(p => {
+                // v3.4.7 : 마검형 검기 — 진행 방향으로 뻗은 보랏빛 칼날(가운데는 흰 코어, 꼬리는 가늘게)
+                if (p.arcaneBlade) {
+                    const ang = (typeof p.arcAngle === 'number') ? p.arcAngle : Math.atan2(p.vy, p.vx);
+                    const len = (p.radius || 26) * 2.6;
+                    const halfW = Math.max(1, Math.round((p.radius || 26) * 0.30 / FX_PX));
+                    const flickB = Math.floor(performance.now() / 45);
+                    const stepsB = Math.max(6, Math.round(len / FX_PX));
+                    const nxB = -Math.sin(ang), nyB = Math.cos(ang);
+                    ctx.save();
+                    for (let i = 0; i <= stepsB; i++) {
+                        const u = i / stepsB;
+                        const d = -len * 0.45 + len * u;
+                        const taper = Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
+                        const w = Math.max(1, Math.round(halfW * (0.22 + taper)));
+                        const bx2 = p.x + Math.cos(ang) * d;
+                        const by2 = p.y + Math.sin(ang) * d;
+                        for (let j = -w; j <= w; j++) {
+                            const core = j === 0;
+                            if (!core && fxHash(i * 1.7 + j * 3.1, flickB) < 0.18) continue;
+                            fxPixel(bx2 + nxB * j * FX_PX, by2 + nyB * j * FX_PX,
+                                core ? '#ffffff' : (Math.abs(j) === 1 ? '#f5d0fe' : p.color));
+                        }
+                    }
+                    // 칼끝 작은 빛무리
+                    fxPixel(p.x + Math.cos(ang) * len * 0.5, p.y + Math.sin(ang) * len * 0.5, '#ffffff');
+                    ctx.restore();
+                    return;
+                }
                 const R = Math.max(FX_PX * 2, p.radius * 0.6);
                 const flick = Math.floor(performance.now() / 50);
                 ctx.save();
@@ -32148,7 +32642,9 @@
                     if (Math.random() < 0.25) screenShake = Math.max(screenShake, 1.6);
                     if (st.timer <= 0) {
                         st.phase = 'idle';
-                        st.timer = 13 + Math.random() * 2;   // 다음 폭풍까지 13~15초
+                        // v3.4.7 : 호드 모래폭풍 재발동을 11~14초로 맞춘다 (분화구·대낫·괴물손과 같은 결)
+                        //   모험은 기존 13~15초 유지
+                        st.timer = hz.horde ? (11 + Math.random() * 3) : (13 + Math.random() * 2);
                     }
                 }
             }
