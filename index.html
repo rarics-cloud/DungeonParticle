@@ -2436,7 +2436,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
                     <div>
                         <div class="text-xs font-black text-rose-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg></span>조준 보정 (스마트 에임)</div>
-                        <div class="text-[10px] text-slate-400">바라보는 방향 <b>부채형 70°·260px</b> 안의 가장 가까운 적으로 베기·스킬 방향을 맞춥니다. 전방에 없으면 몸 주변 <b>160px</b> 안의 적으로 맞춰 뒤로 빼면서도 반격됩니다.</div>
+                        <div class="text-[10px] text-slate-400">바라보는 방향 <b>부채꼴 70°</b> 안의 가장 가까운 적으로 방향을 맞춥니다 — <b>평타 260px</b> · <b>스킬 400px</b>. 전방에 없으면 몸 주변 <b>160px</b> 안의 적으로 맞춰 뒤로 빼면서도 반격됩니다.</div>
                     </div>
                     <button type="button" onclick="toggleAutoAim()" id="menu-btn-autoaim" class="px-2.5 py-1 rounded text-[11px] font-black border bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-400 shrink-0">켜짐</button>
                 </div>
@@ -2598,8 +2598,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.9';
-        const GAME_BUILD_NUMBER = '20261215.21';
+        const GAME_BUILD_VERSION = 'v3.4.10';
+        const GAME_BUILD_NUMBER = '20261216.1';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -11382,8 +11382,8 @@
             4: { label: '4/8', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
             5: { label: '5/8', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
             6: { label: '6/8', tip: '6. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
-            7: { label: '7/8', tip: '7. 적 머리 위 색 도트 = 상태이상! 주황/빨강=화상 · 하늘=서리 · 연두=중독 · 보라=혼란 · 자홍=공포 · 노랑=기절 / 해머로 잡몹 1초 기절 · 보스는 노란 스택 3개 → 0.7초 기절 (4.5초 안에 이어 치기) / 황금 왕관 정예(군단장) = 주변 적 이속 +10% · 공속 +15%',
-                 html: '7. 적 머리 위 <b>색 도트</b> = 상태이상!<br><span style="color:#fb923c">주황/빨강=화상</span> · <span style="color:#7dd3fc">하늘=서리</span> · <span style="color:#a3e635">연두=중독</span> · <span style="color:#c084fc">보라=혼란</span> · <span style="color:#e879f9">자홍=공포</span> · <span style="color:#fde047">노랑=기절</span><br>해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)<br><span style="color:#facc15">★ 황금 왕관 정예</span> = 주변 적 <b>이속 +10% · 공속 +15%</b>' },
+            7: { label: '7/8', tip: '7. 적 머리 위 색 도트 = 상태이상! 주황/빨강=화상 · 하늘=서리 · 연두=중독 · 보라=혼란 · 자홍=공포 · 노랑=기절 / 해머로 잡몹 1초 기절 · 보스는 노란 스택 3개 → 0.7초 기절 (4.5초 안에 이어 치기) / 황금 왕관 정예(군단장) = 주변 적 이속 +10% · 공속 +15% / 호드 정예 특성 링 = ★방어막·★폭발·★분열·★재생·★질주·★분노',
+                 html: '7. 적 머리 위 <b>색 도트</b> = 상태이상!<br><span style="color:#fb923c">주황/빨강=화상</span> · <span style="color:#7dd3fc">하늘=서리</span> · <span style="color:#a3e635">연두=중독</span> · <span style="color:#c084fc">보라=혼란</span> · <span style="color:#e879f9">자홍=공포</span> · <span style="color:#fde047">노랑=기절</span><br>해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)<br><span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 4px;vertical-align:middle;margin-top:1px"><svg viewBox="0 0 8 10" width="12" height="15" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><ellipse cx="4" cy="8.7" rx="3.4" ry="0.8" fill="none" stroke="#facc15" stroke-width="0.5" opacity="0.55"/><rect x="1" y="0" width="1" height="1" fill="#facc15"/><rect x="3" y="0" width="1" height="1" fill="#fde047"/><rect x="5" y="0" width="1" height="1" fill="#facc15"/><rect x="1" y="1" width="5" height="1" fill="#fbbf24"/><rect x="3" y="1" width="1" height="1" fill="#ef4444"/><rect x="1" y="2" width="6" height="1" fill="#3f6212"/><rect x="0" y="3" width="8" height="1" fill="#3f6212"/><rect x="0" y="4" width="2" height="1" fill="#3f6212"/><rect x="2" y="4" width="1" height="1" fill="#ef4444"/><rect x="3" y="4" width="2" height="1" fill="#ffffff"/><rect x="5" y="4" width="2" height="1" fill="#3f6212"/><rect x="1" y="5" width="6" height="1" fill="#3f6212"/><rect x="0" y="6" width="8" height="1" fill="#334155"/><rect x="0" y="7" width="2" height="1" fill="#334155"/><rect x="3" y="7" width="2" height="1" fill="#334155"/><rect x="6" y="7" width="2" height="1" fill="#334155"/><rect x="1" y="8" width="1" height="1" fill="#78502b"/><rect x="6" y="8" width="1" height="1" fill="#78502b"/><rect x="2" y="9" width="1" height="1" fill="#78502b"/><rect x="5" y="9" width="1" height="1" fill="#78502b"/></svg><b style="color:#facc15">황금 왕관 정예</b><span style="display:inline-block;width:5px"></span><svg viewBox="0 0 16 16" width="15" height="15" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><circle cx="8" cy="8" r="7.3" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="1 1.1"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#f97316" stroke-width="0.7" stroke-dasharray="0.8 1.5" opacity="0.7"/><g transform="translate(4,5)"><rect x="2" y="0" width="4" height="1" fill="#65a30d"/><rect x="1" y="1" width="6" height="1" fill="#65a30d"/><rect x="1" y="2" width="1" height="1" fill="#65a30d"/><rect x="2" y="2" width="1" height="1" fill="#ef4444"/><rect x="3" y="2" width="2" height="1" fill="#ffffff"/><rect x="5" y="2" width="1" height="1" fill="#ef4444"/><rect x="6" y="2" width="1" height="1" fill="#65a30d"/><rect x="2" y="3" width="4" height="1" fill="#65a30d"/><rect x="1" y="4" width="6" height="1" fill="#78502b"/><rect x="2" y="5" width="1" height="1" fill="#78502b"/><rect x="5" y="5" width="1" height="1" fill="#78502b"/></g></svg><b style="color:#7dd3fc">호드 정예 특성 링</b></span>' },
             8: { label: '8/8', tip: '8. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
             9: { label: '자유 연습장', tip: '9. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
         };
@@ -11896,10 +11896,16 @@
             return false;
         }
 
-        //  1순위: 바라보는 방향 부채꼴(내적 cos70° 이상) · 260px 안에서 가장 가까운 살아있는 적
+        // v3.4.10 : 조준 보정 사거리 — 평타는 전방 260px, 스킬은 전방 400px (주변 160px 은 공통)
+        const SMART_AIM_FORWARD = 260;              // 평타 전방 탐색 거리 (기존 유지)
+        const SMART_AIM_FORWARD_SKILL = 400;        // 스킬 전방 탐색 거리 (v3.4.10 : 260 → 400 확대)
+        const SMART_AIM_NEAR = 160;                 // 전방에 없을 때 몸 주변 탐색 거리 (공통)
+
+        //  1순위: 바라보는 방향 부채꼴(내적 cos70° 이상) · forwardRange(기본 260px) 안에서 가장 가까운 살아있는 적
         //  2순위: 전방에 없으면 몸 주변 160px 안의 가장 가까운 적 (뒤로 빠지며 반격할 때)
-        function findSmartAimTarget(cx, cy, baseAngle) {
+        function findSmartAimTarget(cx, cy, baseAngle, forwardRange) {
             if (!enemies || !enemies.length) return null;
+            const fwdRange = (forwardRange > 0) ? forwardRange : SMART_AIM_FORWARD;
             const nx = Math.cos(baseAngle), ny = Math.sin(baseAngle);
             const COS70 = Math.cos(70 * Math.PI / 180);
             let best = null, bestD = Infinity;
@@ -11909,7 +11915,7 @@
                 if (en.abyssHidden) continue;   // v3.3.21 : 공허 은신 중인 본체는 조준 대상에서 제외 (분신을 보게)
                 const dx = en.x - cx, dy = en.y - cy;
                 const d = Math.hypot(dx, dy);
-                if (d < 1 || d > 260) continue;
+                if (d < 1 || d > fwdRange) continue;
                 if ((dx * nx + dy * ny) / d < COS70) continue;
                 const score = d - (en.radius || 0);
                 if (score < bestD) { bestD = score; best = en; }
@@ -11921,7 +11927,7 @@
                 if (en.abyssHidden) continue;   // v3.3.21 : 은신 중인 본체는 조준 대상에서 제외
                 const dx = en.x - cx, dy = en.y - cy;
                 const d = Math.hypot(dx, dy);
-                if (d < 1 || d > 160) continue;
+                if (d < 1 || d > SMART_AIM_NEAR) continue;
                 const score = d - (en.radius || 0);
                 if (score < bestD) { bestD = score; best = en; }
             }
@@ -11929,11 +11935,14 @@
         }
 
         // 조준 보정 — 켜져 있으면 facingX/Y를 가장 가까운 적 방향으로 맞추고 그 적을 돌려준다.
-        function applySmartAim() {
+        //   forwardRange 를 주지 않으면 평타 거리(260px) 그대로 — 스킬만 400px 를 넘긴다 (v3.4.10)
+        function applySmartAim(forwardRange) {
             if (!autoAimEnabled || !player || player.hp <= 0) return null;
-            const fx = player.facingX || 0, fy = player.facingY || 1;
+            // v3.4.10 : facingY 가 정확하 0(정면 왼쪽·오른쪽)일 때 || 1 로 새서 기준 각도가 45°로 틀어지던 문제 수정
+            const fx = Number.isFinite(player.facingX) ? player.facingX : 0;
+            const fy = Number.isFinite(player.facingY) ? player.facingY : 1;
             if (!fx && !fy) return null;
-            const target = findSmartAimTarget(player.x, player.y, Math.atan2(fy, fx));
+            const target = findSmartAimTarget(player.x, player.y, Math.atan2(fy, fx), forwardRange);
             if (!target) return null;
             const dx = target.x - player.x, dy = target.y - player.y;
             const d = Math.hypot(dx, dy) || 1;
@@ -12482,7 +12491,7 @@
                 addFloatingText(player.x, player.y - 35, '마나 부족!', '#38bdf8');
                 return;
             }
-            applySmartAim();
+            applySmartAim(SMART_AIM_FORWARD_SKILL);   // v3.4.10 : 스킬은 전방 400px 까지 조준
             player.mp -= mpCost;
             updateHUD();
             player.skillHitWindow = performance.now() + 600;
@@ -12530,6 +12539,9 @@
                 const drain = SPIN_MP_DRAIN * dt;
                 player.mp = Math.max(0, player.mp - drain);
                 sc.drainAcc += drain;
+                // v3.4.10 : 홀드 중 MP 가 깎이는데 HUD 를 안 불러 바·숫자가 멈춰 보이던 문제 —
+                //   깎이는 프레임마다 바로 맞춘다 (시작 소모 → 초당 18 지속 소모가 눈에 보이게)
+                updateHUD();
             }
             // 다단히트 — 회전하면서 주변을 계속 베고, 날아오는 직선탄도 베어 낸다
             sc.tickAcc += dt;
@@ -12892,7 +12904,7 @@
                 addFloatingText(player.x, player.y - 35, '마나 부족!', '#38bdf8');
                 return;
             }
-            const aimedTarget = applySmartAim();   // v3.3.5 : 조준 보정 (켜져 있을 때만) / v3.4.8 : 마검 강림 낙하 지점
+            const aimedTarget = applySmartAim(SMART_AIM_FORWARD_SKILL);   // v3.3.5 : 조준 보정 / v3.4.8 : 마검 강림 낙하 지점 / v3.4.10 : 스킬 전방 400px
             player.mp -= mpCost;
             updateHUD();
             // v1.9 : 이 시점부터 0.6초 내 적중은 '스킬 적중'으로 판정 (콤보 연타 지연타 포함)
