@@ -22853,7 +22853,7 @@
                 ctx.font = 'bold 10px "Noto Sans KR", sans-serif';
                 const hA = 0.45 + 0.55 * Math.abs(Math.sin(performance.now() * 0.006));
                 ctx.globalAlpha = hA;
-                const hintY = Math.floor(player.y - 60);
+                const hintY = Math.floor(player.y + 44);
                 ctx.fillStyle = '#0b111b';
                 ctx.fillText('◀ 좌우로 흔들어 탈출 ▶', px + 1, hintY + 1);
                 ctx.fillStyle = '#bae6fd';
