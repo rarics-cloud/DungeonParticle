@@ -1404,6 +1404,32 @@
             font-size: 9.5px; font-weight: 900; color: #d8b382; margin-top: 2px; white-space: nowrap;
         }
 
+        /* v3.4.9 : 메뉴 팝업 — 폰 세로·가로 어디서도 위아래가 잘리지 않게
+           ① 높이를 동적 뷰포트(dvh) 기준으로 잡아 주소창이 떠 있어도 화면 안에 들어오게 하고
+           ② 모달 여백을 줄이고 ③ 팝업 자체가 넘칠 때는 통째로 스크롤되게 한다 */
+        #menu-modal {
+            overflow-y: auto !important;
+            padding: 6px !important;
+        }
+        #menu-modal > #menu-popup {
+            max-height: 92vh;
+            max-height: 92dvh;
+            padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)) 10px;
+        }
+        @media (min-width: 640px) {
+            #menu-modal { padding: 16px !important; }
+            #menu-modal > #menu-popup { max-height: 90dvh; padding: 14px 16px; }
+        }
+        /* 낮은 가로 화면(667×375 · 800×360) : 여백을 더 줄이고 높이를 더 쓴다 */
+        @media (max-height: 520px) {
+            #menu-modal { padding: 4px !important; }
+            #menu-modal > #menu-popup {
+                max-height: 96vh;
+                max-height: 96dvh;
+                padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
+            }
+            #menu-popup > div:first-child { padding-bottom: 6px; margin-bottom: 8px; }
+        }
         @media (prefers-reduced-motion: reduce) {
             #lobby-overlay::before, #mode-select-overlay::before, #boss-difficulty-overlay::before,
             #ready-prompt-overlay::before, #menu-modal::before, #monster-modal::before,
@@ -2160,9 +2186,9 @@
         <div class="flex items-end gap-3 pointer-events-auto">
             <!-- 스킬형 전환(모바일) + Z / X 스킬 : 전환 버튼을 Z/X 바로 위에 배치 -->
             <div id="touch-skill-cluster" class="flex flex-col items-center gap-1.5">
-                <button type="button" id="touch-btn-skill-switch" aria-label="스킬형 전환" title="탭하여 스킬형 전환 (한방 → 연계 → 마검)">
+                <button type="button" id="touch-btn-skill-switch" aria-label="스킬형 전환" title="탭하여 스킬형 전환 (파괴 → 연계 → 마검)">
                     <svg id="touch-skill-switch-icon" class="skill-switch-icon dp-ico" style="width:22px;height:22px" aria-hidden="true"><use href="#dp-i-blast"/></svg>
-                    <span id="touch-skill-switch-label" class="skill-switch-label">한방</span>
+                    <span id="touch-skill-switch-label" class="skill-switch-label">파괴</span>
                 </button>
                 <div class="flex items-end gap-2.5">
                     <button id="touch-btn-z" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-cyan-600 to-blue-800 border-2 border-cyan-300 shadow-lg flex flex-col items-center justify-center relative overflow-hidden">
@@ -2206,7 +2232,7 @@
 
     <!-- 메뉴 모달 (v1.6: 메뉴 허브 → 키 설정 / 디스플레이 / 도감) -->
     <div id="menu-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeMenuModal()">
-        <div class="dp-popup w-full max-w-xl max-h-[85vh] overflow-y-auto overscroll-y-contain p-4 sm:p-5" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
+        <div id="menu-popup" class="dp-popup w-full max-w-xl overflow-y-auto overscroll-y-contain p-3 sm:p-5" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
                 <h2 id="menu-modal-title" class="text-lg sm:text-xl font-black text-cyan-400 flex items-center gap-2"><span class="dp-h-ico" id="menu-modal-title-icon"></span><span id="menu-modal-title-text">게임 메뉴</span></h2>
                 <div class="flex items-center gap-2">
@@ -2352,9 +2378,10 @@
                         해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)<br>
                         <span style="color:#facc15">★ 황금 왕관 정예</span> = 주변 적 <b>이속 +10% · 공속 +15%</b>
                     </div>
-                    <!-- v3.4.8 : 정예 도트 예시 — 황금 왕관 정예 군단장 / 호드 정예 특성 링 -->
-                    <div class="flex items-stretch gap-1.5 mt-1.5">
-                        <div class="flex items-center gap-1.5 flex-1 min-w-0 bg-slate-950/70 border border-amber-500/30 rounded px-1.5 py-1">
+                    <!-- v3.4.8 : 정예 도트 예시 — 황금 왕관 정예 군단장 / 호드 정예 특성 링
+                         v3.4.9 : 좁은 폰 화면에서 두 칸이 찌그러지지 않도록 줄바꿈 + 최소 폭 확보 -->
+                    <div class="flex flex-wrap items-stretch gap-1.5 mt-1.5">
+                        <div class="flex items-center gap-1.5 flex-1 basis-[136px] min-w-0 bg-slate-950/70 border border-amber-500/30 rounded px-1.5 py-1">
                             <svg viewBox="0 0 8 10" width="30" height="36" shape-rendering="crispEdges" aria-hidden="true" class="shrink-0">
                                 <ellipse cx="4" cy="8.7" rx="3.4" ry="0.8" fill="none" stroke="#facc15" stroke-width="0.5" opacity="0.55"/>
                                 <rect x="1" y="0" width="1" height="1" fill="#facc15"/>
@@ -2382,7 +2409,7 @@
                                 <b style="color:#facc15">황금 왕관 정예</b><br>금빛 오라 · 주변 이속·공속 버프
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 flex-1 min-w-0 bg-slate-950/70 border border-cyan-500/30 rounded px-1.5 py-1">
+                        <div class="flex items-center gap-1.5 flex-1 basis-[136px] min-w-0 bg-slate-950/70 border border-cyan-500/30 rounded px-1.5 py-1">
                             <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true" class="shrink-0">
                                 <circle cx="8" cy="8" r="7.3" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="1 1.1"/>
                                 <circle cx="8" cy="8" r="6.2" fill="none" stroke="#f97316" stroke-width="0.7" stroke-dasharray="0.8 1.5" opacity="0.7"/>
@@ -2571,8 +2598,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.8';
-        const GAME_BUILD_NUMBER = '20261215.20';
+        const GAME_BUILD_VERSION = 'v3.4.9';
+        const GAME_BUILD_NUMBER = '20261215.21';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3432,7 +3459,7 @@
                     sfxNoise(now, 0.22, 0.08, 'bandpass', 620, 2600);
                     return;
                 } else if (type === 'skill') {
-                    // v2.1.2 : Z/X 스킬 발동음 — 스킬형(한방/연계/마검)과 Z/X에 맞춰 결을 바꾼다
+                    // v2.1.2 : Z/X 스킬 발동음 — 스킬형(파괴/연계/마검)과 Z/X에 맞춰 결을 바꾼다
                     const t = performance.now();
                     if (t - lastSkillSfxAt < 80) return;
                     lastSkillSfxAt = t;
@@ -3440,7 +3467,7 @@
                     const skTree = (opts && opts.tree) || 'power';
                     const skKey = (opts && opts.key) || 'z';
                     if (skTree === 'power') {
-                        // 한방형 : 낮게 차오르는 웅~ 하고 묵직하게 내려찍는 소리
+                        // 파괴형 : 낮게 차오르는 웅~ 하고 묵직하게 내려찍는 소리
                         sfxOsc('sawtooth', 110, 320, now, 0.14, 0.10);
                         sfxOsc('square', 330, 96, now + 0.10, 0.16, 0.13);
                         sfxOsc('sine', 82, 42, now + 0.10, 0.30, 0.22);
@@ -8053,7 +8080,7 @@
 
         const SKILL_TREES = {
             power: {
-                name: '한방형',
+                name: '파괴형',
                 z: { name: '대지 분쇄', cd: 3.5, mp: 20 },
                 x: { name: '심판의 일격', cd: 5.0, mp: 30 }
             },
@@ -8080,7 +8107,7 @@
 
         const SKILL_UPGRADES = {
             power: [
-                { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '기본 공격 및 한방형 스킬 피해 +16%', lv: 0, maxLv: 5 },
+                { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '기본 공격 및 파괴형 스킬 피해 +16%', lv: 0, maxLv: 5 },
                 { id: 'p2', icon: 'dp-i-blast', name: '지진파 확장', desc: () => `대지 분쇄(Z · 소모 MP ${getSkillMpCost('power', 'z')}) 범위 +18%, 넉백 & 위력 증가`, lv: 0, maxLv: 5 },
                 { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가`, lv: 0, maxLv: 5 }
             ],
@@ -8116,10 +8143,10 @@
         let particles = [];
         let floorPixelRemains = [];
         let slashEffects = [];
-        let groundCracks = [];      // v3.4.8 : 한방형 Z 대지 분쇄 — 바닥에 방사형으로 갈라지는 픽셀 균열
+        let groundCracks = [];      // v3.4.8 : 파괴형 Z 대지 분쇄 — 바닥에 방사형으로 갈라지는 픽셀 균열
         let arcaneRunes = [];       // v3.4.8 : 마검 강림 — 보랏빛 도트 마법진
         let arcaneSwords = [];      // v3.4.8 : 마검 강림 — 하늘에서 시간차로 꽂히는 도트 마법검
-        let giantBladeTrails = [];  // v3.4.8 : 한방형 X 심판의 일격 — 초대형 초승달 대검기 잔상
+        let giantBladeTrails = [];  // v3.4.8 : 파괴형 X 심판의 일격 — 초대형 초승달 대검기 잔상
         let thrustFX = [];           // v2.7.0 : 샐러맨더킹 1타 삼지창 찌르기 직선 화염 궤적
         let dashAfterimages = [];
         let shockwaves = [];
@@ -10476,7 +10503,7 @@
             const labels = [
                 { key: 'attack', icon: 'dp-i-sword', name: '기본 공격 (장검 베기)' },
                 { key: 'dash', icon: 'dp-i-run', name: '회피' },
-                { key: 'switchTree', icon: 'dp-i-swap', name: '스킬형 전환 (한방/연계/마검)' },
+                { key: 'switchTree', icon: 'dp-i-swap', name: '스킬형 전환 (파괴/연계/마검)' },
                 { key: 'skillZ', icon: 'dp-i-blast', name: '스킬 1 (Z)' },
                 { key: 'skillX', icon: 'dp-i-int', name: '스킬 2 (X)' },
                 { key: 'consumable1', icon: 'dp-i-pack', name: '소모품 1' },
@@ -10995,7 +11022,7 @@
             const sZ = getSkillMpCost('special', 'z'), sX = getSkillMpCost('special', 'x');
             grid.innerHTML = `
                 <div class="col-span-full bg-slate-800/90 border border-cyan-500/30 rounded-xl px-3 py-2 text-[11px] text-cyan-200 flex flex-wrap gap-x-4 gap-y-1">
-                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span><b>한방형</b> Z: MP ${pZ} / X: MP ${pX} <em class="not-italic text-amber-300">(연계: 공격력 +25%)</em></span>
+                    <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span><b>파괴형</b> Z: MP ${pZ} / X: MP ${pX} <em class="not-italic text-amber-300">(연계: 공격력 +25%)</em></span>
                     <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-bolt"/></svg></span><b>연계형</b> Z: MP ${cZ} / X: MP ${cX} <em class="not-italic text-cyan-300">(연계: 공속 +30% · 이속 +20% 5초 · MP +12)</em></span>
                     <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sparkle"/></svg></span><b>마검형</b> Z: MP ${sZ} / X: MP ${sX} <em class="not-italic text-purple-300">(연계: 표식 적에 차원 일제 타격)</em></span>
                     <span class="text-slate-400">(현재 MP: ${Math.floor(player.mp)}/${player.maxMp})</span>
@@ -11028,7 +11055,7 @@
             });
 
             const themes = {
-                power: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span>한방형 육성</span>`, border: 'border-amber-500/50', bg: 'bg-amber-950/20', btn: 'bg-amber-600 hover:bg-amber-500' },
+                power: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span>파괴형 육성</span>`, border: 'border-amber-500/50', bg: 'bg-amber-950/20', btn: 'bg-amber-600 hover:bg-amber-500' },
                 combo: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-bolt"/></svg></span>연계형 육성</span>`, border: 'border-cyan-500/50', bg: 'bg-cyan-950/20', btn: 'bg-cyan-600 hover:bg-cyan-500' },
                 special: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sparkle"/></svg></span>마검형 육성</span>`, border: 'border-purple-500/50', bg: 'bg-purple-950/20', btn: 'bg-purple-600 hover:bg-purple-500' }
             };
@@ -11322,7 +11349,7 @@
 
         // 모바일 스킬형 전환 버튼 표시 (상단 HUD 버튼과 항상 같은 상태를 보여 준다)
         const TOUCH_SKILL_SWITCH_STYLE = {
-            power:   { icon: 'dp-i-blast', label: '한방', color: '#fde68a', bg: 'rgba(120, 53, 15, 0.88)', border: '#fbbf24' },
+            power:   { icon: 'dp-i-blast', label: '파괴', color: '#fde68a', bg: 'rgba(120, 53, 15, 0.88)', border: '#fbbf24' },
             combo:   { icon: 'dp-i-bolt', label: '연계', color: '#bae6fd', bg: 'rgba(12, 74, 110, 0.88)', border: '#38bdf8' },
             special: { icon: 'dp-i-sparkle', label: '마검', color: '#e9d5ff', bg: 'rgba(76, 29, 149, 0.88)', border: '#c084fc' }
         };
@@ -11348,7 +11375,7 @@
         const TUT_STEP_INFO = {
             1: { label: '1/8', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
             2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요. 마검형은 Z(마검 각인) → X(마검 강림) 연계로 차원 일제 타격!' },
-            3: { label: '3/8', tip: '3. 한방 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
+            3: { label: '3/8', tip: '3. 파괴 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
             4: { label: '4/8', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
             5: { label: '5/8', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
             6: { label: '6/8', tip: '6. 레벨업! 스텟 창(S)과 스킬 창(K)을 열어 포인트를 하나씩 투자해 보세요.' },
@@ -11540,7 +11567,7 @@
                 clearAllEnemies(true);
                 spawnEnemy('slime', player.x + 170, player.y);
                 selectSkillTree('power', true);
-                addFloatingText(player.x, player.y - 54, '한방 스킬형: Z → X 연계!', '#fbbf24');
+                addFloatingText(player.x, player.y - 54, '파괴 스킬형: Z → X 연계!', '#fbbf24');
             } else if (tutStep === 4) {
                 clearAllEnemies(true);
                 const en = spawnEnemy('orc', player.x + 220, player.y);
@@ -12422,6 +12449,7 @@
         const ARCANE_MARK_TIME = 5.0;       // 마검 표식 지속
         const ARCANE_PROC_CD = 0.65;        // v3.4.8 : 표식 폭발 내부 쿨 0.3 → 0.65초 (과도한 폭딜 억제)
         let arcaneCastSeq = 0;              // v3.4.8 : 마검 각인 시전(castId) 추적 — 같은 시전에서 적 1기당 1회만 피격
+        let arcaneXSeq = 0;                 // v3.4.9 : 마검 강림(X) 시전 추적 — 이번 마법진에서 실제로 검에 맞은 적에게만 차원 일제 타격
         let touchSkillXHeld = false;        // 모바일 X 버튼을 누르고 있는가
         let gpSkillXHeld = false;           // 패드 X 스킬 버튼을 누르고 있는가
 
@@ -12657,6 +12685,10 @@
             spawnParticles(ix2, iy2, '#a855f7', 14, 180, { groundY: iy2 + 14, bounces: 1 });
             spawnParticles(ix2, iy2, '#e9d5ff', 8, 135);
             emitSpark(ix2, iy2 - 10, (Math.random() - 0.5) * 60, -80, '#f5d0fe', 0.3, 4);
+            // v3.4.9 : 표식이 터질 때 적 머리 위로 미니 보라 번개도 '촤자작' 떨어진다 (평타·X 공통 · 내부 쿨 0.65초가 빈도를 제한)
+            lightningBolts.push({ x: ix2, y: iy2 - 8, life: 0.28, maxLife: 0.28, seed: Math.random() * 100,
+                mini: true, scale: 0.55, height: 210 });
+            shockwaves.push({ x: ix2, y: iy2 + 6, r: 6, maxR: 42, color: '#c084fc', life: 0.18, maxLife: 0.18 });
             damageEnemy(en, dmg, 60, ix2, iy2 - 6, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0 });
         }
 
@@ -12678,7 +12710,7 @@
         }
 
         // ==========================================
-        // v3.4.8 : 한방형 연출 · 마검 강림 이펙트
+        // v3.4.8 : 파괴형 연출 · 마검 강림 이펙트
         // ==========================================
         // 대지 분쇄 — 중심에서 방사형으로 갈라지는 바닥 픽셀 균열
         function spawnGroundCracks(x, y, radius, count) {
@@ -12771,6 +12803,8 @@
                 if (en.hp <= 0) return;
                 if (en.abyssHidden || en.burrowed) return;
                 if (Math.hypot(en.x - x, en.y - y) <= radius + en.radius) {
+                    // v3.4.9 : 이번 시전에서 실제로 마법검에 맞은 적 표시 — Z→X 차원 일제 타격 대상 판정에 쓴다
+                    if (sw.hitTag) en.arcaneXHitTag = sw.hitTag;
                     damageEnemy(en, sw.damage, 150, x, y, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0.7 });
                     hitAny = true;
                 }
@@ -12865,11 +12899,12 @@
             const s3Lv = SKILL_UPGRADES.special[2].lv;
             const strMult = 1 + player.stats.str * 0.05;
             const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
+            let arcaneXLandAt = 0;   // v3.4.9 : 이번 X 마검 강림의 마지막 마법검 착지 시각
 
             const commonDmgMult = getCommonDamageMult();
             if (currentTree === 'power') {
                 if (key === 'z') {
-                    playSound('skill', { tree: 'power', key: 'z' }); // v2.1.2 : 한방형 Z 전용 발동음
+                    playSound('skill', { tree: 'power', key: 'z' }); // v2.1.2 : 파괴형 Z 전용 발동음
                     screenShake = 18;
                     triggerVibration([40, 30, 60, 25, 95]);
                     const range = 150 * (1 + p2Lv * 0.18);
@@ -12887,7 +12922,7 @@
                     hitEnemiesInArc(player.x, player.y, range + 5, 0, Math.PI * 2, dmg, 340 + p2Lv * 35);
                     // 스킬명 비표시
                 } else {
-                    playSound('skill', { tree: 'power', key: 'x' }); // v2.1.2 : 한방형 X 전용 발동음
+                    playSound('skill', { tree: 'power', key: 'x' }); // v2.1.2 : 파괴형 X 전용 발동음
                     screenShake = 14;
                     triggerVibration([35, 30, 75]);
                     const dmg = Math.round(65 * (1 + p1Lv * 0.16 + p3Lv * 0.18) * commonDmgMult * strMult * comboBuffMult);
@@ -12943,6 +12978,9 @@
                     const swordDmg = Math.round((26 + s3Lv * 6 + s1Lv * 4) * commonDmgMult * strMult * comboBuffMult);
                     const healPer = 3 + s3Lv * 2;
                     const swordCount = 5 + (s3Lv >= 2 ? 1 : 0);   // 5~6자루
+                    // v3.4.9 : 이번 시전 태그 — 검에 실제로 맞은 적만 표시해 두고, 전부 착지한 뒤 그 적에게만 차원 일제 타격
+                    const arcaneXTag = ++arcaneXSeq;
+                    arcaneXLandAt = 0;
                     let tx = player.x + Math.cos(angle) * 150;
                     let ty = player.y + Math.sin(angle) * 150;
                     if (aimedTarget && aimedTarget.hp > 0) { tx = aimedTarget.x; ty = aimedTarget.y; }
@@ -12953,13 +12991,16 @@
                     for (let i = 0; i < swordCount; i++) {
                         const a2 = (i / swordCount) * Math.PI * 2 + 0.4;
                         const d2 = i === 0 ? 0 : (0.32 + 0.52 * ((i % 3) / 2)) * runeR;
+                        const swDelay = i * 0.07 + Math.random() * 0.012;   // 0.06~0.08초 시간차
+                        arcaneXLandAt = Math.max(arcaneXLandAt, swDelay + 0.20);
                         arcaneSwords.push({
                             x: Math.max(28, Math.min(WORLD_WIDTH - 28, tx + Math.cos(a2) * d2)),
                             y: Math.max(28, Math.min(WORLD_HEIGHT - 28, ty + Math.sin(a2) * d2 * 0.62)),
-                            delay: i * 0.07 + Math.random() * 0.012,   // 0.06~0.08초 시간차
+                            delay: swDelay,
                             t: 0, fallDur: 0.20,
                             damage: swordDmg, heal: healPer,
                             radius: 60 + s3Lv * 4, landed: false, deadT: 0,
+                            hitTag: arcaneXTag,
                             seed: Math.floor(Math.random() * 900)
                         });
                     }
@@ -12974,17 +13015,15 @@
                     shockwaves.push({ x: player.x, y: player.y, r: 12, maxR: 120, color: '#f59e0b', life: 0.25, maxLife: 0.25 });
                     addFloatingText(player.x, player.y - 62, '⚔️ 연계 효과: 공격력 +25% (4.5s)!', '#fbbf24');
                 } else if (currentTree === 'special') {
-                    // v3.4.7 : 차원 일제 타격 — 표식이 묻은 적(없으면 가까운 적) 머리 위로 보라 번개가 연쇄 낙하
+                    // v3.4.9 : 차원 일제 타격 — 이번 X '마검 강림' 마법진 안에서 실제로 마법검에 맞은 표식 적에게만 번개가 떨어진다
+                    //   (전에는 시전자 520px 안의 표식 적 전부에게 떨어져, X에 맞지도 않은 적에게 벼락이 내리쳤다)
                     const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult);
-                    let targets = enemies.filter(en => en.hp > 0 && (en.arcaneMarkTimer || 0) > 0
-                        && Math.hypot(en.x - player.x, en.y - player.y) <= 520);
-                    if (!targets.length) {
-                        targets = enemies.filter(en => en.hp > 0 && Math.hypot(en.x - player.x, en.y - player.y) <= 320)
-                            .sort((a2, b2) => Math.hypot(a2.x - player.x, a2.y - player.y) - Math.hypot(b2.x - player.x, b2.y - player.y))
-                            .slice(0, 3);
-                    }
-                    targets = targets.slice(0, 8);
-                    if (targets.length) {
+                    const xTag = arcaneXSeq;
+                    const landDelayMs = Math.round((arcaneXLandAt + 0.06) * 1000);
+                    setTimeout(() => {
+                        const targets = enemies.filter(en => en.hp > 0 && !en.abyssHidden && !en.burrowed
+                            && en.arcaneXHitTag === xTag && (en.arcaneMarkTimer || 0) > 0).slice(0, 8);
+                        if (!targets.length) return;   // 마법진 안에서 아무도 맞지 않았으면 번개도 떨어지지 않는다
                         targets.forEach((en, i) => {
                             setTimeout(() => {
                                 if (!en || en.hp <= 0) return;
@@ -12992,10 +13031,7 @@
                             }, i * 70);
                         });
                         addFloatingText(player.x, player.y - 64, '🌩️ 차원 일제 타격!!', '#d8b4fe');
-                    } else {
-                        // 주변에 아무도 없으면 시전자 앞쪽 지점에 번개만 떨어진다
-                        arcaneLightningStrike(player.x + Math.cos(angle) * 76, player.y + Math.sin(angle) * 76, chainDmg, false);
-                    }
+                    }, landDelayMs);
                 }
             }
         }
@@ -23970,7 +24006,7 @@
             }
             for (let i = shockwaves.length - 1; i >= 0; i--) {
                 const s = shockwaves[i];
-                // v3.4.8 : delay 를 주면 그 시간만큼 기다렸다가 퍼진다 (한방형 Z 2중 충격파)
+                // v3.4.8 : delay 를 주면 그 시간만큼 기다렸다가 퍼진다 (파괴형 Z 2중 충격파)
                 if (s.delay > 0) { s.delay -= dt; continue; }
                 s.life -= dt;
                 // v3.3.16 : r0 을 주면 그 반경에서 시작해 maxR 까지 퍼진다 (데스나이트 2단 고리용)
@@ -24982,16 +25018,18 @@
                 const k = Math.max(0, Math.min(1, lb.life / lb.maxLife));
                 const seed = lb.seed || 1;
                 const bx = lb.x, by = lb.y;
-                const topY = by - 300;
+                // v3.4.9 : scale·height 를 주면 그만큼 작고 짧은 '미니 번개'가 된다 (마검 표식 폭발용)
+                const scl = lb.scale || 1;
+                const topY = by - (lb.height || 300);
                 const dHash = (n) => { const s2 = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s2 - Math.floor(s2); };
                 ctx.save();
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
                 // (1) 줄기 3겹 — 넓은 보라 광휘 → 시안 → 흰 코어 (살짝 서로 어긋난 갈래)
                 const stems = [
-                    { w: 17, col: 'rgba(168, 85, 247, 0.30)' },
-                    { w: 9, col: 'rgba(103, 232, 249, 0.55)' },
-                    { w: 3, col: 'rgba(255, 255, 255, 0.95)' }
+                    { w: 17 * scl, col: 'rgba(168, 85, 247, 0.30)' },
+                    { w: 9 * scl, col: lb.mini ? 'rgba(192, 132, 252, 0.62)' : 'rgba(103, 232, 249, 0.55)' },
+                    { w: 3 * scl, col: 'rgba(255, 255, 255, 0.95)' }
                 ];
                 for (let si = 0; si < stems.length; si++) {
                     const st = stems[si];
@@ -25004,8 +25042,8 @@
                         const pts = 9;
                         for (let i = 0; i <= pts; i++) {
                             const t = i / pts;
-                            const jag = (dHash(i * 5.1 + seed + b * 3.3) - 0.5) * (26 + Math.abs(b) * 14);
-                            const xx = bx + jag * (1 - t * 0.35) + b * 7 * (1 - t) + Math.sin(t * 9 + seed) * 4;
+                            const jag = (dHash(i * 5.1 + seed + b * 3.3) - 0.5) * (26 + Math.abs(b) * 14) * scl;
+                            const xx = bx + jag * (1 - t * 0.35) + b * 7 * scl * (1 - t) + Math.sin(t * 9 + seed) * 4 * scl;
                             const yy = topY + (by - topY) * t;
                             if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
                         }
@@ -25017,23 +25055,23 @@
                     if (br > 0 && dHash(br * 4.4 + seed) < 0.25) continue;
                     const t0 = 0.32 + dHash(br * 8.1 + seed) * 0.4;
                     const dirS = br === 0 ? 1 : (br === 1 ? -1 : (dHash(seed + 3) < 0.5 ? 1 : -1));
-                    const sx0 = bx + (dHash(t0 * 9 + seed) - 0.5) * 18;
+                    const sx0 = bx + (dHash(t0 * 9 + seed) - 0.5) * 18 * scl;
                     const sy0 = topY + (by - topY) * t0;
-                    const len = 44 + dHash(br * 2.7 + seed) * 46;
-                    ctx.strokeStyle = br === 0 ? 'rgba(192, 132, 252, 0.75)' : 'rgba(103, 232, 249, 0.7)';
-                    ctx.lineWidth = 7;
+                    const len = (44 + dHash(br * 2.7 + seed) * 46) * scl;
+                    ctx.strokeStyle = br === 0 ? 'rgba(192, 132, 252, 0.75)' : (lb.mini ? 'rgba(168, 85, 247, 0.7)' : 'rgba(103, 232, 249, 0.7)');
+                    ctx.lineWidth = 7 * scl;
                     ctx.globalAlpha = k * 0.8;
                     ctx.beginPath();
                     ctx.moveTo(sx0, sy0);
                     let cx2 = sx0, cy2 = sy0;
                     for (let i = 1; i <= 4; i++) {
-                        cx2 += dirS * len * 0.3 + (dHash(i * 2.3 + seed + br) - 0.5) * 16;
+                        cx2 += dirS * len * 0.3 + (dHash(i * 2.3 + seed + br) - 0.5) * 16 * scl;
                         cy2 += len * 0.27;
                         ctx.lineTo(cx2, cy2);
                     }
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-                    ctx.lineWidth = 2.5;
+                    ctx.lineWidth = Math.max(1, 2.5 * scl);
                     ctx.stroke();
                 }
                 // (3) 착탄 지점 — 흰 섬광 + 보라·시안·흰 픽셀 스파크가 사방으로 팡팡
@@ -25041,15 +25079,16 @@
                 ctx.globalAlpha = k * 0.9;
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
                 ctx.beginPath();
-                ctx.arc(bx, by, 10 + burst * 14, 0, Math.PI * 2);
+                ctx.arc(bx, by, (10 + burst * 14) * scl, 0, Math.PI * 2);
                 ctx.fill();
-                for (let i = 0; i < 20; i++) {
+                const sparkN = lb.mini ? 14 : 20;
+                for (let i = 0; i < sparkN; i++) {
                     const a = dHash(i * 3.1 + seed) * Math.PI * 2;
                     const n = dHash(i * 7.9 + seed * 2.2);
-                    const d = 8 + n * (46 + burst * 78);
-                    const size = n > 0.78 ? 6 : (n > 0.45 ? 4 : 3);
+                    const d = (8 + n * (46 + burst * 78)) * scl;
+                    const size = Math.max(2, Math.round((n > 0.78 ? 6 : (n > 0.45 ? 4 : 3)) * scl));
                     ctx.globalAlpha = Math.max(0, (0.55 + n * 0.45) * k);
-                    ctx.fillStyle = n < 0.38 ? '#ffffff' : (n < 0.72 ? '#c084fc' : '#67e8f9');
+                    ctx.fillStyle = n < 0.38 ? '#ffffff' : (n < 0.72 ? '#c084fc' : (lb.mini ? '#a855f7' : '#67e8f9'));
                     ctx.fillRect(Math.floor(bx + Math.cos(a) * d - size / 2), Math.floor(by + Math.sin(a) * d * 0.62 - size / 2), size, size);
                 }
                 ctx.restore();
