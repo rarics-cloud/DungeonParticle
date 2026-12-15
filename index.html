@@ -2598,8 +2598,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.12';
-        const GAME_BUILD_NUMBER = '20261216.3';
+        const GAME_BUILD_VERSION = 'v3.4.13';
+        const GAME_BUILD_NUMBER = '20261216.4';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3106,6 +3106,8 @@
         let lastParrySfxAt = -1e9, lastJustDodgeSfxAt = -1e9, lastComboSfxAt = -1e9, lastCritSfxAt = -1e9, lastSkillSfxAt = -1e9, lastLevelUpSfxAt = -1e9;
         let lastIceBreakSfxAt = -1e9;   // v3.3.15 : 얼음 파쇄 '쨍그랑' 중복 발음 방지
         let lastPajitSfxAt = -1e9;      // v3.3.19 : 분신 파괴 '파짓!' 중복 발음 방지
+        let lastArcaneStrikeSfxAt = -1e9;   // v3.4.13 : 마검 '차원 일제 타격' 낙뢰음 중복 발음 방지
+        let lastArcaneSparkSfxAt = -1e9;    // v3.4.13 : 마검 표식 폭발 미니 스파크음 중복 발음 방지
         let sfxNoiseBuf = null;
 
         // 짧은 노이즈(찰칵·쓩·쾅)용 공용 버퍼 — 매번 만들지 않고 한 번만 만들어 재사용
@@ -3486,6 +3488,33 @@
                         sfxNoise(now, 0.30, 0.07, 'bandpass', 900, 4200);
                         if (skKey === 'x') sfxOsc('square', 240, 60, now + 0.30, 0.14, 0.10); // 순간 이동 착지 펑
                     }
+                    return;
+                } else if (type === 'arcaneStrike') {
+                    // v3.4.13 : 마검 '차원 일제 타격' — 고주파 전기 파열(찌지직) + 묵직한 천둥 저음(쿠웅)이 겹치는 시원한 낙뢰음
+                    //   연쇄로 여러 발이 70ms 간격으로 내리치므로 index 가 뒤로 갈수록 볼륨을 낮춰 귀가 찢어지지 않게 한다.
+                    const t = performance.now();
+                    if (t - lastArcaneStrikeSfxAt < 40) return;
+                    lastArcaneStrikeSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    const st = Math.max(0, Math.min(7, (opts && opts.index) || 0));
+                    const vol = Math.max(0.45, 1 - st * 0.09);
+                    sfxNoise(now, 0.05, 0.20 * vol, 'highpass', 5200, 9000);          // 찌지직! 갈라지는 파열 어택
+                    sfxNoise(now + 0.015, 0.15, 0.10 * vol, 'bandpass', 2600, 700);   // 지이- 하고 훑는 전기 몸통
+                    sfxOsc('square', 2400, 380, now, 0.08, 0.09 * vol);               // 짜릿, 내려꽂히는 크랙
+                    sfxOsc('sawtooth', 340, 92, now + 0.012, 0.17, 0.10 * vol);       // 우르릉 몸통
+                    sfxOsc('sine', 92, 38, now + 0.02, 0.40, 0.24 * vol);             // 쿠웅- 묵직한 천둥 저음
+                    sfxOsc('sine', 3100, 1900, now + 0.09, 0.16, 0.04 * vol);         // 끝에 남는 쨍한 잔향
+                    return;
+                } else if (type === 'arcaneSpark') {
+                    // v3.4.13 : 마검 표식 폭발 — 낙뢰보다 가볍지만 '짜릿!' 꽂히는 미니 전기 스파크
+                    const t = performance.now();
+                    if (t - lastArcaneSparkSfxAt < 55) return;
+                    lastArcaneSparkSfxAt = t;
+                    osc.disconnect(); gain.disconnect();
+                    sfxNoise(now, 0.035, 0.13, 'highpass', 5800, 8600);        // 짜- 파열
+                    sfxOsc('square', 1850, 620, now, 0.055, 0.07);             // 릿, 짧게 끊기는 크랙
+                    sfxOsc('sine', 3300, 2500, now + 0.015, 0.09, 0.05);       // 쨍한 잔스파크
+                    sfxOsc('triangle', 700, 300, now + 0.01, 0.10, 0.05);      // 작게 깔리는 몸통
                     return;
                 } else if (type === 'pcspeaker_death') {
                     osc.disconnect();
@@ -8000,16 +8029,20 @@
         let tutLegionAI = false;
 
         // ===== v3.4.12 : 공통 패시브 제거 — 그 1레벨 효과를 캐릭터 기본 능력으로 옮겼다 =====
-        //   최대 HP 100→112(+12) · 지구력 회복 22.0→23.2/s(+1.2) · 최대 MP 60→70(+10) · 마나 회복 2.0→2.8/s(+0.8)
+        //   최대 HP 100→112(+12) · 지구력 회복 22.0→23.2/s(+1.2) · 최대 MP 60→70(+10)
         //   모든 피해 +3% · 치명타 확률 +1% 는 getCommonDamageMult()/critChance 기본값에 들어간다.
         const BASE_MAX_HP = 112;
-        const BASE_MAX_MP = 70;
+        // v3.4.13 : MP 리밸런싱 — 최대 MP 70→80 (Lv.1에서 파괴형·연계형·마검형 모두 Z+X 연계가 한 번에 들어간다)
+        const BASE_MAX_MP = 80;
         const BASE_STAMINA = 100;
         const BASE_STAMINA_REGEN = 22.0 + 1.2;   // 23.2/s
         const COMMON_DAMAGE_BONUS = 0.03;        // 예전 '용병의 숙련' 1레벨
         const COMMON_CRIT_BONUS = 0.01;          // 예전 '용병의 숙련' 1레벨
-        // v3.4.12 : 기본 마나 회복 2.8/s 고정 — 레벨업으로 오르지 않고 INT(지력)로만 더 올린다
-        const MP_REGEN_BASE = 2.8;
+        // v3.4.12 : 기본 마나 회복 고정 — 레벨업으로 오르지 않고 INT(지력)로만 더 올린다
+        // v3.4.13 : 기본 회복 2.8→2.0/s · INT(지력) 1스텟당 회복 1.2→0.4/s (INT 10 투자 = +4.0/s, 총 6.0/s)
+        //   마나회복을 계산하는 모든 곳(스텟 투자·스텟 초기화·모험 영웅 복원·스텟 창 표시)은 반드시 이 두 상수만 쓴다.
+        const MP_REGEN_BASE = 2.0;
+        const INT_MP_REGEN = 0.4;
 
         const player = {
             x: WORLD_WIDTH / 2,
@@ -10663,7 +10696,7 @@
             const defs = [
                 { key: 'str', icon: 'dp-i-str', name: '힘 (STR)', desc: `공격력 +5% (현재 +${player.stats.str * 5}%)`, color: 'text-rose-400' },
                 { key: 'vit', icon: 'dp-i-vit', name: '체력 (VIT)', desc: `최대 체력 +15 (현재 ${player.maxHp})`, color: 'text-red-400' },
-                { key: 'int', icon: 'dp-i-int', name: '지력 (INT)', desc: `최대 마나 +12, 마나회복 +1.2/s (현재 ${player.maxMp} / ${player.mpRegen.toFixed(1)}/s)`, color: 'text-cyan-400' },
+                { key: 'int', icon: 'dp-i-int', name: '지력 (INT)', desc: `최대 마나 +12, 마나회복 +${INT_MP_REGEN}/s (현재 ${player.maxMp} / ${player.mpRegen.toFixed(1)}/s)`, color: 'text-cyan-400' },
                 { key: 'luk', icon: 'dp-i-luk', name: '운 (LUK)', desc: `크리티컬 +1.5%, 회피율 +1% (크리 ${Math.min(60, 5 + player.stats.luk * 1.5).toFixed(1)}% / 회피 ${Math.min(50, player.stats.luk)}%)`, color: 'text-amber-400' }
             ];
             list.innerHTML = '';
@@ -10717,7 +10750,8 @@
             } else if (key === 'int') {
                 player.maxMp += 12 * amount;
                 player.mp = Math.min(player.maxMp, player.mp + 12 * amount);
-                player.mpRegen += 1.2 * amount;
+                // v3.4.13 : INT 1스텟당 마나회복 +0.4/s (소수 오차가 쌓이지 않게 둘째 자리에서 반올림)
+                player.mpRegen = Math.round((player.mpRegen + INT_MP_REGEN * amount) * 100) / 100;
             }
         }
 
@@ -10805,11 +10839,12 @@
             const vit = st.vit || 0, int = st.int || 0;
             const spent = (st.str || 0) + vit + int + (st.luk || 0);
             if (spent <= 0) return 0;
-            // VIT 은 최대 HP +15 · INT 는 최대 MP +12 · 마나회복 +1.2 를 직접 올렸으므로 같이 깎는다
+            // VIT 은 최대 HP +15 · INT 는 최대 MP +12 · 마나회복 +0.4 를 직접 올렸으므로 같이 깎는다
             player.uncappedMaxHp = Math.max(1, Math.round((player.uncappedMaxHp || player.maxHp || 100) - vit * 15));
             player.maxMp = Math.max(0, Math.round((player.maxMp || 0) - int * 12));
-            player.mpRegen = Math.max(0, Math.round(((player.mpRegen || 0) - int * 1.2) * 10) / 10);
             player.stats = { str: 0, vit: 0, int: 0, luk: 0 };
+            // v3.4.13 : INT 를 0 으로 되돌렸으니 마나회복도 기본값(2.0/s)으로 확실히 되돌린다 — 뺄셈 누적으로 음수/불일치가 남지 않게
+            player.mpRegen = MP_REGEN_BASE;
             player.statPoints += spent;
             recalcMaxHpByEquip();
             player.hp = Math.min(player.hp, player.maxHp);
@@ -10822,7 +10857,7 @@
         }
 
         // 스킬 초기화 : 3개 유형 스킬트리를 lv 0 으로, 투자분 전액을 sp 로
-        //   v3.4.12 : 공통 패시브 제거 — 기본 능력(112 HP · 70 MP · 2.8/s)은 초기화해도 그대로 남는다
+        //   v3.4.12 : 공통 패시브 제거 — 기본 능력(112 HP · 80 MP · 2.0/s)은 초기화해도 그대로 남는다
         function resetSkillInvestments() {
             let spent = 0;
             Object.keys(SKILL_UPGRADES).forEach(t => (SKILL_UPGRADES[t] || []).forEach(n => {
@@ -12659,6 +12694,8 @@
             // v3.4.9 : 표식이 터질 때 적 머리 위로 미니 보라 번개도 '촤자작' 떨어진다 (평타·X 공통 · 내부 쿨 0.65초가 빈도를 제한)
             lightningBolts.push({ x: ix2, y: iy2 - 8, life: 0.28, maxLife: 0.28, seed: Math.random() * 100,
                 mini: true, scale: 0.55, height: 210 });
+            // v3.4.13 : 미니 보라 번개에 '짜릿!' 꽂히는 미니 전기 스파크음
+            playSound('arcaneSpark');
             shockwaves.push({ x: ix2, y: iy2 + 6, r: 6, maxR: 42, color: '#c084fc', life: 0.18, maxLife: 0.18 });
             damageEnemy(en, dmg, 60, ix2, iy2 - 6, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0 });
         }
@@ -12671,20 +12708,21 @@
             targets.forEach((en, i) => {
                 setTimeout(() => {
                     if (!en || en.hp <= 0) return;
-                    arcaneLightningStrike(en.x, en.y - 6, chainDmg, false);
+                    arcaneLightningStrike(en.x, en.y - 6, chainDmg, false, i);
                 }, i * 70);
             });
             addFloatingText(player.x, player.y - 64, '🌩️ 차원 일제 타격!!', '#d8b4fe');
         }
 
         // 차원 일제 타격 — 표식(또는 주변) 적 머리 위로 보라 번개가 촤자작 연쇄 낙하
-        function arcaneLightningStrike(x, y, dmg, big) {
+        function arcaneLightningStrike(x, y, dmg, big, strikeIdx) {
             lightningBolts.push({ x, y, life: 0.34, maxLife: 0.34, seed: Math.random() * 100 });
             shockwaves.push({ x, y, r: 8, maxR: big ? 124 : 96, color: '#a855f7', life: 0.3, maxLife: 0.3 });
             spawnParticles(x, y, '#c084fc', 22, 250, { groundY: y + 10, bounces: 2 });
             spawnParticles(x, y, '#ffffff', 12, 220, { groundY: y + 10, bounces: 2 });
             spawnParticles(x, y, '#7e22ce', 10, 180);
-            playSound('lightning');
+            // v3.4.13 : 시원하게 쨍한 낙뢰음 (연쇄 순번에 따라 볼륨이 조금씩 줄어든다)
+            playSound('arcaneStrike', { index: strikeIdx || 0 });
             screenShake = Math.max(screenShake, 7);
             enemies.forEach(en => {
                 if (en.hp <= 0) return;
@@ -12976,7 +13014,10 @@
                     const swordCount = 5 + (s3Lv >= 2 ? 1 : 0);   // 5~6자루
                     // v3.4.9 : 이번 시전 태그 — 검에 실제로 맞은 적만 표시해 두고, 전부 착지한 뒤 그 적에게만 차원 일제 타격
                     const arcaneXTag = ++arcaneXSeq;
-                    arcaneXPending = { tag: arcaneXTag, remaining: swordCount, chainDmg: 0 };
+                    // v3.4.13 : 차원 일제 타격 위력을 X 시전 때 항상 미리 세팅한다.
+                    //   (전에는 Z→X 연계 창 1.8초 안에만 chainDmg가 붙어서, Z 5초 표식이 남아 있어도 1.8초만 지나면 번개가 안 떨어졌다)
+                    const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult);
+                    arcaneXPending = { tag: arcaneXTag, remaining: swordCount, chainDmg: chainDmg };
                     let tx = player.x + Math.cos(angle) * 150;
                     let ty = player.y + Math.sin(angle) * 150;
                     if (aimedTarget && aimedTarget.hp > 0) { tx = aimedTarget.x; ty = aimedTarget.y; }
@@ -13010,10 +13051,9 @@
                     shockwaves.push({ x: player.x, y: player.y, r: 12, maxR: 120, color: '#f59e0b', life: 0.25, maxLife: 0.25 });
                     addFloatingText(player.x, player.y - 62, '⚔️ 연계 효과: 공격력 +25% (4.5s)!', '#fbbf24');
                 } else if (currentTree === 'special') {
-                    // v3.4.9 : 차원 일제 타격 — 마법검이 전부 착지하는 프레임에, 이번 마법진 안에서 실제로 검에 맞은 표식 적에게만
-                    //   (전에는 시전자 520px 안의 표식 적 전부에게 떨어져, X에 맞지도 않은 적에게 벼락이 내리쳤다)
-                    const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult);
-                    if (arcaneXPending && arcaneXPending.tag === arcaneXSeq) arcaneXPending.chainDmg = chainDmg;
+                    // v3.4.13 : 차원 일제 타격은 Z→X 연계 창(1.8초)에 묶지 않는다 — X 시전 때 arcaneXPending.chainDmg 를 항상 세팅했고,
+                    //   마법검이 전부 착지하는 프레임에 '이번 X에 실제로 맞았고 표식(5초)이 남은 적'에게만 떨어진다.
+                    //   (평타 arcaneProcCd 0.65초가 돌고 있어도 무관 — 표식이 없으면 여전히 0발)
                 }
             }
         }
@@ -28240,11 +28280,11 @@
             if (h.skills) Object.keys(SKILL_UPGRADES).forEach(t => SKILL_UPGRADES[t].forEach((n, i) => { n.lv = (h.skills[t] && h.skills[t][i]) || 0; }));
             // v3.4.12 : 예전 세이브의 공통 패시브(cp1~cp3) 투자분을 SP로 환급하고 기록을 지운다
             advMigrateLegacyPassives(h);
-            // v3.4.12 : 파생 능력 정규화 — 기본값(112 HP · 70 MP · 마나 2.8/s · 지구력 23.2/s) + 스텟만 반영
+            // v3.4.12 : 파생 능력 정규화 — 기본값(112 HP · 80 MP · 마나 2.0/s · 지구력 23.2/s) + 스텟만 반영
             //   (예전 세이브의 cp 보너스·레벨당 마나회복이 남아 중복되거나 마이너스가 되지 않게 한다)
             player.uncappedMaxHp = BASE_MAX_HP + (player.stats.vit || 0) * 15;
             player.maxMp = BASE_MAX_MP + (player.stats.int || 0) * 12;
-            player.mpRegen = MP_REGEN_BASE + (player.stats.int || 0) * 1.2;
+            player.mpRegen = Math.round((MP_REGEN_BASE + (player.stats.int || 0) * INT_MP_REGEN) * 100) / 100;
             player.staminaRegen = BASE_STAMINA_REGEN;
             (h.inv || []).forEach(key => { if (EQUIP_DEF_MAP[key] && !inventoryItems.some(it => it.key === key)) addEquipToInventory(key); });
             if (h.equipped) {
