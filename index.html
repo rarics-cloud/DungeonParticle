@@ -1391,6 +1391,18 @@
         }
         #adv-shop-modal .adv-shop-buy:disabled { background: #2b3444; border-color: #3f4c5f; color: #6b7a8f; cursor: default; }
         #adv-shop-modal .adv-shop-buy.poor { background: #7f1d1d; border-color: #ef4444; }
+        /* v3.4.4 : 지역 보스 보상 장비 — 클리어 전 잠금 표시 */
+        #adv-shop-modal .adv-shop-row.locked { border-color: #4a3a24; background: #120f0a; }
+        #adv-shop-modal .adv-shop-row.locked .adv-shop-name { color: #b9c2cf; }
+        #adv-shop-modal .adv-shop-row.locked .adv-shop-eff { color: #9a8f7a; }
+        #adv-shop-modal .adv-shop-row.locked .adv-shop-price { color: #a98b52; }
+        #adv-shop-modal .adv-shop-tag {
+            display: inline-block; margin-left: 3px; padding: 0 3px; font-size: 8.5px; font-weight: 900;
+            color: #fcd34d; border: 1px solid #78350f; background: #1c1207; vertical-align: 1px;
+        }
+        #adv-shop-modal .adv-shop-lock {
+            font-size: 9.5px; font-weight: 900; color: #d8b382; margin-top: 2px; white-space: nowrap;
+        }
 
         @media (prefers-reduced-motion: reduce) {
             #lobby-overlay::before, #mode-select-overlay::before, #boss-difficulty-overlay::before,
@@ -2496,8 +2508,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.3';
-        const GAME_BUILD_NUMBER = '20261215.15';
+        const GAME_BUILD_VERSION = 'v3.4.4';
+        const GAME_BUILD_NUMBER = '20261215.16';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -7591,6 +7603,14 @@
         let finalGameOverActive = false;
         let isPaused = true;
         let hitStop = 0;
+        // v3.4.4 : 보스 킬 컷 — 막타 순간 0.40초 0.25배속 슬로우 모션 + 잠깐의 붉은/백열 섬광
+        const KILL_SLOWMO_DUR = 0.40;
+        const KILL_SLOWMO_SCALE = 0.25;
+        const KILL_FLASH_MS = 110;
+        let killSlowmoT = 0;        // 남은 슬로우 모션 실시간(초) — gameLoop 가 dt 를 늦춘다
+        let killFlashAt = 0;        // 섬광 시작 시각(performance.now) · 0이면 없음
+        let lastRealDt = 1 / 60;    // 연출 타이머(클리어 배너 지연 등)용 실제 dt — 슬로우 모션 영향 없이 흐른다
+        let bloodDecals = [];       // v3.4.4 : 바닥 핏자국(픽셀 스플래터) — 1.4~2.0초 여운
         let screenShake = 0;
         let hurtFlash = 0;
         let killCount = 0;
@@ -7644,17 +7664,18 @@
             { key: 'basic_sword', name: '장검', type: 'weapon', icon: 'dp-i-sword', base: true, effect: '기본 검기 · 표준 사거리', desc: '용병의 기본 장검. 시안빛 검기를 부채꼴로 휘두른다.' },
             { key: 'leather_armor', name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', base: true, effect: '기본 방어구 · 추가 효과 없음', desc: '가볍게 몸을 감싸는 기본 가죽 갑옷.' },
             // 무기 5종
-            { key: 'wave_sword', name: '파동검', type: 'weapon', icon: 'dp-e-wave', effect: '3타마다 전방 관통 파동 검기 (85% 피해)', desc: '기본 베기 3타마다 전방 260px를 관통하는 시안 파동 검기를 날린다.' },
+            // v3.4.4 : 지역 보스 보상 장비 8종은 보스 상자 지급 대신 '지역 클리어 → 상점 골드 구매'(230~270G)
+            { key: 'wave_sword', name: '파동검', type: 'weapon', icon: 'dp-e-wave', price: 230, effect: '3타마다 전방 관통 파동 검기 (85% 피해)', desc: '기본 베기 3타마다 전방 260px를 관통하는 시안 파동 검기를 날린다.' },
             { key: 'rapier', name: '레이피어', type: 'weapon', icon: 'dp-e-rapier', effect: '길게 찌르기 · 피해 1.1배 · 직선 관통 · 2연타', desc: '부채꼴 베기 대신 앞으로 길게 두 번 찌른다. 사거리 +55%, 폭은 좁고 피해 1.1배(2연타 42/68%), 뒷줄까지 관통한다. 막타가 강하게 밀어낸다.' },
             { key: 'greatsword', name: '광전사 대검', type: 'weapon', icon: 'dp-e-greatsword', effect: '360도 원형 베기 · 범위 +15% · 공격속도 -69%', desc: '진홍 검기로 360도 원형 베기. 범위 +15%, 대신 기본 쿨타임이 3.25배(0.28초 → 약 0.91초)로 길어져 아주 묵직하게 휘두른다.' },
             // v3.3.9 : 신규 무기 — 전방 지면 강타 + 기절(일반 1초 / 보스 3타 누적 0.7초)
             { key: 'war_hammer', name: '전투 해머', type: 'weapon', icon: 'dp-w-hammer', price: 250, effect: '270° 지면 강타 · 기절 (일반 1초 · 보스 3타 0.7초)', desc: '대검보다 묵직한 강철 해머. 270°로 크게 휘둘러 전방 지면을 강타하여 일반 적을 1초간 기절시키고, 보스는 3타 누적 시 0.7초간 기절시킵니다.' },
             // v3.4.0 : 신규 무기 — 황금 사막 보스(스콜피온 킹) 클리어 보상. 빠르고 넓은 초승달 부채꼴 베기
             { key: 'scimitar', name: '곡도', type: 'weapon', icon: 'dp-e-scimitar', price: 250, effect: '빠른 초승달 베기 · 회피 후 첫 베기 1.2배(모래바람) · 저스트 회피 후 1.3배+치명 +25%+모래바람 파동', desc: '사막의 바람을 닮은 휘어진 칼. 기본검보다 넓은 초승달 부채꼴을 1.22배 빠르게 휘두른다. 회피 직후 1.2초 안의 첫 베기는 사거리 +25%·범위 185° 모래바람 초승달(피해 1.2배)로 나가고, 저스트 회피로 흘려낸 직후라면 황금 열풍 초승달(피해 1.3배·치명타 +25%·220px 관통 모래바람 파동 0.6배)로 한 단계 격상된다. 사막 보스 스콜피온 킹을 쓰러뜨린 증표.' },
-            { key: 'resonance_sword', name: '공명 마검', type: 'weapon', icon: 'dp-e-resonance', effect: 'Z·X 적중 0.5초 뒤 2차 폭발 (40% · 90px)', desc: '보라 검기. Z·X 스킬이 적중한 자리에 0.5초 뒤 반경 90px 파티클 폭발이 터져 원 피해의 40%를 준다.' },
-            { key: 'chain_sword', name: '연쇄 번개검', type: 'weapon', icon: 'dp-e-chain', effect: '적중 시 연쇄 번개 3회 (65/45/30%)', desc: '일렉트릭 옐로우 검기. 기본 베기·스킬 적중 시 주변 적에게 최대 3회 연쇄 번개가 튀고 일반 몹을 0.45초 경직시킨다.' },
+            { key: 'resonance_sword', name: '공명 마검', type: 'weapon', icon: 'dp-e-resonance', price: 270, effect: 'Z·X 적중 0.5초 뒤 2차 폭발 (40% · 90px)', desc: '보라 검기. Z·X 스킬이 적중한 자리에 0.5초 뒤 반경 90px 파티클 폭발이 터져 원 피해의 40%를 준다.' },
+            { key: 'chain_sword', name: '연쇄 번개검', type: 'weapon', icon: 'dp-e-chain', price: 265, effect: '적중 시 연쇄 번개 3회 (65/45/30%)', desc: '일렉트릭 옐로우 검기. 기본 베기·스킬 적중 시 주변 적에게 최대 3회 연쇄 번개가 튀고 일반 몹을 0.45초 경직시킨다.' },
             // 방어구 5종
-            { key: 'frost_armor', name: '프로스트 아머', type: 'armor', icon: 'dp-e-frost', effect: '이동방해 -60% · 서리 감속 완화(55→80%)', desc: '서리 감속·붕대 속박 등 이동방해 지속시간이 60% 줄고, 서리 감속 시 이동속도 저하가 55%에서 80%로 완화된다.' },
+            { key: 'frost_armor', name: '프로스트 아머', type: 'armor', icon: 'dp-e-frost', price: 240, effect: '이동방해 -60% · 서리 감속 완화(55→80%)', desc: '서리 감속·붕대 속박 등 이동방해 지속시간이 60% 줄고, 서리 감속 시 이동속도 저하가 55%에서 80%로 완화된다.' },
             { key: 'plate_armor', name: '판금 갑옷', type: 'armor', icon: 'dp-e-plate', effect: '피격 경직 -55% · 피격 무적 +0.25초 · 이속 -12%', desc: '두꺼운 판금. 피격 시 경직시간이 55% 짧아지고 피격 무적시간이 0.25초 길어지지만 이동속도가 12% 느려진다.' },
             { key: 'ghost_robe', name: '고스트 로브', type: 'armor', icon: 'dp-e-ghost', effect: '회피 후 추가 무적 0.35초 · 유령 잔상', desc: '회피(0.16초)가 끝난 뒤에도 0.35초 추가 무적이 유지되고 유령 잔상 파티클이 남는다.' },
             { key: 'chain_mail', name: '체인 메일', type: 'armor', icon: 'dp-e-chainmail', effect: '받는 피해 10% 고정 감소', desc: '촘촘한 사슬 갑옷. 받는 모든 피해가 10% 줄어든다.' },
@@ -7663,11 +7684,11 @@
             { key: 'feather', name: '질풍의 깃털', type: 'accessory', icon: 'dp-e-feather', effect: '이동속도 +10%', desc: '깃털처럼 가벼워져 이동속도가 10% 빨라진다.' },
             { key: 'bracelet', name: '광란의 팔찌', type: 'accessory', icon: 'dp-e-bracelet', effect: '공격속도 +12%', desc: '기본 공격 쿨타임이 12% 짧아진다.' },
             { key: 'confuse_mask', name: '혼란의 가면', type: 'accessory', icon: 'dp-e-mask', effect: '적중 시 10% 확률 · 일반 몹 3초 혼란', desc: '공격 적중 시 10% 확률로 일반 몹을 3.0초 혼란시켜 가까운 다른 몬스터를 쫓아 공격하게 만든다. 정예·보스 면역.' },
-            { key: 'fear_skull', name: '공포의 두개골', type: 'accessory', icon: 'dp-e-skull', effect: 'Z·X 적중·피격 시 12% · 120px 공포 2초', desc: 'Z·X 적중 또는 피격 시 12% 확률로 반경 120px 일반 몹을 2.0초 공포에 빠뜨려 반대 방향으로 도망가게 한다. 정예·보스 면역.' },
+            { key: 'fear_skull', name: '공포의 두개골', type: 'accessory', icon: 'dp-e-skull', price: 255, effect: 'Z·X 적중·피격 시 12% · 120px 공포 2초', desc: 'Z·X 적중 또는 피격 시 12% 확률로 반경 120px 일반 몹을 2.0초 공포에 빠뜨려 반대 방향으로 도망가게 한다. 정예·보스 면역.' },
             { key: 'taunt_banner', name: '도발의 깃발', type: 'accessory', icon: 'dp-e-banner', effect: '반경 260px 몹 도발·몰이 (이속 +10%)', desc: '반경 260px 안의 일반 몹이 강하게 어그로되어 플레이어 쪽으로 이속 +10%로 몰려온다.' },
-            { key: 'ember_ring', name: '불씨 반지', type: 'accessory', icon: 'dp-e-ring', effect: '공격 시 8% 화상 3.5초 · 70px 1회 전염', desc: '공격 시 8% 확률로 3.5초 화상(0.5초마다 틱 피해)을 입히고, 화상 걸린 적 반경 70px의 인접 몹에게 1회 전염시킨다.' },
+            { key: 'ember_ring', name: '불씨 반지', type: 'accessory', icon: 'dp-e-ring', price: 245, effect: '공격 시 8% 화상 3.5초 · 70px 1회 전염', desc: '공격 시 8% 확률로 3.5초 화상(0.5초마다 틱 피해)을 입히고, 화상 걸린 적 반경 70px의 인접 몹에게 1회 전염시킨다.' },
             { key: 'frost_core', name: '서리 핵', type: 'accessory', icon: 'dp-e-frostcore', effect: '타격 시 10% · 85px 적 1.5초 둔화(-25%)', desc: '타격 시 10% 확률로 85px 내 적을 1.5초 둔화시킨다(이동속도 -25%).' },
-            { key: 'vamp_fang', name: '흡혈 송곳니', type: 'accessory', icon: 'dp-e-fang', effect: '처치 시 HP +5 · 정예·보스 8% HP +3', desc: '적을 처치할 때마다 HP를 5 회복하고, 정예·보스 타격 시 8% 확률로 HP를 3 회복한다.' },
+            { key: 'vamp_fang', name: '흡혈 송곳니', type: 'accessory', icon: 'dp-e-fang', price: 235, effect: '처치 시 HP +5 · 정예·보스 8% HP +3', desc: '적을 처치할 때마다 HP를 5 회복하고, 정예·보스 타격 시 8% 확률로 HP를 3 회복한다.' },
             { key: 'magnet_charm', name: '자석 부적', type: 'accessory', icon: 'dp-e-charm', effect: '드랍 흡입 범위 +50% · 골드 +12%', desc: '골드·음식 드랍 흡입 범위가 50% 넓어지고 획득 골드가 12% 늘어난다.' },
             { key: 'convert_core', name: '전환의 코어', type: 'accessory', icon: 'dp-e-core', effect: '스킬형 전환 시 2초 공속 +10% · MP +4', desc: '스킬형을 전환할 때마다 2.0초간 공격속도 +10%와 MP +4를 얻는다. (내부 쿨 3초)' }
         ];
@@ -7703,10 +7724,12 @@
             if (!EQUIP_DEF_MAP[key]) return false;
             return BASE_EQUIP_KEYS.indexOf(key) >= 0 || unlockedEquipKeys.has(key);
         }
-        function unlockEquipKey(key) {
+        function unlockEquipKey(key, force) {
             // v3.3.11 : 튜토리얼은 영구 장비 도감을 만들지 않는다 — 상자·상인·연습 지급 등
             //   어떤 경로로도 unlockedEquipKeys / localStorage 에 해금이 저장되지 않게 원천 차단
-            if (gameMode === 'tutorial') return false;
+            // v3.4.4 : 모험 상점 구매는 force=true — 게임 모드가 tutorial 로 남아 있는 상태에서
+            //   로비 상점을 열어도 실제 구매가 도감·인벤토리에 제대로 남게 한다
+            if (gameMode === 'tutorial' && !force) return false;
             if (!EQUIP_DEF_MAP[key] || unlockedEquipKeys.has(key)) return false;
             unlockedEquipKeys.add(key);
             saveUnlockedEquipKeys();
@@ -8898,6 +8921,8 @@
             advStoryActive = false;
             advStory = null;
             advRun = null;
+            // v3.4.4 : 모험 외 모드에서 타이틀로 나갈 때는 방 도형·장판도 함께 정리
+            if (gameMode !== 'adventure') { try { advResetRoomShapeState(); } catch (e) {} }
 
             enemies = [];
             projectiles = [];
@@ -11027,6 +11052,12 @@
             pendingModeRecordSkip = false;
             if (mode !== 'adventure') { advRun = null; advIslands = null; advXMap = null; }
             advHazClear();
+            // v3.4.4 : 모험 외 모드로 전환하면 방 도형·환경 배율도 반드시 초기화한다
+            if (mode !== 'adventure') advResetRoomShapeState();
+            // v3.4.4 : 판이 바뀌면 킬 컷 슬로우/섬광/핏자국도 남기지 않는다
+            killSlowmoT = 0;
+            killFlashAt = 0;
+            bloodDecals = [];
             bossRushSparks = [];
             gameMode = mode;
             WORLD_WIDTH = mode === 'boss_rush' ? 1360 : 2400;
@@ -12629,6 +12660,92 @@
             shockwaves.push({ x: bx, y: en.y + 10, r: 4, maxR: r * 2.4, color: '#ef4444', life: 0.32, maxLife: 0.32 });
             screenShake = Math.max(screenShake, 18);
             try { playSound('heavy'); } catch (e) {}
+
+            // v3.4.4 : 6) 킬 컷 — 막타 순간 0.40초 0.25배속 슬로우 모션 + 붉은/백열 섬광 1프레임
+            killSlowmoT = KILL_SLOWMO_DUR;
+            killFlashAt = performance.now();
+
+            // v3.4.4 : 7) 굵은 6~10px 진홍·암적색 덩어리 — 작은 2~4px 불티와 달리 퍽! 하고 퍼져서
+            //   묵직하게 날아가 바닥에 쳐박힌다. 수명 0.75~1.3초로 늘려 1.4초 클리어 배너 직전까지 남는다
+            for (let k = 0; k < 26; k++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 300 + Math.random() * 470;
+                particles.push({
+                    x: bx + Math.cos(a) * r * 0.35,
+                    y: by + Math.sin(a) * r * 0.28,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp * 0.62 - (60 + Math.random() * 180),
+                    size: 6 + Math.random() * 4,          // 6~10px 굵은 청크
+                    color: k % 6 === 0 ? theme[k % 2] : BOSS_DEATH_BLOOD[k % BOSS_DEATH_BLOOD.length],
+                    life: 0.75 + Math.random() * 0.55,
+                    maxLife: 1.30,
+                    isPixelShard: true,
+                    gravity: 700,
+                    groundY: groundY + (Math.random() - 0.5) * 26,
+                    bouncesLeft: 1,
+                    restitution: 0.34,
+                    rot: (Math.random() - 0.5) * 0.5,
+                    vRot: (Math.random() - 0.5) * 8
+                });
+            }
+
+            // v3.4.4 : 8) 바닥 핏자국 — 폭발 지점 주변에 픽셀 스플래터를 1.4~2.0초 남긴다
+            try { spawnBossBloodDecals(bx, groundY, r); } catch (e) {}
+        }
+
+        // =====================================================================
+        // v3.4.4 : 보스 처치 바닥 핏자국(blood splatter decal)
+        //   폭발 지점 주변에 4px 픽셀 얼룩을 미리 베이킹해 두고, 1.4~2.0초 동안 서서히 지운다.
+        //   매 프레임 수천 개 점을 다시 찍지 않아도 되고, 파티클이 사라진 뒤에도 여운이 남는다.
+        // =====================================================================
+        const BLOOD_DECAL_COLORS = ['#7f1d1d', '#991b1b', '#dc2626', '#5c1010'];
+        function spawnBossBloodDecals(x, y, r) {
+            const pad = Math.ceil(r * 1.9) + 26;
+            const cv = document.createElement('canvas');
+            cv.width = pad * 2;
+            cv.height = Math.ceil(pad * 1.5);
+            const g = cv.getContext('2d');
+            if (!g) return;
+            g.imageSmoothingEnabled = false;
+            const cx = pad, cy = Math.round(cv.height * 0.62);
+            // 중심 웅덩이 + 사방으로 튄 얼룩 (4px 픽셀 격자로 찍어 도트 느낌 유지)
+            const blobs = [{ dx: 0, dy: 0, rr: r * 0.72 }];
+            const n = 12 + Math.floor(Math.random() * 8);
+            for (let i = 0; i < n; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const d = r * (0.3 + Math.random() * 1.45);
+                blobs.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d * 0.5, rr: 6 + Math.random() * 16 });
+            }
+            blobs.forEach((b, bi) => {
+                const step = 4;
+                const rr = b.rr;
+                for (let gy = -rr; gy <= rr; gy += step) {
+                    for (let gx = -rr; gx <= rr; gx += step) {
+                        const dd = Math.hypot(gx, gy);
+                        if (dd > rr) continue;
+                        const h = fxHash(gx * 0.13 + bi * 7.3, gy * 0.11 + bi * 3.1);
+                        if (dd > rr * 0.62 && h < 0.42) continue;   // 가장자리를 거칠게 끊는다
+                        const hc = fxHash(gx * 0.07 + bi * 1.7, gy * 0.05 - bi * 2.3);
+                        g.fillStyle = BLOOD_DECAL_COLORS[Math.floor(hc * BLOOD_DECAL_COLORS.length) % BLOOD_DECAL_COLORS.length];
+                        g.fillRect(cx + Math.round(b.dx) + gx, cy + Math.round(b.dy) + gy, step, step);
+                    }
+                }
+            });
+            const life = 1.4 + Math.random() * 0.6;   // 1.4~2.0초 여운
+            bloodDecals.push({ cv: cv, ox: Math.floor(x - cx), oy: Math.floor(y - cy), life: life, maxLife: life });
+            if (bloodDecals.length > 3) bloodDecals.splice(0, bloodDecals.length - 3);
+        }
+
+        function drawBloodDecals() {
+            if (!bloodDecals.length) return;
+            for (let i = 0; i < bloodDecals.length; i++) {
+                const d = bloodDecals[i];
+                const t = Math.max(0, Math.min(1, d.life / d.maxLife));
+                // 앞부분은 진하게, 마지막 0.6 남았을 때 스르륵 빼진다
+                ctx.globalAlpha = t > 0.62 ? 0.92 : 0.92 * (t / 0.62);
+                ctx.drawImage(d.cv, d.ox, d.oy);
+            }
+            ctx.globalAlpha = 1;
         }
 
         function damageEnemy(en, dmg, knockback, srcX, srcY, opts) {
@@ -12733,19 +12850,19 @@
             wraith_armor: { hp: 265, speed: 33, radius: 28, dmg: 21, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
             merman:     { hp: 118, speed: 56, radius: 22, dmg: 15, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
             electric_anemone: { hp: 104, speed: 44, radius: 21, dmg: 12, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
-            abyss_lord:   { hp: 860, speed: 40, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
-            chimera:      { hp: 820, speed: 56, radius: 46, dmg: 26, scale: 3.8, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
-            death_knight: { hp: 880, speed: 42, radius: 46, dmg: 28, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
-            frost_queen:  { hp: 850, speed: 48, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
-            hydra:        { hp: 960, speed: 40, radius: 70, dmg: 27, scale: 9.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
-            tentacle:     { hp: 1080, speed: 34, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
-            // v2.5.0 : 샐러맨더킹 — 7보스 중 최상위 이동속도(62) · 불꽃 삼지창 4패턴 · 화상
-            salamander_king: { hp: 940, speed: 62, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true },
+            abyss_lord:   { hp: 860, speed: 58, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
+            chimera:      { hp: 820, speed: 78, radius: 46, dmg: 26, scale: 3.8, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
+            death_knight: { hp: 880, speed: 62, radius: 46, dmg: 28, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
+            frost_queen:  { hp: 850, speed: 68, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
+            hydra:        { hp: 960, speed: 58, radius: 70, dmg: 27, scale: 9.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
+            tentacle:     { hp: 1080, speed: 52, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
+            // v2.5.0 : 샐러맨더킹 — 불꽃 삼지창 4패턴 · 화상 / v3.4.4 : 기본 이동속도 62 → 84
+            salamander_king: { hp: 940, speed: 84, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true },
             // v3.4.0 : 황금 사막 일반몹 — 사막전갈(꼬리 180° 휘두르기 + 직선 독침) · 모래지렁이(모래 잠행 무적 → 솟구치기 + 모래 뱉기)
             desert_scorpion: { hp: 165, speed: 40, radius: 24, dmg: 17, scale: 4.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDesertScorpion: true },
             sandworm:        { hp: 185, speed: 36, radius: 26, dmg: 18, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isSandworm: true },
-            // v3.4.0 : 신규 보스 스콜피온 킹 — 보스 중 가장 빠른 기본 이동속도(66) · 6대 패턴
-            scorpion_king:   { hp: 1020, speed: 66, radius: 42, dmg: 28, scale: 5.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: false, isScorpionKing: true, isBoss: true }
+            // v3.4.0 : 신규 보스 스콜피온 킹 — 보스 중 가장 빠른 기본 이동속도 · 6대 패턴 / v3.4.4 : 66 → 88
+            scorpion_king:   { hp: 1020, speed: 88, radius: 42, dmg: 28, scale: 5.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: false, isScorpionKing: true, isBoss: true }
         };
 
         // ===== v3.3.4 : 모험모드 몬스터별 경험치 =====
@@ -16320,12 +16437,96 @@
             closeChestPopup();
         }
 
+        // =====================================================================
+        // v3.4.4 : 지역 보스 클리어 보상 변경 — 장비 무료 지급 → '상점 해금 + 골드 구매'
+        //   보스방 클리어 시 장비를 주는 대신 클리어 골드(ADV_BOSS_CLEAR_GOLD)를 주고,
+        //   상점에 그 장비가 해금되었다는 안내를 띄운다. 구매는 모험 상점에서 골드로 한다.
+        // =====================================================================
+        const ADV_BOSS_CLEAR_GOLD = 200;
+        let bossUnlockModalOpen = false;
+        function openBossShopUnlockPopup(stageId) {
+            const st = ADV_STAGES[stageId];
+            const def = st ? EQUIP_DEF_MAP[st.reward] : null;
+            if (!st || !def) return false;
+            if (bossUnlockModalOpen) return true;
+            const alreadyOwned = isEquipUnlocked(def.key);
+            const reward = ADV_BOSS_CLEAR_GOLD;
+            const price = advShopItemPrice(def.key);
+            gold += reward;
+            const bp = (advRun && advRun.bossPos) || { x: player.x, y: player.y - 40 };
+            try {
+                goldDrops.push({ x: bp.x, y: bp.y, amount: reward, life: 45, bob: Math.random() * Math.PI * 2 });
+                addFloatingText(bp.x, bp.y - 54, `+${reward} G`, '#facc15');
+                addFloatingText(bp.x, bp.y - 78, alreadyOwned ? '이미 보유한 장비 · 골드 보상' : `상점 해금! ${def.name}`, '#fcd34d');
+                spawnParticles(bp.x, bp.y, '#facc15', 24, 190);
+                spawnParticles(bp.x, bp.y, st.color || '#facc15', 14, 150);
+                playSound('levelup');
+            } catch (e) {}
+            updateHUD();
+            bossUnlockModalOpen = true;
+            let modal = document.getElementById('boss-unlock-modal');
+            if (modal) modal.remove();
+            modal = document.createElement('div');
+            modal.id = 'boss-unlock-modal';
+            modal.className = 'fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[76] flex items-center justify-center p-3';
+            modal.innerHTML = `
+                <div class="dp-popup w-full max-w-sm p-3 sm:p-4" style="touch-action:pan-y">
+                    <div class="text-[9px] tracking-[0.3em] text-amber-400 font-black">■ REGION CLEAR</div>
+                    <h2 class="text-base sm:text-lg font-black text-amber-300 mt-0.5">${st.name} 정복!</h2>
+                    <div class="flex items-center gap-2.5 mt-2 p-1.5" style="background:#0b121d;border:2px solid #40516a">
+                        <div class="px-icon-wrap" style="width:44px;height:44px;flex-shrink:0">${uiIconHtml(def.icon, 32)}</div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-black text-slate-100">${def.name}</div>
+                            <div class="text-[10px] font-black" style="color:#94a3b8">${EQUIP_TYPES[def.type]}</div>
+                            <div class="text-[11px] font-bold mt-1" style="color:#8fd6b2">${def.effect}</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-[11px] font-black ${alreadyOwned ? 'text-cyan-300' : 'text-amber-300'}">${alreadyOwned
+                        ? `이미 도감에 있는 장비입니다 · 골드 보상만 받습니다`
+                        : `상점에 [${def.name}] 해금!`}</div>
+                    <p class="text-[10px] text-slate-400 mt-1 leading-snug">${alreadyOwned
+                        ? `장비는 이미 보유/해금 상태입니다. 이번 클리어로 골드만 추가 지급되었습니다.`
+                        : `모험 상점(지역 선택 · 인게임)에서 <span class="text-amber-300 font-black">${price.toLocaleString('ko-KR')} G</span> 로 구매할 수 있습니다.`}</p>
+                    <div class="mt-1.5 text-[10px] font-black text-cyan-300">지역 클리어 보상 +${reward} G</div>
+                    <button type="button" class="pixel-btn w-full py-1.5 mt-3" onclick="closeBossUnlockPopup()">확인</button>
+                </div>`;
+            document.body.appendChild(modal);
+            try { installPopupParticles(modal); } catch (e) {}
+            isPaused = true;
+            requestAnimationFrame(() => focusModalControl(modal, 1));
+            return true;
+        }
+        function closeBossUnlockPopup() {
+            const modal = document.getElementById('boss-unlock-modal');
+            if (modal) modal.remove();
+            bossUnlockModalOpen = false;
+            markModalClosedGuard();
+            reconcilePauseState();
+        }
+
         // 10 · 20 · 30 · 40 웨이브마다 황금/보라 장비 상인 등장 (도감 해금 장비 중 랜덤 3종 판매)
+        // v3.4.4 : 호드 장비 상인 품목 — 기존 '해금·미보유 장비'에 더해, 이미 클리어한 지역의
+        //   보스 보상 장비도 골드로 살 수 있게 넣는다 (클리어하지 않은 지역의 보스 장비는 잠금 → 제외)
+        function equipMerchantPool() {
+            const pool = equipDropPool();
+            const extra = [];
+            try {
+                Object.keys(ADV_STAGES).forEach(id => {
+                    const key = ADV_STAGES[id] && ADV_STAGES[id].reward;
+                    if (!key) return;
+                    const d = EQUIP_DEF_MAP[key];
+                    if (!d || isEquipUnlocked(key) || !isRewardRegionCleared(key)) return;
+                    if (pool.some(x => x.key === key) || extra.some(x => x.key === key)) return;
+                    extra.push(d);
+                });
+            } catch (e) {}
+            return pool.concat(extra);
+        }
         function maybeSpawnEquipMerchant(w) {
             if (gameMode !== 'horde') return;
             if (w % 10 !== 0) return;
             if (equipMerchant) return;
-            const pool = equipDropPool();   // v3.3.8 : 보유 장비 제외
+            const pool = equipMerchantPool();   // v3.4.4 : 클리어한 지역의 보스 보상 장비 포함
             if (!pool.length) {
                 // v3.2.0 : 해금된 장비가 0개면 빈 장비 상인을 띄우지 않고 안내만 한다
                 const anyUnlocked = EQUIPMENT_DEFS.some(d => !d.base && isEquipUnlocked(d.key));
@@ -17783,8 +17984,25 @@
             } catch (e) { return ADV_BOSS_REWARD_KEYS; }
         }
         function advShopEquipPool() {
-            const rewards = advBossRewardKeys();
-            return EQUIPMENT_DEFS.filter(d => !d.base && rewards.indexOf(d.key) < 0);
+            // v3.4.4 : 지역 보스 보상 장비도 상점 품목에 넣는다 (클리어 전에는 잠금 상태로 보이고, 클리어 후 골드 구매)
+            return EQUIPMENT_DEFS.filter(d => !d.base);
+        }
+        // v3.4.4 : 장비 키 → 그 장비를 해금하는 지역(스테이지) 정의
+        function advBossRewardStage(key) {
+            try {
+                const ids = Object.keys(ADV_STAGES);
+                for (let i = 0; i < ids.length; i++) {
+                    const st = ADV_STAGES[ids[i]];
+                    if (st && st.reward === key) return st;
+                }
+            } catch (e) {}
+            return null;
+        }
+        // 그 지역을 1번이라도 클리어했는가 (기존 저장 데이터 포함 — advProgress.cleared 를 그대로 읽는다)
+        function isRewardRegionCleared(key) {
+            const st = advBossRewardStage(key);
+            if (!st) return true;
+            try { return !!(advProgress && advProgress.cleared && advProgress.cleared[st.id]); } catch (e) { return false; }
         }
         // 장비 값은 키에서 뽑은 고정값(기준가 ±10%, 50G 단위) — 열어볼 때마다 흔들리지 않게
         // v3.3.9 : 전투 해머처럼 정의에 price 가 적힌 장비는 그 값을 쓴다
@@ -17838,7 +18056,7 @@
                                 <button type="button" onclick="closeAdventureShop()" class="pixel-btn px-2.5 py-1.5">닫기 ✕</button>
                             </div>
                         </div>
-                        <p class="text-[10.5px] text-slate-400 mb-2 leading-relaxed">모험에서 벌어들인 골드로 구매합니다. 산 장비는 인벤토리에 들어가고 <span class="text-lime-300 font-bold">장비 도감에 영구 해금</span>됩니다. 지역 보스 보상 장비는 여기서 판매하지 않습니다.</p>
+                        <p class="text-[10.5px] text-slate-400 mb-2 leading-relaxed">모험에서 벌어들인 골드로 구매합니다. 산 장비는 인벤토리에 들어가고 <span class="text-lime-300 font-bold">장비 도감에 영구 해금</span>됩니다. <span class="text-amber-300 font-bold">지역 보스 보상 장비는 그 지역을 클리어하면 여기서 골드로 구매</span>할 수 있습니다.</p>
                         <div class="adv-shop-sec">▸ 장비 · 상점 판매 품목</div>
                         <div id="adv-shop-equip-list" class="flex flex-col gap-1.5"></div>
                         <div class="adv-shop-sec">▸ 소모품</div>
@@ -17861,21 +18079,27 @@
             if (list) {
                 list.innerHTML = advShopEquipPool().map(d => {
                     const price = advShopItemPrice(d.key);
-                    const unlocked = isEquipUnlocked(d.key);
+                    const bossStage = advBossRewardStage(d.key);
+                    const owned = isEquipUnlocked(d.key);
+                    // v3.4.4 : 지역 보스 보상 장비는 그 지역을 클리어하기 전엔 잠금
+                    const locked = !!bossStage && !owned && !isRewardRegionCleared(d.key);
                     const poor = gold < price;
-                    return `<div class="adv-shop-row${unlocked ? ' unlocked' : ''}">
+                    const rowCls = owned ? ' unlocked' : (locked ? ' locked' : '');
+                    return `<div class="adv-shop-row${rowCls}">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="px-icon-wrap" style="width:30px;height:30px">${uiIconHtml(d.icon, 22)}</span>
                             <div class="min-w-0">
-                                <div class="adv-shop-name">${d.name} <span style="font-size:9px;color:#94a3b8">${EQUIP_TYPES[d.type]}</span></div>
+                                <div class="adv-shop-name">${d.name}${bossStage ? '<span class="adv-shop-tag">보스 보상</span>' : ''} <span style="font-size:9px;color:#94a3b8">${EQUIP_TYPES[d.type]}</span></div>
                                 <div class="adv-shop-eff">${d.effect}</div>
                             </div>
                         </div>
                         <div class="text-right shrink-0">
                             <div class="adv-shop-price">${price.toLocaleString('ko-KR')} G</div>
-                            ${unlocked
+                            ${owned
                                 ? `<button type="button" class="adv-shop-buy" disabled style="color:#86efac;border-color:#15803d;background:#052e16">해금 완료 ✔</button>`
-                                : `<button type="button" class="adv-shop-buy${poor ? ' poor' : ''}" onclick="buyAdvShopEquip('${d.key}')">${poor ? '골드 부족' : '구매'}</button>`}
+                                : locked
+                                    ? `<div class="adv-shop-lock">잠금 · ${bossStage.name} 클리어 시 해금</div>`
+                                    : `<button type="button" class="adv-shop-buy${poor ? ' poor' : ''}" onclick="buyAdvShopEquip('${d.key}')">${poor ? '골드 부족' : '구매'}</button>`}
                         </div>
                     </div>`;
                 }).join('');
@@ -17909,6 +18133,13 @@
                 showFullscreenToast(`${d.name}은(는) 이미 도감에 해금된 장비입니다.`);
                 return;
             }
+            // v3.4.4 : 지역 보스 보상 장비는 해당 지역을 클리어한 뒤에만 구매할 수 있다
+            const bossStage = advBossRewardStage(key);
+            if (bossStage && !isRewardRegionCleared(key)) {
+                showFullscreenToast(`[${bossStage.name}] 클리어 후 상점에서 ${d.name} 구매 가능!`);
+                try { playSound('hit'); } catch (e) {}
+                return;
+            }
             const price = advShopItemPrice(key);
             if (gold < price) {
                 showFullscreenToast(`골드가 부족합니다. (필요 ${price.toLocaleString('ko-KR')} G / 보유 ${gold.toLocaleString('ko-KR')} G)`);
@@ -17916,7 +18147,7 @@
                 return;
             }
             gold -= price;
-            unlockEquipKey(key);
+            unlockEquipKey(key, true);
             addEquipToInventory(key);
             try { playSound('levelup'); } catch (e) {}
             updateHUD();
@@ -22862,7 +23093,8 @@
                     if (!hordeGameOver && !hordeVictory) {
                         try { advHazUpdate(dt); } catch (e) { advReportError('horde-hazard', e); }
                     }
-                } else if (advHaz && advHaz.horde) {
+                } else if (advHaz) {
+                    // v3.4.4 : arena 는 맨바닥 — 이전 모드(모험)의 장판이 남아 있으면 무조건 걷어낸다
                     advHazClear();
                 }
             }
@@ -22871,7 +23103,7 @@
                 if (bossRushTransitioning) {
                     // v3.4.3 : 레벨업 스텟 창도 1.4초 뒤에 — 먼저 선혈 대폭발을 보여 준다
                     if (bossRushLevelUpTimer > 0) {
-                        bossRushLevelUpTimer -= dt;
+                        bossRushLevelUpTimer -= lastRealDt;   // v3.4.4 : 슬로우 모션에 늘어지지 않게 실제 시간로 센다
                         if (bossRushLevelUpTimer <= 0) {
                             bossRushLevelUpTimer = 0;
                             startLevelUpSequence();
@@ -22879,7 +23111,7 @@
                     }
                     // v3.4.3 : 클리어 배너는 1.4초 뒤에 (선혈 폭발 연출을 먼저 보여 준다)
                     if (bossRushBannerTimer > 0) {
-                        bossRushBannerTimer -= dt;
+                        bossRushBannerTimer -= lastRealDt;    // v3.4.4 : 실제 시간 기준 1.4초
                         if (bossRushBannerTimer <= 0) {
                             bossRushBannerTimer = 0;
                             showStageClearBanner(bossRushFloor);
@@ -22888,7 +23120,7 @@
                             spawnParticles(player.x, player.y, '#38bdf8', 18, 150);
                         }
                     }
-                    bossRushClearTimer -= dt;
+                    bossRushClearTimer -= lastRealDt;         // v3.4.4 : 실제 시간 기준
                     if (bossRushClearTimer <= 0) {
                         bossRushTransitioning = false;
                         bossRushFloor++;
@@ -23002,6 +23234,11 @@
             }
             updateEliteBlasts(dt);
             trimFloorRemains(100);
+            // v3.4.4 : 바닥 핏자국 수명 (1.4~2.0초 뒤 자연히 지워진다)
+            for (let i = bloodDecals.length - 1; i >= 0; i--) {
+                bloodDecals[i].life -= dt;
+                if (bloodDecals[i].life <= 0) bloodDecals.splice(i, 1);
+            }
             for (let i = slashEffects.length - 1; i >= 0; i--) {
                 const sl = slashEffects[i];
                 sl.life -= dt;
@@ -23692,6 +23929,8 @@
             }
 
             // 바닥 용암·맹독 장판 (픽셀아트 끓는 웅덩이) 렌더링
+            // v3.4.4 : 보스 처치 핏자국 — 파티클·장판보다 바닥에 가깝게 (엔티티 아래)
+            try { drawBloodDecals(); } catch (e) { console.error('blood-decal:', e); }
             const nowMs = performance.now();
             const boilTick = Math.floor(nowMs / 110);
             lingeringPools.forEach(pool => {
@@ -26081,6 +26320,25 @@
             // v2.1 : 우측 KOF식 픽셀 콤보 카운터
             drawComboCounter();
 
+            // v3.4.4 : 보스 킬 컷 — 막타 순간 붉은/백열 섬광 (약 0.11초, 센터 백열 → 진홍 테두리)
+            if (killFlashAt > 0) {
+                const ft = (performance.now() - killFlashAt) / KILL_FLASH_MS;
+                if (ft >= 1) {
+                    killFlashAt = 0;
+                } else {
+                    ctx.save();
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    const fa = 1 - ft;
+                    const fg = ctx.createRadialGradient(width * 0.5, height * 0.5, Math.min(width, height) * 0.04, width * 0.5, height * 0.5, Math.max(width, height) * 0.62);
+                    fg.addColorStop(0, `rgba(255, 255, 255, ${(fa * 0.55).toFixed(3)})`);
+                    fg.addColorStop(0.32, `rgba(244, 63, 94, ${(fa * 0.36).toFixed(3)})`);
+                    fg.addColorStop(1, `rgba(127, 29, 29, ${(fa * 0.2).toFixed(3)})`);
+                    ctx.fillStyle = fg;
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.restore();
+                }
+            }
+
             ctx.restore();
         }
 
@@ -26390,7 +26648,7 @@
                     { bosses: ['chimera'] }
                 ],
                 intro: ['숲의 나무들이 빙 둘러선 원형 공터. 시냇물이 흐르고, 건너편에서 낯선 소리가 들린다.', '사자·염소·독사, 세 개의 머리를 가진 키메라가 이 숲의 수호자다.'],
-                clear: ['키메라가 초록 입자로 흩어지자 나무벽 사이로 햇빛이 쏟아졌다.', '이끼 낀 검 한 자루가 뿌리 사이에서 반짝인다.']
+                clear: ['키메라가 초록 입자로 흩어지자 나무벽 사이로 햇빛이 쏟아졌다.', '이끼 낀 검 한 자루가 뿌리 사이에서 반짝인다 — 상점에서 [파동검]을 구매할 수 있게 되었다.']
             },
             swamp: {
                 id: 'swamp', name: '독안개 늪', en: 'VENOM SWAMP', boss: 'hydra', bossName: '히드라',
@@ -26405,7 +26663,7 @@
                     { bosses: ['hydra'] }
                 ],
                 intro: ['늪은 독안개로 뒤덮였고, 발밑의 물은 이상한 보랏빛으로 끓고 있다.', '안개 너머로 머리 셋 달린 거대한 그림자가 몸을 일으킨다. 히드라다.'],
-                clear: ['히드라의 마지막 머리가 쓰러지자 독안개가 서서히 걷혔다.', '날카로운 송곳니 하나가 진흙 위에 박혀 있다.']
+                clear: ['히드라의 마지막 머리가 쓰러지자 독안개가 서서히 걷혔다.', '날카로운 송곳니 하나가 진흙 위에 박혀 있다 — 상점에서 [흡혈 송곳니]를 구매할 수 있게 되었다.']
             },
             frost: {
                 id: 'frost', name: '얼어붙은 설원', en: 'FROST FIELD', boss: 'frost_queen', bossName: '서리여왕',
@@ -26420,7 +26678,7 @@
                     { bosses: ['frost_queen'] }
                 ],
                 intro: ['북쪽 설원은 하룻밤 사이에 얼어붙었다. 눈보라 속에서 푸른 입자가 소용돌이친다.', '서리여왕이 이 땅의 왕좌에 앉아 있다. 그녀의 숨결은 모든 것을 멈춰 세운다.'],
-                clear: ['여왕이 푸른 입자로 흩어지자 설원에 오랜만에 햇살이 스며들었다.', '그녀가 남긴 서리 갑옷이 차갑게 빛난다.']
+                clear: ['여왕이 푸른 입자로 흩어지자 설원에 오랜만에 햇살이 스며들었다.', '그녀가 남긴 서리 갑옷이 차갑게 빛난다 — 상점에서 [프로스트 아머]를 구매할 수 있게 되었다.']
             },
             fire: {
                 id: 'fire', name: '불타는 화염 협곡', en: 'CINDER CANYON', boss: 'salamander_king', bossName: '샐러맨더킹',
@@ -26435,7 +26693,7 @@
                     { bosses: ['salamander_king'] }
                 ],
                 intro: ['협곡 아래로 용암이 끓어오르고, 화염 속에서 거대한 포효가 들려온다.', '이글이글 타오르는 불꽃 꼬리에 삼지창을 든 샐러맨더킹이 수호자 자리를 지키고 있다.'],
-                clear: ['샐러맨더킹이 불꽃이 되어 흩어지자 협곡의 열기가 잠시 가라앉는다.', '불씨가 남은 반지 하나가 바닥에서 반짝인다.']
+                clear: ['샐러맨더킹이 불꽃이 되어 흩어지자 협곡의 열기가 잠시 가라앉는다.', '불씨가 남은 반지 하나가 바닥에서 반짝인다 — 상점에서 [불씨 반지]를 구매할 수 있게 되었다.']
             },
             desert: {
                 id: 'desert', name: '황금 사막', en: 'GOLDEN DUNE', boss: 'scorpion_king', bossName: '스콜피온 킹',
@@ -26450,7 +26708,7 @@
                     { bosses: ['scorpion_king'] }
                 ],
                 intro: ['발을 디딜 때마다 황금빛 모래가 사사삭 흘러내린다. 수평선 너머로 열기가 일렁이고, 사구 그림자에서 뭔가가 기어 다닌다.', '모래 아래에서 거대한 집게와 굽은 꼬리가 솟아오른다. 사막의 왕, 스콜피온 킹이다.'],
-                clear: ['스콜피온 킹의 갑각이 금빛 입자로 부서져 모래 위로 스며들었다.', '바람이 멎고, 모래 속에서 휘어진 황금 칼 한 자루가 모습을 드러낸다.']
+                clear: ['스콜피온 킹의 갑각이 금빛 입자로 부서져 모래 위로 스며들었다.', '바람이 멎고, 모래 속에서 휘어진 황금 칼 한 자루가 모습을 드러낸다 — 상점에서 [곡도]를 구매할 수 있게 되었다.']
             },
             crypt: {
                 id: 'crypt', name: '망자의 지하묘지', en: 'DEAD CRYPT', boss: 'death_knight', bossName: '데스나이트',
@@ -26465,7 +26723,7 @@
                     { bosses: ['death_knight'] }
                 ],
                 intro: ['지하묘지의 관 뚜껑이 하나둘 열리고 있다. 죽은 자들이 누군가의 명령에 따라 걷는다.', '묘지의 가장 깊은 곳에서 낫을 든 데스나이트가 기다리고 있다.'],
-                clear: ['데스나이트의 갑옷이 무너지며 보랏빛 입자로 흩어졌다.', '죽은 자들이 다시 잠들고, 해골 하나가 바닥을 굴러 멈췄다.']
+                clear: ['데스나이트의 갑옷이 무너지며 보랏빛 입자로 흩어졌다.', '죽은 자들이 다시 잠들고, 해골 하나가 바닥을 굴러 멈췄다 — 상점에서 [공포의 두개골]을 구매할 수 있게 되었다.']
             },
             heart: {
                 id: 'heart', name: '심해의 심장', en: 'ABYSSAL HEART', boss: 'tentacle', bossName: '텐타클',
@@ -26480,7 +26738,7 @@
                     { bosses: ['tentacle'] }
                 ],
                 intro: ['여덟 갈래로 반듯하게 트인 팔각형 심해 신전. 바다 밑에서 거대한 심장이 뛰고 있다.', '그 심장을 지키는 촉수의 주인, 텐타클이 몸을 일으킨다.'],
-                clear: ['텐타클이 거대한 몸을 뒤틀다 수천 개의 입자로 터져 나갔다.', '심장의 박동이 느려지고… 마침내 멈췄다.']
+                clear: ['텐타클이 거대한 몸을 뒤틀다 수천 개의 입자로 터져 나갔다.', '심장의 박동이 느려지고… 마침내 멈췄다 — 상점에서 [연쇄 번개검]을 구매할 수 있게 되었다.']
             },
             abyss: {
                 id: 'abyss', name: '심연의 균열', en: 'ABYSS RIFT', boss: 'abyss_lord', bossName: '심연의 군주',
@@ -26495,7 +26753,7 @@
                     { bosses: ['abyss_lord'] }
                 ],
                 intro: ['하늘이 갈라진 자리에 검은 균열이 열렸다. 그 너머에서 낙뢰와 구체가 쏟아진다.', '균열의 주인, 심연의 군주. 여덟 수호자 중 가장 오래된 존재다.'],
-                clear: ['심연의 군주가 비명도 없이 입자가 되어 균열 속으로 빨려 들어갔다.', '그가 쥐고 있던 보랏빛 마검이 땅에 꽂혀 진동한다.']
+                clear: ['심연의 군주가 비명도 없이 입자가 되어 균열 속으로 빨려 들어갔다.', '그가 쥐고 있던 보랏빛 마검이 땅에 꽂혀 진동한다 — 상점에서 [공명 마검]을 구매할 수 있게 되었다.']
             }
         };
 
@@ -27134,7 +27392,7 @@
             }
             box.innerHTML = `<div class="adv-d-title" style="color:${st.color}">${st.name} <span class="adv-d-en">${st.en}</span></div>`
                 + `<div class="adv-d-desc">${st.desc}</div>`
-                + `<div class="adv-d-meta">수호자 <b style="color:${st.color}">${st.bossName}</b> · 클리어 보상 <b style="color:#fcd477">${def ? def.name : '장비'}</b></div>`;
+                + `<div class="adv-d-meta">수호자 <b style="color:${st.color}">${st.bossName}</b> · 클리어 시 <b style="color:#fcd477">${def ? def.name : '장비'}</b> 상점 해금 + ${ADV_BOSS_CLEAR_GOLD} G</div>`;
             if (btn) { btn.disabled = false; btn.textContent = cleared ? '재도전 ▶' : '출발 ▶'; }
         }
 
@@ -27320,6 +27578,19 @@
         let advRoomShape = null;
         let advShell = null;
         let advShellKey = '';
+
+        // v3.4.4 : 모험 판을 떠나 다른 모드로 갈 때 방 도형·빙판/진흙 상태를 완전히 되돌린다.
+        //   예전 모험의 advRoomShape 가 남아 있으면 drawAdvHazards 의 방 클리핑이 호드 맨바닥의
+        //   빙판·진흙 그림만 잘라내고 물리(감속·미끄러짐)는 그대로 적용돼 '맨바닥인데 미끄러지는' 버그가 났다.
+        function advResetRoomShapeState() {
+            advRoomShape = null;
+            advShell = null;
+            advShellKey = '';
+            advPlayerOnIce = false;
+            advEnvSpeedMult = 1;
+            advHazClear();
+            if (player) { player.frozen = false; player.bubbled = false; }
+        }
 
         // v3.3.0 : HLD식 꺾인 방의 통로 폭 — 좁아서 플레이어·몹이 끼지 않게 440~520px로 유지한다
         function advHldCorridor(w, h) {
@@ -28497,14 +28768,14 @@
             if (advRun.state === 'boss_down') {
                 // v3.4.3 : 선혈 파티클이 사방으로 튀어 바닥에 맺힌 뒤(약 1.4초) 콤팩트한 클리어 배너를 띄운다
                 if (advRun.clearBannerAt > 0) {
-                    advRun.clearBannerAt -= dt;
+                    advRun.clearBannerAt -= lastRealDt;   // v3.4.4 : 킬 컷 슬로우 모션에 밀리지 않게 실제 시간 기준
                     if (advRun.clearBannerAt <= 0) {
                         advRun.clearBannerAt = 0;
                         advBanner('GUARDIAN DOWN!', room.bosses.length > 1 ? '수호자의 잔영을 물리쳤다' : `${st.bossName} 격파!`, '#facc15');
                         playSound('levelup');
                     }
                 }
-                advRun.timer -= dt;
+                advRun.timer -= lastRealDt;           // v3.4.4 : 실제 시간 기준 (슬로우 모션 영향 없이)
                 if (advRun.timer > 0) return;
                 const isFinalRoom = advRun.room === st.rooms.length - 1;
                 if (!isFinalRoom) {
@@ -28539,12 +28810,13 @@
             }
 
             if (advRun.state === 'reward') {
-                if (chestPopupOpen) return;
+                if (chestPopupOpen || bossUnlockModalOpen) return;
                 if (!advRun.popupShown) {
                     advRun.timer -= dt;
                     if (advRun.timer > 0) return;
                     advRun.popupShown = true;
-                    if (EQUIP_DEF_MAP[st.reward]) { openChestPopup(st.reward); return; }
+                    // v3.4.4 : 장비 무료 지급 상자 대신 '상점 해금 + 클리어 골드' 안내 팝업
+                    if (st.reward && openBossShopUnlockPopup(st.id)) return;
                 }
                 // 상자 팝업이 닫힌 뒤: 성장 상태를 저장하고 귀환 포탈을 연다
                 advRun.state = 'boss_done';
@@ -35053,7 +35325,10 @@
 
             // 지속 장판 — 같은 종류끼리 합쳐진 한 장의 실루엣(겹친 부분 이음새 없음)
             // v3.3.0 : 꺾인 방에서는 장판이 벽·공허 위로 번지지 않게 방 도형 안쪽으로 잘라 그린다
-            if (advRoomShape) { ctx.save(); advShellPath(ctx, advRoomShape.poly); ctx.clip(); }
+            // v3.4.4 : 이 클리핑은 모험 모드의 방 도형일 때만! 호드 테마(빙판·진흙 등)는 맨바닥 전체에
+            //          깔리므로 예전 모험 방 도형으로 잘라 버리면 그림만 사라져 물리 판정과 어긋났다
+            const clipToRoom = (gameMode === 'adventure') && !!advRoomShape;
+            if (clipToRoom) { ctx.save(); advShellPath(ctx, advRoomShape.poly); ctx.clip(); }
             (hz.zoneGroups || []).forEach(gp => {
                 if (gp.ox + gp.w < camera.x - 40 || gp.ox > camera.x + viewW + 40) return;
                 if (gp.oy + gp.h < camera.y - 40 || gp.oy > camera.y + viewH + 40) return;
@@ -35064,7 +35339,7 @@
                 const sh = Math.min(gp.h - sy, Math.ceil(viewH) + 24);
                 if (sw > 0 && sh > 0) ctx.drawImage(gp.canvas, sx, sy, sw, sh, gp.ox + sx, gp.oy + sy, sw, sh);
             });
-            if (advRoomShape) ctx.restore();
+            if (clipToRoom) ctx.restore();
             for (let i = 0; i < hz.zones.length; i++) {
                 const z = hz.zones[i];
                 if (!vis(z.x, z.y, z.r + 24)) continue;
@@ -35469,6 +35744,7 @@
                    isOverlayOpen('stat-modal') ||
                    isOverlayOpen('merchant-shop-modal') ||
                    isOverlayOpen('equip-chest-modal') ||
+                   isOverlayOpen('boss-unlock-modal') ||
                    isOverlayOpen('equip-merchant-shop-modal') ||
                    isOverlayOpen('adv-shop-modal') ||
                    isOverlayOpen('boss-loadout-modal') ||
@@ -35507,8 +35783,17 @@
         function gameLoop(now) {
             try {
                 reconcilePauseState();
-                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                const realDt = Math.min(0.05, (now - lastTime) / 1000);
                 lastTime = now;
+                // v3.4.4 : 보스 킬 컷 — 0.40초 동안 게임 시간을 0.25배속으로 늦춘다 (이펙트·파티클이 묵직하게)
+                //   슬로우 창을 지난 남은 실시간은 원래 속도로 이어 붙여 멈칫임 없이 매끄럽게 돌아온다
+                let dt = realDt;
+                if (killSlowmoT > 0) {
+                    const used = Math.min(killSlowmoT, realDt);
+                    killSlowmoT = Math.max(0, killSlowmoT - used);
+                    dt = used * KILL_SLOWMO_SCALE + (realDt - used);
+                }
+                lastRealDt = realDt;
                 // v3.2.0 : 호드 정비 카운트다운은 일시정지 중에도 벽시계로 흘러간다
                 try { tickHordeRest(); } catch (e) { console.error('horde-rest:', e); }
                 update(dt);
