@@ -2563,9 +2563,9 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="skill-tree-grid">
                 <!-- JS로 동적 렌더링 -->
             </div>
-            <!-- v3.3.8 : 스킬 포인트 무료 초기화 (스킬트리 + 공통 패시브 전부) -->
+            <!-- v3.3.8 : 스킬 포인트 무료 초기화 (v3.4.12 : 공통 패시브 제거 — 3개 유형 스킬트리 전부) -->
             <div class="mt-3 bg-slate-800/60 border border-rose-800/70 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
-                <div class="text-[10px] text-slate-400 leading-snug">찍은 SP를 <b class="text-rose-300">전액 무료</b>로 돌려받습니다. (스킬트리 + 공통 패시브)</div>
+                <div class="text-[10px] text-slate-400 leading-snug">찍은 SP를 <b class="text-rose-300">전액 무료</b>로 돌려받습니다. (스킬트리 3유형)</div>
                 <button type="button" onclick="openResetConfirm('skill')" id="btn-reset-skill" class="px-2.5 py-1 rounded text-[11px] font-black border bg-slate-900 text-rose-300 border-rose-500/70 shrink-0 whitespace-nowrap">포인트 초기화</button>
             </div>
         </div>
@@ -2598,8 +2598,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.11';
-        const GAME_BUILD_NUMBER = '20261216.2';
+        const GAME_BUILD_VERSION = 'v3.4.12';
+        const GAME_BUILD_NUMBER = '20261216.3';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -7999,17 +7999,25 @@
         // v3.3.12 : 자유 연습장 전용 — 모험 군단 AI(포위·기습) 움직임을 켜 보고 끄는 토글 (기본 OFF)
         let tutLegionAI = false;
 
-        // v3.4.11 : 기본 MP 자연 회복 — 바탕값 2.0/s + 레벨당 0.25/s (Lv.40 = 11.75/s)
-        const MP_REGEN_BASE = 2.0;
-        const MP_REGEN_PER_LV = 0.25;
+        // ===== v3.4.12 : 공통 패시브 제거 — 그 1레벨 효과를 캐릭터 기본 능력으로 옮겼다 =====
+        //   최대 HP 100→112(+12) · 지구력 회복 22.0→23.2/s(+1.2) · 최대 MP 60→70(+10) · 마나 회복 2.0→2.8/s(+0.8)
+        //   모든 피해 +3% · 치명타 확률 +1% 는 getCommonDamageMult()/critChance 기본값에 들어간다.
+        const BASE_MAX_HP = 112;
+        const BASE_MAX_MP = 70;
+        const BASE_STAMINA = 100;
+        const BASE_STAMINA_REGEN = 22.0 + 1.2;   // 23.2/s
+        const COMMON_DAMAGE_BONUS = 0.03;        // 예전 '용병의 숙련' 1레벨
+        const COMMON_CRIT_BONUS = 0.01;          // 예전 '용병의 숙련' 1레벨
+        // v3.4.12 : 기본 마나 회복 2.8/s 고정 — 레벨업으로 오르지 않고 INT(지력)로만 더 올린다
+        const MP_REGEN_BASE = 2.8;
 
         const player = {
             x: WORLD_WIDTH / 2,
             y: WORLD_HEIGHT / 2,
             speed: 220,
-            hp: 100,
-            maxHp: 100,
-            uncappedMaxHp: 100,   // v1.9 : 장비 상한 계산용 (장비 없는 원래 최대 HP)
+            hp: BASE_MAX_HP,
+            maxHp: BASE_MAX_HP,
+            uncappedMaxHp: BASE_MAX_HP,   // v1.9 : 장비 상한 계산용 (장비 없는 원래 최대 HP)
             convertBuffTimer: 0, // v1.9 : 전환의 코어 공속 버프
             ghostGrace: 0,       // v1.9 : 고스트 로브 추가 무적
             // v3.4.7 : 연계형 — 질풍 연참 돌진 상태 / 회전 베기 흘드 채널링 상태
@@ -8017,12 +8025,12 @@
             spinChannel: null,
             spinChainAtkTimer: 0,   // Z→X 연계 공속 +30% (5초)
             spinChainMoveTimer: 0,  // Z→X 연계 이속 +20% (5초)
-            mp: 60,
-            maxMp: 60,
+            mp: BASE_MAX_MP,
+            maxMp: BASE_MAX_MP,
             mpRegen: MP_REGEN_BASE,
-            stamina: 100,
-            maxStamina: 100,
-            staminaRegen: 22.0,
+            stamina: BASE_STAMINA,
+            maxStamina: BASE_STAMINA,
+            staminaRegen: BASE_STAMINA_REGEN,
             lv: 1,
             exp: 0,
             nextExp: 100,
@@ -8092,10 +8100,10 @@
             combo: {
                 name: '연계형',
                 // v3.4.7 : Z는 미끄러지는 연속 돌진 연참, X는 누르고 있는 동안 지속되는 홀드 회전 베기
-                //   X는 시작 MP(14)를 쓰고 누르는 동안 초당 24 MP를 더 태운다 (drain)
+                //   X는 시작 MP(20)를 쓰고 누르는 동안 초당 34 MP를 더 태운다 (drain)
                 // v3.4.11 : 스킬 MP 소모 ~1.5배 상향 (Z 18→26 · X 시작 8→14 · 초당 18→24)
                 z: { name: '질풍 연참', cd: 3.0, mp: 26 },
-                x: { name: '회전 베기', cd: 4.5, mp: 14, drain: 24 }
+                x: { name: '회전 베기', cd: 4.5, mp: 20, drain: 34 }   // v3.4.12 : 시작 14→20 · 지속 초당 24→34 (0.5초당 17 · 2초 회전 시 시작 포함 88 MP)
             },
             special: {
                 // v3.4.7 : 표시 이름만 마검형 — 저장 키 'special'은 세이브 호환을 위해 그대로 둔다
@@ -8105,27 +8113,25 @@
             }
         };
 
-        const COMMON_PASSIVES = [
-            { id: 'cp1', icon: 'dp-i-shield', name: '단련된 체력', desc: '최대 HP +12 & 지구력 회복속도 +1.2/s', lv: 0, maxLv: 5 },
-            { id: 'cp2', icon: 'dp-i-drop', name: '심연의 마나 흐름', desc: '최대 MP +10 & 마나 회복속도 +0.8/s', lv: 0, maxLv: 5 },
-            { id: 'cp3', icon: 'dp-i-dagger', name: '용병의 숙련', desc: '모든 피해 +3% & 크리티컬 확률 +1%', lv: 0, maxLv: 5 }
-        ];
+        // v3.4.12 : 공통 패시브(COMMON_PASSIVES · cp1 단련된 체력 / cp2 심연의 마나 흐름 / cp3 용병의 숙련)는 스킬트리에서 제거했다.
+        //   1레벨 효과는 위 BASE_* · COMMON_DAMAGE_BONUS · COMMON_CRIT_BONUS 로 캐릭터 기본 능력에 반영했고,
+        //   예전 세이브에 찍혀 있던 레벨은 모험 영웅 복원(advRestoreHero)에서 SP로 환급한다.
 
         const SKILL_UPGRADES = {
             power: [
-                { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '파괴형 스킬 피해 +16%', lv: 0, maxLv: 5 },
+                { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '파괴형 스킬 피해 +16% (파괴형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 'p2', icon: 'dp-i-blast', name: '지진파 확장', desc: () => `대지 분쇄(Z · 소모 MP ${getSkillMpCost('power', 'z')}) 범위 +18%, 넉백 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가`, lv: 0, maxLv: 5 }
+                { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
             ],
             combo: [
-                { id: 'c1', icon: 'dp-i-run', name: '신속의 발걸음', desc: '이동속도 +8% & 기본 공격 쿨감', lv: 0, maxLv: 5 },
+                { id: 'c1', icon: 'dp-i-run', name: '신속의 발걸음', desc: '이동속도 +8% & 기본 공격 쿨감 (연계형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 'c2', icon: 'dp-i-bolt', name: '연참 가속', desc: () => `질풍 연참(Z · 소모 MP ${getSkillMpCost('combo', 'z')}) 레벨당 타격 +1회 · 돌진 거리 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 'c3', icon: 'dp-i-cyclone', name: '폭풍 회전', desc: () => `회전 베기(X · 소모 MP ${getSkillMpCost('combo', 'x')}) 범위 +12%, 최대 지속 +0.1초(최대 3.5초) & 쿨감 · 위력 증가`, lv: 0, maxLv: 5 }
+                { id: 'c3', icon: 'dp-i-cyclone', name: '폭풍 회전', desc: () => `회전 베기(X · 소모 MP ${getSkillMpCost('combo', 'x')}) 범위 +12%, 최대 지속 +0.1초(최대 3.5초) & 쿨감 · 위력 증가`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
             ],
             special: [
-                { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 마검 위력 증가', lv: 0, maxLv: 5 },
+                { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 마검 위력 증가 (마검형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 's2', icon: 'dp-i-sparkle', name: '마검의 각인', desc: () => `마검 각인(Z · 소모 MP ${getSkillMpCost('special', 'z')}) 부채꼴 범위, 표식 폭발 피해 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `마검 강림(X · 소모 MP ${getSkillMpCost('special', 'x')}) 마법검 위력 증가, 적중당 HP +3 (레벨당 +2) · 2레벨부터 마법검 +1자루`, lv: 0, maxLv: 5 }
+                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `마검 강림(X · 소모 MP ${getSkillMpCost('special', 'x')}) 마법검 위력 증가, 적중당 HP +3 (레벨당 +2) · 2레벨부터 마법검 +1자루`, lv: 0, maxLv: 7 }   // v3.4.12 : X 스킬만 최대 Lv.7
             ]
         };
 
@@ -10742,7 +10748,6 @@
             let skillSpent = 0;
             try {
                 Object.keys(SKILL_UPGRADES).forEach(t => (SKILL_UPGRADES[t] || []).forEach(n => { skillSpent += (n.lv || 0); }));
-                COMMON_PASSIVES.forEach(p => { skillSpent += (p.lv || 0); });
             } catch (e) {}
             const title = document.getElementById('reset-confirm-title');
             const desc = document.getElementById('reset-confirm-desc');
@@ -10816,29 +10821,15 @@
             return spent;
         }
 
-        // 스킬 초기화 : 스킬트리 + 공통 패시브 lv 0 으로, 투자분 전액을 sp 로
+        // 스킬 초기화 : 3개 유형 스킬트리를 lv 0 으로, 투자분 전액을 sp 로
+        //   v3.4.12 : 공통 패시브 제거 — 기본 능력(112 HP · 70 MP · 2.8/s)은 초기화해도 그대로 남는다
         function resetSkillInvestments() {
-            let spent = 0, cp1 = 0, cp2 = 0;
+            let spent = 0;
             Object.keys(SKILL_UPGRADES).forEach(t => (SKILL_UPGRADES[t] || []).forEach(n => {
                 spent += (n.lv || 0);
                 n.lv = 0;
             }));
-            COMMON_PASSIVES.forEach(p => {
-                spent += (p.lv || 0);
-                if (p.id === 'cp1') cp1 = p.lv || 0;
-                if (p.id === 'cp2') cp2 = p.lv || 0;
-                p.lv = 0;
-            });
             if (spent <= 0) return 0;
-            // 패시브가 직접 올렸던 최대 HP·MP·회복 수치를 되돌린다
-            if (cp1) {
-                player.uncappedMaxHp = Math.max(1, Math.round((player.uncappedMaxHp || player.maxHp || 100) - cp1 * 12));
-                player.staminaRegen = Math.max(0, Math.round(((player.staminaRegen || 0) - cp1 * 1.2) * 10) / 10);
-            }
-            if (cp2) {
-                player.maxMp = Math.max(0, Math.round((player.maxMp || 0) - cp2 * 10));
-                player.mpRegen = Math.max(0, Math.round(((player.mpRegen || 0) - cp2 * 0.8) * 10) / 10);
-            }
             player.sp += spent;
             recalcMaxHpByEquip();
             player.hp = Math.min(player.hp, player.maxHp);
@@ -11035,32 +11026,8 @@
                     <span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sparkle"/></svg></span><b>마검형</b> Z: MP ${sZ} / X: MP ${sX} <em class="not-italic text-purple-300">(연계: 표식 적에 차원 일제 타격)</em></span>
                     <span class="text-slate-400">(현재 MP: ${Math.floor(player.mp)}/${player.maxMp})</span>
                 </div>
-                <div class="col-span-full rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3">
-                    <div class="text-xs font-black text-emerald-300 mb-2 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-leaf"/></svg></span>공통 패시브 스킬 (모든 스킬형에 상시 적용 · 각 최대 Lv.5)</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="common-passive-row"></div>
-                </div>
             `;
-
-            const commonRow = document.getElementById('common-passive-row');
-            COMMON_PASSIVES.forEach(node => {
-                const nodeDesc = typeof node.desc === 'function' ? node.desc() : node.desc;
-                const isMax = node.lv >= node.maxLv;
-                const canUpgrade = player.sp > 0 && !isMax;
-                const card = document.createElement('div');
-                card.className = 'bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 flex flex-col gap-1.5';
-                card.innerHTML = `
-                    <div class="flex justify-between items-center">
-                        <span class="text-xs font-bold text-slate-100 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#${node.icon}"/></svg></span>${node.name}</span>
-                        <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300">Lv.${node.lv}/${node.maxLv}</span>
-                    </div>
-                    <p class="text-[11px] text-slate-400 leading-snug">${nodeDesc}</p>
-                    <button onclick="upgradeSkill('common', '${node.id}')" ${canUpgrade ? '' : 'disabled'}
-                        class="mt-1 w-full py-1 rounded text-[11px] font-bold transition ${isMax ? 'bg-emerald-700/50 text-emerald-300 cursor-default' : canUpgrade ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
-                        ${isMax ? '마스터 완료' : '강화하기 (1 SP)'}
-                    </button>
-                `;
-                commonRow.appendChild(card);
-            });
+            // v3.4.12 : 공통 패시브 섹션 제거 — 파괴형 · 연계형 · 마검형 3개 유형만 표시
 
             const themes = {
                 power: { title: `<span class="dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg></span>파괴형 육성</span>`, border: 'border-amber-500/50', bg: 'bg-amber-950/20', btn: 'bg-amber-600 hover:bg-amber-500' },
@@ -11097,33 +11064,16 @@
             });
         }
 
-        function applyCommonPassiveEffect(id, deltaLv) {
-            if (id === 'cp1') {
-                player.maxHp += 12 * deltaLv;
-                player.uncappedMaxHp = (player.uncappedMaxHp || 100) + 12 * deltaLv;
-                recalcMaxHpByEquip();
-                player.hp = Math.min(player.maxHp, player.hp + 12 * deltaLv);
-                player.staminaRegen += 1.2 * deltaLv;
-            } else if (id === 'cp2') {
-                player.maxMp += 10 * deltaLv;
-                player.mp = Math.min(player.maxMp, player.mp + 10 * deltaLv);
-                player.mpRegen += 0.8 * deltaLv;
-            }
-        }
-
-        function getCommonPassiveLv(id) {
-            const p = COMMON_PASSIVES.find(n => n.id === id);
-            return p ? p.lv : 0;
-        }
-
+        // v3.4.12 : 공통 패시브 효과 적용·조회 함수(applyCommonPassiveEffect/getCommonPassiveLv) 삭제 — 기본 능력 상수(BASE_* · COMMON_*)로 대체
         function getCommonDamageMult() {
             // v1.9 : 광전사의 갑옷 공격력 +10%는 기본 베기와 모든 스킬 피해에 함께 적용
-            return (1 + getCommonPassiveLv('cp3') * 0.03) * eqDamageMult();
+            // v3.4.12 : 예전 '용병의 숙련' 1레벨(모든 피해 +3%)을 기본값으로 고정
+            return (1 + COMMON_DAMAGE_BONUS) * eqDamageMult();
         }
 
         function upgradeSkill(treeKey, id) {
             if (player.sp <= 0) return;
-            const pool = treeKey === 'common' ? COMMON_PASSIVES : SKILL_UPGRADES[treeKey];
+            const pool = SKILL_UPGRADES[treeKey];   // v3.4.12 : 공통 패시브 트리 삭제
             if (!pool) return;
             const node = pool.find(n => n.id === id);
             if (!node || node.lv >= node.maxLv) return;
@@ -11131,9 +11081,6 @@
             player.sp--;
             onTutorialSkillSpent();
             node.lv++;
-            if (treeKey === 'common') {
-                applyCommonPassiveEffect(node.id, 1);
-            }
             advNoteInvest({ kind: 'skill', treeKey: treeKey, id: id }); // v3.0.5 : 방 다시하기에서 이 SP 투자를 되살릴 기록
             playSound('magic');
             preserveModalScrollAndFocus(document.getElementById('skill-tree-modal'), renderSkillTreeModal);
@@ -11143,8 +11090,8 @@
         // 모드가 바뀔 때마다 스텟/스킬/레벨/장비를 전부 초기화 (튜토리얼과 호드는 진행도를 공유하지 않는다)
         function resetPlayerProgress() {
             Object.assign(player, {
-                speed: 220, hp: 100, maxHp: 100, uncappedMaxHp: 100, mp: 60, maxMp: 60, mpRegen: MP_REGEN_BASE,
-                stamina: 100, maxStamina: 100, staminaRegen: 22.0,
+                speed: 220, hp: BASE_MAX_HP, maxHp: BASE_MAX_HP, uncappedMaxHp: BASE_MAX_HP, mp: BASE_MAX_MP, maxMp: BASE_MAX_MP, mpRegen: MP_REGEN_BASE,
+                stamina: BASE_STAMINA, maxStamina: BASE_STAMINA, staminaRegen: BASE_STAMINA_REGEN,
                 lv: 1, exp: 0, nextExp: 100, sp: 1, statPoints: 0,
                 stats: { str: 0, vit: 0, int: 0, luk: 0 },
                 attackTimer: 0, attackCooldown: 0, invuln: 0,
@@ -11175,7 +11122,7 @@
             try { closeAdventureShop(); } catch (e) {}   // v3.2.0 : 모험 상점이 열려 있으면 함께 닫기
             renderConsumableHUD();
             Object.keys(SKILL_UPGRADES).forEach(k => SKILL_UPGRADES[k].forEach(n => { n.lv = 0; }));
-            COMMON_PASSIVES.forEach(p => { p.lv = 0; });
+            // v3.4.12 : 공통 패시브 제거 — 초기화할 공통 트리가 없다 (기본 능력은 BASE_* 상수로 항상 적용)
             inventoryItems = [
                 { id: 1, key: 'basic_sword', name: '장검', type: 'weapon', icon: 'dp-i-sword', desc: '기본 무기', effect: '기본 검기 · 표준 사거리' },
                 { id: 2, key: 'leather_armor', name: '가죽 갑옷', type: 'armor', icon: 'dp-i-shield', desc: '기본 방어구', effect: '기본 방어구 · 추가 효과 없음' }
@@ -11597,7 +11544,6 @@
             } else if (tutStep === 6) {
                 clearAllEnemies(true);
                 player.lv += 1;
-                player.mpRegen += MP_REGEN_PER_LV;   // v3.4.11 : 레벨업당 자연 회복 +0.25/s
                 player.statPoints += 5;
                 player.sp += 2;
                 addFloatingText(player.x, player.y - 58, 'LEVEL UP! 스텟 +5 · 스킬 +2', '#facc15');
@@ -12043,7 +11989,8 @@
         }
 
         function basicAttackCooldownMax() {
-            const c1Lv = SKILL_UPGRADES.combo[0].lv;
+            // v3.4.12 : 신속의 발걸음(c1)은 연계형 선택 중에만 — 다른 유형에선 평타 쿨감 0
+            const c1Lv = currentTree === 'combo' ? SKILL_UPGRADES.combo[0].lv : 0;
             let atkCd = Math.max(0.14, 0.28 - c1Lv * 0.024) / eqAttackSpeedMult();
             // v2.9.0 : 광전사 대검 3.25배(0.28 → 약 0.91초)
             // v3.3.11 : 전투 해머 3.8배 → 4.6배(0.28 → 약 1.29초) — 대검(0.91초)과 체감 차이가 확실한 묵직한 한 방
@@ -12463,7 +12410,7 @@
         const SPIN_BASE_DURATION = 3.0;     // 회전 베기 기본 최대 지속
         const SPIN_C3_BONUS = 0.1;          // c3 레벨당 최대 지속 +0.1초 (5레벨 = 3.5초)
         const SPIN_INVULN_TIME = 2.0;       // 회전 시작 뒤 2.0초 무적
-        const SPIN_MP_DRAIN = 24;           // 누르고 있는 동안 초당 MP 소모 (v3.4.11 : 18 → 24, SKILL_TREES.combo.x.drain 과 동기화)
+        const SPIN_MP_DRAIN = 34;           // 누르고 있는 동안 초당 MP 소모 (v3.4.12 : 24 → 34, SKILL_TREES.combo.x.drain 과 동기화)
         const SPIN_TICK = 0.18;             // 다단히트 간격
         const ARCANE_MARK_TIME = 5.0;       // 마검 표식 지속
         const ARCANE_PROC_CD = 0.65;        // v3.4.8 : 표식 폭발 내부 쿨 0.3 → 0.65초 (과도한 폭딜 억제)
@@ -12547,7 +12494,7 @@
                 player.mp = Math.max(0, player.mp - drain);
                 sc.drainAcc += drain;
                 // v3.4.10 : 홀드 중 MP 가 깎이는데 HUD 를 안 불러 바·숫자가 멈춰 보이던 문제 —
-                //   깎이는 프레임마다 바로 맞춘다 (시작 소모 → 초당 24 지속 소모가 눈에 보이게)
+                //   깎이는 프레임마다 바로 맞춘다 (v3.4.12 : 시작 20 + 초당 34 지속 소모가 눈에 보이게)
                 updateHUD();
             }
             // 다단히트 — 회전하면서 주변을 계속 베고, 날아오는 직선탄도 베어 낸다
@@ -12589,9 +12536,10 @@
             if (!sc) return;
             player.spinChannel = null;
             const c3Lv = SKILL_UPGRADES.combo[2].lv;
-            const s1Lv = SKILL_UPGRADES.special[0].lv;
+            // v3.4.12 : 마력 순환(s1)은 마검형 전용 — 연계형 회전 베기 쿨에는 들어가지 않는다
+            const s1Lv = currentTree === 'special' ? SKILL_UPGRADES.special[0].lv : 0;
             const cdMult = Math.max(0.55, 1 - s1Lv * 0.07);
-            player.cdX = SKILL_TREES.combo.x.cd * cdMult * Math.max(0.65, 1 - c3Lv * 0.06);
+            player.cdX = SKILL_TREES.combo.x.cd * cdMult * Math.max(0.58, 1 - c3Lv * 0.06);   // v3.4.12 : c3 Lv.7까지 쿨감(상한 0.58)
             player.attackLockTimer = Math.max(player.attackLockTimer || 0, 0.06);
             if (reason !== 'release' || sc.t > 0.5) {
                 shockwaves.push({ x: player.x, y: player.y, r: 18, maxR: 128, color: '#38bdf8', life: 0.3, maxLife: 0.3 });
@@ -12926,12 +12874,13 @@
                 player.lastZTime = 0;
             }
 
-            const s1Lv = SKILL_UPGRADES.special[0].lv;
+            // v3.4.12 : 마력 순환(s1)은 마검형 선택 중에만 — 다른 유형에선 스킬 쿨감 0
+            const s1Lv = currentTree === 'special' ? SKILL_UPGRADES.special[0].lv : 0;
             const c3Lv = SKILL_UPGRADES.combo[2].lv;
             const cdMult = Math.max(0.55, 1 - s1Lv * 0.07);
 
             if (key === 'z') player.cdZ = tree.z.cd * cdMult;
-            if (key === 'x') player.cdX = tree.x.cd * cdMult * (currentTree === 'combo' ? Math.max(0.65, 1 - c3Lv * 0.06) : 1);
+            if (key === 'x') player.cdX = tree.x.cd * cdMult * (currentTree === 'combo' ? Math.max(0.58, 1 - c3Lv * 0.06) : 1);   // v3.4.12 : c3 Lv.7까지 쿨감(상한 0.58)
 
             if (gameMode === 'tutorial') onTutorialSkillUse(key);
 
@@ -13390,7 +13339,7 @@
             if (isRealHit && (player.justDodgeBuffTimer || 0) > 0) hitDmg = Math.round(hitDmg * 1.25);
             // v2.1 : 콤보가 쌓이면 치명타 확률이 소소하게 오른다(최대 +8%)
             const comboCrit = Math.min(0.08, Math.max(0, comboCount - 2) * 0.002);
-            const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + getCommonPassiveLv('cp3') * 0.01 + comboCrit
+            const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + COMMON_CRIT_BONUS + comboCrit   // v3.4.12 : 공통 패시브 치명타 +1% 기본 반영
                 // v3.4.0 : 곡도 — 사막 바람처럼 얇은 칼날로 기본 치명타 확률 +12%,
                 //   회피 직후 모래바람 베기에는 이번 한 번 +25% (합계 최대 0.65 상한)
                 + (equipWeaponKey() === 'scimitar' ? 0.12 : 0)
@@ -15586,7 +15535,6 @@
                 if (player.lv >= 50) break;
                 player.lv++;
                 player.sp++;
-                player.mpRegen += MP_REGEN_PER_LV;   // v3.4.11 : 레벨업당 자연 회복 +0.25/s
                 grantStatPoints(5);   // v3.3.5 : 자동 분배 프리셋이 켜져 있으면 바로 투자
                 gained++;
             }
@@ -19224,7 +19172,9 @@
                 ix /= mag;
                 iy /= mag;
                 const frostMult = (player.frostSlowTimer || 0) > 0 ? (hasEquip('frost_armor') ? 0.80 : 0.55) : 1;
-                const moveSpeed = player.speed * (1 + SKILL_UPGRADES.combo[0].lv * 0.08) * ((player.spinChainMoveTimer || 0) > 0 ? 1.20 : 1) * frostMult * (windElixirTimer > 0 ? 1.25 : 1) * eqMoveSpeedMult() * advEnvSpeedMult;
+                // v3.4.12 : 신속의 발걸음(c1) 이동속도 +8%도 연계형 선택 중에만 적용
+                const c1MoveLv = currentTree === 'combo' ? SKILL_UPGRADES.combo[0].lv : 0;
+                const moveSpeed = player.speed * (1 + c1MoveLv * 0.08) * ((player.spinChainMoveTimer || 0) > 0 ? 1.20 : 1) * frostMult * (windElixirTimer > 0 ? 1.25 : 1) * eqMoveSpeedMult() * advEnvSpeedMult;
                 player.x += ix * moveSpeed * dt;
                 player.y += iy * moveSpeed * dt;
                 player.facingX = ix;
@@ -23763,7 +23713,6 @@
                         player.exp -= player.nextExp;
                         player.lv++;
                         player.sp++;
-                        player.mpRegen += MP_REGEN_PER_LV;   // v3.4.11 : 레벨업당 자연 회복 +0.25/s
                         grantStatPoints(5);   // v3.3.5 : 자동 분배 프리셋이 켜져 있으면 바로 투자
                         player.hp = player.maxHp;
                         player.mp = player.maxMp;
@@ -28227,13 +28176,14 @@
                     applyStatInvestment(e.key, amt);
                     applied = true;
                 } else if (e.kind === 'skill') {
-                    const pool = e.treeKey === 'common' ? COMMON_PASSIVES : SKILL_UPGRADES[e.treeKey];
+                    // v3.4.12 : 공통 패시브 제거 — 예전 저장의 common 투자 기록은 건너뛴다
+                    if (e.treeKey === 'common') return;
+                    const pool = SKILL_UPGRADES[e.treeKey];
                     const node = pool && pool.find(n => n.id === e.id);
                     if (!node || node.lv >= node.maxLv) return;
                     if (player.sp <= 0) return;
                     player.sp -= 1;
                     node.lv += 1;
-                    if (e.treeKey === 'common') applyCommonPassiveEffect(node.id, 1);
                     applied = true;
                 }
             });
@@ -28246,13 +28196,30 @@
             }
         }
 
+        // v3.4.12 : 공통 패시브(cp1~cp3) 시절 세이브 마이그레이션
+        //   · 예전 투자 레벨 합계만큼 player.sp 환급 (1회 — 기록을 지우고 바로 저장해 중복 환급을 막는다)
+        //   · 파생 능력(최대 HP·MP·마나/지구력 회복)은 새 기본값 + 스텟으로 다시 계산해
+        //     옛 cp 보너스가 남아 중복되거나, 반대로 마이너스가 되지 않게 한다
+        function advMigrateLegacyPassives(h) {
+            if (!h) return;
+            if (Array.isArray(h.passives)) {
+                const refund = h.passives.reduce((a, n) => a + Math.max(0, Math.min(5, Math.round(Number(n) || 0))), 0);
+                delete h.passives;
+                if (refund > 0) {
+                    player.sp += refund;
+                    try { addFloatingText(player.x, player.y - 54, `공통 패시브 환급 +${refund} SP`, '#a7f3d0'); } catch (e) {}
+                }
+                try { advSaveProgress(); } catch (e) {}
+            }
+        }
+
         function advCaptureHero() {
             const h = {};
             ADV_HERO_FIELDS.forEach(k => { h[k] = player[k]; });
             h.stats = Object.assign({}, player.stats);
             h.skills = {};
             Object.keys(SKILL_UPGRADES).forEach(t => { h.skills[t] = SKILL_UPGRADES[t].map(n => n.lv || 0); });
-            h.passives = COMMON_PASSIVES.map(p => p.lv || 0);
+            // v3.4.12 : 공통 패시브 기록(h.passives)은 더 이상 저장하지 않는다
             h.inv = inventoryItems.map(it => it.key).filter(Boolean);
             h.equipped = { weapon: eqKey('weapon'), armor: eqKey('armor'), accessory: eqKey('accessory') };
             h.tree = currentTree;
@@ -28271,7 +28238,14 @@
             ADV_HERO_FIELDS.forEach(k => { if (typeof h[k] === 'number') player[k] = h[k]; });
             if (h.stats) player.stats = Object.assign({ str: 0, vit: 0, int: 0, luk: 0 }, h.stats);
             if (h.skills) Object.keys(SKILL_UPGRADES).forEach(t => SKILL_UPGRADES[t].forEach((n, i) => { n.lv = (h.skills[t] && h.skills[t][i]) || 0; }));
-            if (h.passives) COMMON_PASSIVES.forEach((p, i) => { p.lv = h.passives[i] || 0; });
+            // v3.4.12 : 예전 세이브의 공통 패시브(cp1~cp3) 투자분을 SP로 환급하고 기록을 지운다
+            advMigrateLegacyPassives(h);
+            // v3.4.12 : 파생 능력 정규화 — 기본값(112 HP · 70 MP · 마나 2.8/s · 지구력 23.2/s) + 스텟만 반영
+            //   (예전 세이브의 cp 보너스·레벨당 마나회복이 남아 중복되거나 마이너스가 되지 않게 한다)
+            player.uncappedMaxHp = BASE_MAX_HP + (player.stats.vit || 0) * 15;
+            player.maxMp = BASE_MAX_MP + (player.stats.int || 0) * 12;
+            player.mpRegen = MP_REGEN_BASE + (player.stats.int || 0) * 1.2;
+            player.staminaRegen = BASE_STAMINA_REGEN;
             (h.inv || []).forEach(key => { if (EQUIP_DEF_MAP[key] && !inventoryItems.some(it => it.key === key)) addEquipToInventory(key); });
             if (h.equipped) {
                 ['weapon', 'armor', 'accessory'].forEach(slot => {
