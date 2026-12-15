@@ -2475,8 +2475,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.0';
-        const GAME_BUILD_NUMBER = '20261215.12';
+        const GAME_BUILD_VERSION = 'v3.4.1';
+        const GAME_BUILD_NUMBER = '20261215.13';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4159,70 +4159,101 @@
                 '..))[[]]....[[[[))..'
             ],
             // ===== v3.4.0 : 황금 사막 일반몹 · 보스 도트 스프라이트 =====
-            //  사막전갈 — 황금 갑각 · 오른쪽을 향한 두 집게 · 등 위로 말려 올라간 붉은 독침 꼬리
+            //  사막전갈 — v3.4.1 : 황금 바닥에 묻히지 않도록 짙은 적갈·진홍 갑각 + 밝은 눈 (집게·꼬리는 FX가 그린다)
             desert_scorpion: [
-                '.....rN.........',
-                '....NrYN........',
-                '....NYYN........',
-                '...NYYYN........',
-                '...NYYYN........',
-                '..NYYYNN....NNN.',
-                '..NYYN....NYYYN.',
-                '.NNYNNNNNNNYYYN.',
-                'NYYYYYYYYYYYYN..',
-                '.NYYrYYYrYYYN...',
-                '..NNY.NYN.NYN...',
-                '.N..N..N..N..N..'
+                '..............',
+                '...cIIrIIc....',
+                '..cIIIIIIIc...',
+                '.cIIIIIIIIIc..',
+                '.IIWIIrIIWIIc.',
+                '.IIIIIIIIIIIc.',
+                '..cIIIIIIIc...',
+                '...cIIIIIr....',
+                '....c.....c...',
+                '..............'
             ],
-            //  모래지렁이 — 둥글게 부풀어 오른 몸통 · 톱니 같은 이빨 · 마디마다 모래 덩어리
+            //  모래지렁이 — v3.4.1 : 모래색 → 짙은 보라·자주 몸통 + 밝은 보라 마디 + 흰 톱니 (모래 위에서 확실히 보인다)
             sandworm: [
-                '...NNNNNN.....',
-                '..NmmmmmmN....',
-                '.NmmYYYYmmN...',
-                '.NmYYWWYYmN...',
-                '.NmYrrrrYmN...',
-                '..NmYYYYmN....',
-                '...NmmmmN.....',
-                '..NmmYYmmN....',
-                '...NmmmmN.....',
-                '..NmmYYmmN....',
-                '...NmmmmN.....',
-                '....NNNN......'
+                '...PPPPPP.....',
+                '..PVVVVVVP....',
+                '.PVuuuuuuVP...',
+                '.PVuWWWWuVP...',
+                '.PVuDDDDuVP...',
+                '..PVuuuuVP....',
+                '...PVVVVP.....',
+                '..PVuuuuVP....',
+                '...PVVVVP.....',
+                '..PVuuuuVP....',
+                '...PVVVVP.....',
+                '....PPPP......'
             ],
-            //  스콜피온 킹 — 진홍 테두리의 거대 황금 갑각 + 네 개의 붉은 눈 (집게·다관절 꼬리는 drawScorpionKingFx 가 그린다)
+            //  v3.4.1 : 스콜피온 킹 — 짙은 적갈·진홍 갑각(검은 외곽선 없음) + 황금 등줄 + 보라 장식.
+            //   4방향(정면·후면·측면) 스프라이트를 방향에 맞춰 골라 쓰고, 집게·다리·꼬리는 drawScorpionKingFx 가 그린다.
             scorpion_king: [
-                '..........rN........',
-                '.........NrYN.......',
-                '........NYYYN.......',
-                '.......NYYYYYN......',
-                '......NYYYYYYYN.....',
-                '.....NNYYYYYYYNN....',
-                '....NYYYYYYYYYYYN...',
-                '...NYYrYYYYYYrYYN...',
-                '...NYYYrYYYYrYYYN...',
-                '..NYYYYYYYYYYYYYYN..',
-                '..NYYYYYYYYYYYYYYN..',
-                '.NYYYYYYYYYYYYYYYN..',
-                '.NYYYYYYYYYYYYYYN...',
-                '..NNYYYYYYYYYYNN....',
-                '...NNYY.NYY.NYY.....',
-                '....N.N..N..N.N.....'
+                '.....IIIIIIIIII.....',
+                '...IIccccccccccII...',
+                '..IcccrYYYYYYccccI..',
+                '.IccccrrrrrrrrccccI.',
+                '.IccccrrrrrrrrccccI.',
+                'Iccc2rrrrrrrrrr2cccI',
+                'IccccrrrrrrrrrrccccI',
+                '.IccYWWccccccWWYccI.',
+                '.IccYWWccccccWWYccI.',
+                '.IccccccrrccccccccI.',
+                '.IcccccrrcccccccccI.',
+                '..IccccccccccccccI..',
+                '...IIccccccccccII...',
+                '.....IIIIIIIIII.....'
             ],
-            //  v3.4.0 : 도감·지역 선택 타일용 — 집게와 꼬리를 함께 그린 전신 실루엣
+            //  후면(위쪽을 바라볼 때) — 눈이 없고 황금 등줄이 이어진다
+            scorpion_king_up: [
+                '.....IIIIIIIIII.....',
+                '...IIccccccccccII...',
+                '..IcccrrrrrrrrcccI..',
+                '.IcccrYYYYYYYYrcccI.',
+                '.IcccrrrrYYrrrrcccI.',
+                'Icc2rrrrrYYrrrr2ccI.',
+                'IccccrrrrYYrrrrcccI.',
+                '.Iccc2rrrYYrrr2cccI.',
+                '.IcccccrrYYrrccccI..',
+                '.IcccccrrYYrrccccI..',
+                '.IcccccrrYYrrccccI..',
+                '..IcccccrrrrrrcccI..',
+                '...IIccccccccccII...',
+                '.....IIIIIIIIII.....'
+            ],
+            //  측면(좌·우) — 오른쪽을 바라보는 도트, 왼쪽은 그릴 때 좌우 반전
+            scorpion_king_side: [
+                '....IIIIIIII........',
+                '..IIccccccII........',
+                '.IcccrrrrrrcI.......',
+                '.IccrYYYYYrcI.......',
+                'IcccrrrrrrrrcI......',
+                'IccrrrrrrrrrcI......',
+                'IccrrrrrrYYYcI......',
+                'IccrrrrrrWWYcI......',
+                '.IcccrrrrrrccI......',
+                '..IcccccrrccI.......',
+                '...IIccccII.........',
+                '.....IIII...........',
+                '....................',
+                '....................'
+            ],
+            //  v3.4.1 : 도감·지역 선택 타일용 — 집게와 꼬리를 함께 넣은 미니 전신 실루엣
             scorpion_king_icon: [
-                '.......rN...........',
-                '......NrYN..........',
-                '.....NYYYN..........',
-                '....NYYYN...........',
-                '...NYYNN............',
-                '..NYYN....NN...NN...',
-                '.NYYN....NYYN.NYYN..',
-                'NYYNNNNNNYYYYNYYYN..',
-                'NYYYYYYYYYYYYYYYYN..',
-                'NYYrYYYYYYrYYYYYYN..',
-                '.NYYYYYYYYYYYYYYN...',
-                '..NNYY.NYY.NYYN.....',
-                '...N.N..N..N.N......'
+                '....2...............',
+                '...2cI..............',
+                '...cII.....III.III..',
+                '..cIIII...IIIrIIII..',
+                '.cIIIIII..IIIIIIII..',
+                'IcccccccI.IIrIIIrII.',
+                'IcccccccI.IIIIIIIII.',
+                '.IccccccI..IIIIIII..',
+                '..IIccII....IIIII...',
+                '..c.c.c.............',
+                '....................',
+                '....................',
+                '....................'
             ]
         };
 
@@ -4873,7 +4904,7 @@
             hydra: [3, 4],            // 3갈래 독 브레스 훑기 · 3머리 릴레이 강타
             chimera: [3],             // 도약 포효 & 독 착지
             salamander_king: [4, 5],  // 화염 고리 질주 · 교대 화염 기둥
-            scorpion_king: [4, 5],    // v3.4.0 : 꼬리 무차별 찌르기 · 모래 소용돌이
+            scorpion_king: [0, 3],    // v3.4.1 : 독침 세례 · 꼬리 360° 회전
             death_knight: [6, 7],     // 3단 파동 참격 · 경로 봉쇄 낫
             frost_queen: [3, 4],      // 빙결 포위 · 엇박자 서리 창
             tentacle: [4, 5],         // 순차 다리 쓸기 · 십자 교차 협공
@@ -5385,53 +5416,71 @@
             ctx.globalAlpha = 1;
         }
 
-        // 사막전갈 — 두 집게 + 등 위로 말린 꼬리/독침 + 꼬리 휘두르기 180° 전조 호
+        // 사막전갈 — v3.4.1 : 스콜피온 킹의 미니 버전(짙은 적갈 갑각·붉은 집게 2개·보라 독침 관절 꼬리),
+        //   대기 중에도 집게와 꼬리가 살랑살랑 움직인다. 검은 외곽선 없이 4px 도트 덩어리로만 그린다.
         function drawDesertScorpionFx(en, cx, cy, sc) {
-            const K = sc / 4;
+            const K = sc / 3.1;                       // 일반몹 크기에서도 실루엣이 묻히지 않게 조금 키운 기준
             const A = en.dscAim || 0;
-            const dir = Math.cos(A) >= 0 ? 1 : -1;
-            const t = performance.now() / 1000;
-            const sway = Math.sin(t * 3.4 + (en.slitherPhase || 0)) * 1.6 * K;
+            const face = Math.abs(Math.cos(A)) >= Math.abs(Math.sin(A)) ? (Math.cos(A) >= 0 ? 'right' : 'left') : (Math.sin(A) >= 0 ? 'down' : 'up');
+            const tt = performance.now() / 1000 + (en.slitherPhase || 0);
             const D = en.dscState || 'idle';
-            // --- 두 집게 (몸 앞쪽) ---
-            const clawSpread = D === 'tail_windup' ? 1.5 : 0.7;
-            for (const sg of [-1, 1]) {
-                const ax = cx + dir * 14 * K;
-                const ay = cy + sg * (10 * K + sway);
-                const ex = cx + dir * (28 + clawSpread * 4) * K;
-                const ey = cy + sg * (16 + clawSpread * 5) * K;
-                drawFxLimbPx(ax, ay, ex, ey, 4 * K, '#8a6a2e', '#facc15');
-                // 집게 발톱 — 두 갈래
-                dpFxBox(ex, ey - 4 * K, 7 * K, 4 * K, '#fbbf24', 0.98);
-                dpFxBox(ex + 4 * K, ey - 8 * K, 4 * K, 5 * K, '#dc2626', 0.95);
-                dpFxBox(ex + 2 * K, ey + 2 * K, 5 * K, 3 * K, '#b8862b', 0.95);
-            }
-            // --- 등 위로 말린 꼬리 (3마디) + 독침 ---
-            const tailLift = (D === 'tail_windup') ? 1.35 : (D === 'tail_swing' ? 0.25 : 0.8);
-            const baseAng = -Math.PI * 0.62 - tailLift * 0.55;
-            let px0 = cx - dir * 12 * K, py0 = cy - 2 * K;
+            const moving = (en._walkBlend || 0) > 0.35;
+            const spd = moving ? 1.9 : 1.0;
+            const OPEN = { right: 0, left: Math.PI, down: Math.PI / 2, up: -Math.PI / 2 }[face];
+            const persp = (face === 'down' || face === 'up') ? 0.74 : 1;
+            const cf = Math.cos(OPEN), sf = Math.sin(OPEN);
+            const toW = (lx, ly) => ({ x: cx + lx * cf - ly * sf, y: cy + (lx * sf + ly * cf) * persp });
+            // --- 짧은 관절 꼬리 (뒤쪽) + 붉은 독주머니 + 보라 독침 ---
+            const lift = D === 'tail_windup' ? 0.5 : (D === 'sting_windup' ? 0.42 : 0);
+            let pa = toW(-10 * K, 0);
+            let a = Math.PI + 0.75 + lift * 0.3;
             for (let i = 0; i < 3; i++) {
-                const segAng = baseAng + i * 0.42 + Math.sin(t * 2.6 + i) * 0.05;
-                const segLen = (9 - i * 1.2) * K;
-                const px1 = px0 + Math.cos(segAng) * segLen * -dir;
-                const py1 = py0 + Math.sin(segAng) * segLen;
-                drawFxLimbPx(px0, py0, px1, py1, (5 - i) * K, '#8a6a2e', '#facc15');
-                px0 = px1; py0 = py1;
+                a += -0.34;
+                const wob = Math.sin(tt * 2.8 * spd - (i + 1) * 0.6) * (0.05 + i * 0.035) * spd;
+                const len = (7 - i * 0.6) * K;
+                const nx = pa.x + Math.cos(a + wob) * len;
+                const ny = pa.y + Math.sin(a + wob) * len * persp;
+                drawFxLimbPx(pa.x, pa.y, nx, ny, (7 - i * 1.4) * K, '#5b0f14', i % 2 ? '#991b1b' : '#7f1d1d');
+                dpFxBox(nx - 2 * K, ny - 2 * K, 4.4 * K, 4.4 * K, '#c81e2b', 0.92);   // 마디 관절
+                pa = { x: nx, y: ny };
             }
-            const stingDir = baseAng + 1.3;
-            const sx = px0 + Math.cos(stingDir) * 6 * K * -dir;
-            const sy = py0 + Math.sin(stingDir) * 6 * K;
-            drawFxLimbPx(px0, py0, sx, sy, 3 * K, '#7f1d1d', '#dc2626');
-            dpFxBox(sx - 2 * K, sy - 2 * K, 5 * K, 4 * K, D === 'sting_windup' ? '#a3e635' : '#ef4444', 0.95);
-            // 전조 호 — 전방 180° 꼬리 휘두름 범위
+            const sa = a - 0.5;
+            const sacX = pa.x + Math.cos(sa) * 4 * K, sacY = pa.y + Math.sin(sa) * 4 * K * persp;
+            dpFxBox(sacX - 2.6 * K, sacY - 2.6 * K, 6.4 * K, 5.6 * K, D === 'sting_windup' ? '#fb7185' : '#e11d48', 0.97);
+            const stX = sacX + Math.cos(sa + 0.15) * 5 * K, stY = sacY + Math.sin(sa + 0.15) * 5 * K * persp;
+            drawFxLimbPx(sacX, sacY, stX, stY, 2.8 * K, '#7e22ce', '#a855f7');
+            dpFxBox(stX - 1.2 * K, stY - 1.2 * K, 3 * K, 3 * K, '#d8b4fe', 0.95);
+            // --- 앞쪽 작은 붉은 집게 2개 ---
+            for (const sg of [-1, 1]) {
+                const wob2 = Math.sin(tt * 3.2 * spd + sg * 1.7) * 1.6 * spd;
+                const spread = D === 'tail_windup' ? 1.35 : 1;
+                const shoulder = toW(6 * K, sg * 6 * K);
+                const elbow = toW(15 * K, sg * (11 + wob2) * K * spread);
+                const wrist = toW(23 * K, sg * (13 + wob2 * 1.5) * K * spread);
+                drawFxLimbPx(shoulder.x, shoulder.y, elbow.x, elbow.y, 5 * K, '#5b0f14', '#991b1b');
+                drawFxLimbPx(elbow.x, elbow.y, wrist.x, wrist.y, 4.6 * K, '#7f1d1d', '#c81e2b');
+                dpFxBox(elbow.x - 1.8 * K, elbow.y - 1.8 * K, 4 * K, 4 * K, '#dc2626', 0.95);
+                // 집게 손바닥 + 두 갈래
+                dpFxBox(wrist.x - 3 * K, wrist.y - 3 * K, 7 * K, 7 * K, '#b91c1c', 0.98);
+                const px2 = Math.cos(OPEN + Math.PI / 2), py2 = Math.sin(OPEN + Math.PI / 2) * persp;
+                for (const pr of [-1, 1]) {
+                    const mx = wrist.x + cf * 4.5 * K + px2 * pr * 4 * K;
+                    const my = wrist.y + sf * 4.5 * K * persp + py2 * pr * 4 * K;
+                    const tx = wrist.x + cf * 8.5 * K + px2 * pr * 3 * K;
+                    const ty = wrist.y + sf * 8.5 * K * persp + py2 * pr * 3 * K;
+                    drawFxLimbPx(wrist.x, wrist.y, mx, my, 3.4 * K, '#b91c1c', '#ef4444');
+                    drawFxLimbPx(mx, my, tx, ty, 2.8 * K, '#b91c1c', '#ef4444');
+                    dpFxBox(tx - 1.2 * K, ty - 1.2 * K, 3 * K, 3 * K, '#fca5a5', 0.95);
+                }
+            }
+            // --- 전조 (사막 바닥과 대비되는 진홍·보라) ---
             if (D === 'tail_windup') {
-                const flick = Math.floor(t * 16) % 2 === 0 ? 1 : 0.55;
-                dpPixelArcPx(cx, cy, 100, A - Math.PI / 2, A + Math.PI / 2, '#fbbf24', 0.85 * flick, 4);
-                dpPixelArcPx(cx, cy, 108, A - Math.PI / 2, A + Math.PI / 2, '#fff7ed', 0.45 * flick, 2);
+                const flick = Math.floor(tt * 16) % 2 === 0 ? 1 : 0.55;
+                dpPixelArcPx(cx, cy, 100, A - Math.PI / 2, A + Math.PI / 2, '#dc2626', 0.85 * flick, 4);
+                dpPixelArcPx(cx, cy, 108, A - Math.PI / 2, A + Math.PI / 2, '#c084fc', 0.5 * flick, 2);
             } else if (D === 'sting_windup') {
-                // 독침 조준선 — 얇게 점선으로
                 for (let d = 24; d < 300; d += 16) {
-                    dpFxBox(cx + Math.cos(A) * d, cy + Math.sin(A) * d, 3, 3, '#a3e635', 0.5);
+                    dpFxBox(cx + Math.cos(A) * d, cy + Math.sin(A) * d, 3, 3, '#c084fc', 0.55);
                 }
             }
         }
@@ -5441,21 +5490,32 @@
             const K = sc / 4;
             const W = en.swState || 'idle';
             const t = performance.now() / 1000;
+            // v3.4.1 : 사막 전조는 진홍·보라 계열(노란 모래 위에서 대비)
             if (W === 'exposed') {
-                // 노출된 빈틈 — 발밑에 "지금 때려라" 황금 링이 깜박인다
+                // 노출된 빈틈 — 발밑에 "지금 때려라" 주홍 링이 깜박인다
                 const a = 0.35 + 0.45 * Math.abs(Math.sin(t * 5));
-                dpPixelArcPx(cx, cy + 12, 34, 0, Math.PI * 2, '#fde047', a, 3);
+                dpPixelArcPx(cx, cy + 12, 34, 0, Math.PI * 2, '#fb923c', a, 3);
             }
-            if (W === 'emerge_warn') {
-                // 솟구치기 직전 — 경고링 자리가 부풀어 오른다
-                const gx = en.swLandX || en.x, gy = en.swLandY || en.y;
+            if (W === 'emerge_warn' || W === 'slam_windup') {
+                // 솟구치기·근거리 쾅 직전 — 자리(자기 현재 위치)가 부풀어 오른다
+                const gx = (W === 'emerge_warn' ? (en.swLandX || en.x) : en.x), gy = (W === 'emerge_warn' ? (en.swLandY || en.y) : en.y);
                 const a = 0.4 + 0.5 * Math.abs(Math.sin(t * 9));
-                dpPixelArcPx(gx, gy + 10, 46, 0, Math.PI * 2, '#fbbf24', a, 4);
-                dpPixelArcPx(gx, gy + 10, 24, 0, Math.PI * 2, '#fff7ed', a * 0.7, 3);
+                dpPixelArcPx(gx, gy + 10, 62, 0, Math.PI * 2, '#f43f5e', a, 5);
+                dpPixelArcPx(gx, gy + 10, 40, 0, Math.PI * 2, '#c084fc', a * 0.85, 4);
+                dpPixelArcPx(gx, gy + 10, 20, 0, Math.PI * 2, '#fde68a', a * 0.7, 3);
                 for (let k = 0; k < 6; k++) {
                     const ra = Math.random() * Math.PI * 2;
                     dpFxBox(gx + Math.cos(ra) * (18 + Math.random() * 30), gy + 10 + Math.sin(ra) * (8 + Math.random() * 14), 3, 3, '#d9b382', 0.8);
                 }
+            }
+            if (W === 'slam') {
+                const a = Math.max(0, Math.min(1, (en.swTimer || 0) / 0.22));
+                dpPixelArcPx(en.x, en.y + 10, 132 * (1 - a * 0.25), 0, Math.PI * 2, '#f43f5e', 0.85, 5);
+            }
+            if (W === 'spit_burst') {
+                // 모래탄알 연사 — 입 앞에 모래가 몰린다
+                const a = 0.5 + 0.4 * Math.abs(Math.sin(t * 14));
+                dpPixelArcPx(cx, cy - 4, 20, 0, Math.PI * 2, '#c084fc', a, 3);
             }
             // 지상일 때 발밑에 모래가 솟는 작은 잔흔
             if (W === 'idle' || W === 'exposed') {
@@ -5465,115 +5525,284 @@
             }
         }
 
-        // 스콜피온 킹 — 거대한 쌍집게 + 다관절 꼬리, 6패턴 전조를 모두 픽셀로 보여 준다
+        // =====================================================================
+        // v3.4.1 : 스콜피온 킹 전면 리뉴얼 — 텐타클(tentacle_body)·심연의 군주와 완전히 같은
+        //   4px 노-아웃라인 파티클·픽셀 스타일(검은 만화 테두리 없음).
+        //   상·하·좌·우 4방향 대응: 눈 2개, 몸통에서 분리된 붉은 거대 집게 2개, 양옆 다리 4개,
+        //   몸통:꼬리 1:1의 긴 다관절 꼬리 + 끝의 붉은 독주머니 + 뾰족한 보라-마젠타 도트 독침.
+        //   대기·이동 중에도 집게 2개와 꼬리 마디가 위상차를 두고 살랑살랑 흔들린다.
+        // =====================================================================
+        const SCP_C = {
+            deep: '#5b0f14', mid: '#7f1d1d', shell: '#991b1b', hot: '#c81e2b',
+            claw: '#b91c1c', clawHi: '#ef4444', pale: '#fca5a5',
+            sac: '#e11d48', sacHi: '#fb7185',
+            sting: '#7e22ce', stingMid: '#a855f7', stingHi: '#d8b4fe',
+            warn: '#f43f5e', warn2: '#c084fc', gold: '#f0b429'
+        };
+        // 바라보는 방향 — 플레이어 쪽으로 4방향
+        function scorpionKingFaceOf(en) {
+            const px = (player ? player.x : en.x + 1), py = (player ? player.y : en.y);
+            const dx = px - en.x, dy = py - en.y;
+            if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
+            return dy >= 0 ? 'down' : 'up';
+        }
+        function scorpionKingSpriteOf(en) {
+            const f = scorpionKingFaceOf(en);
+            if (f === 'up') return ENEMY_SPRITES.scorpion_king_up || ENEMY_SPRITES.scorpion_king;
+            if (f === 'down') return ENEMY_SPRITES.scorpion_king;
+            return ENEMY_SPRITES.scorpion_king_side || ENEMY_SPRITES.scorpion_king;
+        }
+        // 살랑살랑 세기 — 서 있을 때 0.55, 걸을 때 1.75배로 경쾌하게
+        function scpSwayK(en) {
+            const walk = Math.max(0, Math.min(1, en._walkBlend || 0));
+            return 0.55 + walk * 1.2;
+        }
+        function scpFaceAngle(face) {
+            if (face === 'right') return 0;
+            if (face === 'left') return Math.PI;
+            if (face === 'down') return Math.PI / 2;
+            return -Math.PI / 2;
+        }
+        // 긴 다관절 꼬리 마디 좌표 — 그리기와 독침 발사 위치가 같은 함수를 쓴다
+        function scpTailJoints(en, cx, cy, sc, tNow) {
+            const K = sc / 4;
+            const face = scorpionKingFaceOf(en);
+            const S = en.sk2State || 'idle';
+            const sway = scpSwayK(en);
+            const persp = (face === 'down' || face === 'up') ? 0.82 : 1;
+            const segN = 6;
+            const pts = [];
+            // 회전 패턴 — 몸 주위를 360° 도는 채찍, 마디가 뒤로 갈수록 늦게 따라 휜다
+            if (S === 'spin' || S === 'spin_windup') {
+                const spinA = (en.sk2SpinAngle || 0);
+                let px = cx, py = cy - 3 * K;
+                for (let i = 0; i < segN; i++) {
+                    const a = spinA - i * 0.46;
+                    const len = (i === 0 ? 15 : 13 - i * 0.6) * K;
+                    px += Math.cos(a) * len;
+                    py += Math.sin(a) * len * 0.8;
+                    pts.push({ x: px, y: py, a: a });
+                }
+                return { pts: pts, base: { x: cx, y: cy - 3 * K }, persp: 1, face: face, K: K, tipAng: spinA - segN * 0.46 };
+            }
+            const lift = ({
+                sting_rain_windup: 1.0, sting_rain: 0.7, claw_windup: 0.8, claw_slam: 0.55,
+                vortex_windup: 0.85, vortex: 0.65, stab_windup: 1.05, stab: 0.5
+            })[S] || 0;
+            let bx, by, a0, curl, segLen;
+            if (face === 'right') { bx = cx - 46 * K; by = cy - 2 * K; a0 = -1.85 - lift * 0.16; curl = 0.34; segLen = 12 * K; }
+            else if (face === 'left') { bx = cx + 46 * K; by = cy - 2 * K; a0 = Math.PI + 1.85 + lift * 0.16; curl = -0.34; segLen = 12 * K; }
+            else if (face === 'down') { bx = cx + 4 * K; by = cy - 33 * K; a0 = -1.9 - lift * 0.16; curl = 0.34; segLen = 12 * K; }
+            else { bx = cx + 7 * K; by = cy + 34 * K; a0 = 1.62 + lift * 0.16; curl = -0.46; segLen = 12 * K; }
+            let px = bx, py = by, a = a0;
+            for (let i = 0; i < segN; i++) {
+                a += curl;
+                // 끝으로 갈수록 커지는 위상차 — 살아있는 관절의 물결
+                const wob = Math.sin(tNow * (2.0 + sway * 1.05) - (i + 1) * 0.62) * (0.03 + i * 0.026) * sway;
+                const ang = a + wob;
+                const len = segLen * (1 - i * 0.055);
+                px += Math.cos(ang) * len;
+                py += Math.sin(ang) * len * persp;
+                pts.push({ x: px, y: py, a: ang });
+            }
+            return { pts: pts, base: { x: bx, y: by }, persp: persp, face: face, K: K, tipAng: pts[segN - 1].a };
+        }
+
         function drawScorpionKingFx(en, cx, cy, sc) {
             const K = sc / 4;
-            const t = performance.now() / 1000;
+            const tNow = performance.now() / 1000;
+            const face = scorpionKingFaceOf(en);
             const S = en.sk2State || 'idle';
-            const dir = (player && en.x > player.x) ? -1 : 1;
             const A = en.sk2Aim || 0;
+            const fa = scpFaceAngle(face);
+            const persp = (face === 'down' || face === 'up') ? 0.82 : 1;
+            const sway = scpSwayK(en);
             const legPh = (en.sk2Legs || 0);
-            // 잠행 중에는 모래 물결만 남긴다
-            if (S === 'burrow_run') {
-                for (let i = 0; i < 3; i++) {
-                    const rr = (en.radius + 26) - i * 12;
-                    dpPixelArcPx(cx, cy + 16, rr, 0, Math.PI * 2, i === 0 ? '#8a6a2e' : '#b08a3e', 0.55 - i * 0.12, 5);
+            // 로컬(앞=+x, 옆=+y) → 화면 좌표. 네 방향 모두 같은 로직으로 그린다
+            const toW = (lx, ly, yy) => ({
+                x: cx + lx * Math.cos(fa) - ly * Math.sin(fa),
+                y: cy + (lx * Math.sin(fa) + ly * Math.cos(fa)) * persp + (yy || 0)
+            });
+
+            // ---------- 양옆 다리 4개 (2쌍) — 걸을 때 번갈아 딛는다 ----------
+            for (const sg of [-1, 1]) {
+                for (let i = 0; i < 2; i++) {
+                    const ph = legPh * 1.6 + i * 2.1 + (sg > 0 ? Math.PI : 0);
+                    const swing = Math.sin(ph);
+                    const base = toW(-6 * K + i * 12 * K, sg * 26 * K);
+                    const knee = toW(-14 * K + i * 12 * K + swing * 2.4 * K, sg * (40 + Math.cos(ph) * 3) * K, -3 * K);
+                    const foot = toW(-22 * K + i * 12 * K + swing * 4.2 * K, sg * (54 + Math.sin(ph) * 4) * K, 3 * K);
+                    drawFxLimbPx(base.x, base.y, knee.x, knee.y, 5.4 * K, SCP_C.deep, SCP_C.mid);
+                    drawFxLimbPx(knee.x, knee.y, foot.x, foot.y, 4.2 * K, SCP_C.mid, SCP_C.shell);
+                    // 관절 돌기 + 발굽
+                    dpFxBox(knee.x - 2 * K, knee.y - 2 * K, 4.4 * K, 4.4 * K, SCP_C.hot, 0.95);
+                    dpFxBox(foot.x - 2.2 * K, foot.y - 1.4 * K, 4.4 * K, 3 * K, SCP_C.shell, 0.95);
                 }
             }
-            // --- 다리 6개 (좌·우 3쌍) ---
+
+            // ---------- 몸통에서 분리된 붉은 거대 집게 2개 ----------
+            const clawState = (S === 'claw_windup' || S === 'claw_slam');
+            const slamBoth = (en.sk2Seq && en.sk2Seq.mode === 'both');
             for (const sg of [-1, 1]) {
-                for (let i = 0; i < 3; i++) {
-                    const bx = cx + (i - 1) * 16 * K;
-                    const by = cy + 16 * K;
-                    const kx = bx + sg * (22 + i * 4) * K;
-                    const ky = by + (6 + Math.sin(legPh + i * 1.1) * 5) * K;
-                    drawFxLimbPx(bx, by, kx, ky, 4 * K, '#5c4414', '#b08a3e');
-                    dpFxBox(kx - 2 * K, ky, 5 * K, 3 * K, '#8a6a2e', 0.95);
+                const lagW = Math.sin(tNow * 2.7 * sway + (sg > 0 ? 2.3 : 0)) * (2.6 + 1.8 * sway) * K;
+                let fwd = (46 + Math.sin(tNow * 1.9 * sway + sg) * 2.2) * K;
+                let side = sg * 29 * K + lagW;
+                let lift = 0;             // 화면 위로 들기
+                let open = 0.95;          // 집게 벌어짐
+                if (S === 'claw_windup') {
+                    fwd = 34 * K;
+                    lift = -(18 + Math.sin(tNow * 16) * 3) * K;
+                    open = 1.5;
+                } else if (S === 'claw_slam') {
+                    const down = slamBoth || (en.sk2ClawSide === sg);
+                    if (down) { fwd = 62 * K; open = 0.18; lift = 6 * K; }
+                    else { fwd = 40 * K; lift = -14 * K; open = 1.4; }
+                } else if (S === 'sting_rain_windup' || S === 'vortex_windup') {
+                    fwd = 40 * K; open = 1.25;
+                }
+                const shoulder = toW(13 * K, sg * 21 * K);
+                const elbow = toW(31 * K, side * 0.82);
+                const wrist = toW(fwd, side, lift);
+                // 팔 두 마디 — 두꺼운 4px 블록, 안쪽에 밝은 붉은 결
+                drawFxLimbPx(shoulder.x, shoulder.y, elbow.x, elbow.y, 10 * K, SCP_C.deep, SCP_C.shell);
+                drawFxLimbPx(elbow.x, elbow.y, wrist.x, wrist.y, 9 * K, SCP_C.mid, SCP_C.claw);
+                dpFxBox(elbow.x - 3 * K, elbow.y - 3 * K, 7 * K, 7 * K, SCP_C.hot, 0.95);
+                // 집게발 — 손목의 두툼한 손바닥 + 앞으로 크게 벌어진 두 갈래 (C자)
+                dpFxBox(wrist.x - 8 * K, wrist.y - 8 * K, 17 * K, 16 * K, SCP_C.claw, 0.98);
+                dpFxBox(wrist.x - 5 * K, wrist.y - 6 * K, 10 * K, 9 * K, SCP_C.clawHi, 0.95);
+                dpFxBox(wrist.x - Math.cos(fa) * 5 * K - 3 * K, wrist.y - Math.sin(fa) * 5 * K * persp - 3 * K, 6 * K, 6 * K, SCP_C.pale, 0.7);
+                const perpX = Math.cos(fa + Math.PI / 2), perpY = Math.sin(fa + Math.PI / 2) * persp;
+                const prongLen = (18 + open * 9) * K;
+                for (const pr of [-1, 1]) {
+                    const mx = wrist.x + Math.cos(fa) * prongLen * 0.45 + perpX * pr * 11 * K;
+                    const my = wrist.y + Math.sin(fa) * prongLen * 0.45 * persp + perpY * pr * 11 * K;
+                    const tx = wrist.x + Math.cos(fa) * prongLen + perpX * pr * 8 * K;
+                    const ty = wrist.y + Math.sin(fa) * prongLen * persp + perpY * pr * 8 * K;
+                    drawFxLimbPx(wrist.x + perpX * pr * 4 * K, wrist.y + perpY * pr * 4 * K, mx, my, 7 * K, SCP_C.claw, SCP_C.clawHi);
+                    drawFxLimbPx(mx, my, tx, ty, 5 * K, SCP_C.claw, SCP_C.clawHi);
+                    // 갈래 끝 뾰족 — 살구색 3px + 흰 1점
+                    dpFxBox(tx - 1.8 * K, ty - 1.8 * K, 4 * K, 4 * K, SCP_C.pale, 0.98);
+                    dpFxBox(tx + Math.cos(fa) * 1.6 * K - K * 0.7, ty + Math.sin(fa) * 1.6 * K * persp - K * 0.7, 2 * K, 2 * K, '#fff7ed', 0.9);
+                    // 갈래 안쪽 톱니 — 집게다운 결
+                    dpFxBox(mx - perpX * pr * 3 * K - K, my - perpY * pr * 3 * K - K, 2.4 * K, 2.4 * K, SCP_C.hot, 0.8);
                 }
             }
-            // --- 거대한 쌍집게 (벌어진 두 집게발이 앞을 향한다) ---
-            const clawOpen = (S === 'claw_windup') ? 1.7 : (S === 'claw_slam' ? -0.2 : 0.8);
-            for (const sg of [-1, 1]) {
-                const ax = cx + dir * 18 * K;
-                const ay = cy + sg * 12 * K;
-                const ex = cx + dir * (46 + clawOpen * 8) * K;
-                const ey = cy + sg * (20 + clawOpen * 8) * K;
-                // 집게 팔 — 굵은 도트 마디 두 개
-                drawFxLimbPx(ax, ay, (ax + ex) / 2, (ay + ey) / 2, 10 * K, '#6a4c1c', '#facc15');
-                drawFxLimbPx((ax + ex) / 2, (ay + ey) / 2, ex, ey, 9 * K, '#7a5a1c', '#fbbf24');
-                // 집게발 — 위·아래 두 갈래가 벌어진 C자 (가운데가 벌어져 먹이를 집는 모양)
-                const gapK = 3 * K + Math.max(0, clawOpen) * 2 * K;
-                const gx = ex + dir * 3 * K;
-                dpFxBox(gx - 2 * K, ey - gapK - 8 * K, 11 * K, 7 * K, '#fbbf24', 0.98);
-                dpFxBox(gx - 2 * K, ey + gapK + 1 * K, 11 * K, 7 * K, '#fbbf24', 0.98);
-                dpFxBox(gx - 2 * K, ey - gapK - 8 * K, 11 * K, 2 * K, '#fde68a', 0.95);
-                dpFxBox(gx - 2 * K, ey + gapK + 6 * K, 11 * K, 2 * K, '#c9a253', 0.95);
-                // 집게발 끝 붉은 톱니
-                dpFxBox(gx + 8 * K, ey - gapK - 9 * K, 4 * K, 8 * K, '#dc2626', 0.95);
-                dpFxBox(gx + 8 * K, ey + gapK + 1 * K, 4 * K, 8 * K, '#b91c1c', 0.95);
-                // 집게 안쪽 하이라이트
-                dpFxBox(gx + 1 * K, ey - gapK - 5 * K, 4 * K, 2 * K, '#fff7ed', 0.5);
+
+            // ---------- 몸통:꼬리 1:1의 긴 다관절 꼬리 + 독주머니 + 도트 독침 ----------
+            const tail = scpTailJoints(en, cx, cy, sc, tNow);
+            const pts = tail.pts;
+            let prev = { x: tail.base.x, y: tail.base.y };
+            for (let i = 0; i < pts.length; i++) {
+                const p = pts[i];
+                const th = (14 - i * 1.2) * K;
+                drawFxLimbPx(prev.x, prev.y, p.x, p.y, th, SCP_C.mid, (i % 2) ? SCP_C.hot : SCP_C.shell);
+                // 마디 관절 — 두툼한 돌기와 밝은 상단 픽셀
+                dpFxBox(p.x - 3 * K, p.y - 3 * K, 7 * K, 7 * K, SCP_C.hot, 0.96);
+                dpFxBox(p.x - 1.6 * K, p.y - 2 * K, 3.4 * K, 3 * K, SCP_C.pale, 0.8);
+                // 마디 사이 붉은·보라 결정 파티클
+                if (i === 2 || i === 4) dpFxBox(p.x + 2 * K, p.y - 3.4 * K, 3 * K, 3 * K, '#fb7185', 0.7);
+                if (i === 3) dpFxBox(p.x - 4 * K, p.y + 2 * K, 2.6 * K, 2.6 * K, SCP_C.stingMid, 0.6);
+                prev = p;
             }
-            // --- 다관절 꼬리 (5마디) + 거대 독침 ---
-            let lift = 0.55;
-            if (S === 'sting_windup' || S === 'sting_volley') lift = 1.35;
-            else if (S === 'spin_windup' || S === 'spin') lift = 0.95;
-            else if (S === 'stab_windup' || S === 'stab') lift = 1.15;
-            else if (S === 'burrow_windup' || S === 'burrow_run') lift = 0.9;
-            const baseAng = -Math.PI * 0.58 - lift * 0.5;
-            let px0 = cx - dir * 18 * K, py0 = cy - 4 * K;
-            const segs = [];
-            for (let i = 0; i < 5; i++) {
-                const segAng = baseAng + i * 0.34 + Math.sin(t * 2.2 + i * 0.9 + legPh) * 0.045;
-                const px1 = px0 + Math.cos(segAng) * (14 - i * 1.1) * K * -dir;
-                const py1 = py0 + Math.sin(segAng) * (14 - i * 1.1) * K;
-                drawFxLimbPx(px0, py0, px1, py1, (10 - i * 1.2) * K, '#7a5a1c', i % 2 ? '#fbbf24' : '#facc15');
-                // 마디 관절 돌기
-                dpFxBox(px1 - 3 * K, py1 - 3 * K, 6 * K, 6 * K, '#8a6a2e', 0.9);
-                segs.push({ x: px1, y: py1 });
-                px0 = px1; py0 = py1;
+            // 끝 — 붉은 독주머니
+            const tip = pts[pts.length - 1];
+            const sacR = (S === 'sting_rain_windup' || S === 'sting_rain') ? 1.25 : 1;
+            dpFxBox(tip.x - 3.4 * K * sacR, tip.y - 3.4 * K * sacR, 8 * K * sacR, 7.4 * K * sacR, SCP_C.sac, 0.97);
+            dpFxBox(tip.x - 1.6 * K, tip.y - 2.4 * K, 4 * K, 3 * K, SCP_C.sacHi, 0.9);
+            // 독침 — 뾰족한 보라-마젠타 도트
+            const sa = tail.tipAng;
+            let sx0 = tip.x, sy0 = tip.y;
+            for (let k = 0; k < 3; k++) {
+                const nx = sx0 + Math.cos(sa) * 5.5 * K * (1 - k * 0.22);
+                const ny = sy0 + Math.sin(sa) * 5.5 * K * persp * (1 - k * 0.22);
+                const w = (4.4 - k * 1.3) * K;
+                dpFxBox(nx - w / 2, ny - w / 2, w, w, k === 0 ? SCP_C.sting : (k === 1 ? SCP_C.stingMid : SCP_C.stingHi), 0.97);
+                sx0 = nx; sy0 = ny;
             }
-            const stingAng = baseAng + 5 * 0.34 + 0.7;
-            const tx = px0 + Math.cos(stingAng) * 15 * K * -dir;
-            const ty = py0 + Math.sin(stingAng) * 15 * K;
-            drawFxLimbPx(px0, py0, tx, ty, 6 * K, '#7f1d1d', '#dc2626');
-            const glowSting = (S === 'sting_windup' || S === 'sting_volley');
-            dpFxBox(tx - 4 * K, ty - 4 * K, 9 * K, 8 * K, glowSting ? '#a3e635' : '#ef4444', 0.95);
-            if (glowSting) dpFxBox(tx - 2 * K, ty - 2 * K, 4 * K, 4 * K, '#f7fee7', 0.85);
-            // --- 패턴별 전조 ---
-            const flick = Math.floor(t * 15) % 2 === 0 ? 1 : 0.5;
-            if (S === 'claw_windup') {
-                dpPixelArcPx(cx, cy, 128, A - 0.62, A + 0.62, '#fbbf24', 0.85 * flick, 5);
-                dpPixelArcPx(cx, cy, 140, A - 0.62, A + 0.62, '#fff7ed', 0.4 * flick, 3);
-            } else if (S === 'spin_windup') {
-                dpPixelArcPx(cx, cy, 168, 0, Math.PI * 2, '#fbbf24', 0.8 * flick, 6);
-                dpPixelArcPx(cx, cy, 150, 0, Math.PI * 2, '#fff7ed', 0.4 * flick, 3);
-            } else if (S === 'stab_windup' || S === 'stab') {
-                // 꼬리로 쾅쾅 찍힐 자리들 — 바닥에 황금 점이 순서대로 찍힌다
-                const marks = en.sk2Seq && en.sk2Seq.marks ? en.sk2Seq.marks : [];
+            dpFxBox(sx0 - K, sy0 - K, 2.4 * K, 2.4 * K, '#f5f3ff', 0.95);
+            // 독침 끝에 맺힌 보라 독 방울
+            if (Math.sin(tNow * 5) > 0.4) {
+                dpFxBox(sx0 + Math.cos(sa) * 3 * K - K, sy0 + Math.sin(sa) * 3 * K * persp - K, 2.6 * K, 2.6 * K, SCP_C.stingHi, 0.75);
+            }
+
+            // ---------- 패턴 전조 (사막 바닥과 대비되는 진홍·주황-보라) ----------
+            const flick = Math.floor(tNow * 15) % 2 === 0 ? 1 : 0.55;
+            if (S === 'sting_rain_windup' || S === 'sting_rain') {
+                // 목표 지점 경고 링 — 꽂히기 직전까지 점점 빠르게 깜박인다
+                const marks = (en.sk2Seq && en.sk2Seq.marks) ? en.sk2Seq.marks : [];
                 for (let i = 0; i < marks.length; i++) {
                     const mk = marks[i];
-                    const active = mk.hit ? 0.25 : (0.55 + 0.45 * Math.abs(Math.sin(t * 10 + i * 0.9)));
-                    dpPixelArcPx(mk.x, mk.y, 34, 0, Math.PI * 2, mk.hit ? '#7f1d1d' : '#fbbf24', active, 4);
-                    dpFxBox(mk.x - 2, mk.y - 2, 4, 4, mk.hit ? '#7f1d1d' : '#fff7ed', active);
+                    if (mk.hit) {
+                        dpPixelArcPx(mk.x, mk.y, 26, 0, Math.PI * 2, '#7f1d1d', 0.45, 4);
+                        continue;
+                    }
+                    const bl = 0.5 + 0.5 * Math.abs(Math.sin(tNow * 12 + i * 0.7));
+                    dpPixelArcPx(mk.x, mk.y, 34, 0, Math.PI * 2, SCP_C.warn, 0.35 + bl * 0.5, 4);
+                    dpPixelArcPx(mk.x, mk.y, 20, 0, Math.PI * 2, SCP_C.warn2, 0.25 + bl * 0.4, 3);
+                    dpFxBox(mk.x - 2, mk.y - 2, 4, 4, '#fde68a', 0.5 + bl * 0.4);
                 }
-            } else if (S === 'sting_windup') {
-                for (let d = 30; d < 420; d += 18) {
-                    dpFxBox(cx + Math.cos(A) * d, cy - 20 + Math.sin(A) * d * 0.45, 3, 3, '#a3e635', 0.45);
+            } else if (S === 'claw_windup') {
+                // 두 집게가 내려찍을 자리 — 좌우 부채꼴
+                for (const sg of [-1, 1]) {
+                    const ax2 = cx + Math.cos(fa + sg * 0.45) * 110;
+                    const ay2 = cy + Math.sin(fa + sg * 0.45) * 78;
+                    dpPixelArcPx(ax2, ay2, 74, 0, Math.PI * 2, SCP_C.warn, 0.8 * flick, 5);
+                    dpPixelArcPx(ax2, ay2, 48, 0, Math.PI * 2, SCP_C.warn2, 0.5 * flick, 3);
+                }
+            } else if (S === 'claw_slam') {
+                // 내려찍은 자리 — 붉은 충격 호
+                for (const sg of [-1, 1]) {
+                    const px2 = cx + Math.cos(fa + sg * 0.45) * 86, py2 = cy + Math.sin(fa + sg * 0.45) * 62;
+                    if (!slamBoth && en.sk2ClawSide !== sg) continue;
+                    dpPixelArcPx(px2, py2, 62, 0, Math.PI * 2, SCP_C.warn, 0.8, 5);
+                    dpPixelArcPx(px2, py2, 38, 0, Math.PI * 2, '#fde68a', 0.6, 3);
+                }
+            } else if (S === 'spin_windup') {
+                dpPixelArcPx(cx, cy + 6, 172, 0, Math.PI * 2, SCP_C.warn, 0.8 * flick, 6);
+                dpPixelArcPx(cx, cy + 6, 150, 0, Math.PI * 2, SCP_C.warn2, 0.5 * flick, 3);
+            } else if (S === 'spin') {
+                // 회전 궤도 — 빠르게 돌수록 진해진다
+                const sp = Math.min(1, (en.sk2SpinVel || 6) / 22);
+                dpPixelArcPx(cx, cy + 4, 168, 0, Math.PI * 2, SCP_C.warn, 0.25 + sp * 0.5, 5);
+                for (let k = 0; k < 10; k++) {
+                    const a2 = (en.sk2SpinAngle || 0) - k * 0.36;
+                    const rr = 100 + k * 7;
+                    dpFxBox(cx + Math.cos(a2) * rr, cy + 4 + Math.sin(a2) * rr * 0.62, 4, 4, k % 2 ? '#fb7185' : SCP_C.warn2, 0.55 - k * 0.03);
+                }
+            } else if (S === 'stab_windup' || S === 'stab') {
+                const marks = (en.sk2Seq && en.sk2Seq.marks) ? en.sk2Seq.marks : [];
+                for (let i = 0; i < marks.length; i++) {
+                    const mk = marks[i];
+                    const act = mk.hit ? 0.25 : (0.55 + 0.45 * Math.abs(Math.sin(tNow * 10 + i * 0.9)));
+                    dpPixelArcPx(mk.x, mk.y, 34, 0, Math.PI * 2, mk.hit ? '#7f1d1d' : SCP_C.warn, act, 4);
+                    dpFxBox(mk.x - 2, mk.y - 2, 4, 4, mk.hit ? '#7f1d1d' : '#fde68a', act);
+                }
+                // 쿡! 찍힌 자리 — 꼬리 끝이 실제로 내려와 꽂힌 자국
+                const jab = en.sk2Jab;
+                if (jab && jab.t > 0) {
+                    const k2 = Math.max(0, Math.min(1, jab.t / 0.18));
+                    drawFxLimbPx(tip.x, tip.y, jab.x, jab.y, 7 * K * k2, SCP_C.deep, SCP_C.shell);
+                    drawFxLimbPx((tip.x + jab.x) / 2, (tip.y + jab.y) / 2, jab.x, jab.y, 4.5 * K * k2, SCP_C.sting, SCP_C.stingMid);
+                    dpFxBox(jab.x - 3, jab.y - 3, 7, 7, SCP_C.stingHi, 0.85 * k2);
+                    for (let k = 0; k < 5; k++) {
+                        const a3 = (k / 5) * Math.PI * 2 + tNow;
+                        dpFxBox(jab.x + Math.cos(a3) * (10 + k2 * 12), jab.y + Math.sin(a3) * 6, 3, 3, '#d9b382', 0.7 * k2);
+                    }
                 }
             } else if (S === 'vortex_windup' || S === 'vortex') {
-                const vx = en.sk2Whirl ? en.sk2Whirl.x : cx;
-                const vy = en.sk2Whirl ? en.sk2Whirl.y : cy;
-                const vr = en.sk2Whirl ? en.sk2Whirl.r : 190;
+                const wh = en.sk2Whirl;
+                const vx = wh ? wh.x : cx, vy = wh ? wh.y : cy;
+                const vr = wh ? wh.r : 210;
                 for (let i = 0; i < 3; i++) {
-                    const rr = vr * (1 - i * 0.22) * (0.82 + 0.18 * Math.sin(t * 4 + i));
-                    dpPixelArcPx(vx, vy + 10, rr, 0, Math.PI * 2, i === 0 ? '#8a6a2e' : '#d9b382', 0.55 - i * 0.1, 5);
+                    const rr = vr * (1 - i * 0.22) * (0.82 + 0.18 * Math.sin(tNow * 4 + i));
+                    dpPixelArcPx(vx, vy + 10, rr, 0, Math.PI * 2, i === 0 ? SCP_C.warn : (i === 1 ? SCP_C.warn2 : '#fde68a'), 0.5 - i * 0.1, 5);
                 }
-                // 소용돌이 팔 — 중심으로 빨려 드는 나선
-                for (let k = 0; k < 14; k++) {
-                    const a = t * 3.4 + k * 0.45;
-                    const rr = vr * (0.25 + ((k / 14) + (t * 0.25 % 1)) % 1 * 0.72);
-                    dpFxBox(vx + Math.cos(a) * rr, vy + 10 + Math.sin(a) * rr * 0.55, 4, 4, k % 3 ? '#d9b382' : '#fde68a', 0.6);
+                // 중심으로 빨려 드는 나선 — 안쪽은 보랏빛
+                for (let k = 0; k < 20; k++) {
+                    const a = tNow * 4.2 + k * 0.42;
+                    const rr = vr * (0.18 + ((k / 20) + (tNow * 0.3 % 1)) % 1 * 0.78);
+                    dpFxBox(vx + Math.cos(a) * rr, vy + 10 + Math.sin(a) * rr * 0.55, 4, 4,
+                        k % 3 === 0 ? '#fde68a' : (k % 3 === 1 ? '#b08a3e' : SCP_C.warn2), 0.6);
                 }
             }
         }
@@ -9270,7 +9499,7 @@
             // v3.4.0 : 황금 사막 일반몹 2종 + 신규 보스 스콜피온 킹
             { type: 'desert_scorpion', name: '사막전갈',   cat: 'normal', tag: '꼬리 / 독침',      trait: '꼬리 180° 휘두르기, 직선 독침에 맞으면 중독' },
             { type: 'sandworm',    name: '모래지렁이', cat: 'normal', tag: '잠행 / 솟구침',    trait: '모래 속에선 무적인 채 빠르게 파고들다 쾅 솟구친다' },
-            { type: 'scorpion_king', name: '스콜피온 킹', cat: 'boss', tag: '보스 / 사막', trait: '황금 사막의 왕. 모래 잠행 기습과 6개 다관절 꼬리의 연속 찌르기를 조심하라.' }
+            { type: 'scorpion_king', name: '스콜피온 킹', cat: 'boss', tag: '보스 / 사막', trait: '황금 사막의 왕. 하늘에서 쏟아지는 독침 세례와 번갈아 내리치는 붉은 집게, 점점 빨라지는 꼬리 회전을 조심하라.' }
         ];
 
         // 미니 캔버스에 게임과 같은 픽셀 스프라이트를 그린다 (도감/몬스터 추가 공용)
@@ -11365,13 +11594,13 @@
                     }
                     const hitBuff2 = hitEnemiesInArc(player.x, player.y, dashReach, player.swingAngle, Math.PI * (sandBuff2 ? 1.028 : 1.05), dmg, 250);
                     if (sandBuff2) {
-                        if (hitBuff2) {
-                            player.scimitarDashBuff = 0;
-                            player.scimitarJustBuff = 0;
-                            player.scimitarBuffFxT = 0;
-                            addFloatingText(player.x, player.y - 54, justBuff2 ? '🔥 황금 열풍 초승달!' : '🌪 모래바람 베기!', justBuff2 ? '#fde047' : '#fbbf24');
-                        }
+                        // v3.4.1 : 회피 버프는 베기를 휘두르는 순간 무조건 소모 (헛스윙 포함 · 2타째 강화 미적용)
+                        player.scimitarDashBuff = 0;
+                        player.scimitarJustBuff = 0;
+                        player.scimitarBuffFxT = 0;
+                        if (!justBuff2) addFloatingText(player.x, player.y - 54, '🌪 모래바람 베기!', '#fbbf24');
                         player.scimitarCritBonus = 0;
+                        void hitBuff2;
                     }
                 } else if (weaponKey === 'rapier') {
                     // v3.0.5 : 휘두름(부채꼴 slashEffects)을 완전히 걷어냈다 — 대시 공격도 순수 직선 다중 침 찌르기만 남긴다.
@@ -11467,14 +11696,15 @@
                         addFloatingText(player.x, player.y - 62, '🔥 황금 열풍 초승달!', '#fde047');
                     }
                     const hitBuff = hitEnemiesInArc(player.x, player.y, reach, player.swingAngle, Math.PI * 1.028, dmg, 215);
-                    // 적중했을 때만 버프 소모 (한 번의 기회, 헛스윙이면 1.2초 안에 다시 노릴 수 있다)
-                    if (hitBuff) {
-                        player.scimitarDashBuff = 0;
-                        player.scimitarJustBuff = 0;
-                        player.scimitarBuffFxT = 0;
-                        if (!justBuff) addFloatingText(player.x, player.y - 54, '🌪 모래바람 베기!', '#fbbf24');
-                    }
+                    // v3.4.1 : 회피 버프는 '회피 후 첫 번째 베기'를 휘두르는 순간 무조건 소모된다.
+                    //   적중했을 때만 지우면 1타를 헛친 뒤 이어지는 2타에도 회피 강화가 묻어났다.
+                    //   (강화 수치·판정은 소모 직전에 이미 계산됐고, 이 프레임의 타격에만 적용된다)
+                    player.scimitarDashBuff = 0;
+                    player.scimitarJustBuff = 0;
+                    player.scimitarBuffFxT = 0;
+                    if (!justBuff) addFloatingText(player.x, player.y - 54, '🌪 모래바람 베기!', '#fbbf24');
                     player.scimitarCritBonus = 0;
+                    void hitBuff;
                 } else {
                     player.scimitarCritBonus = 0;
                     dmg = Math.round(dmg * 1.02);
@@ -17755,9 +17985,38 @@
             // 적 원거리 투사체
             for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
                 const ep = enemyProjectiles[i];
+                // v3.4.1 : 포물선 독침 — 중력을 받고, 목표 지점에 떨어지는 순간 파파팍! 꽂힌다
+                if (ep.arcG) {
+                    ep.vy += ep.arcG * dt;
+                    ep.angle = Math.atan2(ep.vy, ep.vx);
+                }
                 ep.x += ep.vx * dt;
                 ep.y += ep.vy * dt;
                 ep.life -= dt;
+                if (ep.arcG && ep.landY != null && ep.y >= ep.landY && ep.vy > 0) {
+                    // 바닥에 꽂히는 순간 — 모래가 파바박 튀고 반경 44px 판정
+                    if (ep.markRef) ep.markRef.hit = true;
+                    for (let f = 0; f < 12; f++) {
+                        const a = Math.random() * Math.PI * 2;
+                        spawnParticles(ep.landX + (Math.random() - 0.5) * 14, ep.landY - 4,
+                            f % 3 === 0 ? '#a855f7' : (f % 3 === 1 ? '#fde68a' : '#d9b382'), 1, 120 * (0.4 + Math.random() * 0.7),
+                            { gravity: 320, groundY: ep.landY + 8, bounces: 1 });
+                    }
+                    shockwaves.push({ x: ep.landX, y: ep.landY, r: 4, maxR: 46, color: '#dc2626', life: 0.2, maxLife: 0.2 });
+                    if (Math.hypot(player.x - ep.landX, player.y - ep.landY) <= 44) {
+                        if (player.invuln > 0) tryJustDodge();
+                        else {
+                            damagePlayer(ep.dmg, ep.landX, ep.landY);
+                            if (ep.applyPoison) {
+                                player.poisonTimer = Math.max(player.poisonTimer, 4.0);
+                                player.poisonTickTimer = Math.min(player.poisonTickTimer || 0.8, 0.8);
+                                addFloatingText(player.x, player.y - 38, '☠️ 중독!', '#a3e635');
+                            }
+                        }
+                    }
+                    enemyProjectiles.splice(i, 1);
+                    continue;
+                }
                 // v3.3.20 : 대형 공허 검기는 날아가며 보라 도트 잔상을 흘린다
                 if (ep.isAbyssBlade) {
                     const nTrail = Math.random() < 0.8 ? 2 : 1;
@@ -19557,20 +19816,20 @@
                     }
                 } else if (en.isScorpionKing) {
                     // =====================================================================
-                    // v3.4.0 : 스콜피온 킹 — 황금 사막의 보스 · 6대 패턴
-                    //  ① 모래 잠행 기습 (잠행 추적 → 0.55초 경고링 → 쨍! 솟구쳐 찍기)
-                    //  ② 쌍집게 강타 (근접 전조 → 전방 부채골 강타)
-                    //  ③ 꼬리 휘두르며 회전 (전조 → 360° 회전 베기)
-                    //  ④ 꼬리 무차별 쿡 쿡 쿡 쿡 (전방 지면에 연속 4~5개 경고점 → 연타 찌르기)
-                    //  ⑤ 꼬리 독침 발사 (0.16초 간격 3~5발 · 베어 부수기 가능 · 중독)
-                    //  ⑥ 모래 소용돌이 (장판으로 끌어당기다 모래폭풍 폭발)
-                    //  모든 패턴은 시작 전에 전조(보라/파티클·경고 호)를 보이고, 저스트 회피와 패링이 모두 연동된다.
+                    // v3.4.1 : 스콜피온 킹 — 외형 전면 리뉴얼 + 5대 패턴 개편
+                    //  ① 독침 세례 — 꼬리에서 포물선으로 높이 솟구친 독침이 목표 지점에 파파팍! 꽂힌다
+                    //     (경고 링 먼저 · 하늘에 뜬 독침은 베어 부수기 가능)
+                    //  ② 집게 강타 — 몸에서 분리된 붉은 집게 2개가 좌우 번갈아 쾅쾅 / 양손 동시 쾅!
+                    //  ③ 모래 소용돌이 — 흡인력 175→305, 모래 픽셀·회오리 파티클 대폭 강화
+                    //  ④ 꼬리 360° 회전 — 묵직하게 돌다가 점점 가속(5.5→30rad/s), 마디가 따라 휘는 채찍
+                    //  ⑤ 꼬리 쿡쿡 찌르기 — 긴 관절 꼬리가 바닥을 쿡! 쿡! 찍으며 모래 파편이 튄다
                     // =====================================================================
                     const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate(en);
                     const S2 = en.sk2State || 'idle';
                     const aimAng = dist > 1 ? Math.atan2(dy, dx) : (en.sk2Aim || 0);
                     en.sk2Legs = (en.sk2Legs || 0) + dt * 6 * rate;
                     if ((en.sk2SpinHitCd || 0) > 0) en.sk2SpinHitCd = Math.max(0, en.sk2SpinHitCd - dt);
+                    if (en.sk2Jab && en.sk2Jab.t > 0) en.sk2Jab.t = Math.max(0, en.sk2Jab.t - dt);
                     const SAND_COLS = ['#fde68a', '#fbbf24', '#d9b382', '#fff7ed'];
                     const sandBurst = (bx, by, n, spd2) => {
                         for (let f = 0; f < n; f++) {
@@ -19581,7 +19840,7 @@
                             emitSpark(bx, by, Math.cos(a) * v, Math.sin(a) * v - 30, SAND_COLS[f % SAND_COLS.length], 0.2 + Math.random() * 0.24, Math.random() < 0.4 ? 4 : 3);
                         }
                     };
-                    // 전방 부채골/근접 피해 — 한 번만 판정
+                    // 전방 부채꼴/근접 피해 — 한 번만 판정
                     const sk2Hit = (range, halfArc, mult) => {
                         if (Math.hypot(player.x - en.x, player.y - en.y) > range) return false;
                         let diff = Math.atan2(player.y - en.y, player.x - en.x) - en.sk2Aim;
@@ -19592,48 +19851,98 @@
                         damagePlayer(Math.max(1, Math.round(en.dmg * mult)), en.x, en.y);
                         return true;
                     };
+                    // 꼬리 끝(독침) 위치 — 그리기와 같은 함수를 써서 화면과 판정이 일치한다
+                    const tailTipNow = () => {
+                        try {
+                            const j = scpTailJoints(en, en.x, en.y, en.scale || 5, performance.now() / 1000);
+                            const p = j.pts[j.pts.length - 1];
+                            return { x: p.x, y: p.y };
+                        } catch (e) { return { x: en.x, y: en.y - 40 }; }
+                    };
+                    const clampRoom = (mx, my, pad) => {
+                        mx = Math.max(60, Math.min(WORLD_WIDTH - 60, mx));
+                        my = Math.max(60, Math.min(WORLD_HEIGHT - 60, my));
+                        try { if (typeof advRoomPoint === 'function') { const q = advRoomPoint(mx, my, pad || 40); mx = q.x; my = q.y; } } catch (e) {}
+                        return { x: mx, y: my };
+                    };
+                    // 집게 강타 착지점 — 좌(-1)·우(+1)·양손(0)
+                    const clawSlamImpact = (sideSg) => {
+                        const fa2 = scpFaceAngle(scorpionKingFaceOf(en));
+                        const off = sideSg === 0 ? 0 : sideSg * 0.46;
+                        const c = clampRoom(en.x + Math.cos(fa2 + off) * 108, en.y + Math.sin(fa2 + off) * 80, 30);
+                        shockwaves.push({ x: c.x, y: c.y, r: 14, maxR: sideSg === 0 ? 152 : 112, color: '#dc2626', life: 0.3, maxLife: 0.3 });
+                        shockwaves.push({ x: c.x, y: c.y, r: 8, maxR: sideSg === 0 ? 112 : 82, color: '#fde68a', life: 0.24, maxLife: 0.24 });
+                        sandBurst(c.x, c.y, sideSg === 0 ? 22 : 15, sideSg === 0 ? 250 : 200);
+                        screenShake = Math.max(screenShake, sideSg === 0 ? 12 : 8);
+                        try { playSound('heavy'); } catch (e) {}
+                    };
 
                     if (S2 === 'idle') {
                         // 8보스 중 가장 빠른 기본 이동 — 거리를 좁혀 압박한다
-                        if (dist > 96 && dist > 1) {
+                        if (dist > 110 && dist > 1) {
                             en.x += (dx / dist) * spd * dt;
                             en.y += (dy / dist) * spd * dt;
                         }
-                        // 집게·꼬리 끝에서 황금 모래가 흩날린다
-                        if (Math.random() < 0.28) {
-                            spawnParticles(en.x - Math.sin(en.sk2Legs) * 26, en.y + 20, Math.random() < 0.5 ? '#d9b382' : '#fde68a', 1, 40, { gravity: 120, groundY: en.y + 28, bounces: 1 });
+                        // 집게·꼬리 끝에서 모래가 흩날린다
+                        if (Math.random() < 0.3) {
+                            spawnParticles(en.x + (Math.random() - 0.5) * 46, en.y + 20, Math.random() < 0.5 ? '#d9b382' : '#c084fc', 1, 40, { gravity: 120, groundY: en.y + 28, bounces: 1 });
                         }
                         en.sk2ActionCd -= dt * rate;
-                        if (en.sk2ActionCd <= 0 && dist < 760 && (Math.abs(dx) + Math.abs(dy)) > 2 && !en.burrowed) {
-                            const pat = pickBossPattern(en, 6);
+                        if (en.sk2ActionCd <= 0 && dist < 820 && (Math.abs(dx) + Math.abs(dy)) > 2) {
+                            const pat = pickBossPattern(en, 5);
                             en.sk2Aim = aimAng;
                             en.sk2HitDone = false;
                             en.sk2Seq = null;
+                            en.sk2Jab = null;
                             if (pat === 0) {
-                                // ① 모래 잠행 기습
-                                en.sk2ActionCd = 3.4;
-                                en.sk2State = 'burrow_windup';
-                                en.sk2Timer = 0.5;
-                                startAttackTelegraph(en, 0.5);
-                                try { playSound('rumble'); } catch (e) {}
+                                // ① 독침 세례
+                                en.sk2ActionCd = 3.9;
+                                en.sk2State = 'sting_rain_windup';
+                                en.sk2Timer = 0.7;
+                                const n = 7 + Math.floor(Math.random() * 4);
+                                const marks = [];
+                                for (let k = 0; k < n; k++) {
+                                    const near = k < Math.ceil(n * 0.62);
+                                    const rr = near ? (34 + Math.random() * 96) : (150 + Math.random() * 140);
+                                    const ang = aimAng + (Math.random() - 0.5) * (near ? 1.5 : 3.0);
+                                    const c = clampRoom(player.x + Math.cos(ang) * rr, player.y + Math.sin(ang) * rr * 0.9, 34);
+                                    const launch = 0.10 + k * 0.075;
+                                    marks.push({ x: c.x, y: c.y, launch: launch, land: launch + 0.66, fired: false, hit: false });
+                                }
+                                en.sk2Seq = { marks: marks, t: 0 };
+                                startAttackTelegraph(en, 0.7);
+                                try { playSound('magic'); } catch (e) {}
                             } else if (pat === 1) {
-                                // ② 쌍집게 강타
-                                en.sk2ActionCd = 2.7;
+                                // ② 집게 강타 (번갈아 쾅쾅 / 양손 동시 쾅)
+                                en.sk2ActionCd = 2.9;
                                 en.sk2State = 'claw_windup';
-                                en.sk2Timer = 0.5;
-                                startAttackTelegraph(en, 0.5);
+                                en.sk2Timer = 0.6;
+                                const both = Math.random() < 0.42;
+                                en.sk2Seq = { mode: both ? 'both' : 'alt', t: 0, hits: 0 };
+                                en.sk2ClawSide = 0;
+                                startAttackTelegraph(en, 0.6);
                                 try { playSound('magic'); } catch (e) {}
                             } else if (pat === 2) {
-                                // ③ 꼬리 휘두르며 회전
-                                en.sk2ActionCd = 3.0;
-                                en.sk2State = 'spin_windup';
-                                en.sk2Timer = 0.55;
-                                en.sk2SpinHitCd = 0;
-                                startAttackTelegraph(en, 0.55);
-                                try { playSound('magic'); } catch (e) {}
+                                // ③ 모래 소용돌이
+                                en.sk2ActionCd = 4.2;
+                                en.sk2State = 'vortex_windup';
+                                en.sk2Timer = 0.7;
+                                en.sk2Whirl = { x: player.x, y: player.y, r: 210, t: 0, pull: 0, exploded: false };
+                                startAttackTelegraph(en, 0.7);
+                                try { playSound('rumble'); } catch (e) {}
                             } else if (pat === 3) {
-                                // ④ 꼬리 무차별 찍기 — 전방 지면에 4~5개 경고점을 미리 찍는다
-                                en.sk2ActionCd = 3.3;
+                                // ④ 꼬리 360° 회전 — 처음엔 묵직하게
+                                en.sk2ActionCd = 3.2;
+                                en.sk2State = 'spin_windup';
+                                en.sk2Timer = 0.6;
+                                en.sk2SpinVel = 5.5;
+                                en.sk2SpinAngle = aimAng - 0.9;
+                                en.sk2SpinHitCd = 0;
+                                startAttackTelegraph(en, 0.6);
+                                try { playSound('magic'); } catch (e) {}
+                            } else {
+                                // ⑤ 꼬리 쿡쿡 찌르기
+                                en.sk2ActionCd = 3.4;
                                 en.sk2State = 'stab_windup';
                                 en.sk2Timer = 0.45;
                                 const n = 4 + (Math.random() < 0.5 ? 1 : 0);
@@ -19641,181 +19950,155 @@
                                 for (let k = 0; k < n; k++) {
                                     const d0 = 70 + k * 46 + Math.random() * 14;
                                     const off = (k === 0 ? 0 : (Math.random() - 0.5) * 60);
-                                    const mx = en.x + Math.cos(aimAng) * d0 - Math.sin(aimAng) * off;
-                                    const my = en.y + Math.sin(aimAng) * d0 + Math.cos(aimAng) * off;
-                                    marks.push({ x: Math.max(40, Math.min(WORLD_WIDTH - 40, mx)), y: Math.max(40, Math.min(WORLD_HEIGHT - 40, my)), hit: false, at: 0.18 + k * 0.22 });
+                                    const c = clampRoom(en.x + Math.cos(aimAng) * d0 - Math.sin(aimAng) * off,
+                                        en.y + Math.sin(aimAng) * d0 + Math.cos(aimAng) * off, 30);
+                                    marks.push({ x: c.x, y: c.y, hit: false, at: 0.18 + k * 0.22 });
                                 }
                                 en.sk2Seq = { marks: marks, t: 0, next: 0 };
                                 startAttackTelegraph(en, 0.45);
                                 try { playSound('magic'); } catch (e) {}
-                            } else if (pat === 4) {
-                                // ⑤ 꼬리 독침 연사 (0.16초 간격 3~5발)
-                                en.sk2ActionCd = 3.1;
-                                en.sk2State = 'sting_windup';
-                                en.sk2Timer = 0.45;
-                                en.sk2Seq = { shots: 3 + Math.floor(Math.random() * 3), fired: 0, nextAt: 0 };
-                                startAttackTelegraph(en, 0.45);
-                                try { playSound('magic'); } catch (e) {}
-                            } else {
-                                // ⑥ 모래 소용돌이
-                                en.sk2ActionCd = 4.0;
-                                en.sk2State = 'vortex_windup';
-                                en.sk2Timer = 0.6;
-                                en.sk2Whirl = {
-                                    x: player.x, y: player.y, r: 190,
-                                    t: 0, pull: 0, exploded: false
-                                };
-                                startAttackTelegraph(en, 0.6);
-                                try { playSound('rumble'); } catch (e) {}
                             }
                         }
-                    } else if (S2 === 'burrow_windup') {
-                        // ①-1 모래로 빠져든다
+                    } else if (S2 === 'sting_rain_windup') {
+                        // ①-1 꼬리를 높이 치켜들고 독침에 보랏빛 독이 맺힌다 (바닥엔 경고 링)
                         en.vx = 0; en.vy = 0;
                         en.sk2Timer -= dt * rate;
-                        if (Math.random() < 0.85) sandBurst(en.x + (Math.random() - 0.5) * 40, en.y + 16, 2, 90);
+                        if (Math.random() < 0.85) {
+                            const tp = tailTipNow();
+                            spawnParticles(tp.x + (Math.random() - 0.5) * 14, tp.y - 6,
+                                Math.random() < 0.5 ? '#a855f7' : '#fb7185', 1, 55, { gravity: -40, groundY: tp.y - 70, bounces: 0 });
+                        }
                         if (en.sk2Timer <= 0) {
-                            en.sk2State = 'burrow_run';
-                            en.sk2Timer = 1.15;
-                            en.burrowed = true;
-                            en.sk2Burrow = { trail: [] };
-                            screenShake = Math.max(screenShake, 4);
+                            en.sk2State = 'sting_rain';
+                            en.sk2Timer = 1.55;
+                            if (en.sk2Seq) en.sk2Seq.t = 0;
                             try { playSound('heavy'); } catch (e) {}
                         }
-                    } else if (S2 === 'burrow_run') {
-                        // ①-2 굵은 모래 물결을 일으키며 추적 (모래 아래 모습은 보이지 않는다)
-                        en.burrowed = true;
+                    } else if (S2 === 'sting_rain') {
+                        // ①-2 파파팍! 연속 발사 — 각 독침은 포물선으로 솟았다가 자기 목표에 꽂힌다
+                        en.vx = 0; en.vy = 0;
                         en.sk2Timer -= dt * rate;
-                        if (dist > 8) {
-                            en.x += (dx / dist) * 250 * dt;
-                            en.y += (dy / dist) * 250 * dt;
+                        en.sk2Seq = (en.sk2Seq && Array.isArray(en.sk2Seq.marks)) ? en.sk2Seq : { marks: [], t: 0 };
+                        en.sk2Seq.t += dt * rate;
+                        const marks = en.sk2Seq.marks;
+                        const tp = tailTipNow();
+                        for (let k = 0; k < marks.length; k++) {
+                            const mk = marks[k];
+                            if (mk.fired || en.sk2Seq.t < mk.launch) continue;
+                            mk.fired = true;
+                            const T = Math.max(0.3, mk.land - mk.launch);
+                            const g2 = 2400;
+                            const vx2 = (mk.x - tp.x) / T;
+                            const vy2 = ((mk.y - tp.y) - 0.5 * g2 * T * T) / T;
+                            enemyProjectiles.push({
+                                x: tp.x, y: tp.y, vx: vx2, vy: vy2, radius: 7,
+                                dmg: Math.round(en.dmg * 0.5), life: T + 0.8,
+                                color: '#c084fc', isPoisonStinger: true, isDesertDart: true,
+                                isParryable: true, angle: Math.atan2(vy2, vx2),
+                                applyPoison: true, arcG: g2, landX: mk.x, landY: mk.y, markRef: mk
+                            });
+                            sandBurst(tp.x, tp.y, 3, 90);
+                            try { playSound('slash', { weapon: 'rapier' }); } catch (e) {}
                         }
-                        if (Math.random() < 0.9) {
-                            spawnParticles(en.x + (Math.random() - 0.5) * 46, en.y + 12 + (Math.random() - 0.5) * 12,
-                                Math.random() < 0.5 ? '#d9b382' : '#fbbf24', 1, 70, { gravity: 120, groundY: en.y + 22, bounces: 1 });
-                        }
-                        if (Math.random() < 0.4) screenShake = Math.max(screenShake, 2.2);
-                        if (en.sk2Timer <= 0) {
-                            // ①-3 0.55초 선홍/황금 경고링 → 그 자리에서 쨍!
-                            en.sk2State = 'burrow_warn';
-                            en.sk2Timer = 0.55;
-                            en.sk2Land = { x: player.x, y: player.y };
-                            startAttackTelegraph(en, 0.55);
-                            try { playSound('rumble'); } catch (e) {}
-                        }
-                    } else if (S2 === 'burrow_warn') {
-                        en.burrowed = true;
-                        en.sk2Timer -= dt * rate;
-                        const lg = en.sk2Land || { x: en.x, y: en.y };
-                        if (Math.random() < 0.9) {
-                            const ra = Math.random() * Math.PI * 2;
-                            const rr = 24 + Math.random() * 78;
-                            spawnParticles(lg.x + Math.cos(ra) * rr, lg.y + Math.sin(ra) * rr * 0.55,
-                                Math.random() < 0.5 ? '#fbbf24' : '#dc2626', 1, 70, { gravity: -40, groundY: lg.y + 14, bounces: 1 });
-                        }
-                        if (en.sk2Timer <= 0) {
-                            en.sk2State = 'burrow_emerge';
-                            en.sk2Timer = 0.3;
-                            en.burrowed = false;
-                            en.x = Math.max(50, Math.min(WORLD_WIDTH - 50, lg.x));
-                            en.y = Math.max(50, Math.min(WORLD_HEIGHT - 50, lg.y));
-                            en.sk2HitDone = false;
-                            sandBurst(en.x, en.y + 10, 26, 260);
-                            shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 190, color: '#fbbf24', life: 0.34, maxLife: 0.34 });
-                            shockwaves.push({ x: en.x, y: en.y, r: 8, maxR: 140, color: '#fff7ed', life: 0.26, maxLife: 0.26 });
-                            screenShake = Math.max(screenShake, 12);
-                            try { playSound('heavy'); } catch (e) {}
-                            if (Math.hypot(player.x - en.x, player.y - en.y) <= 150) {
-                                if (player.invuln > 0) tryJustDodge();
-                                else damagePlayer(Math.round(en.dmg * 1.35), en.x, en.y);
-                            }
-                        }
-                    } else if (S2 === 'burrow_emerge') {
-                        en.sk2Timer -= dt * rate;
-                        if (en.sk2Timer <= 0) {
-                            en.sk2State = 'idle';
-                            en.burrowed = false;
-                            en.sk2Burrow = null;
-                            en.sk2Land = null;
-                        }
+                        if (en.sk2Timer <= 0) { en.sk2State = 'idle'; en.sk2Seq = null; }
                     } else if (S2 === 'claw_windup') {
-                        // ②-1 두 집게를 크게 벌려 치켜든다
+                        // ②-1 두 집게를 크게 벌려 머리 위로 치켜든다
                         en.vx = 0; en.vy = 0;
                         en.sk2Timer -= dt * rate;
-                        if (Math.random() < 0.7) sandBurst(en.x + Math.cos(en.sk2Aim) * 44, en.y + Math.sin(en.sk2Aim) * 24, 1, 70);
+                        if (Math.random() < 0.6) sandBurst(en.x + Math.cos(en.sk2Aim) * 50, en.y + Math.sin(en.sk2Aim) * 30, 1, 70);
                         if (en.sk2Timer <= 0) {
                             en.sk2State = 'claw_slam';
-                            en.sk2Timer = 0.3;
-                            en.sk2HitDone = false;
-                            en.x += Math.cos(en.sk2Aim) * 26;
-                            en.y += Math.sin(en.sk2Aim) * 26;
-                            slashEffects.push({ x: en.x, y: en.y, angle: en.sk2Aim, radius: 142, arcHalf: 0.62, life: 0.24, maxLife: 0.24, color: '#fbbf24', width: 22 });
-                            slashEffects.push({ x: en.x, y: en.y, angle: en.sk2Aim, radius: 120, arcHalf: 0.58, life: 0.2, maxLife: 0.2, color: '#fff7ed', width: 10 });
-                            shockwaves.push({ x: en.x, y: en.y, r: 14, maxR: 140, color: '#fbbf24', life: 0.26, maxLife: 0.26 });
-                            sandBurst(en.x + Math.cos(en.sk2Aim) * 60, en.y + Math.sin(en.sk2Aim) * 40, 10, 180);
+                            const both = en.sk2Seq && en.sk2Seq.mode === 'both';
+                            en.sk2Timer = both ? 0.55 : 0.95;
+                            en.sk2Seq = en.sk2Seq || { mode: 'alt', t: 0, hits: 0 };
+                            en.sk2Seq.t = 0;
+                            en.sk2Seq.hits = 0;
+                            en.sk2ClawSide = -1;
                             try { playSound('slash', { weapon: 'greatsword' }); } catch (e) {}
-                            screenShake = Math.max(screenShake, 8);
                         }
                     } else if (S2 === 'claw_slam') {
+                        // ②-2 왼손 → 오른손 번갈아 쾅쾅 / 양손 동시 쾅!
                         en.sk2Timer -= dt * rate;
-                        if (!en.sk2HitDone && en.sk2Timer <= 0.16) {
-                            en.sk2HitDone = true;
-                            sk2Hit(148, 0.66, 1.05);
+                        const sq = (en.sk2Seq && en.sk2Seq.mode) ? en.sk2Seq : (en.sk2Seq = { mode: 'alt', t: 0, hits: 0 });
+                        sq.t += dt * rate;
+                        const both = sq.mode === 'both';
+                        if (both) {
+                            if (!sq.hits && sq.t >= 0.22) {
+                                sq.hits = 1;
+                                en.sk2ClawSide = 0;
+                                clawSlamImpact(0);
+                                sk2Hit(200, 1.2, 1.25);
+                            }
+                        } else if (sq.hits === 0 && sq.t >= 0.20) {
+                            sq.hits = 1;
+                            en.sk2ClawSide = -1;
+                            clawSlamImpact(-1);
+                            sk2Hit(152, 0.9, 1.02);
+                        } else if (sq.hits === 1 && sq.t >= 0.62) {
+                            sq.hits = 2;
+                            en.sk2ClawSide = 1;
+                            clawSlamImpact(1);
+                            sk2Hit(152, 0.9, 1.02);
                         }
-                        if (en.sk2Timer <= 0) en.sk2State = 'idle';
+                        if (sq.t >= (both ? 0.55 : 0.95)) { en.sk2State = 'idle'; en.sk2ClawSide = 0; }
                     } else if (S2 === 'spin_windup') {
-                        // ③-1 꼬리를 크게 치켜올리고 몸을 움츠린다
+                        // ④-1 몸을 웅크리고 꼬리를 크게 감아 올린다
                         en.vx = 0; en.vy = 0;
                         en.sk2Timer -= dt * rate;
-                        if (Math.random() < 0.6) sandBurst(en.x, en.y + 18, 1, 60);
+                        en.sk2SpinAngle = (en.sk2SpinAngle || 0) + dt * 1.8 * rate;
+                        if (Math.random() < 0.7) sandBurst(en.x, en.y + 18, 1, 60);
                         if (en.sk2Timer <= 0) {
                             en.sk2State = 'spin';
-                            en.sk2Timer = 0.95;
+                            en.sk2Timer = 1.65;
+                            en.sk2SpinVel = 5.5;
                             en.sk2SpinHitCd = 0;
-                            en.sk2SpinAngle = Math.atan2(player.y - en.y, player.x - en.x);
                             try { playSound('slash', { weapon: 'greatsword' }); } catch (e) {}
                         }
                     } else if (S2 === 'spin') {
-                        // ③-2 360° 회전 베기 — 돌면서 조금씩 파고든다
+                        // ④-2 360° 회전 — 묵직하게 돌다가 점점 가속(물리엔진 느낌)
                         en.sk2Timer -= dt * rate;
-                        en.sk2SpinAngle = (en.sk2SpinAngle || 0) + dt * 13 * rate;
+                        en.sk2SpinVel = Math.min(30, (en.sk2SpinVel || 5.5) + 17 * rate * dt);
+                        en.sk2SpinAngle = (en.sk2SpinAngle || 0) + en.sk2SpinVel * dt;
+                        const vk = en.sk2SpinVel / 30;
                         if (dist > 1) {
-                            en.x += (dx / dist) * 88 * dt;
-                            en.y += (dy / dist) * 88 * dt;
+                            const push = (55 + 75 * vk) * dt;
+                            en.x += (dx / dist) * push;
+                            en.y += (dy / dist) * push;
                         }
-                        if (Math.random() < 0.85) {
-                            const a = en.sk2SpinAngle;
-                            spawnParticles(en.x + Math.cos(a) * 96, en.y + Math.sin(a) * 70, Math.random() < 0.5 ? '#fbbf24' : '#fff7ed', 1, 90, { groundY: en.y + 20, bounces: 1 });
+                        if (Math.random() < 0.9) {
+                            const a2 = en.sk2SpinAngle - 0.55;
+                            spawnParticles(en.x + Math.cos(a2) * 150, en.y + Math.sin(a2) * 96,
+                                Math.random() < 0.5 ? '#fb7185' : '#c084fc', 1, 90, { groundY: en.y + 20, bounces: 1 });
                         }
                         if ((en.sk2SpinHitCd || 0) <= 0) {
-                            en.sk2SpinHitCd = 0.3;
-                            if (Math.hypot(player.x - en.x, player.y - en.y) <= 158) {
+                            en.sk2SpinHitCd = 0.28;
+                            if (Math.hypot(player.x - en.x, player.y - en.y) <= 166) {
                                 if (player.invuln > 0) tryJustDodge();
-                                else damagePlayer(Math.round(en.dmg * 0.8), en.x, en.y);
+                                else { damagePlayer(Math.round(en.dmg * 0.8), en.x, en.y); screenShake = Math.max(screenShake, 5); }
                             }
                         }
                         if (en.sk2Timer <= 0) en.sk2State = 'idle';
                     } else if (S2 === 'stab_windup' || S2 === 'stab') {
-                        // ④ 꼬리를 높이 든 전조 뒤, 경고점을 순서대로 쿡-쿡-쿡-쿡 찍는다
+                        // ⑤ 꼬리를 높이 든 전조 뒤, 경고점을 순서대로 쿡-쿡-쿡-쿡 찍는다
                         en.vx = 0; en.vy = 0;
                         if (S2 === 'stab_windup') {
                             en.sk2Timer -= dt * rate;
                             if (en.sk2Timer <= 0) { en.sk2State = 'stab'; en.sk2Seq = en.sk2Seq || { marks: [], t: 0, next: 0 }; }
                         } else {
-                            en.sk2Seq = en.sk2Seq || { marks: [], t: 0, next: 0 };
+                            en.sk2Seq = (en.sk2Seq && Array.isArray(en.sk2Seq.marks)) ? en.sk2Seq : { marks: [], t: 0, next: 0 };
                             en.sk2Seq.t += dt * rate;
                             const marks = en.sk2Seq.marks || [];
                             while (en.sk2Seq.next < marks.length && en.sk2Seq.t >= marks[en.sk2Seq.next].at) {
                                 const mk = marks[en.sk2Seq.next];
                                 mk.hit = true;
                                 en.sk2Seq.next++;
-                                // 꼬리 끝이 그 점을 찍는다
-                                slashEffects.push({ x: mk.x, y: mk.y, angle: 0, radius: 36, life: 0.16, maxLife: 0.16, color: '#fbbf24', width: 10, fullCircle: true });
-                                shockwaves.push({ x: mk.x, y: mk.y, r: 6, maxR: 62, color: '#fbbf24', life: 0.2, maxLife: 0.2 });
-                                sandBurst(mk.x, mk.y, 8, 150);
-                                screenShake = Math.max(screenShake, 4.5);
+                                // 꼬리 끝이 실제로 그 자리를 쿡! 찍는다 (FX가 꼬리를 그 지점까지 뻗는다)
+                                en.sk2Jab = { x: mk.x, y: mk.y, t: 0.18 };
+                                shockwaves.push({ x: mk.x, y: mk.y, r: 6, maxR: 66, color: '#dc2626', life: 0.22, maxLife: 0.22 });
+                                sandBurst(mk.x, mk.y, 14, 190);
+                                screenShake = Math.max(screenShake, 5);
                                 try { playSound('hit', { weapon: 'scimitar' }); } catch (e) {}
-                                if (Math.hypot(player.x - mk.x, player.y - mk.y) <= 46) {
+                                if (Math.hypot(player.x - mk.x, player.y - mk.y) <= 52) {
                                     if (player.invuln > 0) tryJustDodge();
                                     else damagePlayer(Math.round(en.dmg * 0.72), mk.x, mk.y);
                                 }
@@ -19825,79 +20108,45 @@
                                 en.sk2Seq = null;
                             }
                         }
-                    } else if (S2 === 'sting_windup' || S2 === 'sting_volley') {
-                        // ⑤ 꼬리를 치켜들고 0.16초 간격으로 독침을 연사
-                        en.vx = 0; en.vy = 0;
-                        if (S2 === 'sting_windup') {
-                            en.sk2Timer -= dt * rate;
-                            if (Math.random() < 0.7) sandBurst(en.x - Math.sin(en.sk2Aim) * 30, en.y - 30, 1, 50);
-                            if (en.sk2Timer <= 0) { en.sk2State = 'sting_volley'; en.sk2Seq = en.sk2Seq || { shots: 3, fired: 0, nextAt: 0 }; }
-                        } else {
-                            en.sk2Seq = en.sk2Seq || { shots: 3, fired: 0, nextAt: 0 };
-                            en.sk2Seq.nextAt = (en.sk2Seq.nextAt || 0) - dt * rate;
-                            if (en.sk2Seq.nextAt <= 0 && en.sk2Seq.fired < en.sk2Seq.shots) {
-                                en.sk2Seq.fired++;
-                                en.sk2Seq.nextAt = 0.16;
-                                const sa = Math.atan2(player.y - en.y, player.x - en.x) + (Math.random() - 0.5) * 0.12;
-                                enemyProjectiles.push({
-                                    x: en.x + Math.cos(sa) * 34,
-                                    y: en.y - 18 + Math.sin(sa) * 24,
-                                    vx: Math.cos(sa) * 380,
-                                    vy: Math.sin(sa) * 380,
-                                    radius: 8,
-                                    dmg: Math.round(en.dmg * 0.82),
-                                    life: 1.75,
-                                    color: '#a3e635',
-                                    isPoisonStinger: true,
-                                    isParryable: true,
-                                    angle: sa,
-                                    applyPoison: true
-                                });
-                                try { playSound('slash', { weapon: 'rapier' }); } catch (e) {}
-                            }
-                            if (en.sk2Seq.fired >= en.sk2Seq.shots && en.sk2Seq.nextAt <= 0) {
-                                en.sk2State = 'idle';
-                                en.sk2Seq = null;
-                            }
-                        }
                     } else if (S2 === 'vortex_windup' || S2 === 'vortex') {
-                        // ⑥ 모래 소용돌이 — 장판이 플레이어를 중심으로 끌어당기다 터진다
+                        // ③ 모래 소용돌이 — 흡인력 대폭 강화 + 모래 픽셀·회오리 파티클 강화
                         en.vx = 0; en.vy = 0;
                         const wh = en.sk2Whirl;
                         if (wh) {
                             if (S2 === 'vortex_windup') {
                                 en.sk2Timer -= dt * rate;
-                                if (Math.random() < 0.9) {
+                                for (let k = 0; k < 2; k++) {
                                     const ra = Math.random() * Math.PI * 2;
                                     const rr = wh.r * (0.4 + Math.random() * 0.6);
                                     spawnParticles(wh.x + Math.cos(ra) * rr, wh.y + Math.sin(ra) * rr * 0.55,
-                                        Math.random() < 0.5 ? '#d9b382' : '#fbbf24', 1, 60, { gravity: -30, groundY: wh.y + 12, bounces: 0 });
+                                        k % 2 ? '#d9b382' : '#c084fc', 1, 70, { gravity: -30, groundY: wh.y + 12, bounces: 0 });
                                 }
-                                if (en.sk2Timer <= 0) { en.sk2State = 'vortex'; en.sk2Timer = 1.5; wh.t = 0; }
+                                if (en.sk2Timer <= 0) { en.sk2State = 'vortex'; en.sk2Timer = 1.7; wh.t = 0; }
                             } else {
                                 en.sk2Timer -= dt * rate;
                                 wh.t += dt;
                                 // 소용돌이 중심으로 강하게 끌어당긴다 (대시 중에는 덜 끌린다)
                                 const vdx = wh.x - player.x, vdy = (wh.y - player.y) / ADV_HAZ_FLAT;
                                 const vd = Math.hypot(vdx, vdy);
-                                if (vd > 8 && vd < wh.r * 1.35) {
-                                    const pull = (player.dashTimer > 0 ? 60 : 175) * dt;
+                                if (vd > 6 && vd < wh.r * 1.45) {
+                                    const pull = (player.dashTimer > 0 ? 110 : 305) * dt;
                                     player.x += (vdx / vd) * pull;
                                     player.y += (vdy / vd) * pull * ADV_HAZ_FLAT;
                                 }
-                                if (Math.random() < 0.9) {
-                                    const a = wh.t * 6 + Math.random() * 0.6;
-                                    const rr = wh.r * (0.3 + Math.random() * 0.75);
-                                    spawnParticles(wh.x + Math.cos(a) * rr, wh.y + Math.sin(a) * rr * 0.55 - Math.random() * 20,
-                                        Math.random() < 0.5 ? '#fde68a' : '#b08a3e', 1, 80, { gravity: -50, groundY: wh.y + 12, bounces: 0 });
+                                // 모래 픽셀·회오리 파티클 대폭 강화
+                                for (let k = 0; k < 4; k++) {
+                                    const a = wh.t * 7 + Math.random() * 0.7 + k * 1.57;
+                                    const rr = wh.r * (0.22 + Math.random() * 0.8);
+                                    spawnParticles(wh.x + Math.cos(a) * rr, wh.y + Math.sin(a) * rr * 0.55 - Math.random() * 24,
+                                        k % 3 === 0 ? '#fde68a' : (k % 3 === 1 ? '#b08a3e' : '#c084fc'), 1, 95, { gravity: -60, groundY: wh.y + 12, bounces: 0 });
                                 }
                                 if (en.sk2Timer <= 0 && !wh.exploded) {
                                     wh.exploded = true;
                                     // 모래폭풍 폭발
-                                    shockwaves.push({ x: wh.x, y: wh.y, r: 16, maxR: wh.r * 1.15, color: '#fbbf24', life: 0.4, maxLife: 0.4 });
-                                    shockwaves.push({ x: wh.x, y: wh.y, r: 10, maxR: wh.r * 0.85, color: '#fff7ed', life: 0.3, maxLife: 0.3 });
-                                    sandBurst(wh.x, wh.y + 6, 34, 320);
-                                    screenShake = Math.max(screenShake, 14);
+                                    shockwaves.push({ x: wh.x, y: wh.y, r: 16, maxR: wh.r * 1.2, color: '#f43f5e', life: 0.42, maxLife: 0.42 });
+                                    shockwaves.push({ x: wh.x, y: wh.y, r: 10, maxR: wh.r * 0.88, color: '#fde68a', life: 0.32, maxLife: 0.32 });
+                                    sandBurst(wh.x, wh.y + 6, 40, 340);
+                                    screenShake = Math.max(screenShake, 15);
                                     try { playSound('heavy'); } catch (e) {}
                                     if (Math.hypot(player.x - wh.x, (player.y - wh.y) / ADV_HAZ_FLAT) <= wh.r * 1.05) {
                                         if (player.invuln > 0) tryJustDodge();
@@ -19911,9 +20160,9 @@
                             en.sk2State = 'idle';
                         }
                     }
-                    // 잠행 중이 아닐 때는 발밑에서 모래가 흐른다
-                    if (S2 !== 'burrow_run' && S2 !== 'burrow_warn' && S2 !== 'burrow_windup' && Math.random() < 0.22) {
-                        spawnParticles(en.x + (Math.random() - 0.5) * 50, en.y + 22, Math.random() < 0.5 ? '#d9b382' : '#fde68a', 1, 36, { gravity: 120, groundY: en.y + 30, bounces: 1 });
+                    // 발밑에서 모래가 흐른다
+                    if (Math.random() < 0.22) {
+                        spawnParticles(en.x + (Math.random() - 0.5) * 50, en.y + 22, Math.random() < 0.5 ? '#d9b382' : '#c084fc', 1, 36, { gravity: 120, groundY: en.y + 30, bounces: 1 });
                     }
                 } else if (en.isDeathKnight) {
                     // 데스나이트 보스 AI:
@@ -21504,13 +21753,13 @@
                         // 꼬리 끝에 모래가 모여든다
                         if (Math.random() < 0.6) {
                             const ta = en.dscAim - 1.9;
-                            spawnParticles(en.x + Math.cos(ta) * 22, en.y + Math.sin(ta) * 18, Math.random() < 0.5 ? '#fde68a' : '#fbbf24', 1, 46, { gravity: -18, groundY: en.y + 8, bounces: 0 });
+                            spawnParticles(en.x + Math.cos(ta) * 22, en.y + Math.sin(ta) * 18, Math.random() < 0.5 ? '#c084fc' : '#dc2626', 1, 46, { gravity: -18, groundY: en.y + 8, bounces: 0 });
                         }
                         if (en.dscTimer <= 0) {
                             en.dscState = 'tail_swing';
                             en.dscTimer = 0.26;
                             en.dscHitDone = false;
-                            slashEffects.push({ x: en.x, y: en.y, angle: en.dscAim, radius: 96, arcHalf: Math.PI / 2, life: 0.22, maxLife: 0.22, color: '#fbbf24', width: 14 });
+                            slashEffects.push({ x: en.x, y: en.y, angle: en.dscAim, radius: 96, arcHalf: Math.PI / 2, life: 0.22, maxLife: 0.22, color: '#dc2626', width: 14 });
                             try { playSound('slash', { weapon: 'scimitar' }); } catch (e) {}
                         }
                     } else if (D === 'tail_swing') {
@@ -21531,7 +21780,7 @@
                             }
                             for (let k = 0; k < 6; k++) {
                                 const a = en.dscAim - Math.PI / 2 + (k / 5) * Math.PI;
-                                spawnParticles(en.x + Math.cos(a) * 70, en.y + Math.sin(a) * 50, Math.random() < 0.5 ? '#fde68a' : '#d9b382', 1, 90, { groundY: en.y + 10, bounces: 1 });
+                                spawnParticles(en.x + Math.cos(a) * 70, en.y + Math.sin(a) * 50, Math.random() < 0.5 ? '#ef4444' : '#c084fc', 1, 90, { groundY: en.y + 10, bounces: 1 });
                             }
                         }
                         if (en.dscTimer <= 0) {
@@ -21542,7 +21791,7 @@
                         en.vx = 0; en.vy = 0;
                         en.dscTimer -= dt * rate;
                         if (Math.random() < 0.45) {
-                            spawnParticles(en.x + Math.cos(en.dscAim) * 20, en.y - 22, '#a3e635', 1, 30, { gravity: -20, groundY: en.y - 40, bounces: 0 });
+                            spawnParticles(en.x + Math.cos(en.dscAim) * 20, en.y - 22, '#c084fc', 1, 30, { gravity: -20, groundY: en.y - 40, bounces: 0 });
                         }
                         if (en.dscTimer <= 0) {
                             en.dscState = 'idle';
@@ -21556,8 +21805,9 @@
                                 radius: 7,
                                 dmg: en.dmg,
                                 life: 1.5,
-                                color: '#a3e635',
+                                color: '#c084fc',
                                 isPoisonStinger: true,
+                                isDesertDart: true,
                                 isParryable: true,
                                 angle: sa,
                                 applyPoison: true
@@ -21566,11 +21816,22 @@
                         }
                     }
                 } else if (en.isSandworm) {
-                    // ===== v3.4.0 : 모래지렁이 — 모래 속 잠행(무적·초고속·모래 궤적) → 경고링 → 쨍! 솟구치기
-                    //   나온 뒤 1.2~1.5초는 지상에서 빤짝 노출 — 넉넉하게 팰 수 있는 딜타임
+                    // ===== v3.4.1 : 모래지렁이 AI 개편 =====
+                    //  · 잠행 중 이동 속도 상향(300 → 470) — 플레이어를 실제로 따라잡는다
+                    //  · 솟구칠 때 플레이어 위치로 순간이동하지 않고, 잠행해 온 '자기 현재 위치'에서 그대로 솟는다
+                    //  · 솟은 뒤: 플레이어가 가까우면 근거리 쾅!(범위 타격) / 멀면 패링 가능한 모래탄알을 연속 발사
+                    //  · 나온 뒤 1.1~1.4초는 지상 노출 — 넉넉한 딜타임
                     const rate = en.slowTimer > 0 ? 0.6 : 1;
                     const W = en.swState || 'idle';
                     const aimNow = dist > 1 ? Math.atan2(dy, dx) : (en.swAim || 0);
+                    const SW_SAND = (bx, by, n, spd2) => {
+                        for (let f = 0; f < n; f++) {
+                            const a = Math.random() * Math.PI * 2;
+                            spawnParticles(bx + (Math.random() - 0.5) * 18, by + (Math.random() - 0.5) * 10,
+                                f % 3 === 0 ? '#fde68a' : (f % 3 === 1 ? '#d9b382' : '#b08a3e'), 1, spd2 * (0.4 + Math.random() * 0.8),
+                                { gravity: 300, groundY: by + 14 + Math.random() * 8, bounces: 1 });
+                        }
+                    };
                     if (W === 'idle') {
                         // 지상 — 느리게 기어오며 모래를 뱉는다
                         en.burrowed = false;
@@ -21594,15 +21855,14 @@
                             en.swTimer = 0.32;
                             en.swBurrowT = 0;
                             en.swCd = 4.2 + Math.random() * 1.6;
-                            spawnParticles(en.x, en.y + 8, '#d9b382', 14, 130, { groundY: en.y + 14, bounces: 1 });
-                            spawnParticles(en.x, en.y + 8, '#fde68a', 8, 100, { gravity: 60, groundY: en.y + 14, bounces: 1 });
+                            SW_SAND(en.x, en.y + 8, 14, 130);
                             try { playSound('rumble'); } catch (e) {}
                         }
                     } else if (W === 'spit_windup') {
                         en.vx = 0; en.vy = 0;
                         en.swTimer -= dt * rate;
                         if (Math.random() < 0.5) {
-                            spawnParticles(en.x + Math.cos(en.swAim) * 18, en.y - 8, '#d9b382', 1, 34, { gravity: -12, groundY: en.y + 8, bounces: 0 });
+                            spawnParticles(en.x + Math.cos(en.swAim) * 18, en.y - 8, '#b08a3e', 1, 34, { gravity: -12, groundY: en.y + 8, bounces: 0 });
                         }
                         if (en.swTimer <= 0) {
                             en.swState = 'idle';
@@ -21615,8 +21875,9 @@
                                 radius: 10,
                                 dmg: Math.round(en.dmg * 0.8),
                                 life: 1.6,
-                                color: '#d9b382',
+                                color: '#8a6a2e',
                                 isParryable: true,
+                                isSandPellet: true,
                                 angle: sa,
                                 applySandBlind: true
                             });
@@ -21627,73 +21888,140 @@
                         en.vx = 0; en.vy = 0;
                         en.swTimer -= dt;
                         en.swRise = Math.max(0, (en.swRise || 0) - dt * 3.2);
-                        if (Math.random() < 0.7) spawnParticles(en.x + (Math.random() - 0.5) * 26, en.y + 6, Math.random() < 0.5 ? '#d9b382' : '#fbbf24', 1, 60, { gravity: 80, groundY: en.y + 16, bounces: 1 });
+                        if (Math.random() < 0.7) spawnParticles(en.x + (Math.random() - 0.5) * 26, en.y + 6, Math.random() < 0.5 ? '#d9b382' : '#b08a3e', 1, 60, { gravity: 80, groundY: en.y + 16, bounces: 1 });
                         if (en.swTimer <= 0) {
                             en.swState = 'under';
-                            en.swTimer = 1.5;
+                            en.swTimer = 2.3;
                             en.burrowed = true;
                             en.swBurrowT = 0;
                         }
                     } else if (W === 'under') {
-                        // 모래 속 — 피격 판정 없음 · 매우 빠른 추격 · 바닥에 모래가 솟는 궤적
+                        // 모래 속 — 피격 판정 없음 · 플레이어를 따라잡는 빠른 추격(470px/s) · 바닥에 모래 궤적
                         en.burrowed = true;
                         en.swTimer -= dt;
                         en.swBurrowT = (en.swBurrowT || 0) + dt;
                         en.swRise = 0;
                         if (dist > 6) {
-                            en.x += (dx / dist) * 300 * dt;
-                            en.y += (dy / dist) * 300 * dt;
+                            en.x += (dx / dist) * 470 * dt;
+                            en.y += (dy / dist) * 470 * dt;
                         }
-                        if (Math.random() < 0.85) {
+                        if (Math.random() < 0.9) {
                             spawnParticles(en.x + (Math.random() - 0.5) * 18, en.y + 10 + (Math.random() - 0.5) * 8,
                                 Math.random() < 0.5 ? '#d9b382' : '#fde68a', 1, 55, { gravity: 70, groundY: en.y + 18, bounces: 1 });
                         }
-                        if (en.swTimer <= 0 || (dist < 96 && en.swBurrowT > 0.45)) {
-                            // 솟구치기 직전 — 0.5초 경고링
+                        if (en.swTimer <= 0 || (dist < 150 && en.swBurrowT > 0.35)) {
+                            // v3.4.1 : 텔레포트 삭제 — 지금 파고든 그 자리에서 0.45초 경고링 뒤 솟는다
                             en.swState = 'emerge_warn';
-                            en.swTimer = 0.5;
-                            en.swLandX = player.x;
-                            en.swLandY = player.y;
-                            startAttackTelegraph(en, 0.5);
+                            en.swTimer = 0.45;
+                            en.swLandX = en.x;
+                            en.swLandY = en.y;
+                            startAttackTelegraph(en, 0.45);
                             try { playSound('rumble'); } catch (e) {}
                         }
                     } else if (W === 'emerge_warn') {
                         en.burrowed = true;
                         en.swTimer -= dt;
-                        // 경고링 자리로 모래가 부풀어 오른다
-                        if (Math.random() < 0.75) {
+                        // 경고링 자리(자기 위치)로 모래가 부풀어 오른다
+                        if (Math.random() < 0.85) {
                             const ra = Math.random() * Math.PI * 2;
                             const rr = 20 + Math.random() * 54;
-                            spawnParticles(en.swLandX + Math.cos(ra) * rr, en.swLandY + Math.sin(ra) * rr * 0.55,
-                                Math.random() < 0.5 ? '#fbbf24' : '#d9b382', 1, 60, { gravity: -30, groundY: en.swLandY + 12, bounces: 1 });
+                            spawnParticles(en.x + Math.cos(ra) * rr, en.y + Math.sin(ra) * rr * 0.55,
+                                Math.random() < 0.5 ? '#f43f5e' : '#d9b382', 1, 60, { gravity: -30, groundY: en.y + 12, bounces: 1 });
                         }
                         if (en.swTimer <= 0) {
                             en.swState = 'emerge';
                             en.swTimer = 0.26;
                             en.swHitDone = false;
                             en.burrowed = false;
-                            en.x = en.swLandX;
-                            en.y = en.swLandY;
                             en.swRise = 1;      // 스프라이트가 위로 솟는 연출
-                            shockwaves.push({ x: en.x, y: en.y, r: 10, maxR: 128, color: '#fbbf24', life: 0.32, maxLife: 0.32 });
-                            shockwaves.push({ x: en.x, y: en.y, r: 6, maxR: 92, color: '#fff7ed', life: 0.24, maxLife: 0.24 });
-                            spawnParticles(en.x, en.y + 6, '#d9b382', 22, 210, { groundY: en.y + 16, bounces: 2 });
-                            spawnParticles(en.x, en.y + 6, '#fbbf24', 14, 170, { groundY: en.y + 16, bounces: 2 });
-                            screenShake = Math.max(screenShake, 7);
+                            shockwaves.push({ x: en.x, y: en.y, r: 10, maxR: 118, color: '#f43f5e', life: 0.3, maxLife: 0.3 });
+                            shockwaves.push({ x: en.x, y: en.y, r: 6, maxR: 86, color: '#fde68a', life: 0.22, maxLife: 0.22 });
+                            SW_SAND(en.x, en.y + 6, 22, 210);
+                            screenShake = Math.max(screenShake, 6);
                             try { playSound('heavy'); } catch (e) {}
-                            if (Math.hypot(player.x - en.x, player.y - en.y) <= 104) {
-                                if (player.invuln > 0) tryJustDodge();
-                                else damagePlayer(Math.round(en.dmg * 1.2), en.x, en.y);
-                            }
                         }
                     } else if (W === 'emerge') {
                         en.swTimer -= dt;
                         en.swRise = Math.max(0, en.swTimer / 0.26);
                         if (en.swTimer <= 0) {
-                            // v3.4.0 : 지상 노출 1.2~1.5초 — 이 빈틈을 벌어야 한다
-                            en.swState = 'exposed';
-                            en.swTimer = 1.2 + Math.random() * 0.3;
                             en.swRise = 0;
+                            // v3.4.1 : 가까우면 근거리 쾅!, 멀면 모래탄알 연사
+                            const dNow = Math.hypot(player.x - en.x, player.y - en.y);
+                            if (dNow <= 210 || dist <= 210) {
+                                en.swState = 'slam_windup';
+                                en.swTimer = 0.30;
+                                startAttackTelegraph(en, 0.30);
+                            } else {
+                                en.swState = 'spit_burst';
+                                en.swTimer = 0.62;
+                                en.swSeq = { shots: 3, fired: 0, nextAt: 0 };
+                                en.swAim = Math.atan2(player.y - en.y, player.x - en.x);
+                            }
+                        }
+                    } else if (W === 'slam_windup') {
+                        // 근거리 쾅 전조 — 몸이 부풀며 바닥이 떨린다
+                        en.vx = 0; en.vy = 0;
+                        en.swTimer -= dt * rate;
+                        if (Math.random() < 0.8) SW_SAND(en.x, en.y + 10, 1, 90);
+                        if (en.swTimer <= 0) {
+                            en.swState = 'slam';
+                            en.swTimer = 0.22;
+                            en.swHitDone = false;
+                        }
+                    } else if (W === 'slam') {
+                        en.swTimer -= dt;
+                        if (!en.swHitDone && en.swTimer <= 0.12) {
+                            en.swHitDone = true;
+                            // 근거리 쾅! — 반경 132 범위 타격 + 모래 파편
+                            shockwaves.push({ x: en.x, y: en.y, r: 14, maxR: 138, color: '#f43f5e', life: 0.3, maxLife: 0.3 });
+                            shockwaves.push({ x: en.x, y: en.y, r: 8, maxR: 104, color: '#fde68a', life: 0.24, maxLife: 0.24 });
+                            SW_SAND(en.x, en.y + 8, 26, 250);
+                            screenShake = Math.max(screenShake, 9);
+                            try { playSound('heavy'); } catch (e) {}
+                            if (Math.hypot(player.x - en.x, player.y - en.y) <= 132) {
+                                if (player.invuln > 0) tryJustDodge();
+                                else damagePlayer(Math.round(en.dmg * 1.25), en.x, en.y);
+                            }
+                        }
+                        if (en.swTimer <= 0) {
+                            en.swState = 'exposed';
+                            en.swTimer = 1.1 + Math.random() * 0.3;
+                        }
+                    } else if (W === 'spit_burst') {
+                        // 멀리 있을 때 — 패링 가능한 모래탄알을 3발 연사 (0.16초 간격)
+                        en.vx = 0; en.vy = 0;
+                        en.swTimer -= dt * rate;
+                        en.swSeq = en.swSeq || { shots: 3, fired: 0, nextAt: 0 };
+                        en.swSeq.nextAt = (en.swSeq.nextAt || 0) - dt * rate;
+                        if (en.swSeq.nextAt <= 0 && en.swSeq.fired < en.swSeq.shots) {
+                            en.swSeq.fired++;
+                            en.swSeq.nextAt = 0.16;
+                            const sa = Math.atan2(player.y - en.y, player.x - en.x) + (Math.random() - 0.5) * 0.16;
+                            enemyProjectiles.push({
+                                x: en.x + Math.cos(sa) * 24,
+                                y: en.y - 6 + Math.sin(sa) * 16,
+                                vx: Math.cos(sa) * 330,
+                                vy: Math.sin(sa) * 330,
+                                radius: 9,
+                                dmg: Math.round(en.dmg * 0.85),
+                                life: 1.7,
+                                color: '#8a6a2e',
+                                isSandPellet: true,
+                                isParryable: true,
+                                angle: sa,
+                                applySandBlind: true
+                            });
+                            spawnParticles(en.x + Math.cos(sa) * 20, en.y - 4, '#fde68a', 4, 70);
+                            try { playSound('slash', { weapon: 'rapier' }); } catch (e) {}
+                        }
+                        if (en.swSeq.fired >= en.swSeq.shots && en.swSeq.nextAt <= 0) {
+                            en.swState = 'exposed';
+                            en.swTimer = 1.0 + Math.random() * 0.3;
+                            en.swSeq = null;
+                        } else if (en.swTimer <= 0) {
+                            en.swState = 'exposed';
+                            en.swTimer = 0.9;
+                            en.swSeq = null;
                         }
                     } else if (W === 'exposed') {
                         en.swTimer -= dt * rate;
@@ -21738,7 +22066,9 @@
                 // v2.1.4 : 일반 몹·보스 몸통 접촉(단순 이동 충돌)은 저스트 회피 대상에서 제외 — 실제 공격 모션(하피·가고일 급습, 머맨 도약 등)만 저스트 회피가 된다
                 // v3.3.20 : 공허 중력 폭발 중에는 몸통 접촉 피해 없음 — 흡인에 끌려온 플레이어가 접촉+폭발로 2연타 맞지 않게
                 // v3.3.21 : 공허 은신 중에는 몸통 접촉 피해도 없다 — 보이지 않는 몸에 부딪히지 않는다
-                if (!lureT && !confused && !feared && !en.isAnemone && !en.tutSwing && !en.abyssNova && !en.abyssHidden && dist < en.radius + 16) {
+                // v3.4.1 : 땅속 잠행(en.burrowed) 중에도 접촉 피해 없음 — 모래 속을 지나가는 몸에 닿아 피해를 입던 문제 수정.
+                //           피해는 오직 솟구칠 때/근거리 쾅! 때만 들어간다.
+                if (!lureT && !confused && !feared && !en.isAnemone && !en.tutSwing && !en.abyssNova && !en.abyssHidden && !en.burrowed && dist < en.radius + 16) {
                     if (player.invuln <= 0) {
                         if (en.isSpider || en.isViper) {
                             player.poisonTimer = Math.max(player.poisonTimer, 4.0);
@@ -23407,7 +23737,8 @@
 
                 const sprite = en.type === 'hydra'
                     ? ENEMY_SPRITES.hydra_body
-                    : (en.type === 'tentacle' ? ENEMY_SPRITES.tentacle_body : ENEMY_SPRITES[en.type]);
+                    : (en.type === 'tentacle' ? ENEMY_SPRITES.tentacle_body
+                        : (en.isScorpionKing ? scorpionKingSpriteOf(en) : ENEMY_SPRITES[en.type]));
                 const swoopArcLift = (en.isGargoyle && en.swoopTimer > 0) ? -Math.sin(en.swoopT * Math.PI) * 14 : 0;
                 // v2.0 : 텐타클은 점프 중일 때 몸통이 떠오르고 작아진다
                 const tentJumpLift = en.isTentacle ? -(en.tentJumpH || 0) * 118 : 0;
@@ -23614,7 +23945,7 @@
 
                 if (en.isBoss) {
                     const barW = 76;
-                    const barY = en.y - (en.isSalamanderKing ? (Math.round(en.scale * 13.5) + Math.round((en.skJumpH || 0) * 96)) : (en.isHydra ? Math.round(en.scale * 8.6) : ((en.isDeathKnight || en.isAbyssLord) ? 62 : 48)));
+                    const barY = en.y - (en.isSalamanderKing ? (Math.round(en.scale * 13.5) + Math.round((en.skJumpH || 0) * 96)) : (en.isHydra ? Math.round(en.scale * 8.6) : ((en.isScorpionKing) ? (Math.round(en.scale * 13.2) + 30) : ((en.isDeathKnight || en.isAbyssLord) ? 62 : 48))));
                     ctx.fillStyle = '#0f172a';
                     ctx.fillRect(en.x - barW / 2, barY, barW, 7);
                     ctx.fillStyle = '#f43f5e';
@@ -24629,13 +24960,31 @@
                     ctx.save();
                     ctx.translate(Math.floor(ep.x), Math.floor(ep.y));
                     ctx.rotate(ep.angle || 0);
-                    ctx.fillStyle = '#15803d';
+                    // v3.4.1 : 사막 독침은 진홍·보라 (노란 모래 위에서 묻지 않는다)
+                    ctx.fillStyle = ep.isDesertDart ? '#7f1d1d' : '#15803d';
                     ctx.fillRect(-10, -2, 16, 4);
-                    ctx.fillStyle = '#a3e635';
+                    ctx.fillStyle = ep.isDesertDart ? '#c084fc' : '#a3e635';
                     ctx.fillRect(-4, -1, 14, 2);
-                    ctx.fillStyle = '#fef08a';
+                    ctx.fillStyle = ep.isDesertDart ? '#e9d5ff' : '#fef08a';
                     ctx.fillRect(7, -1, 5, 2);
                     ctx.restore();
+                } else if (ep.isSandPellet) {
+                    // v3.4.1 : 모래지렁이 모래탄알 — 짙은 모래 핵 + 보라 테두리(패링 가능한 탄임을 티나게)
+                    const sx2 = Math.floor(ep.x), sy2 = Math.floor(ep.y);
+                    const wob2 = Math.sin(performance.now() / 100 + ep.x * 0.5);
+                    ctx.fillStyle = '#4a3414';
+                    ctx.beginPath();
+                    ctx.ellipse(sx2, sy2, ep.radius + 3, ep.radius + 2 + wob2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#8a6a2e';
+                    ctx.beginPath();
+                    ctx.arc(sx2, sy2, ep.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#c084fc';
+                    ctx.fillRect(sx2 - 4, sy2 - 4, 3, 3);
+                    ctx.fillRect(sx2 + 2, sy2 + 2, 2, 2);
+                    ctx.fillStyle = '#fde68a';
+                    ctx.fillRect(sx2 - 1, sy2 - 1, 3, 3);
                 } else if (ep.isBandage) {
                     ctx.save();
                     ctx.translate(Math.floor(ep.x), Math.floor(ep.y));
@@ -25083,7 +25432,7 @@
             hydra:           { name: '히드라',      color: '#4ade80', eye: '#dcfce7', crest: 'fin' },
             tentacle:        { name: '텐타클',      color: '#38bdf8', eye: '#e0f2fe', crest: 'fin' },
             salamander_king: { name: '샐러맨더킹',  color: '#fb923c', eye: '#ffedd5', crest: 'horn' },
-            scorpion_king:   { name: '스콜피온 킹', color: '#fbbf24', eye: '#fef08a', crest: 'sting' }
+            scorpion_king:   { name: '스콜피온 킹', color: '#ef4444', eye: '#fde047', crest: 'sting' }
         };
         // 보스별 픽셀 도트 얼굴 (16×16 그리드 · crispEdges)
         function bossFaceSvg(type) {
@@ -26333,7 +26682,7 @@
                 }
             } else if (kind === 'jar') {
                 // 항아리형 : 위아래는 좁고 가운데가 둥글게 부푼 몸통
-                const cx = w / 2, top = 34, bot = h - 34, N = 30;
+                const cx = w / 2, top = 54, bot = h - 54, N = 30;
                 const neck = w * 0.30, belly = w * 0.455;
                 for (let i = 0; i <= N; i++) {
                     const t = i / N;
@@ -26357,7 +26706,8 @@
                 }
             } else if (kind === 'octagon') {
                 // v2.7.0 : 오목한 홈이 없는 통통한 팔각형 — 위·아래·좌·우에 평평한 면이 오도록 22.5°씩
-                const cx = w / 2, cy = h / 2, rx = w * 0.5, ry = h * 0.5;
+                // v3.4.1 : rx 0.5 → 0.468 — 도형이 화면 끝에 붙어 벽 띠·흑암 여백이 잘리던 문제 수정
+                const cx = w / 2, cy = h / 2, rx = w * 0.468, ry = h * 0.468;
                 for (let i = 0; i < 8; i++) {
                     const a = Math.PI / 8 + (i / 8) * Math.PI * 2;
                     add(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry);
@@ -26372,18 +26722,21 @@
             } else if (kind === 'cross') {
                 // v3.0.1 : 십자 팔 폭 58% → 43% 슬림화 — 한눈에 '+' 모양으로 읽히면서
                 //          다굴당하지 않을 만큼의 통로 폭은 남긴다. 네 모서리는 묘실 벽에 가려진 어두운 골방.
-                const m = 34;
+                // v3.4.1 : 바깥 마진 34 → 58 (벽 띠 40px + 흑암 여백)
+                const m = 58;
                 const aX1 = w * 0.285, aX2 = w * 0.715, aY1 = h * 0.285, aY2 = h * 0.715;
                 add(aX1, m); add(aX2, m); add(aX2, aY1); add(w - m, aY1); add(w - m, aY2);
                 add(aX2, aY2); add(aX2, h - m); add(aX1, h - m); add(aX1, aY2); add(m, aY2);
                 add(m, aY1); add(aX1, aY1);
             } else if (kind === 'hollow_rect') {
                 // v2.10.0 : ㅁ자 도넛 회랑 — 바깥은 큰 사각형 벽, 가운데는 거대한 석조 묘실(별도 block 충돌)
-                const m = 30;
+                // v3.4.1 : 마진 30 → 62 — 바깥 흑암과 벽 띠(40px)가 화면에서 잘리지 않게
+                const m = 62;
                 add(m, m); add(w - m, m); add(w - m, h - m); add(m, h - m);
             } else if (kind === 'L_shape' || kind === 'U_shape' || kind === 'T_shape' || kind === 'invT_shape' || kind === 'Z_shape') {
                 // v3.3.0 : HLD식 꺾인 유적 방 — 통로 폭 t(440~520px)를 넉넉히 두고 돌아 들어간다
-                const m = 30, t = advHldCorridor(w, h);
+                // v3.4.1 : 바깥 마진 30 → 60 (벽 띠 + 흑암 여백 확보)
+                const m = 60, t = advHldCorridor(w, h);
                 if (kind === 'L_shape') {
                     // ㄱ자 : 세로 회랑(왼쪽) + 가로 회랑(아래)
                     add(m, m); add(m + t, m); add(m + t, h - m - t); add(w - m, h - m - t); add(w - m, h - m); add(m, h - m);
@@ -26407,7 +26760,7 @@
                 }
             } else if (kind === 'diamond') {
                 // v2.10.0 : 묘지 보스방 마름모(◇)
-                const m = 42;
+                const m = 60;
                 add(w / 2, m); add(w - m, h / 2); add(w / 2, h - m); add(m, h / 2);
             } else if (kind === 'x') {
                 // v3.1.0 : 시공던전 '넓은 X자' — 두 개의 두꺼운 대각선 통로가 교차한다.
@@ -26417,7 +26770,7 @@
                     [arm, arm], [arm, 1], [-arm, 1], [-arm, arm], [-1, arm], [-1, -arm],
                     [-arm, -arm], [-arm, -1], [arm, -1], [arm, -arm], [1, -arm], [1, arm]
                 ];
-                const rx = w * 0.485, ry = h * 0.485;
+                const rx = w * 0.468, ry = h * 0.468;
                 const cx = w / 2, cy = h / 2;
                 plus.forEach(q => {
                     const u = (q[0] - q[1]) * 0.7071;
@@ -26428,7 +26781,9 @@
                 // v3.1.0 : 4개 섬 맵 — 방 자체는 큰 사각형 테두리이고, 안쪽은 시공 공허 + 섬 4개(별도 베이킹)
                 add(26, 26); add(w - 26, 26); add(w - 26, h - 26); add(26, h - 26);
             } else {
-                add(30, 30); add(w - 30, 30); add(w - 30, h - 30); add(30, h - 30);
+                // v3.4.1 : 기본 사각방 — 마진 30 → 64. 30이면 벽 띠(40px)가 화면 끝에 붙어
+                //   바깥 흑암이 10px밖에 안 보였다(고전 JRPG식 '방' 느낌이 사라짐).
+                add(64, 64); add(w - 64, 64); add(w - 64, h - 64); add(64, h - 64);
             }
             return pts;
         }
@@ -27035,55 +27390,42 @@
                 const b = shape.block;
                 const bw = b.x2 - b.x1, bh = b.y2 - b.y1;
                 g.save();
-                g.globalAlpha = 0.42;
-                g.fillStyle = '#050308';
-                g.fillRect(b.x1 - 20, b.y1 - 16, bw + 40, bh + 38);
+                // v3.4.1 : ㅁ자 회랑 가운데 묘실 — 예전엔 회색 벽돌로 꽉 차 있어 '갈 수 있는 바닥'처럼 보였다.
+                //   이제는 벽돌 테두리 띠만 두고, 안쪽의 갈 수 없는 공간은 #050508 칠흑으로 남긴다.
+                const BAND = 30;
+                // 1) 블록 전체를 칠흑으로
+                g.fillStyle = '#050508';
+                g.fillRect(b.x1, b.y1, bw, bh);
+                // 2) 테두리만 지역 고유 벽돌 타일로 (evenodd 클립으로 띠만 칠한다)
+                g.save();
+                g.beginPath();
+                g.rect(b.x1, b.y1, bw, bh);
+                g.rect(b.x1 + BAND, b.y1 + BAND, bw - BAND * 2, bh - BAND * 2);
+                g.clip('evenodd');
+                g.fillStyle = wallPat || spec.wall.b;
+                g.fillRect(b.x1, b.y1, bw, bh);
+                // 띠 안쪽 모서리에 빛 받는 면·그림자를 줘 두께감
+                g.fillStyle = (spec.wall && spec.wall.c) ? spec.wall.c : 'rgba(255,255,255,0.18)';
+                g.globalAlpha = 0.5;
+                g.fillRect(b.x1, b.y1, bw, 4);
+                g.fillRect(b.x1, b.y1, 4, bh);
                 g.globalAlpha = 1;
-                const stone = ['#191821', '#22202a', '#2b2833', '#373343', '#4a4558'];
-                for (let yy = b.y1; yy < b.y2; yy += 8) {
-                    for (let xx = b.x1; xx < b.x2; xx += 8) {
-                        const q = dpHash(Math.floor(xx / 8), Math.floor(yy / 8), 77);
-                        g.fillStyle = stone[q > 0.90 ? 4 : (q > 0.66 ? 3 : (q > 0.34 ? 2 : 1))];
-                        g.fillRect(xx, yy, 8, 8);
-                        if (q > 0.982) { g.fillStyle = '#5b5470'; g.fillRect(xx + 2, yy + 2, 4, 4); }
-                    }
-                }
-                // 위·왼쪽 하이라이트, 아래·오른쪽 그림자로 두께감
-                g.fillStyle = '#05050a';
+                g.restore();
+                // 3) 벽돌 띠 → 흑암으로 떨어지는 안쪽 그림자
+                g.globalAlpha = 0.75;
+                g.fillStyle = '#020203';
+                g.fillRect(b.x1 + BAND, b.y1 + BAND, bw - BAND * 2, 5);
+                g.fillRect(b.x1 + BAND, b.y1 + BAND, 5, bh - BAND * 2);
+                g.globalAlpha = 1;
+                // 4) 바깥 테두리 — 바닥과 벽돌을 나누는 얇은 검은 선
+                g.fillStyle = '#020203';
                 g.fillRect(b.x1 - 3, b.y1 - 3, bw + 6, 3);
                 g.fillRect(b.x1 - 3, b.y2, bw + 6, 3);
                 g.fillRect(b.x1 - 3, b.y1, 3, bh);
                 g.fillRect(b.x2, b.y1, 3, bh);
-                g.fillStyle = '#8f86a8'; g.fillRect(b.x1, b.y1, bw, 3);
-                g.fillStyle = '#5d5573'; g.fillRect(b.x1, b.y1 + 3, bw, 5);
-                g.fillStyle = '#0a0910'; g.fillRect(b.x1, b.y2 - 8, bw, 8);
-                g.fillStyle = '#615a76'; g.fillRect(b.x1, b.y1, 5, bh);
-                g.fillStyle = '#0a0910'; g.fillRect(b.x2 - 5, b.y1, 5, bh);
-                // 보랏빛 이끼·결정 글린트 — 바닥과 구분되게
-                for (let k = 0; k < 26; k++) {
-                    const qx = b.x1 + 8 + dpHash(k, 3, 83) * (bw - 16);
-                    const qy = b.y1 + 10 + dpHash(k, 7, 89) * (bh - 20);
-                    g.globalAlpha = 0.35 + dpHash(k, 11, 97) * 0.4;
-                    g.fillStyle = k % 3 === 0 ? '#a855f7' : (k % 3 === 1 ? '#7c3aed' : '#6b6480');
-                    g.fillRect(Math.floor(qx), Math.floor(qy), 3, 3);
-                }
-                g.globalAlpha = 1;
-                // 안쪽에 나란히 놓인 석관 3개 + 해골 문양
-                const slabs = [0.24, 0.5, 0.76];
-                slabs.forEach((s, i) => {
-                    const sx = b.x1 + bw * s - 30, sy = b.y1 + bh * 0.3;
-                    g.fillStyle = '#0d0c12'; g.fillRect(sx - 2, sy - 2, 64, bh * 0.40 + 4);
-                    g.fillStyle = '#332f40'; g.fillRect(sx, sy, 60, bh * 0.40);
-                    g.fillStyle = '#4d475f'; g.fillRect(sx, sy, 60, 4);
-                    g.fillStyle = '#241f2e'; g.fillRect(sx + 6, sy + 10, 48, bh * 0.40 - 18);
-                    g.fillStyle = '#6b6480';
-                    g.fillRect(sx + 26, sy + 16, 8, 8);
-                    g.fillRect(sx + 24, sy + 26, 12, 5);
-                    if (i === 1) { g.fillStyle = '#7c3aed'; g.globalAlpha = 0.35; g.fillRect(sx + 28, sy + 40, 4, 4); g.globalAlpha = 1; }
-                });
-                // v2.10.0 : 묘실 블록 위쪽 촛불
+                // 5) 테두리 위 촛불 (벽돌 띠 위에만 놓는다)
                 for (let i = 0; i < 5; i++) {
-                    const cx2 = b.x1 + bw * (0.12 + i * 0.19), cy2 = b.y1 + 8;
+                    const cx2 = b.x1 + bw * (0.12 + i * 0.19), cy2 = b.y1 + 6;
                     g.fillStyle = '#3a3348'; g.fillRect(cx2, cy2, 5, 12);
                     g.fillStyle = '#dfd6ff'; g.fillRect(cx2 + 1, cy2 - 4, 3, 5);
                     g.fillStyle = '#a78bfa'; g.fillRect(cx2 + 2, cy2 - 8, 2, 4);
@@ -27763,8 +28105,72 @@
             return specs[kind] || specs.arena;
         }
 
+        // v3.4.1 : 황금 사막 전용 바닥 — 벽돌 줄눈·타일 격자를 완전히 걷어내고
+        //   사구 물결(곡선 명암)과 모래알 도트만 남긴 '진짜 모래사장' 질감.
+        //   곡선의 주기를 타일 크기와 정확히 맞춰(2π·n) 이어붙였을 때 이음새가 보이지 않는다.
+        function dpBuildDesertFloorTile() {
+            const T = DP_TILE, dot = DP_DOT;
+            const cv = document.createElement('canvas');
+            cv.width = T * 2; cv.height = T * 2;
+            const g = cv.getContext('2d');
+            if (!g) return cv;
+            g.imageSmoothingEnabled = false;
+            const W = cv.width, H = cv.height;
+            // 사구 물결 색 단계 (연한 볏 → 바닥 → 그늘 골)
+            const bands = ['#a8813c', '#9a7430', '#8a6628', '#7c5a22', '#6e4f1e'];
+            g.fillStyle = bands[2];
+            g.fillRect(0, 0, W, H);
+            const TAU = Math.PI * 2;
+            for (let y = 0; y < H; y += dot) {
+                for (let x = 0; x < W; x += dot) {
+                    const u = x / W, v = y / H;
+                    // 큰 사구 두 겹 — 서로 다른 주기의 사인을 겹쳐 자연스러운 능선을 만든다
+                    const r1 = Math.sin(TAU * v * 3 + Math.sin(TAU * u) * 1.35 + Math.sin(TAU * u * 2 + 1.1) * 0.65);
+                    const r2 = Math.sin(TAU * v * 5 + TAU * u * 1 + 2.4) * 0.45;
+                    const r3 = Math.sin(TAU * u * 3 + TAU * v * 1 + 0.7) * 0.3;
+                    let shade = r1 * 0.62 + r2 + r3;      // -1.37 ~ 1.37
+                    // 도트 디더 — 경계에서 두 색이 4px 격자로 섞여 계단이 보이지 않는다
+                    shade += (dpHash(x, y, 89) - 0.5) * 0.22;
+                    let idx = Math.round(2 - shade * 1.55);
+                    idx = Math.max(0, Math.min(bands.length - 1, idx));
+                    g.fillStyle = bands[idx];
+                    g.fillRect(x, y, dot, dot);
+                    // 볏(가장 밝은 마루)에만 살짝 반짝이는 모래
+                    if (idx === 0 && dpHash(x, y, 131) > 0.72) {
+                        g.fillStyle = '#bf9548';
+                        g.fillRect(x, y, dot, dot);
+                    }
+                }
+            }
+            // 모래알 — 아주 작은 밝고 어두운 알갱이를 흩뿌린다 (규칙성 없음)
+            for (let y = 0; y < H; y += dot) {
+                for (let x = 0; x < W; x += dot) {
+                    const q = dpHash(x + 7, y + 13, 167);
+                    if (q > 0.982) { g.fillStyle = '#d3ae5c'; g.fillRect(x, y, dot, dot); }
+                    else if (q > 0.955) { g.fillStyle = '#5f451c'; g.fillRect(x, y, dot, dot); }
+                    else if (q > 0.9) { g.fillStyle = '#94702c'; g.fillRect(x, y, dot, dot); }
+                }
+            }
+            // 바람이 남긴 잔 모래 줄기 — 짧은 곡선 도트
+            for (let i = 0; i < 46; i++) {
+                const sx = dpHash(i, 3, 191) * W, sy = dpHash(i, 5, 191) * H;
+                const len = 10 + Math.floor(dpHash(i, 7, 191) * 26);
+                const bend = (dpHash(i, 9, 191) - 0.5) * 0.5;
+                const col = dpHash(i, 11, 191) > 0.5 ? '#b8923f' : '#6a4c1c';
+                for (let k = 0; k < len; k += dot) {
+                    g.fillStyle = col;
+                    const yy = sy + Math.round(Math.sin(k * 0.22 + i) * 3 * bend * 4);
+                    g.globalAlpha = 0.55;
+                    g.fillRect(Math.floor(sx + k), Math.floor(yy), dot, Math.max(2, dot - 1));
+                }
+            }
+            g.globalAlpha = 1;
+            return cv;
+        }
+
         // 도트 바닥 타일(2x2 변형을 한 장에 구워 반복감을 줄인다)
         function dpBuildFloorTile(kind) {
+            if (kind === 'desert') return dpBuildDesertFloorTile();
             const spec = dpTileSpec(kind);
             const T = spec.tile, dot = spec.dot, slab = spec.slab;
             const cv = document.createElement('canvas');
@@ -28337,6 +28743,100 @@
             const g = cv.getContext('2d');
             if (!g) return null;
             g.imageSmoothingEnabled = false;
+            // =====================================================================
+            // v3.4.1 : 흐르는 모래(유사) — 검은 실선 테두리를 없애고, 바깥 모래바닥에서
+            //   연한 모래 → 중간 모래 → 짙은 소용돌이 모래로 도트가 번지듯 이어지게 굽는다.
+            // =====================================================================
+            if (kind === 'sandflow') {
+                // 합집합 경계로부터의 거리(칸 수) — BFS 두 번으로 근사
+                const dist = new Int16Array(cols * rows).fill(-1);
+                const at = (cx, ry) => (cx < 0 || ry < 0 || cx >= cols || ry >= rows) ? 0 : inside[ry * cols + cx];
+                const queue = [];
+                for (let ry = 0; ry < rows; ry++) {
+                    for (let cx = 0; cx < cols; cx++) {
+                        if (!inside[ry * cols + cx]) continue;
+                        if (!at(cx - 1, ry) || !at(cx + 1, ry) || !at(cx, ry - 1) || !at(cx, ry + 1)) {
+                            dist[ry * cols + cx] = 1; queue.push(ry * cols + cx);
+                        }
+                    }
+                }
+                for (let qi = 0; qi < queue.length; qi++) {
+                    const id = queue[qi];
+                    const cx = id % cols, ry = Math.floor(id / cols);
+                    const d = dist[id];
+                    const nb = [[cx - 1, ry], [cx + 1, ry], [cx, ry - 1], [cx, ry + 1]];
+                    for (let k = 0; k < 4; k++) {
+                        const nx = nb[k][0], ny = nb[k][1];
+                        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+                        const nid = ny * cols + nx;
+                        if (!inside[nid] || dist[nid] >= 0) continue;
+                        dist[nid] = d + 1;
+                        queue.push(nid);
+                    }
+                }
+                // 바깥에서 안으로: 연한 모래 → 중간 → 짙은 소용돌이 (경계는 점으로 흩어짐)
+                const sandBands = ['#d8b268', '#bf9847', '#a8813c', '#8f6a29', '#78561f', '#5f4517', '#452f0d'];
+                // 중심점(소용돌이 기준) — 모래가 도는 중심
+                let sumX = 0, sumY = 0, nIn = 0;
+                for (let id = 0; id < inside.length; id++) {
+                    if (!inside[id]) continue;
+                    sumX += (id % cols) * cell; sumY += Math.floor(id / cols) * cell; nIn++;
+                }
+                const ccx = nIn ? sumX / nIn : w / 2, ccy = nIn ? sumY / nIn : h / 2;
+                // 1) 내부 — 거리 밴드 + 소용돌이 결
+                for (let ry = 0; ry < rows; ry++) {
+                    for (let cx = 0; cx < cols; cx++) {
+                        const d = dist[ry * cols + cx];
+                        if (d < 0) continue;
+                        const x = cx * cell, y = ry * cell;
+                        const px = ox + x, py = oy + y;
+                        const angZ = Math.atan2(py - ccy, px - ccx);
+                        const rr = Math.hypot(px - ccx, (py - ccy) / ADV_HAZ_FLAT) + 1;
+                        // 두 줄기 나선 팔 — 중심으로 감기는 소용돌이 결
+                        const arm = Math.sin(angZ * 2 + rr * 0.05);
+                        let tIn = Math.max(0, Math.min(1, (d - 1) / 7));
+                        const q = dpHash(px, py, 61);
+                        let bi = Math.round(tIn * (sandBands.length - 1) + (q - 0.5) * 1.0);
+                        if (arm > 0.35) bi += 2;          // 나선 팔은 짙게
+                        if (arm < -0.72) bi -= 1;         // 팔 사이 골은 살짝 밝게
+                        bi = Math.max(0, Math.min(sandBands.length - 1, bi));
+                        if (d <= 1) {
+                            // 가장자리 — 6px 칸을 다 칠하지 않고 모래알 2~3개만 찍어 바닥과 섞는다
+                            g.globalAlpha = 0.55 + q * 0.3;
+                            g.fillStyle = sandBands[0];
+                            g.fillRect(x + 1, y + 1, 3, 3);
+                            if (q > 0.42) g.fillRect(x + 4, y + 3, 2, 2);
+                            if (q > 0.78) g.fillRect(x, y + 4, 2, 2);
+                            g.globalAlpha = 1;
+                            continue;
+                        }
+                        g.globalAlpha = d === 2 ? 0.9 : 1;
+                        g.fillStyle = sandBands[bi];
+                        g.fillRect(x, y, cell, cell);
+                        // 잔 모래 반짝임 — 소용돌이 위로 흐르는 알갱이
+                        if (q > 0.94) { g.fillStyle = '#f0d08a'; g.fillRect(x + 1, y + 1, 3, 3); }
+                        else if (q < 0.07) { g.fillStyle = '#2f1f06'; g.fillRect(x + 1, y + 2, 3, 3); }
+                        g.globalAlpha = 1;
+                    }
+                }
+                // 2) 바깥 테두리 — 바닥 쪽으로 흩어지는 점 (검은 선 없음)
+                for (let ry = 0; ry < rows; ry++) {
+                    for (let cx = 0; cx < cols; cx++) {
+                        if (inside[ry * cols + cx]) continue;
+                        const near = at(cx - 1, ry) || at(cx + 1, ry) || at(cx, ry - 1) || at(cx, ry + 1)
+                            || at(cx - 2, ry) || at(cx + 2, ry) || at(cx, ry - 2) || at(cx, ry + 2);
+                        if (!near) continue;
+                        const x = cx * cell, y = ry * cell;
+                        const q = dpHash(x + 3, y + 5, 73);
+                        g.globalAlpha = 0.5 + q * 0.35;
+                        g.fillStyle = q > 0.5 ? '#b8923f' : '#a8813c';
+                        g.fillRect(x + 1 + Math.floor(q * 3), y + 1, 3, 3);
+                        if (q > 0.62) { g.fillStyle = '#c9a253'; g.fillRect(x + 4, y + 4, 2, 2); }
+                        g.globalAlpha = 1;
+                    }
+                }
+                return { kind: kind, canvas: cv, ox: ox, oy: oy, w: w, h: h };
+            }
             const pal = advHazZonePalette(kind);
             const at = (cx, ry) => (cx < 0 || ry < 0 || cx >= cols || ry >= rows) ? 0 : inside[ry * cols + cx];
             for (let ry = 0; ry < rows; ry++) {
