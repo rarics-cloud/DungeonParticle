@@ -192,6 +192,15 @@
         .inventory-item .item-name{font-size:11px;font-weight:900;color:#f1d69c;line-height:1.25}.inventory-item .item-effect{font-size:10px;color:#8fd6b2;margin-top:3px;font-weight:700}
         .inventory-item button{font-size:10px;font-weight:900;padding:5px 8px;background:#79551e;border:1px solid #d5a84f;color:#fff0c7}
     
+        /* v3.4.3 : 우상단 HUD 버튼은 라벨이 눌리거나 두 줄로 접히지 않게 고정한다.
+           (Tailwind CDN이 늦게/못 붙어도 text 가 밀리지 않도록 순수 CSS로도 못박아 둔다) */
+        #hud-right-controls > div:first-child { align-items: center; }
+        #hud-right-controls > div:first-child > button { flex: 0 0 auto; white-space: nowrap; }
+        #btn-monster-add { white-space: nowrap; min-width: max-content; }
+        #btn-monster-add > span { white-space: nowrap; }
+        #tut-freeplay-aux { display: none; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: nowrap; flex: 0 0 auto; }
+        #tut-freeplay-aux > button { flex: 0 0 auto; white-space: nowrap; }
+
         /* 모바일 HUD 겹침 방지 및 인벤토리 한 화면 배치 */
         @media screen and (max-width: 768px) {
             #kill-text { top: 48px !important; left: 50% !important; font-size: 10px !important; padding: 3px 8px !important; z-index: 12; }
@@ -724,12 +733,13 @@
             .adv-resume { margin-top: 5px; padding: 6px 8px; font-size: 11px; }
         }
         .adv-story-box {
-            width: min(94vw, 560px); background: #101722; border: 3px solid #8b6a32;
+            /* v3.4.3 : 클리어 스토리 창을 조금 더 콤팩트하게 — 전투·선혈 여운을 덜 가리게 */
+            width: min(92vw, 480px); background: #101722; border: 3px solid #8b6a32;
             box-shadow: 0 0 0 3px #263447, inset 0 0 0 2px #35465b, 0 16px 48px #000;
-            padding: 12px 14px 10px; image-rendering: pixelated;
+            padding: 9px 12px 8px; image-rendering: pixelated;
         }
-        #adv-story-title { font-size: 11px; font-weight: 900; letter-spacing: .12em; margin-bottom: 8px; border-bottom: 2px solid #35465b; padding-bottom: 6px; }
-        #adv-story-text { min-height: 70px; font-size: clamp(13px, 3vw, 15px); line-height: 1.7; font-weight: 700; color: #f1f5f9; word-break: keep-all; }
+        #adv-story-title { font-size: 11px; font-weight: 900; letter-spacing: .12em; margin-bottom: 6px; border-bottom: 2px solid #35465b; padding-bottom: 5px; }
+        #adv-story-text { min-height: 52px; font-size: clamp(12px, 2.7vw, 14px); line-height: 1.6; font-weight: 700; color: #f1f5f9; word-break: keep-all; }
         .adv-story-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10px; color: #64748b; font-weight: 800; }
         @keyframes advBlink { 50% { opacity: .2; } }
         #adv-story-next { color: #fcd477; font-weight: 900; animation: advBlink .9s steps(2, end) infinite; }
@@ -826,11 +836,13 @@
         #stage-clear-banner {
             position: fixed;
             left: 50%;
-            top: 34%;
+            /* v3.4.3 : 보스 사망 선혈 연출을 가리지 않도록 중앙(34%)에서 위로 올리고 폭도 제한한다 */
+            top: 27%;
             transform: translate(-50%, -50%);
             z-index: 9500;
             pointer-events: none;
             text-align: center;
+            max-width: 74vw;
             animation: stageClearPop 1.85s ease-out forwards;
         }
 
@@ -2075,19 +2087,22 @@
                 <button onclick="openSkillTreeModal()" id="btn-skill-tree" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-600 text-white border border-amber-400 shadow hover:bg-amber-500 transition flex items-center gap-1 whitespace-nowrap shrink-0">
                     <svg class="dp-ico" style="width:14px;height:14px" aria-hidden="true"><use href="#dp-i-tree"/></svg> 스킬트리 <span id="sp-badge" class="px-1.5 py-0.5 bg-slate-950 text-amber-300 rounded-full text-[10px] whitespace-nowrap">SP 1</span>
                 </button>
-                <button onclick="openMonsterModal()" id="btn-monster-add" class="hidden px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-fuchsia-700 text-white border border-fuchsia-400 shadow hover:bg-fuchsia-600 transition whitespace-nowrap shrink-0" title="튜토리얼 전용 · 몬스터 추가"><svg class="dp-ico" style="width:14px;height:14px" aria-hidden="true"><use href="#dp-i-monster"/></svg> 몬스터 추가</button>
+                <button onclick="openMonsterModal()" id="btn-monster-add" class="hidden px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-fuchsia-700 text-white border border-fuchsia-400 shadow hover:bg-fuchsia-600 transition whitespace-nowrap shrink-0" style="white-space:nowrap;flex:0 0 auto;min-width:max-content;" title="튜토리얼 전용 · 몬스터 추가"><svg class="dp-ico" style="width:14px;height:14px;flex:0 0 auto" aria-hidden="true"><use href="#dp-i-monster"/></svg> <span style="white-space:nowrap">몬스터 추가</span></button>
                 <button onclick="openMenuModal()" id="btn-menu" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-700 text-white border border-slate-400 shadow hover:bg-slate-600 transition flex items-center gap-1 whitespace-nowrap shrink-0" title="게임 메뉴"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-gear"/></svg> 메뉴</button>
             </div>
-            <!-- v3.3.12 : 자유 연습장(9단계) 전용 — 모험 군단 AI(포위·기습) 연습 토글. 기본 OFF -->
-            <button type="button" id="btn-legion-ai" onclick="tutLegionToggle()" aria-pressed="false" class="hidden"
-                title="자유 연습장 · 모험 군단 AI(포위 각도·기습 토큰) 연습 토글"
-                style="font-size:9px;font-weight:900;letter-spacing:0.04em;padding:2px 7px;line-height:1.5;color:#cbd5e1;background:rgba(30,41,59,0.85);border:1px solid rgba(100,116,139,0.85);border-radius:2px;image-rendering:pixelated;white-space:nowrap;cursor:pointer;">군단 AI: OFF</button>
-            <!-- v3.4.2 : 자유 연습장(9단계) 전용 — 필드 몹 원터치 정리 (몬스터 추가 창을 열지 않아도 된다) -->
-            <button type="button" id="btn-tut-clear-mobs" onclick="tutClearFieldMobs()" class="hidden"
-                title="자유 연습장 · 필드의 모든 몬스터를 한 번에 정리"
-                aria-label="필드 몬스터 모두 제거"
-                style="display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:900;letter-spacing:0.04em;padding:2px 7px;line-height:1.5;color:#fca5a5;background:rgba(51,20,26,0.9);border:1px solid rgba(248,113,113,0.75);border-radius:2px;image-rendering:pixelated;white-space:nowrap;cursor:pointer;">
-                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges" style="image-rendering:pixelated"><rect x="4" y="0" width="2" height="1" fill="#fca5a5"/><rect x="3" y="1" width="4" height="1" fill="#fca5a5"/><rect x="4" y="2" width="2" height="4" fill="#fde68a"/><rect x="1" y="6" width="8" height="1" fill="#f87171"/><rect x="1" y="7" width="1" height="3" fill="#f87171"/><rect x="4" y="7" width="1" height="3" fill="#f87171"/><rect x="7" y="7" width="1" height="3" fill="#f87171"/><rect x="2" y="5" width="1" height="1" fill="#fef3c7"/></svg>몹 제거</button>
+            <!-- v3.4.3 : 자유 연습장 보조 버튼은 '한 줄'로 묶어 오른쪽 정렬 — 메인 버튼 줄의 폭·높이를 밀지 않는다 -->
+            <div id="tut-freeplay-aux" style="display:none;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:nowrap;flex:0 0 auto;">
+                <!-- v3.3.12 : 자유 연습장(9단계) 전용 — 모험 군단 AI(포위·기습) 연습 토글. 기본 OFF -->
+                <button type="button" id="btn-legion-ai" onclick="tutLegionToggle()" aria-pressed="false" class="hidden"
+                    title="자유 연습장 · 모험 군단 AI(포위 각도·기습 토큰) 연습 토글"
+                    style="flex:0 0 auto;font-size:9px;font-weight:900;letter-spacing:0.04em;padding:2px 7px;line-height:1.5;color:#cbd5e1;background:rgba(30,41,59,0.85);border:1px solid rgba(100,116,139,0.85);border-radius:2px;image-rendering:pixelated;white-space:nowrap;cursor:pointer;">군단 AI: OFF</button>
+                <!-- v3.4.2 : 자유 연습장(9단계) 전용 — 필드 몹 원터치 정리 (몬스터 추가 창을 열지 않아도 된다) -->
+                <button type="button" id="btn-tut-clear-mobs" onclick="tutClearFieldMobs()" class="hidden"
+                    title="자유 연습장 · 필드의 모든 몬스터를 한 번에 정리"
+                    aria-label="필드 몬스터 모두 제거"
+                    style="display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;font-size:9px;font-weight:900;letter-spacing:0.04em;padding:2px 7px;line-height:1.5;color:#fca5a5;background:rgba(51,20,26,0.9);border:1px solid rgba(248,113,113,0.75);border-radius:2px;image-rendering:pixelated;white-space:nowrap;cursor:pointer;">
+                    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges" style="image-rendering:pixelated;flex:0 0 auto"><rect x="4" y="0" width="2" height="1" fill="#fca5a5"/><rect x="3" y="1" width="4" height="1" fill="#fca5a5"/><rect x="4" y="2" width="2" height="4" fill="#fde68a"/><rect x="1" y="6" width="8" height="1" fill="#f87171"/><rect x="1" y="7" width="1" height="3" fill="#f87171"/><rect x="4" y="7" width="1" height="3" fill="#f87171"/><rect x="7" y="7" width="1" height="3" fill="#f87171"/><rect x="2" y="5" width="1" height="1" fill="#fef3c7"/></svg><span style="white-space:nowrap">몹 제거</span></button>
+            </div>
         </div>
     </div>
 
@@ -2481,8 +2496,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.2';
-        const GAME_BUILD_NUMBER = '20261215.14';
+        const GAME_BUILD_VERSION = 'v3.4.3';
+        const GAME_BUILD_NUMBER = '20261215.15';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -7569,6 +7584,8 @@
         let bossRushFloor = 1;
         let bossRushTransitioning = false;
         let bossRushClearTimer = 0;
+        let bossRushBannerTimer = 0;   // v3.4.3 : 보스 처치 후 클리어 배너 지연(1.4초) — 선혈 연출 우선
+        let bossRushLevelUpTimer = 0;  // v3.4.3 : 보스 처치 후 스텟 창 지연(1.4초) — 선혈 연출 우선
         let bossRushLastBoss = null;
         let bossRushPendingVictoryPopup = false;
         let finalGameOverActive = false;
@@ -11054,6 +11071,8 @@
             bossRushFloor = 1;
             bossRushTransitioning = false;
             bossRushClearTimer = 0;
+            bossRushBannerTimer = 0;
+            bossRushLevelUpTimer = 0;
             bossRushLastBoss = null;
             bossRushPendingVictoryPopup = false;
             // v3.4.2 : 판을 새로 시작하면 테마 스테이지도 초기화 (첫 층에서 다시 50%로 뽑힌다)
@@ -11266,7 +11285,15 @@
         function updateTutorialFreePlayUI() {
             const btn = document.getElementById('btn-monster-add');
             const freePlay = gameMode === 'tutorial' && tutStep >= TUT_FREE_PLAY_STEP;
-            if (btn) btn.classList.toggle('hidden', !freePlay);
+            // v3.4.3 : Tailwind CDN에 기대지 않고 표시/숨김을 직접 넣는다 (몬스터 추가 버튼이 남아 칸을 밀지 않게)
+            if (btn) {
+                btn.classList.toggle('hidden', !freePlay);
+                btn.style.display = freePlay ? 'inline-flex' : 'none';
+                btn.style.alignItems = 'center';
+                btn.style.gap = '4px';
+                btn.style.whiteSpace = 'nowrap';
+                btn.style.flex = '0 0 auto';
+            }
             const skip = document.getElementById('btn-tut-skip');
             if (skip) skip.style.display = (gameMode === 'tutorial' && tutStep < TUT_FREE_PLAY_STEP) ? '' : 'none';
             // v3.3.12 : 군단 AI 토글은 자유 연습장에서만 — 수업 중이거나 모드를 벗어나면 OFF로 돌린다
@@ -11280,16 +11307,22 @@
         //   자유 연습장에서만 원할 때 켜서 모험 일반 방의 포위·기습 움직임을 시험해 볼 수 있게 한다.
         function updateTutLegionButton() {
             const btn = document.getElementById('btn-legion-ai');
-            if (!btn) return;
-            const show = gameMode === 'tutorial' && tutStep >= TUT_FREE_PLAY_STEP;
-            btn.classList.toggle('hidden', !show);
-            btn.textContent = '군단 AI: ' + (tutLegionAI ? 'ON' : 'OFF');
-            btn.setAttribute('aria-pressed', tutLegionAI ? 'true' : 'false');
-            btn.style.color = tutLegionAI ? '#6ee7b7' : '#cbd5e1';
-            btn.style.background = tutLegionAI ? 'rgba(6,78,59,0.92)' : 'rgba(30,41,59,0.85)';
-            btn.style.borderColor = tutLegionAI ? 'rgba(16,185,129,0.9)' : 'rgba(100,116,139,0.85)';
-            // v3.4.2 : '몹 제거' 버튼도 같은 조건(자유 연습장)에서만 보인다
             const clr = document.getElementById('btn-tut-clear-mobs');
+            const wrap = document.getElementById('tut-freeplay-aux');
+            const show = gameMode === 'tutorial' && tutStep >= TUT_FREE_PLAY_STEP;
+            // v3.4.3 : 두 버튼은 한 줄(보조 줄)로 함께 뜨고 진다 — 메인 줄을 밀지 않게 컨테이너째 토글
+            if (wrap) wrap.style.display = show ? 'flex' : 'none';
+            if (btn) {
+                btn.classList.toggle('hidden', !show);
+                btn.style.display = show ? 'inline-flex' : 'none';
+                btn.style.alignItems = 'center';
+                btn.textContent = '군단 AI: ' + (tutLegionAI ? 'ON' : 'OFF');
+                btn.setAttribute('aria-pressed', tutLegionAI ? 'true' : 'false');
+                btn.style.color = tutLegionAI ? '#6ee7b7' : '#cbd5e1';
+                btn.style.background = tutLegionAI ? 'rgba(6,78,59,0.92)' : 'rgba(30,41,59,0.85)';
+                btn.style.borderColor = tutLegionAI ? 'rgba(16,185,129,0.9)' : 'rgba(100,116,139,0.85)';
+            }
+            // v3.4.2 : '몹 제거' 버튼도 같은 조건(자유 연습장)에서만 보인다
             if (clr) {
                 clr.classList.toggle('hidden', !show);
                 clr.style.display = show ? 'inline-flex' : 'none';
@@ -14806,7 +14839,9 @@
             player.stamina = player.maxStamina;
             if (gained > 0) {
                 addFloatingText(player.x, player.y - 54, `LEVEL UP! +${gained} (Lv.${player.lv})`, '#facc15');
-                startLevelUpSequence();
+                // v3.4.3 : 보스 러시는 보스 사망 선혈 연출(약 1.4초)을 먼저 보여 주고 스텟 창을 띄운다
+                if (gameMode === 'boss_rush') bossRushLevelUpTimer = 1.4;
+                else startLevelUpSequence();
             }
             updateHUD();
             return gained;
@@ -14820,9 +14855,10 @@
             const bestTxt = best.floor > 0 ? `최고 [${diffCfg.label}] ${best.floor}층${best.time > 0 ? ` · ${formatRunTime(best.time)}` : ''}` : '';
             const el = document.createElement('div');
             el.id = 'stage-clear-banner';
-            el.innerHTML = `<div style="padding:16px 28px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid #facc15;box-shadow:0 0 0 3px #5c3d12,0 0 28px rgba(250,204,21,0.35),0 14px 36px #000;image-rendering:pixelated;"><div style="font-size:clamp(22px,5vw,34px);font-weight:1000;color:#fde047;text-shadow:3px 3px #78350f;letter-spacing:0.06em;">[${getBossRushConfig().label}] STAGE ${floor} 승리!</div><div style="font-size:clamp(12px,2.4vw,15px);font-weight:800;color:#7dd3fc;margin-top:6px;">축하합니다! 보스를 처치했습니다!</div><div style="font-size:clamp(11px,2vw,13px);font-weight:700;color:#cbd5e1;margin-top:3px;">잠시 후 ${floor + 1}층으로 이동합니다...</div>${bestTxt ? `<div style="font-size:clamp(10px,1.8vw,12px);font-weight:800;color:#fcd477;margin-top:5px;">${bestTxt}</div>` : ''}</div>`;
+            // v3.4.3 : 보스 처치 선혈 연출을 가리지 않도록 콤팩트하게 (글자·여백·테두리 축소)
+            el.innerHTML = `<div style="padding:9px 16px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:2px solid #facc15;box-shadow:0 0 0 2px #5c3d12,0 0 18px rgba(250,204,21,0.28),0 8px 20px #000;image-rendering:pixelated;"><div style="font-size:clamp(15px,3.7vw,23px);font-weight:1000;color:#fde047;text-shadow:2px 2px #78350f;letter-spacing:0.05em;">[${getBossRushConfig().label}] STAGE ${floor} 승리!</div><div style="font-size:clamp(10px,2.2vw,12px);font-weight:800;color:#7dd3fc;margin-top:3px;">축하합니다! 보스를 처치했습니다!</div><div style="font-size:clamp(9px,1.9vw,10.5px);font-weight:700;color:#cbd5e1;margin-top:2px;">잠시 후 ${floor + 1}층으로 이동합니다...</div>${bestTxt ? `<div style="font-size:clamp(8.5px,1.7vw,10px);font-weight:800;color:#fcd477;margin-top:3px;">${bestTxt}</div>` : ''}</div>`;
             document.body.appendChild(el);
-            setTimeout(() => { if (el.parentNode) el.remove(); }, 2100);
+            setTimeout(() => { if (el.parentNode) el.remove(); }, 1750);
         }
 
         // ===== 이펙트 부하 관리: 파티클이 많아지면 시체/피부터 줄이고, 공격 이펙트는 끝까지 지킨다 =====
@@ -16242,22 +16278,22 @@
             modal.id = 'equip-chest-modal';
             modal.className = 'fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[76] flex items-center justify-center p-3';
             modal.innerHTML = `
-                <div class="dp-popup w-full max-w-md p-4 sm:p-5" style="touch-action:pan-y">
-                    <div class="text-[10px] tracking-[0.3em] text-amber-400 font-black">■ TREASURE CHEST</div>
-                    <h2 class="text-lg sm:text-xl font-black text-amber-300 mt-1">장비 상자 획득!</h2>
-                    <div class="flex items-center gap-3 mt-3 p-2" style="background:#0b121d;border:2px solid #40516a">
-                        <div class="px-icon-wrap" style="width:56px;height:56px;flex-shrink:0">${uiIconHtml(def.icon, 40)}</div>
+                <div class="dp-popup w-full max-w-sm p-3 sm:p-4" style="touch-action:pan-y">
+                    <div class="text-[9px] tracking-[0.3em] text-amber-400 font-black">■ TREASURE CHEST</div>
+                    <h2 class="text-base sm:text-lg font-black text-amber-300 mt-0.5">장비 상자 획득!</h2>
+                    <div class="flex items-center gap-2.5 mt-2 p-1.5" style="background:#0b121d;border:2px solid #40516a">
+                        <div class="px-icon-wrap" style="width:44px;height:44px;flex-shrink:0">${uiIconHtml(def.icon, 32)}</div>
                         <div class="min-w-0">
                             <div class="text-sm font-black text-slate-100">${def.name}</div>
                             <div class="text-[10px] font-black" style="color:#94a3b8">${EQUIP_TYPES[def.type]}</div>
                             <div class="text-[11px] font-bold mt-1" style="color:#8fd6b2">${def.effect}</div>
                         </div>
                     </div>
-                    <p class="text-[10.5px] text-slate-400 mt-2 leading-relaxed">${def.desc}</p>
-                    <div class="mt-2 text-[11px] font-black ${wasNew ? 'text-amber-300' : 'text-cyan-300'}">${gameMode === 'tutorial' ? '튜토리얼 · 이번 판에서만 쓰는 장비입니다 (도감 미등록)' : (wasNew ? '★ 장비 도감 등록 완료! (영구 해금)' : '이미 해금된 장비 · 도감 해금 상태 유지')}</div>
-                    <div class="flex gap-2 mt-4">
-                        <button type="button" class="pixel-btn flex-1 py-2" onclick="equipFromChestPopup(${item ? item.id : -1})">바로 장착</button>
-                        <button type="button" class="pixel-btn flex-1 py-2" onclick="closeChestPopup()">보관</button>
+                    <p class="text-[10px] text-slate-400 mt-1.5 leading-snug">${def.desc}</p>
+                    <div class="mt-1.5 text-[10px] font-black ${wasNew ? 'text-amber-300' : 'text-cyan-300'}">${gameMode === 'tutorial' ? '튜토리얼 · 이번 판에서만 쓰는 장비입니다 (도감 미등록)' : (wasNew ? '★ 장비 도감 등록 완료! (영구 해금)' : '이미 해금된 장비 · 도감 해금 상태 유지')}</div>
+                    <div class="flex gap-2 mt-3">
+                        <button type="button" class="pixel-btn flex-1 py-1.5" onclick="equipFromChestPopup(${item ? item.id : -1})">바로 장착</button>
+                        <button type="button" class="pixel-btn flex-1 py-1.5" onclick="closeChestPopup()">보관</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -22833,6 +22869,25 @@
 
             if (gameMode === 'boss_rush' && !hordeGameOver && !isPaused) {
                 if (bossRushTransitioning) {
+                    // v3.4.3 : 레벨업 스텟 창도 1.4초 뒤에 — 먼저 선혈 대폭발을 보여 준다
+                    if (bossRushLevelUpTimer > 0) {
+                        bossRushLevelUpTimer -= dt;
+                        if (bossRushLevelUpTimer <= 0) {
+                            bossRushLevelUpTimer = 0;
+                            startLevelUpSequence();
+                        }
+                    }
+                    // v3.4.3 : 클리어 배너는 1.4초 뒤에 (선혈 폭발 연출을 먼저 보여 준다)
+                    if (bossRushBannerTimer > 0) {
+                        bossRushBannerTimer -= dt;
+                        if (bossRushBannerTimer <= 0) {
+                            bossRushBannerTimer = 0;
+                            showStageClearBanner(bossRushFloor);
+                            playSound('levelup');
+                            spawnParticles(player.x, player.y, '#facc15', 24, 180);
+                            spawnParticles(player.x, player.y, '#38bdf8', 18, 150);
+                        }
+                    }
                     bossRushClearTimer -= dt;
                     if (bossRushClearTimer <= 0) {
                         bossRushTransitioning = false;
@@ -22857,13 +22912,12 @@
                     if (gainedLv > 0) {
                         bossRushPendingVictoryPopup = true;
                         bossRushClearTimer = 2.2;
+                        bossRushBannerTimer = 0;   // 스텟 창을 닫은 뒤 바로 배너
                     } else {
                         bossRushPendingVictoryPopup = false;
-                        bossRushClearTimer = 2.2;
-                        showStageClearBanner(bossRushFloor);
-                        playSound('levelup');
-                        spawnParticles(player.x, player.y, '#facc15', 24, 180);
-                        spawnParticles(player.x, player.y, '#38bdf8', 18, 150);
+                        // v3.4.3 : 2.2 → 3.0 (배너 1.4초 지연 + 콤팩트 배너 표시 시간)
+                        bossRushClearTimer = 3.0;
+                        bossRushBannerTimer = 1.4;
                     }
                 }
             }
@@ -28378,9 +28432,9 @@
                 if (room.bosses) {
                     advRun.state = 'boss_down';
                     advHazDisarm(); // 함정·기믹도 멈춘다
-                    advRun.timer = 1.8;
-                    advBanner('GUARDIAN DOWN!', room.bosses.length > 1 ? '수호자의 잔영을 물리쳤다' : `${st.bossName} 격파!`, '#facc15');
-                    playSound('levelup');
+                    // v3.4.3 : 보스 사망 직후 바로 클리어 배너로 덮지 않는다 — 선혈 대폭발(약 1.4초)을 먼저 보여 준다
+                    advRun.timer = 2.7;          // 1.8 → 2.7 (배너 1.4초 지연 + 배너 잔상 시간)
+                    advRun.clearBannerAt = 1.4;  // 이 시각에 GUARDIAN DOWN 배너
                     // v3.3.7 : 수호자 처치 순간 바닥 골드·음식 자동 흡입 + 스킬 쿨타임 초기화
                     try { vacuumFloorDrops(1.6); } catch (e) {}
                     try { advResetSkillCooldowns(); } catch (e) {}
@@ -28441,6 +28495,15 @@
             }
 
             if (advRun.state === 'boss_down') {
+                // v3.4.3 : 선혈 파티클이 사방으로 튀어 바닥에 맺힌 뒤(약 1.4초) 콤팩트한 클리어 배너를 띄운다
+                if (advRun.clearBannerAt > 0) {
+                    advRun.clearBannerAt -= dt;
+                    if (advRun.clearBannerAt <= 0) {
+                        advRun.clearBannerAt = 0;
+                        advBanner('GUARDIAN DOWN!', room.bosses.length > 1 ? '수호자의 잔영을 물리쳤다' : `${st.bossName} 격파!`, '#facc15');
+                        playSound('levelup');
+                    }
+                }
                 advRun.timer -= dt;
                 if (advRun.timer > 0) return;
                 const isFinalRoom = advRun.room === st.rooms.length - 1;
@@ -28614,16 +28677,17 @@
         }
 
         // ----- 연출: 배너 -----
+        //   v3.4.3 : 보스 사망 선혈 대폭발을 가리지 않도록 배너를 콤팩트하게 줄였다 (글자·여백·테두리)
         function advBanner(title, sub, color) {
             const old = document.getElementById('stage-clear-banner');
             if (old) old.remove();
             const el = document.createElement('div');
             el.id = 'stage-clear-banner';
-            el.innerHTML = `<div style="padding:14px 26px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:3px solid ${color};box-shadow:0 0 0 3px #1c2433,0 0 28px ${color}55,0 14px 36px #000;image-rendering:pixelated;">`
-                + `<div style="font-size:clamp(20px,5vw,32px);font-weight:900;letter-spacing:.08em;color:${color};text-shadow:3px 3px #000">${title}</div>`
-                + `<div style="margin-top:5px;font-size:clamp(11px,2.6vw,13px);font-weight:800;color:#e2e8f0;">${sub || ''}</div></div>`;
+            el.innerHTML = `<div style="padding:8px 15px;border-radius:2px;background:linear-gradient(180deg,#182438,#0d1420);border:2px solid ${color};box-shadow:0 0 0 2px #1c2433,0 0 16px ${color}44,0 8px 20px #000;image-rendering:pixelated;">`
+                + `<div style="font-size:clamp(14px,3.4vw,21px);font-weight:900;letter-spacing:.06em;color:${color};text-shadow:2px 2px #000">${title}</div>`
+                + `<div style="margin-top:2px;font-size:clamp(9.5px,2.2vw,11.5px);font-weight:800;color:#e2e8f0;">${sub || ''}</div></div>`;
             document.body.appendChild(el);
-            setTimeout(() => { if (el.parentNode) el.remove(); }, 1900);
+            setTimeout(() => { if (el.parentNode) el.remove(); }, 1550);
         }
 
         // ============================================================
