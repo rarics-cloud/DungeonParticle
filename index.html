@@ -5760,14 +5760,14 @@
             const RANGE = G.range || ABYSS_GREAT_SLASH_RANGE;
             const HALF = G.arcHalf || ABYSS_GREAT_SLASH_HALF;
             // 거대한 보라 + 진홍 픽셀 참격 호
-            slashEffects.push({ x: en.x, y: en.y, angle: ang, radius: RANGE, life: 0.28, maxLife: 0.28, color: '#f43f5e', width: 30, arcHalf: HALF });
-            slashEffects.push({ x: en.x, y: en.y, angle: ang, radius: RANGE * 0.84, life: 0.24, maxLife: 0.24, color: '#a855f7', width: 20, arcHalf: HALF });
-            slashEffects.push({ x: en.x, y: en.y, angle: ang, radius: RANGE * 0.66, life: 0.2, maxLife: 0.2, color: '#ffffff', width: 8, arcHalf: HALF });
-            for (let k = 0; k < 22; k++) {
+            slashEffects.push({ x: en.x, y: en.y, angle: ang, radius: RANGE, life: 0.34, maxLife: 0.34, color: '#f43f5e', width: 30, arcHalf: HALF });
+            slashEffects.push({ x: en.x, y: en.y, angle: ang, radius: RANGE * 0.84, life: 0.28, maxLife: 0.28, color: '#a855f7', width: 20, arcHalf: HALF });
+            slashEffects.push({ x: en.x, y: en.y, angle: ang, radius: RANGE * 0.66, life: 0.24, maxLife: 0.24, color: '#ffffff', width: 8, arcHalf: HALF });
+            for (let k = 0; k < 16; k++) {
                 const a = ang + (Math.random() * 2 - 1) * HALF;
                 const rr = RANGE * (0.45 + Math.random() * 0.55);
                 spawnParticles(en.x + Math.cos(a) * rr, en.y + Math.sin(a) * rr * 0.92,
-                    Math.random() < 0.5 ? '#f43f5e' : '#c084fc', 2, 175);
+                    Math.random() < 0.5 ? '#f43f5e' : '#c084fc', 2, 155);
             }
             shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: RANGE, color: '#f43f5e', life: 0.3, maxLife: 0.3 });
             screenShake = Math.max(screenShake, 11);
