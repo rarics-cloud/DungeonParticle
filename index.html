@@ -9046,6 +9046,7 @@
             groundCracks = [];
             arcaneRunes = [];
             arcaneSwords = [];
+            arcaneXPending = null;
             giantBladeTrails = [];
 
             let el = document.getElementById('title-screen-overlay');
@@ -10598,6 +10599,7 @@
             groundCracks = [];
             arcaneRunes = [];
             arcaneSwords = [];
+            arcaneXPending = null;
             giantBladeTrails = [];
             boomerangAxes = [];
             firePillars = [];
@@ -11231,6 +11233,7 @@
             groundCracks = [];
             arcaneRunes = [];
             arcaneSwords = [];
+            arcaneXPending = null;
             giantBladeTrails = [];
             abyssClones = [];
             // v1.9 : 보스 러시는 도감 해금 장비로 출전 세팅(무기 1 · 방어구 1 · 장신구 1)
@@ -12450,6 +12453,7 @@
         const ARCANE_PROC_CD = 0.65;        // v3.4.8 : 표식 폭발 내부 쿨 0.3 → 0.65초 (과도한 폭딜 억제)
         let arcaneCastSeq = 0;              // v3.4.8 : 마검 각인 시전(castId) 추적 — 같은 시전에서 적 1기당 1회만 피격
         let arcaneXSeq = 0;                 // v3.4.9 : 마검 강림(X) 시전 추적 — 이번 마법진에서 실제로 검에 맞은 적에게만 차원 일제 타격
+        let arcaneXPending = null;          // v3.4.9 : 이번 X 마법검의 남은 착지 수 · 전부 착지하는 프레임에 차원 일제 타격을 쏜다
         let touchSkillXHeld = false;        // 모바일 X 버튼을 누르고 있는가
         let gpSkillXHeld = false;           // 패드 X 스킬 버튼을 누르고 있는가
 
@@ -12692,6 +12696,20 @@
             damageEnemy(en, dmg, 60, ix2, iy2 - 6, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0 });
         }
 
+        // v3.4.9 : 차원 일제 타격 — 이번 X 마법진 안에서 실제로 마법검에 맞은 표식 적에게만 보라 번개가 떨어진다
+        function fireArcaneChainStrike(tag, chainDmg) {
+            const targets = enemies.filter(en => en.hp > 0 && !en.abyssHidden && !en.burrowed
+                && en.arcaneXHitTag === tag && (en.arcaneMarkTimer || 0) > 0).slice(0, 8);
+            if (!targets.length) return;   // 마법진 안에서 표식 적을 맞히지 못했으면 번개도 떨어지지 않는다
+            targets.forEach((en, i) => {
+                setTimeout(() => {
+                    if (!en || en.hp <= 0) return;
+                    arcaneLightningStrike(en.x, en.y - 6, chainDmg, false);
+                }, i * 70);
+            });
+            addFloatingText(player.x, player.y - 64, '🌩️ 차원 일제 타격!!', '#d8b4fe');
+        }
+
         // 차원 일제 타격 — 표식(또는 주변) 적 머리 위로 보라 번개가 촤자작 연쇄 낙하
         function arcaneLightningStrike(x, y, dmg, big) {
             lightningBolts.push({ x, y, life: 0.34, maxLife: 0.34, seed: Math.random() * 100 });
@@ -12809,6 +12827,15 @@
                     hitAny = true;
                 }
             });
+            // v3.4.9 : 이번 시전의 마법검이 전부 착지한 '그 프레임'에 차원 일제 타격 — 프레임이 밀려도 순서가 어긋나지 않는다
+            if (sw.hitTag && arcaneXPending && arcaneXPending.tag === sw.hitTag) {
+                arcaneXPending.remaining--;
+                if (arcaneXPending.remaining <= 0 && arcaneXPending.chainDmg) {
+                    const pend = arcaneXPending;
+                    arcaneXPending = null;
+                    fireArcaneChainStrike(pend.tag, pend.chainDmg);
+                }
+            }
             // 적중 시 소량 HP 흡수 — 한 자루당 1회
             if (hitAny && sw.heal) {
                 healPlayerAmount(sw.heal);
@@ -12899,8 +12926,6 @@
             const s3Lv = SKILL_UPGRADES.special[2].lv;
             const strMult = 1 + player.stats.str * 0.05;
             const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
-            let arcaneXLandAt = 0;   // v3.4.9 : 이번 X 마검 강림의 마지막 마법검 착지 시각
-
             const commonDmgMult = getCommonDamageMult();
             if (currentTree === 'power') {
                 if (key === 'z') {
@@ -12980,7 +13005,7 @@
                     const swordCount = 5 + (s3Lv >= 2 ? 1 : 0);   // 5~6자루
                     // v3.4.9 : 이번 시전 태그 — 검에 실제로 맞은 적만 표시해 두고, 전부 착지한 뒤 그 적에게만 차원 일제 타격
                     const arcaneXTag = ++arcaneXSeq;
-                    arcaneXLandAt = 0;
+                    arcaneXPending = { tag: arcaneXTag, remaining: swordCount, chainDmg: 0 };
                     let tx = player.x + Math.cos(angle) * 150;
                     let ty = player.y + Math.sin(angle) * 150;
                     if (aimedTarget && aimedTarget.hp > 0) { tx = aimedTarget.x; ty = aimedTarget.y; }
@@ -12992,7 +13017,6 @@
                         const a2 = (i / swordCount) * Math.PI * 2 + 0.4;
                         const d2 = i === 0 ? 0 : (0.32 + 0.52 * ((i % 3) / 2)) * runeR;
                         const swDelay = i * 0.07 + Math.random() * 0.012;   // 0.06~0.08초 시간차
-                        arcaneXLandAt = Math.max(arcaneXLandAt, swDelay + 0.20);
                         arcaneSwords.push({
                             x: Math.max(28, Math.min(WORLD_WIDTH - 28, tx + Math.cos(a2) * d2)),
                             y: Math.max(28, Math.min(WORLD_HEIGHT - 28, ty + Math.sin(a2) * d2 * 0.62)),
@@ -13015,23 +13039,10 @@
                     shockwaves.push({ x: player.x, y: player.y, r: 12, maxR: 120, color: '#f59e0b', life: 0.25, maxLife: 0.25 });
                     addFloatingText(player.x, player.y - 62, '⚔️ 연계 효과: 공격력 +25% (4.5s)!', '#fbbf24');
                 } else if (currentTree === 'special') {
-                    // v3.4.9 : 차원 일제 타격 — 이번 X '마검 강림' 마법진 안에서 실제로 마법검에 맞은 표식 적에게만 번개가 떨어진다
+                    // v3.4.9 : 차원 일제 타격 — 마법검이 전부 착지하는 프레임에, 이번 마법진 안에서 실제로 검에 맞은 표식 적에게만
                     //   (전에는 시전자 520px 안의 표식 적 전부에게 떨어져, X에 맞지도 않은 적에게 벼락이 내리쳤다)
                     const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult);
-                    const xTag = arcaneXSeq;
-                    const landDelayMs = Math.round((arcaneXLandAt + 0.06) * 1000);
-                    setTimeout(() => {
-                        const targets = enemies.filter(en => en.hp > 0 && !en.abyssHidden && !en.burrowed
-                            && en.arcaneXHitTag === xTag && (en.arcaneMarkTimer || 0) > 0).slice(0, 8);
-                        if (!targets.length) return;   // 마법진 안에서 아무도 맞지 않았으면 번개도 떨어지지 않는다
-                        targets.forEach((en, i) => {
-                            setTimeout(() => {
-                                if (!en || en.hp <= 0) return;
-                                arcaneLightningStrike(en.x, en.y - 6, chainDmg, false);
-                            }, i * 70);
-                        });
-                        addFloatingText(player.x, player.y - 64, '🌩️ 차원 일제 타격!!', '#d8b4fe');
-                    }, landDelayMs);
+                    if (arcaneXPending && arcaneXPending.tag === arcaneXSeq) arcaneXPending.chainDmg = chainDmg;
                 }
             }
         }
@@ -23835,6 +23846,7 @@
                         groundCracks = [];
                         arcaneRunes = [];
                         arcaneSwords = [];
+                        arcaneXPending = null;
                         giantBladeTrails = [];
                         spawnBossRushFloor(bossRushFloor);
                         recordBossRushScore();
@@ -28541,6 +28553,7 @@
             groundCracks = [];
             arcaneRunes = [];
             arcaneSwords = [];
+            arcaneXPending = null;
             giantBladeTrails = [];
             abyssClones = [];
             eliteBlasts = [];
