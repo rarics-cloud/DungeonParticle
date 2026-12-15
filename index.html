@@ -2032,10 +2032,6 @@
         <button type="button" class="hr-skip" onclick="startNextHordeWaveNow()">바로 시작 ▶</button>
     </div>
 
-    <!-- v3.2.0 : 모험모드 상점 버튼 (방 클리어 후 활성) -->
-    <button type="button" id="btn-adv-shop" onclick="openAdventureShopFromGame()" title="모험 상점">
-        <svg class="dp-ico" style="width:14px;height:14px" aria-hidden="true"><use href="#dp-i-pack"/></svg><span>상점</span>
-    </button>
 
     <!-- v3.2.0 : 튜토리얼 안내 — 화면 상단 중앙 와이드 배너 (좌상단 좁은 상자에서 이동) -->
     <div id="tutorial-box" style="display:none">
@@ -2508,8 +2504,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.4';
-        const GAME_BUILD_NUMBER = '20261215.16';
+        const GAME_BUILD_VERSION = 'v3.4.5';
+        const GAME_BUILD_NUMBER = '20261215.17';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4461,21 +4457,26 @@
                 '....................',
                 '....................'
             ],
-            //  v3.4.1 : 도감·지역 선택 타일용 — 집게와 꼬리를 함께 넣은 미니 전신 실루엣
+            //  v3.4.5 : 도감·지역 선택 타일용 정면 전신 아이콘 — 갑각 몸통 + 빛나는 노란 눈 + 양쪽 집게발 + 치켜든 꼬리·황금 독침
             scorpion_king_icon: [
-                '....2...............',
-                '...2cI..............',
-                '...cII.....III.III..',
-                '..cIIII...IIIrIIII..',
-                '.cIIIIII..IIIIIIII..',
-                'IcccccccI.IIrIIIrII.',
-                'IcccccccI.IIIIIIIII.',
-                '.IccccccI..IIIIIII..',
-                '..IIccII....IIIII...',
-                '..c.c.c.............',
-                '....................',
-                '....................',
-                '....................'
+                '.................I....',
+                '...............IYYI...',
+                '...............22.....',
+                '..............22......',
+                '.............YY.......',
+                '.YI.........22.....IY.',
+                '.YI.YI.....YY...IY.IY.',
+                'III.YI....22....IY.III',
+                'IYY.YI.IYYYYYYI.IY.YYI',
+                'I222YI.IcrrrrcI.IY222I',
+                'I222YYYIcWccWYIYYY222I',
+                'IYYYYIIIcYYrYYIIIYYYYI',
+                'IIIIII.IcrrrrcI.IIIIII',
+                '.....I.IccccccI.I.....',
+                '....I..IcrrrrcI..I....',
+                '.......IIccccII.......',
+                '.......I..I..I.I......',
+                '.......I..I..I.I......'
             ]
         };
 
@@ -12754,6 +12755,8 @@
             // v3.4.0 : 모래 속에 잠긴 모래지렁이는 완전 무적 — 모래가 솟는 궤적만 보고 피해야 한다
             if (en && en.burrowed) return;
             const kind = (opts && opts.kind) || 'hit';
+            // v3.4.5 : 맞으면 그 몬스터가 속한 모험 군단이 즉시 전투에 돌입한다
+            if (en && en.squad && !en.squad.engaged) advEngageLegion(en.squad);
             // v3.3.11 : 타격별 경직 배율 — 레이피어 연타처럼 짧은 간격으로 여러 번 때리는 공격이
             //   몹을 무한 경직으로 묶어 버리지 않도록, 공격 쪽에서 0(경직 없음)~1(기본)을 지정한다.
             const staggerMult = (opts && typeof opts.staggerMult === 'number') ? Math.max(0, opts.staggerMult) : 1;
@@ -18022,15 +18025,9 @@
             if (!advSelectActive) return;
             openAdventureShop('lobby');
         }
+        // v3.4.5 : 인게임 상점 버튼 제거 — 모험 상점은 보스(지역) 선택 화면의 [상점] 버튼에서만 연다
         function openAdventureShopFromGame() {
-            if (gameMode !== 'adventure' || !advRun) return;
-            const safe = (advRun.state === 'door' || advRun.state === 'boss_down' || advRun.state === 'boss_done');
-            if (!safe) {
-                showFullscreenToast('전투가 끝나 방을 클리어한 뒤에 상점을 열 수 있습니다.');
-                try { playSound('hit'); } catch (e) {}
-                return;
-            }
-            openAdventureShop('run');
+            showFullscreenToast('모험 상점은 보스(지역) 선택 화면에서만 이용할 수 있습니다.');
         }
         function openAdventureShop(context) {
             advShopContext = context === 'lobby' ? 'lobby' : 'run';
@@ -18194,14 +18191,13 @@
             markModalClosedGuard();
             reconcilePauseState();
         }
+        // v3.4.5 : 인게임 상점 버튼을 없앴다 (지역 선택 화면 상점만 남긴다).
+        //   콤보 위치 계산(comboGuardLayout)은 버튼이 없으면 자동으로 기본 위치를 쓴다.
         function advShopButtonState() {
             const btn = document.getElementById('btn-adv-shop');
             if (!btn) return;
-            const on = gameMode === 'adventure' && !!advRun && !advRun.busy;
-            btn.classList.toggle('visible', on);
-            const safe = on && (advRun.state === 'door' || advRun.state === 'boss_down' || advRun.state === 'boss_done');
-            btn.classList.toggle('locked', on && !safe);
-            btn.title = safe ? '모험 상점 열기' : '방을 클리어하면 상점을 열 수 있습니다';
+            btn.classList.remove('visible');
+            btn.classList.add('locked');
         }
         let advShopBtnSig = '';
 
@@ -19358,6 +19354,8 @@
                     if (Math.abs(da) <= 1.75) { pressure = true; break; }
                 }
                 advLegionCtx = { pf, pressure };
+                // v3.4.5 : 5인 1조 군단 — 교전 판정·군단장 버프·대열 간격을 프레임당 한 번만 갱신
+                try { advUpdateLegionSquads(dt); } catch (e) { advReportError('legion-squad', e); }
             }
 
             // 적 업데이트
@@ -19471,11 +19469,17 @@
                     // v2.8.0 : 버블버블 — 물방울에 갇힌 플레이어에게 일반 몹이 몰려든다
                     if (advHaz && advHaz.kind === 'heart' && advHaz.bubble && advHaz.bubble.trap
                         && Math.hypot(player.x - en.x, player.y - en.y) <= 820) {
-                        statusSpeedMul = Math.max(statusSpeedMul, 1.30);
+                        statusSpeedMul = Math.max(statusSpeedMul, advHaz.horde ? 1.10 : 1.30);
                     }
                 }
                 // ===== v3.3.11 : 모험 군단 AI — 포위 각도 · 전위 오라 · 기습 토큰 대기 =====
                 //   목표점을 직접 돌려놓은 뒤에 거리·방향을 확정해야 하므로 dx/dy 계산 앞에서 처리한다.
+                // v3.4.5 : 교전 전 군단은 자기 거점 주변만 순찰하고 전투 로직을 타지 않는다
+                if (en.squad && !en.squad.engaged && en.hp > 0) {
+                    advLegionGarrisonMove(en, dt);
+                    resolveObstacleCollision(en, en.radius);
+                    continue;
+                }
                 if (advLegionCtx && !en.isBoss && !lureT && !confused && !feared) {
                     const role = advRoleOf(en);
                     const pd = Math.hypot(player.x - en.x, player.y - en.y);
@@ -19511,7 +19515,6 @@
                 const dy = tgtY - en.y;
                 const dist = Math.hypot(dx, dy);
                 let spd = en.slowTimer > 0 ? en.speed * 0.45 : en.speed;
-
                 // v1.9.4 : 육탄 공격 전조(윈드업) 중에는 제자리에 멈춰 흰색으로 점멸하다가 공격한다
                 if ((en.windupTimer || 0) > 0 && en.hp > 0) {
                     en.windupTimer -= dt;
@@ -19561,6 +19564,8 @@
                 }
                 if (en.slowTimer <= 0 && (en.chillTimer || 0) > 0) spd = en.speed * 0.75; // 서리 핵 : -25%
                 spd *= statusSpeedMul;
+                // v3.4.5 : 군단장이 살아 있는 동안 같은 군단원은 이속 +10% (정예 오라)
+                if (en.squad && en.squad.leaderAlive && !en.isLegionLeader) spd *= 1.10;
 
                 if ((en.staggerTimer || 0) > 0) {
                     resolveObstacleCollision(en, en.radius);
@@ -22181,7 +22186,7 @@
                         en.x += (-dy / dist) * en.advSideSign * spd * 0.32 * dt;
                         en.y += (dx / dist) * en.advSideSign * spd * 0.32 * dt;
                     }
-                    en.shootCd -= dt * (en.slowTimer > 0 ? 0.5 : 1);
+                    en.shootCd -= dt * (en.slowTimer > 0 ? 0.5 : 1) * (en.legionHaste || 1);
                     if (en.shootCd <= 0 && dist < 420) {
                         en.shootCd = 2.4;
                         const ang = Math.atan2(dy, dx);
@@ -22994,13 +22999,17 @@
                     // 골드는 일반 몬스터도 자주 드롭한다. 강한 몬스터일수록 확률과 양이 증가한다.
                     // 음식은 골드가 나오지 않은 경우에만 낮은 확률로 드롭한다.
                     const strength = Math.max(0, Math.min(1, ((en.dmg || 8) - 8) / 22));
-                    const goldChance = en.isBoss ? 0.90 : (0.55 + strength * 0.15);
+                    // v3.4.5 : 모험 5인 1조 군단 — 마릿수가 늘어난 만큼 처치당 골드를 낮춰 방당 총합을 기존 수준에 맞춘다
+                    //   정예 군단장은 1.5배 (드롭 확률도 0.95)
+                    const advDropMul = (gameMode === 'adventure' && advRun) ? (advRun.dropScale || 1) : 1;
+                    const leaderBonus = en.isLegionLeader ? 1.5 : 1;
+                    const goldChance = en.isBoss ? 0.90 : (en.isLegionLeader ? 0.95 : (0.55 + strength * 0.15));
                     // v3.0.2 : 소환 몹은 골드 드롭 없음 (경험치와 함께 보상 0)
                     const dropsGold = !en.noReward && Math.random() < goldChance;
                     if (dropsGold) {
                         const goldAmount = en.isBoss
                             ? (100 + Math.floor(Math.random() * 101))
-                            : (8 + Math.floor(Math.random() * (13 + Math.round(strength * 30))));
+                            : Math.max(1, Math.round((8 + Math.floor(Math.random() * (13 + Math.round(strength * 30)))) * advDropMul * leaderBonus));
                         goldDrops.push({ x: en.x, y: en.y, amount: goldAmount, life: 45, bob: Math.random()*Math.PI*2 });
                     }
                     // 장비는 드롭하지 않는다. 음식은 골드가 나오지 않은 경우에만,
@@ -23022,7 +23031,11 @@
                                 ? (en.isBoss ? 45 : ((en.isRush || en.isMinion) ? 2.4 : 5.7))
                                 // v3.3.4 : 모험모드는 몹별 경험치 + 보스 180
                                 // v3.3.5 : 회차(tier) 보너스 — 1회차 ×1.0 · 2회차 ×1.7 · 3회차 ×2.4
-                                : Math.round((en.isBoss ? ADV_BOSS_EXP : (ADV_MOB_EXP[en.type] || 40)) * advExpTierMult());
+                                // v3.4.5 : 5인 1조 군단 마릿수 보정(expScale) + 정예 군단장 1.5배
+                                : Math.round((en.isBoss ? ADV_BOSS_EXP : (ADV_MOB_EXP[en.type] || 40))
+                                    * advExpTierMult()
+                                    * ((gameMode === 'adventure' && advRun) ? (advRun.expScale || 1) : 1)
+                                    * (en.isLegionLeader ? 1.5 : 1));
                         }
                     }
                     let gainedLevels = 0;
@@ -23697,8 +23710,74 @@
             return out;
         }
 
-        function drawEnemyStatusDots(en) {
-            const dots = enemyStatusDots(en);
+        // v3.4.5 : 정예 군단장 표식 — 황금 왕관 · 픽셀 오라 링 · 위로 떠오르는 금빛 불티
+        function drawLegionLeaderFx(en, bx, by, sc) {
+            const now = performance.now();
+            const r = en.radius || 18;
+            const pulse = 0.5 + 0.5 * Math.sin(now / 240);
+            ctx.save();
+            // 발치 정예 오라 — 두 갈레의 금빛 링이 숨쉬듯 늘었다 줄었다
+            ctx.globalAlpha = 0.26 + 0.24 * pulse;
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(en.x, en.y + 13, r * 1.55, r * 0.62, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 0.16 + 0.16 * pulse;
+            ctx.strokeStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.ellipse(en.x, en.y + 13, r * 1.9, r * 0.76, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            // 링 위를 도는 금빛 픽셀
+            for (let i = 0; i < 8; i++) {
+                const a = now / 620 + i * (Math.PI / 4);
+                const px2 = en.x + Math.cos(a) * r * 1.62;
+                const py2 = en.y + 13 + Math.sin(a) * r * 0.65;
+                ctx.globalAlpha = 0.45 + 0.45 * Math.sin(now / 190 + i * 1.3);
+                ctx.fillStyle = i % 2 ? '#fde047' : '#f59e0b';
+                ctx.fillRect(Math.floor(px2) - 1, Math.floor(py2) - 1, 3, 3);
+            }
+            // 머리 위 왕관 (픽셀) — 스프라이트의 실제 머리 꼭대기 위에 얹는다
+            const spr = ENEMY_SPRITES[en.type];
+            let headTop = by - 40;
+            if (spr && spr.length && sc) {
+                let firstRow = 0;
+                for (let r = 0; r < spr.length; r++) {
+                    if (spr[r].replace(/\./g, '').length) { firstRow = r; break; }
+                }
+                headTop = by - (spr.length * sc) / 2 + firstRow * sc;
+            }
+            const cx = Math.floor(bx), cy = Math.floor(headTop - 10);
+            const W = 23, H = 8;
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#7c2d12';
+            ctx.fillRect(cx - Math.floor(W / 2) - 1, cy - 6, W + 2, H + 7);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(cx - Math.floor(W / 2), cy, W, H);
+            // 왕관 뾰족 3개
+            for (let k = -1; k <= 1; k++) {
+                ctx.fillStyle = k === 0 ? '#fde047' : '#facc15';
+                ctx.fillRect(cx + k * 7 - 2, cy - 6, 5, 6);
+                ctx.fillStyle = '#fff7ed';
+                ctx.fillRect(cx + k * 7 - 1, cy - 5, 2, 2);
+            }
+            // 중앙 보석 + 테두리 하이라이트
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(cx - 2, cy + 2, 5, 4);
+            ctx.fillStyle = '#fff7ed';
+            ctx.fillRect(cx - 1, cy + 3, 2, 2);
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(cx - Math.floor(W / 2), cy, W, 1);
+            // 위로 떠오르는 금빛 불티
+            for (let i = 0; i < 3; i++) {
+                const t = ((now / 1100) + i * 0.33) % 1;
+                ctx.globalAlpha = (1 - t) * 0.7;
+                ctx.fillStyle = i % 2 ? '#fde047' : '#fbbf24';
+                ctx.fillRect(Math.floor(en.x + Math.sin(t * 6.28 + i * 2.1) * 14), Math.floor(by - 50 - t * 26), 3, 3);
+            }
+            ctx.restore();
+        }
+        function drawEnemyStatusDots(en) {            const dots = enemyStatusDots(en);
             if (!dots.length) return;
             // 보스는 HP 바 바로 위, 일반 몹은 머리 위(체력 바보다 한 줄 위)
             const baseY = en.isBoss
@@ -24717,6 +24796,9 @@
                         else drawSpriteTint(sprite, bossX, bossY, drawScale, spriteFlip, tintCol, tintA);
                     }
                 }
+
+                // v3.4.5 : 정예 군단장 — 머리 위 황금 왕관 + 발치 정예 오라 (일반 몹과 한눈에 구분)
+                if (en.isLegionLeader) { try { drawLegionLeaderFx(en, bossX, bossY, drawScale); } catch (e) {} }
 
                 // v2.10.0 : 공허 순간이동 잔광 — 사라짐/나타남 순간 보랏빛 파문
                 if (en.isAbyssLord && (en.abyssTpFlash || 0) > 0) {
@@ -26877,48 +26959,47 @@
             desert: { vanguard: ['desert_scorpion', 'desert_scorpion', 'desert_scorpion'], flank: ['sandworm', 'sandworm', 'harpy', 'harpy'], support: ['desert_scorpion', 'harpy', 'mage'] },
             abyss:  { vanguard: ['wraith_armor', 'wraith_armor', 'gargoyle'], flank: ['banshee', 'banshee', 'gargoyle'], support: ['mage', 'banshee'] }
         };
+        // v3.4.5 : 모험 군단 — 5인 1조(정예 군단장 1 + 전위 2 + 유격 1 + 원거리/견제 1) × 2~5군단
+        //   기존 몹만 사용한다. 군단장은 그 지역에서 가장 단단한 전위 타입이 맡는다.
+        const ADV_LEGION_LEADERS = {
+            forest: 'minotaur', swamp: 'spider', frost: 'gargoyle', fire: 'orc',
+            crypt: 'spider', heart: 'merman', desert: 'desert_scorpion', abyss: 'wraith_armor'
+        };
+        const ADV_LEGION_TEAM_SIZE = 5;
+        // 1방 2군단(10) · 2방 3군단(15) · 3방 4군단(20) · 4방 4~5군단(20~25) · 시공 4섬 4군단(20)
+        function advLegionTeamCount(shape, roomIdx) {
+            if (shape === 'islands') return 4;
+            const base = [2, 3, 4, 4][Math.max(0, Math.min(3, roomIdx | 0))];
+            return base + (roomIdx >= 3 && Math.random() < 0.6 ? 1 : 0);
+        }
         function advMakeWave(regionId, shape, roomIdx, waveIdx) {
-            const pool = ADV_MOB_POOLS[regionId] || ADV_MOB_POOLS.forest;
             const legion = ADV_LEGION_POOLS[regionId] || ADV_LEGION_POOLS.forest;
-            // v3.3.0 : 4+1 구조 — 일반 방은 방당 1웨이브, 마릿수는 방 번호로 정한다
-            //   v3.3.12 : 1방 6~7 · 2방 8~9 · 3방 9~10 · 4방 11~12 (보스 전초전으로 갈수록 두꺼워진다)
-            const band = [[6, 7], [8, 9], [9, 10], [11, 12]][Math.max(0, Math.min(3, roomIdx))];
-            let count = band[0] + (Math.random() < 0.5 ? 0 : band[1] - band[0]);
-            // v3.3.12 : 시공던전 4섬맵은 섬당 2~3마리씩 — 1~2방 10마리 · 3~4방 12마리로 고정해
-            //   4개 섬에 고르게 흩어지고 어느 섬도 링 비지 않게 한다
-            if (shape === 'islands') count = roomIdx <= 1 ? 10 : 12;
-            // v3.3.11 : 3박자 군단 편성 — 1방 6~7 = 전위 2 + 유격 3 + 원거리 2 / 4방 11~12 = 전위 3 + 유격 5~6 + 원거리 3
-            let vang = Math.max(1, Math.min(3, Math.round(count * 0.28)));
-            let supp = Math.max(1, Math.min(3, Math.round(count * 0.27)));
-            if (count >= 8 && Math.random() < 0.5) supp = Math.min(3, supp + 1);
-            let flan = count - vang - supp;
-            if (flan < 2) { flan = 2; supp = Math.max(1, count - vang - 2); }
+            const teams = advLegionTeamCount(shape, roomIdx);
+            const leaderType = ADV_LEGION_LEADERS[regionId] || 'orc';
             const pick = arr => arr[Math.floor(Math.random() * arr.length)];
             const out = [];
             const roles = [];
-            for (let i = 0; i < vang; i++) { out.push(pick(legion.vanguard)); roles.push('front'); }
-            for (let i = 0; i < flan; i++) { out.push(pick(legion.flank)); roles.push('flank'); }
-            for (let i = 0; i < supp; i++) { out.push(pick(legion.support)); roles.push('support'); }
-            // 불꽃거인은 거대 몹이라 한 웨이브 2마리까지만
-            let giants = 0;
-            for (let i = 0; i < out.length; i++) {
-                if (out[i] !== 'fire_giant') continue;
+            const squads = [];
+            let giants = 0;   // 불꽃거인은 거대 몹이라 한 웨이브 2마리까지만
+            const pickVanguard = () => {
+                const t = pick(legion.vanguard);
+                if (t !== 'fire_giant') return t;
+                if (giants >= 2) return 'orc';
                 giants++;
-                if (giants > 2) out[i] = Math.random() < 0.5 ? 'orc' : 'goblin';
-            }
-            // 근거리(전위·유격)가 전체의 절반 미만이면 기본 몹으로 채운다
-            // v3.3.12 : 근거리 보충은 방 마릿수 상한(1~4방 7·9·10·12, 섬맵은 정해진 10·12)을 넘지 않는 선에서만 한다
-            const sizeCap = Math.max(count, shape === 'islands' ? count : band[1]);
-            const meleeN = out.filter((t, i) => roles[i] !== 'support' && ADV_MELEE_TYPES[t]).length;
-            const padWant = Math.min(Math.max(0, Math.ceil(count * 0.5) - meleeN), Math.max(0, sizeCap - out.length));
-            for (let i = 0; i < padWant; i++) { out.push(i % 2 === 0 ? 'slime' : (pool.fill || 'goblin')); roles.push('flank'); }
-            // 배열 순서를 섞되 역할 표시는 함께 움직인다
-            for (let i = out.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                const t = out[i]; out[i] = out[j]; out[j] = t;
-                const r = roles[i]; roles[i] = roles[j]; roles[j] = r;
+                return t;
+            };
+            for (let s = 0; s < teams; s++) {
+                const types = [leaderType];
+                const rl = ['leader'];
+                for (let k = 0; k < 2; k++) { types.push(pickVanguard()); rl.push('front'); }
+                types.push(pick(legion.flank)); rl.push('flank');
+                types.push(pick(legion.support)); rl.push('support');
+                squads.push({ types: types, roles: rl, home: null, r: 0, engaged: false });
+                for (let k = 0; k < types.length; k++) { out.push(types[k]); roles.push(rl[k]); }
             }
             out.advRoles = roles;   // advSpawnWave 가 스폰 자리·역할을 정할 때 쓴다
+            out.squads = squads;    // 5인 1조 군단 편성
+            out.legionTeams = teams;
             return out;
         }
         function advApplyWavePlan() {
@@ -28584,52 +28665,223 @@
             });
             return plan;
         }
+        // =====================================================================
+        // v3.4.5 : 모험 군단 — 5인 1조가 자기 거점(squadHome)에 모여 대기/순찰하고,
+        //   플레이어가 영역에 들어오거나 때리면 그 군단이 전투에 돌입한다.
+        //   영역이 겹치는 인접 군단이나 끌려온 군단도 함께 협공한다.
+        // =====================================================================
+        const ADV_LEGION_HOME_LAYOUT = {
+            2: [[0.30, 0.34], [0.70, 0.64]],
+            3: [[0.27, 0.30], [0.73, 0.32], [0.50, 0.70]],
+            4: [[0.25, 0.30], [0.75, 0.30], [0.25, 0.71], [0.75, 0.71]],
+            5: [[0.22, 0.27], [0.78, 0.27], [0.17, 0.63], [0.83, 0.63], [0.50, 0.50]]
+        };
+        // 군단 거점 좌표 — 서로 470px 이상 떨어뜨려 영역(220~260px)이 함부로 겹치지 않게 한다
+        function advLegionHomes(n) {
+            const layout = ADV_LEGION_HOME_LAYOUT[Math.max(2, Math.min(5, n))] || ADV_LEGION_HOME_LAYOUT[4];
+            const homes = [];
+            for (let i = 0; i < n; i++) {
+                const f = layout[i % layout.length];
+                let p = advRoomPoint(WORLD_WIDTH * f[0], WORLD_HEIGHT * f[1], 120);
+                for (let pass = 0; pass < 6; pass++) {
+                    for (let j = 0; j < homes.length; j++) {
+                        const dx = p.x - homes[j].x, dy = p.y - homes[j].y;
+                        const d = Math.hypot(dx, dy);
+                        if (d > 470 || d < 0.001) continue;
+                        const push = (470 - d) * 0.55 + 6;
+                        p = advRoomPoint(p.x + (dx / d) * push, p.y + (dy / d) * push, 120);
+                    }
+                }
+                homes.push(p);
+            }
+            return homes;
+        }
+        // 군단원 자리 — 전위는 플레이어 쪽 앞줄, 유격은 측면, 원거리는 뒤편
+        function advLegionMemberSpot(home, role, k, island) {
+            const toPlayer = Math.atan2(player.y - home.y, player.x - home.x);
+            let offA = 0, offD = 0;
+            if (role === 'front') { offA = (k === 0 ? -0.40 : 0.40); offD = 76; }
+            else if (role === 'flank') { offA = 1.72; offD = 96; }
+            else if (role === 'support') { offA = Math.PI; offD = 118; }
+            let x = home.x + Math.cos(toPlayer + offA) * offD;
+            let y = home.y + Math.sin(toPlayer + offA) * offD * 0.86;
+            if (island) {
+                x = Math.max(island.x1 + 54, Math.min(island.x2 - 54, x));
+                y = Math.max(island.y1 + 74, Math.min(island.y2 - 60, y));
+            } else {
+                const pr = advRoomPoint(x, y, 34);
+                x = pr.x; y = pr.y;
+            }
+            return { x: x, y: y };
+        }
+        // 군단 거점 대기 — 교전 전에는 자기 영역 안에서만 어슬렁거린다
+        function advLegionGarrisonMove(en, dt) {
+            const sq = en.squad;
+            if (!sq) return;
+            if (!en.garrisonTarget || (en.garrisonT || 0) <= 0
+                || Math.hypot(en.x - en.garrisonTarget.x, en.y - en.garrisonTarget.y) < 16) {
+                const a = Math.random() * Math.PI * 2;
+                const rr = 30 + Math.random() * (sq.r * 0.5);
+                let tp = advRoomPoint(sq.x + Math.cos(a) * rr, sq.y + Math.sin(a) * rr * 0.82, 30);
+                if (advIslands && en.island !== null && en.island !== undefined) {
+                    const isl = advIslands.islands[en.island];
+                    if (isl) {
+                        tp = {
+                            x: Math.max(isl.x1 + 48, Math.min(isl.x2 - 48, tp.x)),
+                            y: Math.max(isl.y1 + 66, Math.min(isl.y2 - 54, tp.y))
+                        };
+                    }
+                }
+                en.garrisonTarget = tp;
+                en.garrisonT = 2.0 + Math.random() * 2.8;
+            }
+            en.garrisonT -= dt;
+            const dx = en.garrisonTarget.x - en.x, dy = en.garrisonTarget.y - en.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 4) {
+                const sp = en.speed * 0.34;
+                en.x += (dx / d) * sp * dt;
+                en.y += (dy / d) * sp * dt;
+            }
+            if (Math.random() < 0.05) {
+                spawnParticles(en.x + (Math.random() - 0.5) * 18, en.y + 10, '#fbbf24', 1, 14, { gravity: -6, groundY: en.y + 12, bounces: 0 });
+            }
+        }
+        // 군단 교전 개시 — 영역 진입 · 피격 · 인접 군단 합류 · 끌려옴
+        function advEngageLegion(sq) {
+            if (!sq || sq.engaged) return;
+            sq.engaged = true;
+            sq.engagedAt = performance.now();
+            for (let i = 0; i < sq.members.length; i++) {
+                const m = sq.members[i];
+                if (!m || m.hp <= 0) continue;
+                m.garrisonT = 0;
+                m.advHoldUntil = 0;
+            }
+            addFloatingText(sq.x, sq.y - 96, (sq.leader && sq.leader.hp > 0) ? '정예 군단 출동!' : '군단 출동!', '#fde047');
+            spawnParticles(sq.x, sq.y - 18, '#facc15', 14, 140, { gravity: -30, groundY: sq.y + 12, bounces: 0 });
+            shockwaves.push({ x: sq.x, y: sq.y, r: 8, maxR: 126, color: '#facc15', life: 0.38, maxLife: 0.38 });
+            try { playSound('rumble'); } catch (e) {}
+        }
+        // 프레임당 한 번만 — 군단장 생존 버프 · 대열 간격 · 교전 판정
+        function advUpdateLegionSquads(dt) {
+            const squads = (advRun && advRun.legionSquads) || null;
+            if (!squads || !squads.length) return;
+            const px = player.x, py = player.y;
+            for (let s = 0; s < squads.length; s++) {
+                const sq = squads[s];
+                const list = [];
+                for (let i = 0; i < sq.members.length; i++) {
+                    const m = sq.members[i];
+                    if (m && m.hp > 0) list.push(m);
+                }
+                sq.aliveList = list;
+                sq.leaderAlive = !!(sq.leader && sq.leader.hp > 0);
+                // 군단장이 살아 있는 동안 같은 군단원은 이속/공속 소폭 버프
+                const haste = sq.leaderAlive ? 1.15 : 1;
+                for (let i = 0; i < list.length; i++) list[i].legionHaste = list[i].isLegionLeader ? 1 : haste;
+                // 같은 군단원끼리 살짝 벌려 대열(전위·유격·원거리)이 뭉개지지 않게
+                for (let a = 0; a < list.length; a++) {
+                    for (let b = a + 1; b < list.length; b++) {
+                        const A = list[a], B = list[b];
+                        const dx = B.x - A.x, dy = B.y - A.y;
+                        const d = Math.hypot(dx, dy);
+                        const minD = (A.radius || 16) + (B.radius || 16) + 8;
+                        if (d >= minD || d < 0.001) continue;
+                        const push = (minD - d) * 0.35;
+                        A.x -= (dx / d) * push; A.y -= (dy / d) * push;
+                        B.x += (dx / d) * push; B.y += (dy / d) * push;
+                    }
+                }
+            }
+            if (!advRun || advRun.state !== 'fight') return;
+            // 1) 플레이어가 군단 영역에 들어오면 그 군단이 전투 돌입
+            for (let s = 0; s < squads.length; s++) {
+                const sq = squads[s];
+                if (sq.engaged) continue;
+                if (Math.hypot(px - sq.x, py - sq.y) < sq.r) advEngageLegion(sq);
+            }
+            // 2) 영역이 겹치는 인접 군단 합류
+            for (let s = 0; s < squads.length; s++) {
+                const sq = squads[s];
+                if (sq.engaged) continue;
+                for (let o = 0; o < squads.length; o++) {
+                    const other = squads[o];
+                    if (other === sq || !other.engaged) continue;
+                    if (Math.hypot(other.x - sq.x, other.y - sq.y) < (other.r + sq.r) * 1.02) { advEngageLegion(sq); break; }
+                }
+            }
+            // 3) 플레이어가 끌고 온 군단원이 다른 군단 영역으로 들어오면 그 군단도 합류
+            for (let s = 0; s < squads.length; s++) {
+                const sq = squads[s];
+                if (sq.engaged) continue;
+                let pulled = false;
+                for (let o = 0; o < squads.length && !pulled; o++) {
+                    const other = squads[o];
+                    if (other === sq || !other.engaged) continue;
+                    const ol = other.aliveList || [];
+                    for (let i = 0; i < ol.length; i++) {
+                        if (Math.hypot(ol[i].x - sq.x, ol[i].y - sq.y) < sq.r + 60) { pulled = true; break; }
+                    }
+                }
+                if (pulled) advEngageLegion(sq);
+            }
+        }
         function advSpawnWave(st, types) {
             const room = st.rooms[advRun.room];
             const roles = (types && types.advRoles) || null;
-            const applyRole = (en, i) => {
-                if (!en) return;
-                const slot = roles ? roles[i] : null;
-                const base = ADV_ROLE_BY_TYPE[en.type] || 'swarm';
-                // v3.3.11 : 전위 슬롯은 그 지역에서 가장 단단한 근접몹이 맡는다(탱커 타입이 없는 지역 대비)
-                en.advRole = (slot === 'front' && base === 'flank') ? 'vanguard' : base;
-                en.advFormation = slot || null;
-                if (!(en.advFlankAngle >= -Math.PI && en.advFlankAngle <= Math.PI)) en.advFlankAngle = advRandomFlankAngle();
-            };
-            if (advIslands) {
-                // v3.1.0 : 한 방의 몹을 4개 섬에 고르게 나눠 배치 — 플레이어가 섬을 돌며 싸우게 된다
-                // v3.3.12 : 섬마다 전위 + 유격/지원 소조를 배정하고, 같은 섬에 2~3마리씩 묶어 놓는다
-                const isls = advIslands.islands;
-                const plan = advIslandSquads(types, roles, isls.length);
-                const placed = [];
-                for (let k = 0; k < isls.length; k++) {
-                    const target = isls[(k + advRun.room) % isls.length];
-                    plan[k].forEach(i => {
-                        const p = advPickIslandSpot(target, 78, placed);
-                        placed.push(p);
-                        spawnEnemy(types[i], p.x, p.y);
-                        const en = enemies[enemies.length - 1];
-                        if (en) {
-                            en.island = target.idx;
-                            applyRole(en, i);
-                            advScaleEnemy(en, 1);
-                        }
-                        spawnParticles(p.x, p.y, st.color, 8, 110);
-                    });
-                }
-            } else {
-                types.forEach((t, i) => {
-                    // v3.3.11 : 전위는 플레이어 정면, 유격은 배정된 측후방, 지원은 뒤편 멀리서 시작한다
-                    const slot = roles ? roles[i] : null;
-                    const p = slot ? advLegionSpawnPoint(slot === 'front' ? 'front' : slot === 'flank' ? 'flank' : 'support', null) : advPickSpawn(380);
-                    spawnEnemy(t, p.x, p.y);
+            const plans = (types && types.squads && types.squads.length)
+                ? types.squads
+                : [{ types: (types ? types.slice() : []), roles: (roles ? roles.slice() : []) }];
+            const isls = advIslands ? advIslands.islands : null;
+            const homes = isls ? null : advLegionHomes(plans.length);
+            advRun.legionSquads = [];
+            // 마릿수가 늘어난 만큼 처치 골드·경험치를 낮춰 방당 총합이 폭증하지 않게 한다
+            //   v3.4.5 실측: 기존(v3.4.4) 1~4방 83·105·96·118G → 아래 배율로 84·107·104·134G 수준
+            {
+                advRun.dropScale = isls ? 0.34 : [0.52, 0.38, 0.33, 0.30][Math.max(0, Math.min(3, advRun.room | 0))];
+                advRun.expScale = advRun.dropScale;
+            }
+            for (let s = 0; s < plans.length; s++) {
+                const plan = plans[s];
+                const isl = isls ? isls[(s + advRun.room) % isls.length] : null;
+                const home = isl ? { x: isl.cx, y: isl.cy } : (homes[s] || advRoomPoint(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.5, 120));
+                const rec = { idx: s, x: home.x, y: home.y, r: 220 + Math.random() * 40, engaged: false, members: [], leader: null };
+                let frontK = 0;
+                for (let k = 0; k < plan.types.length; k++) {
+                    const role = plan.roles[k] || (k === 0 ? 'leader' : 'front');
+                    const spot = advLegionMemberSpot(home, role, role === 'front' ? (frontK++) : 0, isl);
+                    spawnEnemy(plan.types[k], spot.x, spot.y);
                     const en = enemies[enemies.length - 1];
                     if (en) {
-                        applyRole(en, i);
+                        if (isl) en.island = isl.idx;
+                        const base = ADV_ROLE_BY_TYPE[en.type] || 'swarm';
+                        en.advRole = (role === 'front' && base === 'flank') ? 'vanguard' : base;
+                        en.advFormation = role;
+                        if (role === 'flank') {
+                            // 유격은 군단마다 좌/우 측면을 번갈아 맡아 한쪽에 몰리지 않게
+                            en.advFlankAngle = (s % 2 === 0 ? 1 : -1) * (1.30 + Math.random() * 0.42);
+                        } else if (!(en.advFlankAngle >= -Math.PI && en.advFlankAngle <= Math.PI)) {
+                            en.advFlankAngle = advRandomFlankAngle();
+                        }
                         advScaleEnemy(en, 1);
+                        if (role === 'leader') {
+                            // v3.4.5 : 정예 군단장 — 크기 1.25배 · 체력 2.2배 · 공격력 1.35배
+                            en.isLegionLeader = true;
+                            en.radius = Math.round(en.radius * 1.25);
+                            en.scale = (en.scale || 4) * 1.25;
+                            en.maxHp = Math.round(en.maxHp * 2.2);
+                            en.hp = en.maxHp;
+                            en.dmg = Math.round(en.dmg * 1.35);
+                            en.kbResistance = Math.max(en.kbResistance || 0, 0.55);
+                            rec.leader = en;
+                        }
+                        en.squad = rec;
+                        rec.members.push(en);
                     }
-                    spawnParticles(p.x, p.y, st.color, 8, 110);
-                });
+                    spawnParticles(spot.x, spot.y, st.color, 6, 100, { gravity: 20, groundY: spot.y + 12, bounces: 1 });
+                }
+                advRun.legionSquads.push(rec);
             }
             // v3.3.1 : 모험은 방당 1웨이브라 웨이브 알림 배너를 띄우지 않는다 (호드 모드의 웨이브 알림은 그대로)
             playSound('heavy');
@@ -28637,6 +28889,7 @@
         }
         function advSpawnBosses(st, room) {
             const list = room.bosses;
+            advRun.legionSquads = [];   // v3.4.5 : 보스방에는 군단 편성이 없다
             list.forEach((bType, i) => {
                 // v2.4.0 : 보스 스폰도 방 형태 내부에만 놓는다
                 const bp = list.length === 1
@@ -28656,6 +28909,11 @@
                         en.dmg = Math.round(en.dmg * 1.15);
                         en.radius = 44;
                         en.scale = (en.scale || 4.8) * 1.12;
+                    }
+                    // v3.4.5 : 모험 모드 보스 체력 2.0배 (보스 러시·호드·튜토리얼 보스는 그대로)
+                    if (gameMode === 'adventure') {
+                        en.maxHp = Math.round(en.maxHp * 2.0);
+                        en.hp = en.maxHp;
                     }
                     spawnParticles(bx, by, st.color, 16, 170);
                 }
@@ -30097,6 +30355,22 @@
                 // 화산 — 용암판 1 + 용암 틈 2 (호드에서는 화상 시간을 짧게)
                 addZone('lavaslab', 115 + rnd() * 30, 320);
                 for (let i = 0; i < 2; i++) addZone('lava', 74 + rnd() * 16, 260);
+                // v3.4.5 : 화산 분화구 1~2개 — 피해 기믹이라 주기를 아주 길게 잡아 웨이브당 1~2회만 터진다
+                hz.craters = [];
+                hz.crater = null;
+                {
+                    const nCrater = 1 + (rnd() < 0.5 ? 1 : 0);
+                    const cycle = 26 + rnd() * 5;
+                    for (let i = 0; i < nCrater; i++) {
+                        const p = freeSpot(440);
+                        if (!p) break;
+                        hz.craters.push({
+                            x: p.x, y: p.y, r: 100, state: 'idle',
+                            timer: 9 + i * 13 + rnd() * 4, cycle: cycle, flash: 0, phase: i, horde: true
+                        });
+                    }
+                    hz.crater = hz.craters[0] || null;
+                }
             } else if (kind === 'desert') {
                 // 사막 — 유사 2 · 오아시스 1 · 무너지는 모래 2 · 모래폭풍(약하게)
                 for (let i = 0; i < 2; i++) {
@@ -30109,7 +30383,7 @@
                     const sp = freeSpot(230);
                     if (sp) hz.sands.push({ x: sp.x, y: sp.y, r: 78, state: 'firm', t: 0, holeT: 0 });
                 }
-                hz.storm = { phase: 'idle', timer: 15, dir: 0, dur: 3.0, wind: 0 };
+                hz.storm = { phase: 'idle', timer: 11, dir: 0, dur: 3.4, wind: 0 };   // v3.4.5 : 호드 모래바람을 조금 더 또렷하게
             } else if (kind === 'crypt') {
                 // 묘지 — 영혼불 2개(조작 반전, 피해 없음)와 잿빛 먼지 분위기
                 for (let i = 0; i < 2; i++) {
@@ -30121,8 +30395,56 @@
                         r: 16, speed: 40
                     });
                 }
+                // v3.4.5 : 돌아가는 대낫 1~2개 — 피해 기믹이라 주기를 아주 길게(24~32초) 잡는다
+                hz.scythes = [];
+                {
+                    const dc = hz.depthCntMult, dd = hz.depthCdMult;
+                    hz.depthCntMult = 1.2; hz.depthCdMult = 1;   // 2개까지 배치 허용
+                    try { hz.scythes = advCryptPlaceScythes(hz, false); } catch (e) { hz.scythes = []; }
+                    hz.depthCntMult = dc; hz.depthCdMult = dd;
+                    hz.scythes.forEach((sc, i) => {
+                        sc.dmg = 6;
+                        sc.timer = 10 + i * 15 + rnd() * 5;
+                    });
+                }
             } else if (kind === 'heart') {
-                // 바다 — 조류만 (물방울 감금·물고기떼는 호드에서 제외)
+                // 바다 — 조류(강화) + 물방울 감금(억까 방지용 넉넉한 쿨타임)
+                hz.current.timer = 3.6;
+                hz.current.waveDur = 1.05;
+                hz.bubble = { vents: [], trap: null, cd: 0, shakeDirX: 0, shakeDirY: 0, lastShakeAt: 0 };
+                {
+                    const nVent = 2;
+                    for (let k = 0; k < nVent; k++) {
+                        const p = freeSpot(320);
+                        if (!p) continue;
+                        hz.bubble.vents.push({
+                            x: p.x, y: p.y, r: 34,
+                            state: 'charge', timer: 16 + k * 10 + rnd() * 4,
+                            cycle: 30 + rnd() * 8, life: 0, ph: rnd() * 6.28, flash: 0, drift: rnd() * 6.28
+                        });
+                    }
+                }
+            } else if (kind === 'abyss') {
+                // v3.4.5 : 시공 — 차원 텔포(연결된 균열 발판 2개) + 괴물손.
+                //   괴물손은 피해 기믹이라 문이 아주 천천히(26~33초) 열린다. 박쥐떼는 호드에서 쓰지 않는다.
+                hz.riftFx = {
+                    timer: 9 + rnd() * 4,
+                    cycle: 26 + rnd() * 7,
+                    gate: null, bats: null, hand: null, lastKind: null
+                };
+                hz.telePads = [];
+                hz.teleCd = 0;
+                {
+                    const count = 2;
+                    for (let i = 0; i < count; i++) {
+                        const p = freeSpot(360);
+                        if (!p) continue;
+                        hz.telePads.push({
+                            x: p.x, y: p.y, pair: (i + 1) % count,
+                            state: 'idle', timer: 3.4 + i * 2.2, ph: rnd() * 6.28
+                        });
+                    }
+                }
             }
             try { advHazBakeZoneGroups(hz); } catch (e) { hz.zoneGroups = []; advReportError('horde-zone-bake', e); }
             advHaz = hz;
@@ -30842,7 +31164,8 @@
                     // v3.0.2 : 벽에 박혀 정지한 0.45초 동안은 접촉 피격 판정 없음 (sweep 중에만 피격)
                     if (sc.timer <= 0) {
                         sc.state = 'idle';
-                        sc.timer = (2.4 + Math.random() * 1.8) * (hz.depthCdMult || 1);
+                        // v3.4.5 : 호드에서는 큰 낫이 24~32초에 한 번만 돌아온다
+                        sc.timer = hz.horde ? (24 + Math.random() * 8) : (2.4 + Math.random() * 1.8) * (hz.depthCdMult || 1);
                         sc.dir *= -1;
                     }
                 }
@@ -31220,8 +31543,10 @@
                     cur.playerInZone = inZone;
                     if (inZone && player.dashTimer <= 0 && !player.bubbled) {
                         // v2.9.2 : 245 → 360px/s — 파도에 확실히 휩쓸려 내려가는 손맛
-                        player.x += Math.cos(cur.angle) * 360 * dt;
-                        player.y += Math.sin(cur.angle) * 360 * dt;
+                        // v3.4.5 : 호드에서는 조류 체감을 조금 더 (410px/s)
+                        const curSpd = hz.horde ? 410 : 360;
+                        player.x += Math.cos(cur.angle) * curSpd * dt;
+                        player.y += Math.sin(cur.angle) * curSpd * dt;
                     }
                     if (inZone && Math.random() < 0.6) {
                         spawnParticles(player.x - Math.cos(cur.angle) * 26 + (Math.random() - 0.5) * 24,
@@ -31261,6 +31586,11 @@
             // --- v3.4.0 : 황금 사막 기믹 — 모래폭풍 · 오아시스 · 무너지는 모래 · 열기 아지랑이 ---
             if (hz.kind === 'desert') {
                 try { advUpdateDesertGimmicks(dt, hz, px, py, calm); } catch (e) { advReportError('desert-gimmick', e); }
+            }
+
+            // --- v3.4.5 : 호드 시공 — 차원 텔포 발판 (피해 없는 이동 기믹) ---
+            if (hz.kind === 'abyss' && hz.horde && hz.telePads) {
+                try { advUpdateHordeTelePads(dt, hz, px, py); } catch (e) { advReportError('horde-tele', e); }
             }
 
             // --- 설산 : 몬스터도 빙판에서 미끄러진다 ---
@@ -31402,7 +31732,7 @@
                         }
                         if (cr.timer <= 0) {
                             cr.state = 'idle'; cr.timer = cr.cycle + Math.random() * 0.9;
-                            const n = 6 + Math.floor(Math.random() * 3);
+                            const n = (cr.horde ? 4 : 6) + Math.floor(Math.random() * 3);
                             for (let i = 0; i < n; i++) {
                                 const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
                                 const spd = 170 + Math.random() * 150;
@@ -31426,7 +31756,7 @@
                     if (Math.random() < 0.8) spawnFlameParticles(fb.x, fb.y, 10, 1);
                     const fd = Math.hypot(player.x - fb.x, player.y - fb.y);
                     if (fd < fb.r + 16) {
-                        advHazDamage(10, fb.x, fb.y);
+                        advHazDamage(hz.horde ? 7 : 10, fb.x, fb.y);
                         spawnFlameParticles(fb.x, fb.y, 20, 8);
                         hz.fireballs.splice(i, 1);
                         continue;
@@ -31447,7 +31777,7 @@
                     if (em.tick <= 0) {
                         em.tick = 0.55;
                         const ed = advEllipseDist(px, py, em.x, em.y);
-                        if (ed < em.r + 6) advHazDamage(3, em.x, em.y, { noJustDodge: true });
+                        if (ed < em.r + 6) advHazDamage(hz.horde ? 2 : 3, em.x, em.y, { noJustDodge: true });
                     }
                     if (Math.random() < 0.55) spawnFlameParticles(em.x + (Math.random() - 0.5) * em.r, em.y + (Math.random() - 0.5) * em.r * 0.4, 10, 1);
                     if (em.life <= 0) hz.embers.splice(i, 1);
@@ -31745,7 +32075,7 @@
                 } else {
                     // 본격 모래폭풍 — 바람 방향으로 약하게 밀린다 (대시 중에는 덜 밀린다)
                     if (player.dashTimer <= 0 && !player.bubbled) {
-                        const stormPush = hz.horde ? 22 : 40;      // v3.4.2 : 호드에서는 약하게
+                        const stormPush = hz.horde ? 30 : 40;      // v3.4.2 : 호드에서는 약하게 / v3.4.5 : 22→30 (체감 강화)
                         player.x += Math.cos(st.dir) * stormPush * dt;
                         player.y += Math.sin(st.dir) * stormPush * dt;
                     }
@@ -31781,7 +32111,7 @@
                             Math.random() < 0.5 ? '#5eead4' : '#a7f3d0', 1, 44, { gravity: -60, groundY: oa.y - 26, bounces: 0 });
                     }
                 }
-                if (oa.heal >= player.maxHp * 0.38 - 1 || oa.t > 22) {
+                if (oa.heal >= player.maxHp * 0.38 - 1) {
                     // 물이 싹 마른다 — 마른 모래 웅덩이로 변한다
                     oa.state = 'dry';
                     addFloatingText(oa.x, oa.y - 30, '오아시스가 말라버렸다', '#d9b382');
@@ -31954,9 +32284,12 @@
                     }
                     const bx = v.x, by = v.y - 20 + Math.sin(v.drift * 2.4) * 4;
                     const canTrap = !bb.trap && bb.cd <= 0 && !player.bubbled && player.dashTimer <= 0
-                        && (player.tentGrabTimer || 0) <= 0 && advRun && advRun.state === 'fight';
+                        && (player.tentGrabTimer || 0) <= 0
+                        && (hz.horde ? gameMode === 'horde' : (advRun && advRun.state === 'fight'));
                     if (canTrap && Math.hypot(px - bx, py - by) < v.r + 12) {
-                        bb.trap = { t: 1.6 + Math.random() * 0.4, max: 2.0, shakes: 0 };
+                        // v3.4.5 : 호드에서는 금방 탈출 — 감금 0.9초 · 흔들기 2회면 터진다
+                        const need = hz.horde ? 2 : 4;
+                        bb.trap = { t: hz.horde ? 0.9 : (1.6 + Math.random() * 0.4), max: hz.horde ? 0.9 : 2.0, shakes: 0, need: need };
                         bb.lastShakeAt = 0; bb.shakeDirX = 0; bb.shakeDirY = 0;
                         player.bubbled = true;
                         player.dir = 'idle';
@@ -31985,7 +32318,7 @@
                     if (dot < 0.55) {
                         bb.lastShakeAt = now; bb.shakeDirX = inx; bb.shakeDirY = iny;
                         tr.shakes++;
-                        tr.t = Math.max(0, tr.t - 0.22);
+                        tr.t = Math.max(0, tr.t - (tr.need <= 2 ? 0.5 : 0.22));
                         spawnParticles(player.x + (Math.random() - 0.5) * 34, player.y - 10 + (Math.random() - 0.5) * 34,
                             Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc', 3, 90, { gravity: 120, groundY: player.y + 16, bounces: 1 });
                         screenShake = Math.max(screenShake, 1.8);
@@ -32000,7 +32333,7 @@
                     // 퐁! — 탈출 직후 억울한 즉사를 막게 주변 몹을 밀어낸다
                     player.bubbled = false;
                     player.invuln = Math.max(player.invuln, 0.6);
-                    bb.cd = 3.2;
+                    bb.cd = hz.horde ? 9.0 : 3.2;   // v3.4.5 : 호드에서는 다음 감금까지 넉넉히
                     advBubblePopFx(player.x, player.y - 14, true);
                     for (let i = 0; i < enemies.length; i++) {
                         const en = enemies[i];
@@ -32357,7 +32690,7 @@
             ctx.fillStyle = '#e0f2fe';
             ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('흔들어서 터뜨려! ' + Math.min(4, tr.shakes) + ' / 4', player.x, player.y - 62);
+            ctx.fillText('흔들어서 터뜨려! ' + Math.min(tr.need || 4, tr.shakes) + ' / ' + (tr.need || 4), player.x, player.y - 62);
             ctx.globalAlpha = 1;
         }
 
@@ -32495,13 +32828,15 @@
             // v3.3.1 : 손·박쥐 연출이 아직 끝나지 않았으면 새 문을 겹쳐 열지 않고 잠시 미룬다
             if (R.hand || R.bats) { R.timer = 0.5; return; }
             const spot = advRiftSpot();
-            let kind;
-            // 같은 기믹이 두 번 연속 나오지 않게 한 번씩 번갈아 섞는다
-            if (R.lastKind === 'bats') kind = Math.random() < 0.72 ? 'hand' : 'bats';
-            else if (R.lastKind === 'hand') kind = Math.random() < 0.62 ? 'bats' : 'hand';
-            else kind = Math.random() < 0.55 ? 'bats' : 'hand';
-            R.lastKind = kind;
-            R.gate = { x: spot.x, y: spot.y, t: 0, openDur: 0.95, state: 'opening', kind: kind };
+            let kind2;
+            if (advHaz && advHaz.horde) {
+                // v3.4.5 : 호드 시공은 괴물손만 (박쥐떼는 호드에 쓰지 않는다)
+                kind2 = 'hand';
+            } else if (R.lastKind === 'bats') kind2 = Math.random() < 0.72 ? 'hand' : 'bats';
+            else if (R.lastKind === 'hand') kind2 = Math.random() < 0.62 ? 'bats' : 'hand';
+            else kind2 = Math.random() < 0.55 ? 'bats' : 'hand';
+            R.lastKind = kind2;
+            R.gate = { x: spot.x, y: spot.y, t: 0, openDur: 0.95, state: 'opening', kind: kind2 };
             addFloatingText(spot.x, spot.y - 110, '차원 균열!', '#e9d5ff');
             spawnParticles(spot.x, spot.y - 40, '#c084fc', 14, 160);
             screenShake = Math.max(screenShake, 3);
@@ -32525,7 +32860,9 @@
                 screenShake = Math.max(screenShake, 4);
             } else {
                 const d = Math.hypot(player.x - G.x, player.y - G.y);
-                const grab = d <= 250 ? Math.random() < 0.62 : Math.random() < 0.25;
+                const grab = advHaz && advHaz.horde
+                    ? (d <= 250 ? Math.random() < 0.35 : Math.random() < 0.12)
+                    : (d <= 250 ? Math.random() < 0.62 : Math.random() < 0.25);
                 R.hand = {
                     x: G.x, y: G.y - 30, hx: G.x, hy: G.y - 30,
                     tx: player.x, ty: player.y,
@@ -32665,7 +33002,7 @@
                     try { playSound('rumble'); } catch (e) {}
                     if (Math.hypot(player.x - sx2, player.y - sy2) <= 136) {
                         if (player.invuln > 0) tryJustDodge();
-                        else damagePlayer(isBoss ? 14 : 12, sx2, sy2);
+                        else damagePlayer((advHaz && advHaz.horde) ? 8 : (isBoss ? 14 : 12), sx2, sy2);
                     }
                 }
             } else if (H.state === 'impact') {
@@ -32687,7 +33024,7 @@
                     player.kbVx = Math.cos(ta) * 760;
                     player.kbVy = Math.sin(ta) * 760;
                     player.hitStaggerTimer = 0.34;
-                    damagePlayer(isBoss ? 12 : 10, H.hx, H.hy);
+                    damagePlayer((advHaz && advHaz.horde) ? 7 : (isBoss ? 12 : 10), H.hx, H.hy);
                     spawnParticles(H.hx, H.hy, '#e9d5ff', 18, 210);
                     screenShake = Math.max(screenShake, 10);
                 }
@@ -32695,6 +33032,79 @@
                 if (H.t >= 0.35) { H.state = 'recoil'; H.t = 0; }
             } else if (H.state === 'recoil') {
                 if (H.t >= 0.4) { R.hand = null; advRiftClose(R); }
+            }
+        }
+
+        // v3.4.5 : 호드 시공 — 연결된 차원 텔포 발판 (피해 없음). 열린 발판을 밟으면 짝 발판으로 워프.
+        function advUpdateHordeTelePads(dt, hz, px, py) {
+            const pads = hz.telePads;
+            if (!pads || !pads.length) return;
+            if (hz.teleCd > 0) hz.teleCd = Math.max(0, hz.teleCd - dt);
+            for (let i = 0; i < pads.length; i++) {
+                const p = pads[i];
+                p.timer -= dt;
+                if (p.state === 'idle') {
+                    if (p.timer <= 0) {
+                        p.state = 'open'; p.timer = 4.0;
+                        spawnParticles(p.x, p.y - 26, '#c084fc', 10, 120, { gravity: -30, groundY: p.y + 10, bounces: 0 });
+                        try { playSound('magic'); } catch (e) {}
+                    }
+                } else if (p.state === 'open') {
+                    if (Math.random() < 0.5) {
+                        const a = Math.random() * Math.PI * 2;
+                        spawnParticles(p.x + Math.cos(a) * 26, p.y + Math.sin(a) * 14 - 10,
+                            Math.random() < 0.5 ? '#67e8f9' : '#e879f9', 1, 40, { gravity: -20, groundY: p.y + 10, bounces: 0 });
+                    }
+                    if (p.timer <= 0) { p.state = 'cool'; p.timer = 2.4; }
+                } else if (p.timer <= 0) {
+                    p.state = 'idle'; p.timer = 4.4 + Math.random() * 2.0;
+                }
+            }
+            if (hz.teleCd > 0 || player.bubbled || player.dashTimer > 0) return;
+            for (let i = 0; i < pads.length; i++) {
+                const p = pads[i];
+                if (p.state !== 'open') continue;
+                if (Math.hypot(px - p.x, (py - p.y) / 0.62) > 34) continue;
+                const dest = pads[p.pair];
+                if (!dest) continue;
+                spawnParticles(px, py - 14, '#e879f9', 18, 180, { gravity: -30, groundY: py + 10, bounces: 0 });
+                shockwaves.push({ x: px, y: py, r: 10, maxR: 90, color: '#c084fc', life: 0.3, maxLife: 0.3 });
+                player.x = Math.max(40, Math.min(WORLD_WIDTH - 40, dest.x));
+                player.y = Math.max(40, Math.min(WORLD_HEIGHT - 40, dest.y + 10));
+                player.invuln = Math.max(player.invuln || 0, 0.9);
+                hz.teleCd = 1.6;
+                addFloatingText(player.x, player.y - 54, '차원 텔포!', '#e9d5ff');
+                spawnParticles(player.x, player.y - 14, '#67e8f9', 18, 180, { gravity: -30, groundY: player.y + 10, bounces: 0 });
+                try { playSound('magic'); } catch (e) {}
+                break;
+            }
+        }
+
+        function drawHordeTelePads(now) {
+            const hz = advHaz;
+            if (!hz || !hz.telePads) return;
+            for (let i = 0; i < hz.telePads.length; i++) {
+                const p = hz.telePads[i];
+                if (p.x < camera.x - 140 || p.x > camera.x + width + 140) continue;
+                const open = p.state === 'open';
+                const grow = open ? 1 : (p.state === 'idle' ? 0.55 : 0.4);
+                dpRainbowVortex(p.x, p.y + 3, now, 30 * grow, { squish: 0.46, dir: i % 2 ? -1 : 1 });
+                ctx.save();
+                ctx.globalAlpha = open ? 0.65 + 0.3 * Math.sin(now / 130) : 0.3;
+                ctx.strokeStyle = open ? '#67e8f9' : '#a855f7';
+                ctx.lineWidth = 2;
+                if (!open) ctx.setLineDash([5, 5]);
+                ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, 34, 21, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                if (open) {
+                    for (let k = 0; k < 5; k++) {
+                        const t = ((now / 900) + k * 0.2 + i * 0.37) % 1;
+                        ctx.globalAlpha = (1 - t) * 0.9;
+                        ctx.fillStyle = k % 2 ? '#a5f3fc' : '#f0abfc';
+                        ctx.fillRect(Math.floor(p.x + Math.sin(t * 6.28 + k) * 13), Math.floor(p.y - 6 - t * 40), 3, 3);
+                    }
+                }
+                ctx.restore();
             }
         }
 
@@ -35492,6 +35902,8 @@
             if (hz.kind === 'abyss' && hz.riftFx) {
                 try { drawAdvRiftGate(now); drawAdvRiftBats(now); } catch (e) { advReportError('rift-draw', e); }
             }
+            // v3.4.5 : 호드 시공 차원 텔포 발판
+            if (hz.kind === 'abyss' && hz.telePads) { try { drawHordeTelePads(now); } catch (e) { advReportError('tele-draw', e); } }
         }
 
         // ----- 배경 렌더링 (지역별 팔레트 · 포탈 · 출구 아치) -----
