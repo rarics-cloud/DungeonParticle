@@ -38120,11 +38120,11 @@
             'EEsE..................',
             'EE....................',
         ];
-        // 1페이즈 팔레트 (흑요석 + 진보라 + 홍염)
+        // 1페이즈 팔레트 (흑요석 + 진보라 + 홍염) — 어두운 바닥에서도 실루엣이 읽히게 밝기를 올렸다
         const DK_P1PAL = {
-            '.': null, 'D': '#26142c', 'L': '#5a2d64', 'V': '#38162e', 'R': '#b01c2a', 'O': '#ef4444',
-            'Y': '#fde047', 'W': '#fff5d6', '^': '#fde047', 'k': '#1a0e22', 's': '#30183a', 'S': '#582e66',
-            'c': '#b91c1c', 'e': '#ef4444', 'E': '#fee2e2'
+            '.': null, 'D': '#3c2046', 'L': '#8f4e9e', 'V': '#501d40', 'R': '#c82333', 'O': '#ff5f5f',
+            'Y': '#ffe066', 'W': '#fff5d6', '^': '#ffe066', 'k': '#241030', 's': '#43224f', 'S': '#7a3f8a',
+            'c': '#d32f2f', 'e': '#ff6b6b', 'E': '#ffe4e6'
         };
         // 2페이즈 각성 팔레트 (황금·화염)
         const DK_P2PAL = {
@@ -38335,7 +38335,7 @@
             bone_archer: { hp: 250, speed: 52, radius: 21, dmg: 20, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isBoneArcher: true },
             lich: { hp: 290, speed: 44, radius: 22, dmg: 23, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isLich: true },
             dark_priest: { hp: 310, speed: 46, radius: 22, dmg: 19, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDarkPriest: true },
-            demon_king: { hp: 1500, speed: 62, radius: 52, dmg: 32, scale: 5.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true, isDemonKing: true }
+            demon_king: { hp: 1500, speed: 62, radius: 56, dmg: 32, scale: 6.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true, isDemonKing: true }
         });
         Object.assign(ADV_MOB_EXP, {
             demon_knight: 70, demon_warrior: 62, bone_archer: 58, lich: 64, dark_priest: 66
@@ -38733,9 +38733,9 @@
                 advBanner('마왕 · 각성', '성벽을 삼킨 거대 오버로드 — 코어와 양손을 노려라', '#f43f5e');
                 en.dkWallBody = true;
                 en.x = WORLD_WIDTH / 2;
-                en.y = 236;
-                en.radius = 86;
-                en.scale = 6.4;
+                en.y = 300;
+                en.radius = 92;
+                en.scale = 6.2;
                 en.dkHands = [dpMakeHand(en, -1), dpMakeHand(en, 1)];
                 en.dkRocks = [];
                 en.dkBreath = null;
@@ -39257,6 +39257,15 @@
                 const cv = dpDkWallSprite();
                 const sc = en.scale || 6.4;
                 const w = cv.width * sc, h = cv.height * sc;
+                // 성벽 뒤로 번지는 마기 광휘 — 거대 상체의 윤곽을 바닥과 분리한다
+                ctx.save();
+                const bg2 = ctx.createRadialGradient(en.x, en.y + 40, 40, en.x, en.y + 40, Math.max(w, h) * 0.62);
+                bg2.addColorStop(0, 'rgba(244,63,94,0.28)');
+                bg2.addColorStop(0.5, 'rgba(168,85,247,0.14)');
+                bg2.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = bg2;
+                ctx.fillRect(en.x - w, en.y - h, w * 2, h * 2);
+                ctx.restore();
                 ctx.save();
                 ctx.imageSmoothingEnabled = false;
                 ctx.drawImage(cv, Math.floor(en.x - w / 2), Math.floor(en.y - h * 0.52), Math.floor(w), Math.floor(h));
@@ -39284,21 +39293,41 @@
                     const rk = en.dkRocks[i];
                     const grow = Math.min(1, rk.t / 0.3);
                     ctx.save();
-                    ctx.globalAlpha = 0.95;
-                    ctx.fillStyle = '#3a1a22';
+                    ctx.globalAlpha = 0.97;
+                    // 솟아오른 검은 바위 — 뒤에 서면 브레스를 막는 엄폐물
+                    const rw2 = rk.w * 1.25 * grow, rh2 = rk.h * 1.45 * grow;
+                    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                    ctx.beginPath(); ctx.ellipse(rk.x, rk.y + rh2 * 0.42, rw2 * 0.6, rh2 * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#2b2229';
                     ctx.beginPath();
-                    ctx.moveTo(rk.x - rk.w / 2 * grow, rk.y + rk.h / 2);
-                    ctx.lineTo(rk.x - rk.w * 0.34 * grow, rk.y - rk.h / 2 * grow);
-                    ctx.lineTo(rk.x + rk.w * 0.3 * grow, rk.y - rk.h * 0.44 * grow);
-                    ctx.lineTo(rk.x + rk.w / 2 * grow, rk.y + rk.h / 2);
+                    ctx.moveTo(rk.x - rw2 * 0.5, rk.y + rh2 * 0.45);
+                    ctx.lineTo(rk.x - rw2 * 0.42, rk.y - rh2 * 0.1);
+                    ctx.lineTo(rk.x - rw2 * 0.16, rk.y - rh2 * 0.5);
+                    ctx.lineTo(rk.x + rw2 * 0.12, rk.y - rh2 * 0.44);
+                    ctx.lineTo(rk.x + rw2 * 0.44, rk.y - rh2 * 0.02);
+                    ctx.lineTo(rk.x + rw2 * 0.5, rk.y + rh2 * 0.45);
                     ctx.closePath();
                     ctx.fill();
-                    ctx.strokeStyle = '#7f1d1d';
+                    ctx.strokeStyle = '#7a6470';
                     ctx.lineWidth = 3;
                     ctx.stroke();
-                    ctx.fillStyle = '#f97316';
-                    ctx.fillRect(Math.floor(rk.x - 4), Math.floor(rk.y - rk.h * 0.3), 3, 8);
-                    ctx.fillRect(Math.floor(rk.x + 10), Math.floor(rk.y - rk.h * 0.1), 3, 6);
+                    ctx.fillStyle = '#3d323c';
+                    ctx.beginPath();
+                    ctx.moveTo(rk.x - rw2 * 0.16, rk.y - rh2 * 0.5);
+                    ctx.lineTo(rk.x + rw2 * 0.12, rk.y - rh2 * 0.44);
+                    ctx.lineTo(rk.x + rw2 * 0.04, rk.y - rh2 * 0.12);
+                    ctx.lineTo(rk.x - rw2 * 0.2, rk.y - rh2 * 0.16);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = '#f43f5e';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(rk.x - rw2 * 0.08, rk.y - rh2 * 0.36);
+                    ctx.lineTo(rk.x + rw2 * 0.04, rk.y - rh2 * 0.06);
+                    ctx.lineTo(rk.x - rw2 * 0.1, rk.y + rh2 * 0.26);
+                    ctx.stroke();
+                    ctx.fillStyle = '#fda4af';
+                    ctx.fillRect(Math.floor(rk.x - rw2 * 0.1), Math.floor(rk.y + rh2 * 0.05), 3, 3);
                     ctx.restore();
                 }
                 // 화염 브레스
@@ -39351,7 +39380,7 @@
                     for (let i = 0; i < en.dkHands.length; i++) {
                         const h = en.dkHands[i];
                         const bob = Math.sin(now / 260 + i * 1.7) * 10;
-                        const hsc = 7.2;
+                        const hsc = 10.5;
                         dpDrawDemonHand(h.x, h.y + bob, hsc, h.side, h.hitFlash > 0, h.state === 'stun');
                         if (h.state === 'wind') {
                             ctx.save();
@@ -39386,6 +39415,18 @@
             const sc = en.scale || 5.6;
             const bob = Math.sin(now / 620 + 1.3) * 5 - (en.dkTrans > 0 ? 8 * Math.sin((1 - en.dkTrans) * 9) : 0);
             const bx = en.x, by = en.y + bob - 8;
+            // 마기 아우라 — 어두운 성벽 바닥 위에서도 형태가 확실히 읽히게
+            ctx.save();
+            const auraR = sc * 13.5;
+            const ag = ctx.createRadialGradient(bx, by, sc * 2.4, bx, by, auraR);
+            ag.addColorStop(0, ph === 2 ? 'rgba(251,191,36,0.40)' : 'rgba(244,63,94,0.36)');
+            ag.addColorStop(0.55, ph === 2 ? 'rgba(249,115,22,0.18)' : 'rgba(168,85,247,0.16)');
+            ag.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = ag;
+            ctx.beginPath();
+            ctx.arc(bx, by, auraR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
             // 2페이즈 — 7시 방향 거대 마왕대검 (몸 뒤)
             if (ph === 2) {
                 drawPixelSprite(DK_SWORD, bx - (flip ? -52 : 52), by + 34, sc * 0.86, flip, false, pal);
@@ -39397,8 +39438,8 @@
             }
             // 부유 양손
             const handBob = Math.sin(now / 420) * 6;
-            dpDrawDemonHand(bx - 74, by + 16 + handBob, sc * 0.5, -1, false, false);
-            dpDrawDemonHand(bx + 74, by + 22 - handBob, sc * 0.5, 1, false, false);
+            dpDrawDemonHand(bx - 88, by + 16 + handBob, sc * 0.9, -1, false, false);
+            dpDrawDemonHand(bx + 88, by + 22 - handBob, sc * 0.9, 1, false, false);
             // 본체
             drawPixelSprite(spr, bx, by, sc, flip, flash, pal);
             // 전조 표시
@@ -40224,8 +40265,8 @@
         // ----- 마계 바닥·벽 타일 (검붉은 마왕성 석판) -----
         const DP_DEMON_TILE = {
             seed: 97, dot: DP_DOT, tile: DP_TILE, slab: 56,
-            base: ['#241820', '#2b1d26', '#1d141b', '#33232d'], grout: '#150e13', hi: '#3d2a36', lo: '#120b10',
-            patch: ['#2f1a24', '#1b1118', '#3a2230', '#241a24'],
+            base: ['#2b1d26', '#33232d', '#241820', '#3a2833'], grout: '#171017', hi: '#4a3342', lo: '#140d13',
+            patch: ['#35202b', '#1e131b', '#412634', '#2a1c26'],
             detail: 'ash', spark: ['#fda4af', '#f43f5e', '#fecdd3'], rise: 20,
             wall: { a: '#0a0609', b: '#3a1020', c: '#7f1d3a', d: '#060406' }
         };
