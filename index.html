@@ -946,6 +946,37 @@
             .codex-grid { grid-template-columns: 1fr; }
             .monster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
+        /* ===== v3.4.15 : 📖 가이드 — 튜토리얼 1~9단계를 그림(도트 SVG) + 글로 다시 보기 ===== */
+        .guide-lead { font-size: 10px; font-weight: 700; line-height: 1.5; color: #94a3b8; margin: 2px 0 3px; word-break: keep-all; }
+        .guide-list { display: flex; flex-direction: column; gap: 5px; }
+        .guide-item { background: #0c1420; border: 2px solid #40516a; box-shadow: inset 0 0 0 2px #0b111b; }
+        .guide-item.open { border-color: #f2c66d; background: #131c2b; box-shadow: inset 0 0 0 2px #4a3517; }
+        .guide-head { display: flex; align-items: center; gap: 7px; width: 100%; padding: 7px 8px; background: transparent; border: 0; text-align: left; cursor: pointer; color: #e2e8f0; font: inherit; }
+        .guide-head:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+        .guide-no { flex: 0 0 auto; width: 19px; height: 19px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #241704; background: #fcd477; border: 2px solid #8b6a32; }
+        .guide-item.open .guide-no { background: #fde047; }
+        .guide-title { flex: 1 1 auto; min-width: 0; font-size: 11.5px; font-weight: 900; color: #fcd477; letter-spacing: .02em; line-height: 1.25; word-break: keep-all; }
+        .guide-caret { flex: 0 0 auto; font-size: 9px; font-weight: 900; color: #94a3b8; letter-spacing: .06em; }
+        .guide-item.open .guide-caret { color: #fde047; }
+        .guide-body { display: none; gap: 8px; padding: 0 8px 9px; align-items: flex-start; }
+        .guide-item.open .guide-body { display: flex; }
+        .guide-art { flex: 0 0 88px; width: 88px; height: 66px; display: flex; align-items: center; justify-content: center; background: #070b11; border: 2px solid #35465b; }
+        .guide-art svg { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+        .guide-copy { flex: 1 1 auto; min-width: 0; font-size: 10.5px; font-weight: 700; line-height: 1.55; color: #cbd5e1; word-break: keep-all; overflow-wrap: anywhere; }
+        .guide-copy b { color: #fde047; font-weight: 900; }
+        .guide-copy .g-key { display: inline-block; padding: 0 4px; margin: 0 1px; background: #1f2937; border: 1px solid #64748b; color: #e2e8f0; font-size: 9.5px; font-weight: 900; line-height: 1.4; }
+        .guide-copy .g-hot { color: #7dd3fc; font-weight: 900; }
+        .guide-next { margin-top: 6px; padding: 3px 8px; background: #26364a; border: 2px solid #718096; color: #dbe6f4; font-size: 9.5px; font-weight: 900; cursor: pointer; }
+        .guide-next:hover { background: #3a4d65; }
+        @media (max-width: 480px) {
+            .guide-art { flex: 0 0 70px; width: 70px; height: 53px; }
+            .guide-copy { font-size: 10px; }
+        }
+        @media (max-height: 430px) {
+            .guide-art { flex: 0 0 74px; width: 74px; height: 56px; }
+            .guide-head { padding: 6px 8px; }
+            .guide-copy { font-size: 10px; line-height: 1.5; }
+        }
         /* ===== v1.7 메인 메뉴(로비) : 게임 시작 / 도감 보기 / 옵션 / 나가기 ===== */
         #lobby-overlay {
             position: fixed; inset: 0; z-index: 10044;
@@ -1429,6 +1460,10 @@
                 padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
             }
             #menu-popup > div:first-child { padding-bottom: 6px; margin-bottom: 8px; }
+            /* v3.4.15 : 메뉴 항목이 8개(가이드 추가) — 낮은 가로 화면에서 한 화면에 더 많이 보이도록 촘촘하게 */
+            .menu-hub-btn { padding: 7px 10px; gap: 8px; }
+            .menu-hub-title { font-size: 12px; }
+            .menu-hub-desc { font-size: 9.5px; }
         }
         @media (prefers-reduced-motion: reduce) {
             #lobby-overlay::before, #mode-select-overlay::before, #boss-difficulty-overlay::before,
@@ -2278,6 +2313,13 @@
                         <span class="menu-hub-desc" style="display:block">적(일반/보스) · 장비(무기/방어구/장신구)</span>
                     </span>
                 </button>
+                <button type="button" class="menu-hub-btn" onclick="openMenuPanel('guide')">
+                    <span class="menu-hub-icon"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-book"/></svg></span>
+                    <span>
+                        <span class="menu-hub-title">📖 가이드</span>
+                        <span class="menu-hub-desc" style="display:block">튜토리얼 1~9단계를 그림과 함께 다시 보기</span>
+                    </span>
+                </button>
                 <button type="button" class="menu-hub-btn" id="menu-hub-totitle" onclick="goToTitleFromMenu()">
                     <span class="menu-hub-icon"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-home"/></svg></span>
                     <span>
@@ -2484,6 +2526,15 @@
                     <div id="codex-item-list" class="flex flex-col gap-1.5 mt-2"></div>
                 </div>
             </div>
+            <!-- v3.4.15 : 📖 가이드 — 튜토리얼 수업을 순서대로 그림 + 글로 다시 보기 -->
+            <div id="menu-panel-guide" class="menu-panel hidden">
+                <div class="menu-panel-head">
+                    <span class="menu-panel-title"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-book"/></svg>가이드</span>
+                    <button type="button" class="menu-back-btn" onclick="closeMenuPanel()">← 메뉴</button>
+                </div>
+                <p class="guide-lead">수업을 순서대로 그림과 함께 다시 봅니다. 단계를 눌러 하나씩 펼쳐 보세요.</p>
+                <div id="guide-list" class="guide-list"></div>
+            </div>
         </div>
     </div>
 
@@ -2598,8 +2649,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.14';
-        const GAME_BUILD_NUMBER = '20261216.5';
+        const GAME_BUILD_VERSION = 'v3.4.15';
+        const GAME_BUILD_NUMBER = '20261216.6';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -8191,7 +8242,7 @@
             special: [
                 { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 마검 위력 증가 (마검형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 's2', icon: 'dp-i-sparkle', name: '마검의 각인', desc: () => `마검 각인(Z · 소모 MP ${getSkillMpCost('special', 'z')}) 부채꼴 범위, 표식 폭발 피해 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `마검 강림(X · 소모 MP ${getSkillMpCost('special', 'x')}) 마법검 위력 증가, 적중당 HP +3 (레벨당 +2) · 1/3/5레벨마다 마법검 +1자루 · 꾹 눌러 모으면 더 멀리·더 넓게·검 +2자루`, lv: 0, maxLv: 7 }   // v3.4.12 : X 스킬만 최대 Lv.7
+                { id: 's3', icon: 'dp-i-drop', name: '흡혈 검기', desc: () => `마검 강림(X · 소모 MP ${getSkillMpCost('special', 'x')}) 마법검 위력 증가, 적중당 HP +3 (레벨당 +2) · 2레벨부터 마법검 +1자루 · 꾹 눌러 모으면 더 멀리·더 넓게·검 +3자루`, lv: 0, maxLv: 7 }   // v3.4.12 : X 스킬만 최대 Lv.7
             ]
         };
 
@@ -10285,7 +10336,8 @@
                     keys: ['keyboard', '키 설정'],
                     display: ['monitor', '디스플레이'],
                     combat: ['sword', '전투'],
-                    codex: ['book', '도감']
+                    codex: ['book', '도감'],
+                    guide: ['book', '가이드']
                 };
                 const picked = titles[currentMenuPanel] || titles.hub;
                 icon = picked[0];
@@ -10348,7 +10400,7 @@
 
         function openMenuPanel(name) {
             const hub = document.getElementById('menu-hub');
-            const panels = { keys: 'menu-panel-keys', display: 'menu-panel-display', combat: 'menu-panel-combat', codex: 'menu-panel-codex' };
+            const panels = { keys: 'menu-panel-keys', display: 'menu-panel-display', combat: 'menu-panel-combat', codex: 'menu-panel-codex', guide: 'menu-panel-guide' };
             if (!hub || !panels[name]) return;
             currentMenuPanel = name;
             hub.classList.add('hidden');
@@ -10365,6 +10417,7 @@
                 renderEnemyCodex();
                 switchCodexTab('enemies');
             }
+            if (name === 'guide') renderTutGuide();
             updateMenuHeading();
             const modal = document.getElementById('menu-modal');
             const scroller = modal && modal.firstElementChild;
@@ -10374,7 +10427,7 @@
         function closeMenuPanel(silent) {
             const hub = document.getElementById('menu-hub');
             if (hub) hub.classList.remove('hidden');
-            ['menu-panel-keys', 'menu-panel-display', 'menu-panel-combat', 'menu-panel-codex'].forEach(id => {
+            ['menu-panel-keys', 'menu-panel-display', 'menu-panel-combat', 'menu-panel-codex', 'menu-panel-guide'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
             });
@@ -10385,6 +10438,269 @@
                 const scroller = modal && modal.firstElementChild;
                 if (scroller) scroller.scrollTop = 0;
             }
+        }
+
+        // ===== v3.4.15 : 📖 가이드 — 튜토리얼 수업 1~9단계를 도트 그림 + 글로 다시 보기 =====
+        //   수업을 다시 들을 수는 없으니, 메뉴에서 단계 순서대로 하나씩 펼쳐 볼 수 있게 모아 둔다.
+        const TUT_GUIDE_STEPS = [
+            {
+                title: '1단계 · 이동과 기본 공격',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="0" y="41" width="64" height="1" fill="#243447"/>'
+                    + '<rect x="19" y="18" width="6" height="3" fill="#e2e8f0"/>'
+                    + '<rect x="19" y="21" width="6" height="2" fill="#f3d3b3"/>'
+                    + '<rect x="21" y="21" width="1" height="1" fill="#0b111b"/>'
+                    + '<rect x="18" y="23" width="8" height="7" fill="#334155"/>'
+                    + '<rect x="18" y="23" width="8" height="1" fill="#64748b"/>'
+                    + '<rect x="19" y="30" width="2" height="5" fill="#1e293b"/>'
+                    + '<rect x="23" y="30" width="2" height="5" fill="#1e293b"/>'
+                    + '<rect x="27" y="16" width="1" height="12" fill="#cbd5e1"/>'
+                    + '<rect x="26" y="27" width="3" height="1" fill="#8b6a32"/>'
+                    + '<rect x="45" y="33" width="11" height="8" fill="#4ade80"/>'
+                    + '<rect x="47" y="31" width="7" height="2" fill="#4ade80"/>'
+                    + '<rect x="48" y="35" width="1" height="1" fill="#0b111b"/>'
+                    + '<rect x="52" y="35" width="1" height="1" fill="#0b111b"/>'
+                    + '<rect x="31" y="25" width="1" height="1" fill="#e2e8f0"/>'
+                    + '<rect x="33" y="23" width="1" height="1" fill="#e2e8f0"/>'
+                    + '<rect x="35" y="21" width="1" height="1" fill="#e2e8f0"/>'
+                    + '<rect x="34" y="27" width="1" height="1" fill="#94a3b8"/>'
+                    + '<rect x="37" y="19" width="1" height="1" fill="#e2e8f0"/>'
+                    + '<rect x="6" y="30" width="3" height="3" fill="#475569"/>'
+                    + '<rect x="2" y="34" width="3" height="3" fill="#475569"/>'
+                    + '<rect x="6" y="34" width="3" height="3" fill="#7dd3fc"/>'
+                    + '<rect x="10" y="34" width="3" height="3" fill="#475569"/>'
+                    + '<rect x="6" y="38" width="3" height="3" fill="#475569"/>'
+                    + '</svg>',
+                html: '<b>WASD·방향키</b>(폰은 좌측 <b>터치패드</b>)로 이동합니다. 기본 공격은 <span class="g-key">클릭</span>·<span class="g-key">Space</span>·우측 <span class="g-key">베기</span> 버튼.<br>다가오는 연습 슬라임 2마리를 처치하면 다음 수업으로 넘어갑니다.'
+            },
+            {
+                title: '2단계 · 스킬 Z·X와 스킬형 (X 차지)',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="3" y="12" width="12" height="12" fill="#1f2937" stroke="#f59e0b" stroke-width="1"/>'
+                    + '<text x="9" y="21" font-family="monospace" font-size="8" font-weight="bold" fill="#fbbf24" text-anchor="middle">Z</text>'
+                    + '<rect x="22" y="12" width="12" height="12" fill="#1f2937" stroke="#a855f7" stroke-width="1"/>'
+                    + '<text x="28" y="21" font-family="monospace" font-size="8" font-weight="bold" fill="#c084fc" text-anchor="middle">X</text>'
+                    + '<rect x="41" y="17" width="2" height="2" fill="#a855f7"/>'
+                    + '<rect x="39" y="10" width="2" height="2" fill="#a855f7"/>'
+                    + '<rect x="30" y="2" width="2" height="2" fill="#a855f7"/>'
+                    + '<rect x="21" y="9" width="2" height="2" fill="#a855f7"/>'
+                    + '<rect x="19" y="24" width="2" height="2" fill="#a855f7"/>'
+                    + '<rect x="28" y="29" width="2" height="2" fill="#a855f7"/>'
+                    + '<rect x="37" y="26" width="2" height="2" fill="#c084fc"/>'
+                    + '<rect x="3" y="36" width="40" height="5" fill="#0b111b" stroke="#40516a" stroke-width="0.6"/>'
+                    + '<rect x="3" y="36" width="27" height="5" fill="#a855f7"/>'
+                    + '<rect x="46" y="12" width="1" height="1" fill="#c084fc"/>'
+                    + '<rect x="48" y="9" width="1" height="1" fill="#e9d5ff"/>'
+                    + '</svg>',
+                html: '<b>Z·X</b>로 스킬을 씁니다. <span class="g-key">Shift</span>(스킬 버튼 옆 순환 버튼)로 <b>파괴형·연계형·마검형</b>을 바꿔 보세요.<br>파괴형·마검형 <b>X는 꾹 누르면</b> 기를 모아 더 강하게 발사 — 모으는 중 <b>회피(C)로 캔슬</b>하면 MP·쿨타임 소모 0!<br>마검형은 Z(마검 각인) → X(마검 강림)로 <span class="g-hot">차원 일제 타격</span>.'
+            },
+            {
+                title: '3단계 · Z→X 연계와 콤보',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="2" y="6" width="11" height="11" fill="#1f2937" stroke="#f59e0b" stroke-width="1"/>'
+                    + '<text x="7.5" y="14.5" font-family="monospace" font-size="7" font-weight="bold" fill="#fbbf24" text-anchor="middle">Z</text>'
+                    + '<rect x="15" y="10" width="2" height="2" fill="#fde047"/>'
+                    + '<rect x="18" y="10" width="2" height="2" fill="#fde047"/>'
+                    + '<rect x="20" y="8" width="1" height="6" fill="#fde047"/>'
+                    + '<rect x="23" y="6" width="11" height="11" fill="#1f2937" stroke="#a855f7" stroke-width="1"/>'
+                    + '<text x="28.5" y="14.5" font-family="monospace" font-size="7" font-weight="bold" fill="#c084fc" text-anchor="middle">X</text>'
+                    + '<text x="36" y="10" font-family="monospace" font-size="5" font-weight="bold" fill="#fde047">+25%</text>'
+                    + '<text x="36" y="17" font-family="monospace" font-size="5" font-weight="bold" fill="#7dd3fc">1.8s</text>'
+                    + '<rect x="36" y="23" width="25" height="17" fill="#0b111b" stroke="#f59e0b" stroke-width="1"/>'
+                    + '<text x="48.5" y="29" font-family="monospace" font-size="4" font-weight="bold" fill="#fcd477" text-anchor="middle">COMBO</text>'
+                    + '<text x="48.5" y="37.5" font-family="monospace" font-size="9" font-weight="bold" fill="#fde047" text-anchor="middle">12</text>'
+                    + '<rect x="5" y="26" width="1" height="1" fill="#e2e8f0"/>'
+                    + '<rect x="9" y="29" width="1" height="1" fill="#e2e8f0"/>'
+                    + '<rect x="13" y="32" width="1" height="1" fill="#e2e8f0"/>'
+                    + '<rect x="8" y="34" width="1" height="1" fill="#94a3b8"/>'
+                    + '<rect x="12" y="37" width="1" height="1" fill="#94a3b8"/>'
+                    + '<rect x="18" y="27" width="1" height="1" fill="#c084fc"/>'
+                    + '<rect x="22" y="30" width="1" height="1" fill="#c084fc"/>'
+                    + '</svg>',
+                html: 'Z를 쓴 뒤 <b>1.8초 안에</b> X를 이으면 <b>연계</b>! 파괴형은 공격력 +25%, 연계형은 공속 +30%·이속 +20%(5초), 마검형은 표식 적에게 차원 일제 타격이 떨어집니다.<br>맞지 않고 연속으로 때리면 화면 우측에 <b>콤보</b>가 쌓입니다.'
+            },
+            {
+                title: '4단계 · 회피와 저스트 회피',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="0" y="42" width="64" height="1" fill="#243447"/>'
+                    + '<rect x="40" y="20" width="14" height="17" fill="#4d7c0f"/>'
+                    + '<rect x="42" y="15" width="10" height="6" fill="#65a30d"/>'
+                    + '<rect x="43" y="17" width="1" height="1" fill="#ef4444"/>'
+                    + '<rect x="48" y="17" width="1" height="1" fill="#ef4444"/>'
+                    + '<rect x="55" y="10" width="2" height="16" fill="#94a3b8"/>'
+                    + '<rect x="54" y="8" width="4" height="2" fill="#64748b"/>'
+                    + '<rect x="38" y="13" width="18" height="26" fill="#ef4444" opacity="0.22"/>'
+                    + '<text x="41" y="8" font-family="monospace" font-size="5" font-weight="bold" fill="#fca5a5">내려치기!</text>'
+                    + '<rect x="7" y="23" width="5" height="2" fill="#38bdf8" opacity="0.45"/>'
+                    + '<rect x="13" y="23" width="5" height="2" fill="#38bdf8" opacity="0.7"/>'
+                    + '<rect x="19" y="19" width="6" height="3" fill="#e2e8f0"/>'
+                    + '<rect x="19" y="22" width="6" height="2" fill="#f3d3b3"/>'
+                    + '<rect x="18" y="24" width="8" height="7" fill="#334155"/>'
+                    + '<rect x="19" y="31" width="2" height="5" fill="#1e293b"/>'
+                    + '<rect x="23" y="31" width="2" height="5" fill="#1e293b"/>'
+                    + '<text x="4" y="12" font-family="monospace" font-size="6" font-weight="bold" fill="#7dd3fc">JUST!</text>'
+                    + '</svg>，'.replace('，', ''),
+                html: '회피는 <span class="g-key">C</span>·<span class="g-key">회피</span> 버튼, 0.26초 무적. 적 공격이 닿기 직전 <b>0.22초</b>에 흘리면 <b>저스트 회피</b> — MP +10 · 회피 지구력 100% 반환 · 1.5초 공격력 +25%.<br>적이 <b>흰색으로 번쩍이며</b> 내려치기 전조를 보이면 그 순간이 정답입니다.'
+            },
+            {
+                title: '5단계 · 직선탄 베어내기',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="0" y="42" width="64" height="1" fill="#243447"/>'
+                    + '<rect x="44" y="24" width="11" height="14" fill="#6d28d9"/>'
+                    + '<rect x="45" y="17" width="9" height="8" fill="#7c3aed"/>'
+                    + '<rect x="47" y="20" width="2" height="1" fill="#fde047"/>'
+                    + '<rect x="50" y="20" width="2" height="1" fill="#fde047"/>'
+                    + '<rect x="36" y="25" width="3" height="3" fill="#c084fc"/>'
+                    + '<rect x="30" y="25" width="3" height="3" fill="#a855f7"/>'
+                    + '<rect x="24" y="25" width="3" height="3" fill="#7c3aed"/>'
+                    + '<rect x="19" y="19" width="6" height="3" fill="#e2e8f0"/>'
+                    + '<rect x="18" y="24" width="8" height="7" fill="#334155"/>'
+                    + '<rect x="19" y="31" width="2" height="5" fill="#1e293b"/>'
+                    + '<rect x="23" y="31" width="2" height="5" fill="#1e293b"/>'
+                    + '<rect x="26" y="14" width="1" height="14" fill="#e2e8f0"/>'
+                    + '<rect x="25" y="27" width="3" height="1" fill="#8b6a32"/>'
+                    + '<rect x="21" y="28" width="1" height="1" fill="#ffffff"/>'
+                    + '<rect x="24" y="30" width="1" height="1" fill="#ffffff"/>'
+                    + '<rect x="17" y="31" width="1" height="1" fill="#ffffff"/>'
+                    + '<text x="3" y="12" font-family="monospace" font-size="5" font-weight="bold" fill="#c084fc">직선탄</text>'
+                    + '</svg>',
+                html: '직선으로 날아오는 탄(마법탄·독침·먹물탄 등)은 <b>칼로 베어</b> 터뜨릴 수 있습니다. 탄이 코앞에 왔을 때 기본 공격.<br>곡사포·폭발형·부메랑은 벨 수 없으니 그냥 피하세요.'
+            },
+            {
+                title: '6단계 · 레벨업·스텟·스킬트리',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="22" y="2" width="8" height="40" fill="#fde047" opacity="0.16"/>'
+                    + '<rect x="24" y="2" width="4" height="40" fill="#fff7ed" opacity="0.22"/>'
+                    + '<rect x="22" y="22" width="6" height="3" fill="#e2e8f0"/>'
+                    + '<rect x="21" y="25" width="8" height="7" fill="#334155"/>'
+                    + '<rect x="22" y="32" width="2" height="5" fill="#1e293b"/>'
+                    + '<rect x="26" y="32" width="2" height="5" fill="#1e293b"/>'
+                    + '<text x="21" y="12" font-family="monospace" font-size="6" font-weight="bold" fill="#fde047">LV.UP</text>'
+                    + '<rect x="36" y="20" width="24" height="3" fill="#0b111b"/>'
+                    + '<rect x="36" y="20" width="16" height="3" fill="#f97316"/>'
+                    + '<rect x="36" y="27" width="24" height="3" fill="#0b111b"/>'
+                    + '<rect x="36" y="27" width="10" height="3" fill="#ef4444"/>'
+                    + '<rect x="36" y="34" width="24" height="3" fill="#0b111b"/>'
+                    + '<rect x="36" y="34" width="20" height="3" fill="#38bdf8"/>'
+                    + '<text x="36" y="44" font-family="monospace" font-size="6" font-weight="bold" fill="#fcd477">+5P</text>'
+                    + '</svg>',
+                html: '적을 잡으면 경험치가 차고 레벨업하면 <b>스텟 5P·스킬 1P</b>를 받습니다. <span class="g-key">S</span> = 스텟 창, <span class="g-key">K</span> = 스킬트리.<br>스텟은 공격·체력·지력 등에, 스킬은 고른 유형의 Z·X 강화와 패시브에 투자합니다.'
+            },
+            {
+                title: '7단계 · 상태이상·해머·정예',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="6" y="5" width="3" height="3" fill="#fb923c"/>'
+                    + '<rect x="12" y="5" width="3" height="3" fill="#7dd3fc"/>'
+                    + '<rect x="18" y="5" width="3" height="3" fill="#a3e635"/>'
+                    + '<rect x="24" y="5" width="3" height="3" fill="#c084fc"/>'
+                    + '<rect x="30" y="5" width="3" height="3" fill="#e879f9"/>'
+                    + '<rect x="36" y="5" width="3" height="3" fill="#fde047"/>'
+                    + '<rect x="12" y="18" width="2" height="2" fill="#fde047"/>'
+                    + '<rect x="8" y="26" width="11" height="8" fill="#4ade80"/>'
+                    + '<rect x="10" y="24" width="7" height="2" fill="#4ade80"/>'
+                    + '<rect x="26" y="27" width="12" height="6" fill="#facc15"/>'
+                    + '<rect x="26" y="23" width="2" height="4" fill="#facc15"/>'
+                    + '<rect x="31" y="21" width="2" height="6" fill="#fde047"/>'
+                    + '<rect x="36" y="23" width="2" height="4" fill="#facc15"/>'
+                    + '<rect x="27" y="29" width="2" height="2" fill="#ef4444"/>'
+                    + '<rect x="47" y="13" width="11" height="6" fill="#cbd5e1"/>'
+                    + '<rect x="51" y="19" width="2" height="19" fill="#8b6a32"/>'
+                    + '<text x="43" y="44" font-family="monospace" font-size="5" font-weight="bold" fill="#fcd477">기절 0.7s</text>'
+                    + '</svg>',
+                html: '적 머리 위 <b>색 도트 = 상태이상</b> — <span style="color:#fb923c">화상</span>·<span style="color:#7dd3fc">서리</span>·<span style="color:#a3e635">중독</span>·<span style="color:#c084fc">혼란</span>·<span style="color:#e879f9">공포</span>·<span style="color:#fde047">기절</span>.<br><b>전투 해머</b>는 잡몹 1초 기절, 보스는 노란 스택 3개 → <b>0.7초 기절</b>(4.5초 안에 이어 치기).<br><b>황금 왕관 정예(군단장)</b> = 주변 적 이속 +10%·공속 +15% · <b>호드 정예 특성 링</b> = 방어막·폭발·분열·재생·질주·분노.'
+            },
+            {
+                title: '8단계 · 인벤토리와 소모품',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="8" y="14" width="16" height="18" fill="#8b6a32"/>'
+                    + '<rect x="8" y="18" width="16" height="3" fill="#6b4f24"/>'
+                    + '<rect x="12" y="10" width="8" height="4" fill="none" stroke="#cbd5e1" stroke-width="1"/>'
+                    + '<rect x="14" y="22" width="4" height="4" fill="#fcd477"/>'
+                    + '<rect x="32" y="11" width="12" height="12" fill="#0b111b" stroke="#40516a" stroke-width="1"/>'
+                    + '<rect x="35" y="15" width="6" height="6" fill="#ef4444"/>'
+                    + '<text x="38" y="28" font-family="monospace" font-size="5" font-weight="bold" fill="#94a3b8" text-anchor="middle">1</text>'
+                    + '<rect x="46" y="11" width="12" height="12" fill="#0b111b" stroke="#40516a" stroke-width="1"/>'
+                    + '<rect x="49" y="15" width="6" height="6" fill="#38bdf8"/>'
+                    + '<text x="52" y="28" font-family="monospace" font-size="5" font-weight="bold" fill="#94a3b8" text-anchor="middle">2</text>'
+                    + '<rect x="32" y="33" width="10" height="10" fill="#1f2937" stroke="#64748b" stroke-width="1"/>'
+                    + '<text x="37" y="41" font-family="monospace" font-size="7" font-weight="bold" fill="#e2e8f0" text-anchor="middle">I</text>'
+                    + '<text x="46" y="42" font-family="monospace" font-size="5" font-weight="bold" fill="#cbd5e1">가방</text>'
+                    + '</svg>',
+                html: '<span class="g-key">I</span>로 인벤토리 — 장비를 눌러 갈아끼우고, 소모품을 <b>1·2 슬롯</b>에 넣은 뒤 <span class="g-key">1</span>·<span class="g-key">2</span> 키나 슬롯 버튼으로 사용합니다.<br>호드에서는 정예·보스를 잡으면 <b>보물상자</b>가 떨어져 장비를 줍습니다.'
+            },
+            {
+                title: '9단계 · 자유 연습장과 꿀팁',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="3" y="3" width="16" height="8" fill="#1e293b" stroke="#64748b" stroke-width="0.8"/>'
+                    + '<rect x="9" y="5" width="4" height="1" fill="#cbd5e1"/>'
+                    + '<rect x="10.5" y="3.5" width="1" height="4" fill="#cbd5e1"/>'
+                    + '<rect x="22" y="3" width="14" height="8" fill="#1e293b" stroke="#64748b" stroke-width="0.8"/>'
+                    + '<text x="29" y="8.6" font-family="monospace" font-size="7" font-weight="bold" fill="#fca5a5" text-anchor="middle">×</text>'
+                    + '<rect x="39" y="3" width="20" height="8" fill="#0b2a22" stroke="#10b981" stroke-width="0.8"/>'
+                    + '<text x="49" y="8.4" font-family="monospace" font-size="5" font-weight="bold" fill="#6ee7b7" text-anchor="middle">AI</text>'
+                    + '<text x="11" y="15" font-family="monospace" font-size="3.4" font-weight="bold" fill="#94a3b8" text-anchor="middle">몬스터</text>'
+                    + '<text x="29" y="15" font-family="monospace" font-size="3.4" font-weight="bold" fill="#94a3b8" text-anchor="middle">제거</text>'
+                    + '<text x="49" y="15" font-family="monospace" font-size="3.4" font-weight="bold" fill="#34d399" text-anchor="middle">군단 AI</text>'
+                    + '<rect x="5" y="30" width="11" height="8" fill="#4ade80"/>'
+                    + '<rect x="7" y="28" width="7" height="2" fill="#4ade80"/>'
+                    + '<rect x="20" y="26" width="9" height="12" fill="#65a30d"/>'
+                    + '<rect x="22" y="22" width="6" height="4" fill="#84cc16"/>'
+                    + '<rect x="23" y="23" width="1" height="1" fill="#ef4444"/>'
+                    + '<rect x="26" y="23" width="1" height="1" fill="#ef4444"/>'
+                    + '<rect x="34" y="24" width="20" height="14" fill="#7f1d1d"/>'
+                    + '<rect x="37" y="19" width="5" height="5" fill="#fca5a5"/>'
+                    + '<rect x="47" y="19" width="5" height="5" fill="#fca5a5"/>'
+                    + '<rect x="39" y="27" width="2" height="2" fill="#fde047"/>'
+                    + '<rect x="47" y="27" width="2" height="2" fill="#fde047"/>'
+                    + '</svg>',
+                html: '수업을 마치면 <b>자유 연습장</b> — [몬스터 추가]로 원하는 몹·보스를 소환하고 [몹 제거]·[군단 AI]로 실험해 보세요.<br>메뉴 &gt; <b>가이드</b>에서 이 그림들을 <b>언제든</b> 다시 볼 수 있습니다.'
+            }
+        ];
+
+        let tutGuideRendered = false;
+
+        function renderTutGuide() {
+            const wrap = document.getElementById('guide-list');
+            if (!wrap) return;
+            if (!tutGuideRendered) {
+                wrap.innerHTML = TUT_GUIDE_STEPS.map((g, i) => {
+                    const n = i + 1;
+                    const hasNext = n < TUT_GUIDE_STEPS.length;
+                    return `<div class="guide-item${n === 1 ? ' open' : ''}" id="guide-item-${n}">`
+                        + `<button type="button" class="guide-head" onclick="toggleGuideStep(${n})" aria-expanded="${n === 1 ? 'true' : 'false'}">`
+                        + `<span class="guide-no">${n}</span><span class="guide-title">${g.title}</span>`
+                        + `<span class="guide-caret" id="guide-caret-${n}">${n === 1 ? '▼' : '▶'}</span></button>`
+                        + `<div class="guide-body"><div class="guide-art">${g.art}</div>`
+                        + `<div class="guide-copy">${g.html}${hasNext ? `<br><button type="button" class="guide-next" onclick="toggleGuideStep(${n + 1})">다음 단계 ▶</button>` : ''}</div></div></div>`;
+                }).join('');
+                tutGuideRendered = true;
+            }
+        }
+
+        function toggleGuideStep(n) {
+            const list = document.getElementById('guide-list');
+            if (!list) return;
+            TUT_GUIDE_STEPS.forEach((g, i) => {
+                const idx = i + 1;
+                const item = document.getElementById('guide-item-' + idx);
+                const caret = document.getElementById('guide-caret-' + idx);
+                const head = item && item.querySelector('.guide-head');
+                const on = idx === n;
+                if (item) item.classList.toggle('open', on);
+                if (caret) caret.textContent = on ? '▼' : '▶';
+                if (head) head.setAttribute('aria-expanded', on ? 'true' : 'false');
+            });
+            const el = document.getElementById('guide-item-' + n);
+            if (el) {
+                const scroller = document.getElementById('menu-popup');
+                if (scroller) {
+                    const r = el.getBoundingClientRect();
+                    const s = scroller.getBoundingClientRect();
+                    if (r.top < s.top + 4) scroller.scrollTop -= (s.top + 4 - r.top);
+                    else if (r.bottom > s.bottom - 4) scroller.scrollTop += (r.bottom - (s.bottom - 4));
+                }
+            }
+            try { playSound('click'); } catch (e) {}
         }
 
         function openModeSelectFromMenu() {
@@ -11337,8 +11653,7 @@
                 showFullscreenToast('튜토리얼: 빈 아레나에서 시작합니다. 안내에 따라 1~8단계를 익히거나 [건너뛰기]로 바로 자유 연습장으로 갈 수 있어요.');
                 updateTutorialUI();
             } else if (mode === 'boss_rush') {
-                player.x = WORLD_WIDTH / 2;
-                player.y = WORLD_HEIGHT * 0.72;
+                // v3.4.15 : 시작 자리 워프와 초기 풀회복은 spawnBossRushFloor(1) 가 함께 처리한다
                 bossRushRunStartBest = (() => { const bb = bossRushBucket(); return { floor: bb.bestFloor, time: bb.bestTime, kills: bb.bestKills, lv: bb.bestLv }; })();
                 spawnBossRushFloor(1);
             } else if (mode === 'adventure') {
@@ -11400,7 +11715,7 @@
         // ===== v2.9.1 : 튜토리얼 단계 안내 (v3.3.9 : 상태이상·해머 스턴 단계 추가 → 수업 1~8 + 자유 연습장 9) =====
         const TUT_STEP_INFO = {
             1: { label: '1/8', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
-            2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 한 번 바꿔 보세요. 마검형은 Z(마검 각인) → X(마검 강림) 연계로 차원 일제 타격!' },
+            2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 바꿔 보세요. 파괴형·마검형 X는 꾹 누르면 기를 모아 강화 발사 — 모으는 중 회피(C)로 캔슬하면 MP·쿨타임 0! 마검형은 Z(마검 각인) → X(마검 강림) 연계로 차원 일제 타격!' },
             3: { label: '3/8', tip: '3. 파괴 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
             4: { label: '4/8', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
             5: { label: '5/8', tip: '5. 날아오는 마법탄을 칼로 베어 터뜨리세요! 직선으로 날아오는 탄환(마법탄·독침 등)만 칼로 베어 터뜨릴 수 있습니다 (곡사포·폭발형 불가). 탄이 코앞에 올 때 기본 공격!' },
@@ -11408,7 +11723,7 @@
             7: { label: '7/8', tip: '7. 적 머리 위 색 도트 = 상태이상! 주황/빨강=화상 · 하늘=서리 · 연두=중독 · 보라=혼란 · 자홍=공포 · 노랑=기절 / 해머로 잡몹 1초 기절 · 보스는 노란 스택 3개 → 0.7초 기절 (4.5초 안에 이어 치기) / 황금 왕관 정예(군단장) = 주변 적 이속 +10% · 공속 +15% / 호드 정예 특성 링 = ★방어막·★폭발·★분열·★재생·★질주·★분노',
                  html: '7. 적 머리 위 <b>색 도트</b> = 상태이상!<br><span style="color:#fb923c">주황/빨강=화상</span> · <span style="color:#7dd3fc">하늘=서리</span> · <span style="color:#a3e635">연두=중독</span> · <span style="color:#c084fc">보라=혼란</span> · <span style="color:#e879f9">자홍=공포</span> · <span style="color:#fde047">노랑=기절</span><br>해머로 잡몹 <b>1초 기절</b> · 보스는 노란 스택 3개 → <b>0.7초 기절</b> (4.5초 안에 이어 치기)<br><span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 4px;vertical-align:middle;margin-top:1px"><svg viewBox="0 0 8 10" width="12" height="15" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><ellipse cx="4" cy="8.7" rx="3.4" ry="0.8" fill="none" stroke="#facc15" stroke-width="0.5" opacity="0.55"/><rect x="1" y="0" width="1" height="1" fill="#facc15"/><rect x="3" y="0" width="1" height="1" fill="#fde047"/><rect x="5" y="0" width="1" height="1" fill="#facc15"/><rect x="1" y="1" width="5" height="1" fill="#fbbf24"/><rect x="3" y="1" width="1" height="1" fill="#ef4444"/><rect x="1" y="2" width="6" height="1" fill="#3f6212"/><rect x="0" y="3" width="8" height="1" fill="#3f6212"/><rect x="0" y="4" width="2" height="1" fill="#3f6212"/><rect x="2" y="4" width="1" height="1" fill="#ef4444"/><rect x="3" y="4" width="2" height="1" fill="#ffffff"/><rect x="5" y="4" width="2" height="1" fill="#3f6212"/><rect x="1" y="5" width="6" height="1" fill="#3f6212"/><rect x="0" y="6" width="8" height="1" fill="#334155"/><rect x="0" y="7" width="2" height="1" fill="#334155"/><rect x="3" y="7" width="2" height="1" fill="#334155"/><rect x="6" y="7" width="2" height="1" fill="#334155"/><rect x="1" y="8" width="1" height="1" fill="#78502b"/><rect x="6" y="8" width="1" height="1" fill="#78502b"/><rect x="2" y="9" width="1" height="1" fill="#78502b"/><rect x="5" y="9" width="1" height="1" fill="#78502b"/></svg><b style="color:#facc15">황금 왕관 정예</b><span style="display:inline-block;width:5px"></span><svg viewBox="0 0 16 16" width="15" height="15" shape-rendering="crispEdges" aria-hidden="true" style="flex:none"><circle cx="8" cy="8" r="7.3" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="1 1.1"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#f97316" stroke-width="0.7" stroke-dasharray="0.8 1.5" opacity="0.7"/><g transform="translate(4,5)"><rect x="2" y="0" width="4" height="1" fill="#65a30d"/><rect x="1" y="1" width="6" height="1" fill="#65a30d"/><rect x="1" y="2" width="1" height="1" fill="#65a30d"/><rect x="2" y="2" width="1" height="1" fill="#ef4444"/><rect x="3" y="2" width="2" height="1" fill="#ffffff"/><rect x="5" y="2" width="1" height="1" fill="#ef4444"/><rect x="6" y="2" width="1" height="1" fill="#65a30d"/><rect x="2" y="3" width="4" height="1" fill="#65a30d"/><rect x="1" y="4" width="6" height="1" fill="#78502b"/><rect x="2" y="5" width="1" height="1" fill="#78502b"/><rect x="5" y="5" width="1" height="1" fill="#78502b"/></g></svg><b style="color:#7dd3fc">호드 정예 특성 링</b></span>' },
             8: { label: '8/8', tip: '8. 인벤토리(I)에서 장비를 갈아끼우고, 소모품을 슬롯에 장착한 뒤 1·2 키(또는 슬롯 버튼)로 사용해 보세요.' },
-            9: { label: '자유 연습장', tip: '9. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.' }
+            9: { label: '자유 연습장', tip: '9. 자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요. 메뉴 > 가이드에서 수업 내용을 그림과 함께 다시 볼 수 있어요!' }
         };
         const TUT_FREE_PLAY_STEP = 9;
         const TUT_LAST_LESSON_STEP = 8;
@@ -11581,6 +11896,14 @@
         function enterTutStep(step) {
             tutStep = Math.max(1, Math.min(TUT_FREE_PLAY_STEP, step));
             updateTutorialUI();
+            // v3.4.15 : 수업 단계(1~8)로 들어갈 때는 HP·MP·지구력을 가득 채워 준다
+            //   배우는 중에 마나·체력이 마르면 연습이 막혀서 — 자유 연습장(9단계)에서는 채우지 않는다
+            if (tutStep < TUT_FREE_PLAY_STEP) {
+                player.hp = player.maxHp;
+                player.mp = player.maxMp;
+                player.stamina = player.maxStamina;
+                try { updateHUD(); } catch (e) {}
+            }
             if (tutStep === 1) {
                 clearAllEnemies(true);
                 tutStepOneSpawned = false;
@@ -11659,7 +11982,7 @@
                 clearAllEnemies(true);
                 spawnEnemy('slime', player.x + 170, player.y);
                 spawnEnemy('goblin', player.x - 170, player.y);
-                showFullscreenToast('자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요.');
+                showFullscreenToast('자유 연습장 OPEN! [몬스터 추가]로 원하는 몹을 소환하고, 전체 장비·무한 소모품을 마음껏 테스트하세요. 수업 내용은 메뉴 > 가이드에서 그림과 함께 언제든 다시 볼 수 있어요!');
             }
         }
 
@@ -12632,6 +12955,66 @@
         const X_CHARGE_MAX_HOLD = 2.6;      // 안전장치 — 이 시간을 넘기면 자동으로 풀차지 발사
         const X_CHARGE_RING_CELLS = 24;     // 도트 링 칸 수 (한 칸씩 차오른다)
 
+        // v3.4.15 : 풀차지 완충 "뿅!" — 발동한 자리에 굳지 않고 **캐릭터를 실시간으로 따라간다**
+        //   (차지하면서 걷던 중에 풀차지가 되면 예전에는 캐릭터가 떨어진 먼 자리에서 혼자 터졌음)
+        const X_CHARGE_BURST_TIME = 0.30;
+        let xChargeBurstFx = null;
+
+        function startXChargeBurst(treeKey) {
+            xChargeBurstFx = { t: 0, time: X_CHARGE_BURST_TIME, tree: treeKey, acc: 0 };
+        }
+
+        function updateXChargeBurst(dt) {
+            const b = xChargeBurstFx;
+            if (!b) return;
+            b.t += dt;
+            const col = xChargeColors(b.tree);
+            // 터지는 동안 매 프레임 "지금 플레이어 자리"에서 도트를 뿌린다
+            b.acc += dt;
+            while (b.acc >= 0.018) {
+                b.acc -= 0.018;
+                const a = Math.random() * Math.PI * 2;
+                const rr = 8 + Math.random() * 12;
+                emitSpark(player.x + Math.cos(a) * rr, player.y + 8 + Math.sin(a) * rr * 0.5,
+                    Math.cos(a) * 170, Math.sin(a) * 80 - 80,
+                    Math.random() < 0.5 ? col.bright : col.flash, 0.26, 4);
+            }
+            if (b.t >= b.time) xChargeBurstFx = null;
+        }
+
+        function drawXChargeBurstFx() {
+            const b = xChargeBurstFx;
+            if (!b) return;
+            const k = Math.min(1, b.t / b.time);
+            const col = xChargeColors(b.tree);
+            // 그리는 순간의 플레이어 좌표를 쓴다 — 이동해도 링이 캐릭터 정중앙에서 터진다
+            const px = player.x, py = player.y + 10;
+            const ringR = 10 + 92 * k;
+            ctx.save();
+            ctx.globalAlpha = 0.85 * (1 - k);
+            ctx.strokeStyle = col.flash;
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(px, py, ringR, ringR * 0.48, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 0.60 * (1 - k);
+            ctx.strokeStyle = col.bright;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(px, py, ringR * 0.58, ringR * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+            // 네 방향 십자 별빛도 캐릭터를 따라 함께 번쩍
+            for (let i = 0; i < 4; i++) {
+                const a = Math.PI / 4 + (Math.PI / 2) * i;
+                const sx = Math.floor(px + Math.cos(a) * (26 + 14 * k));
+                const sy = Math.floor(py + Math.sin(a) * (14 + 8 * k) - 10);
+                ctx.globalAlpha = 0.85 * (1 - k);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(sx - 3, sy, 7, 1);
+                ctx.fillRect(sx, sy - 3, 1, 7);
+                ctx.fillStyle = col.bright;
+                ctx.fillRect(sx - 1, sy - 1, 3, 3);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
         function xChargeColors(treeKey) {
             // 파괴형 = 주황/황금 · 마검형 = 보라/자색
             return treeKey === 'special'
@@ -12673,6 +13056,8 @@
         }
 
         function updateXCharge(dt) {
+            // v3.4.15 : 풀차지 "뿅!" 연출은 차지가 끝나(발사)도 잠시 남는다 — 캐릭터를 따라가며 터짐
+            updateXChargeBurst(dt);
             const ch = player.chargeX;
             if (!ch) {
                 // X 에서 손을 완전히 뗀 뒤에는 회피 캔슬 잠금을 풀어 준다
@@ -12711,10 +13096,10 @@
                 ch.flash = 0.5;
                 playSound('chargeFull', { tree: ch.tree });
                 triggerVibration([12, 22, 12]);
-                shockwaves.push({ x: player.x, y: player.y + 10, r: 8, maxR: 96, color: col.flash, life: 0.34, maxLife: 0.34 });
-                shockwaves.push({ x: player.x, y: player.y + 10, r: 4, maxR: 58, color: col.bright, life: 0.24, maxLife: 0.24 });
-                spawnParticles(player.x, player.y + 4, col.hot, 14, 150, { gravity: -20, groundY: player.y + 18, bounces: 0, lifeBase: 0.26, lifeSpread: 0.2 });
-                spawnParticles(player.x, player.y, col.bright, 8, 110, { gravity: -10, groundY: player.y + 16, bounces: 0, lifeBase: 0.24, lifeSpread: 0.16 });
+                // v3.4.15 : 반짝임 링·십자 별빛·충격 링을 고정 좌표에 남기지 않고 캐릭터를 따라가게 한다
+                startXChargeBurst(ch.tree);
+                spawnParticles(player.x, player.y + 4, col.hot, 10, 120, { gravity: -20, groundY: player.y + 18, bounces: 0, lifeBase: 0.24, lifeSpread: 0.18 });
+                spawnParticles(player.x, player.y, col.bright, 6, 90, { gravity: -10, groundY: player.y + 16, bounces: 0, lifeBase: 0.22, lifeSpread: 0.14 });
             }
             if (ch.full) {
                 // 풀차지 유지 중 반짝반짝 — 십자 별빛이 링 둘레를 돌며 터진다
@@ -12734,6 +13119,8 @@
 
         // 차지 도트 링 연출 — 12시 방향부터 시계 방향으로 한 칸씩 차오른다
         function drawXChargeFx() {
+            // v3.4.15 : 풀차지 완충 "뿅!" — 차지가 이미 끝났어도 캐릭터를 따라 그린다
+            drawXChargeBurstFx();
             const ch = player.chargeX;
             if (!ch) return;
             const now = performance.now();
@@ -13262,18 +13649,17 @@
                     cutInkProjectilesInArc(player.x, player.y, 130, angle, spread);
                     cutFrostIceWavesInArc(player.x, player.y, 130, angle, spread);
                 } else {
-                    // v3.4.8 : 마검 강림 — 전방 지점 보랏빛 도트 마법진 위로 도트 마법검 6~9자루가 시간차로 꽂히며 연쇄 폭발
-                    // v3.4.14 : 기본 범위 확대(runeR 115 + s3Lv*7 · 검 적중 반경 84 + s3Lv*5 · 기본 6자루)
-                    //            + 꾹 누른 차지 비율만큼 "더 멀리 · 더 넓게 · 검 +2자루 · 피해 +35%"
+                    // v3.4.8 : 마검 강림 — 전방 지점 보랏빛 도트 마법진 위로 도트 마법검 5~6자루가 시간차로 꽂히며 연쇄 폭발
+                    // v3.4.15 : 기본(탭) 수치를 v3.4.13 값으로 롤백 — runeR 78+s3Lv*5 · 검 적중 반경 60+s3Lv*4 · 기본 5~6자루 · 거리 130
+                    //            대신 꾹 누른 풀차지와의 격차를 크게 — 마법진 ×1.65(≈129~186) · 거리 130→270 · 검 +3자루 · 피해 ×1.45
                     playSound('skill', { tree: 'special', key: 'x' });
                     screenShake = Math.max(screenShake, 9 + 6 * chargeRatio);
                     triggerVibration(chargeRatio >= 0.999 ? [25, 20, 60, 20, 40] : [25, 25, 45]);
-                    const chargeDmgMult = 1 + 0.35 * chargeRatio;
+                    const chargeDmgMult = 1 + 0.45 * chargeRatio;
                     const swordDmg = Math.round((26 + s3Lv * 6 + s1Lv * 4) * commonDmgMult * strMult * comboBuffMult * chargeDmgMult);
                     const healPer = 3 + s3Lv * 2;
-                    // 기본 6자루 + s3 1·3·5레벨마다 +1 (최대 9) + 풀차지 +2 (최대 11)
-                    const swordCount = 6 + (s3Lv >= 1 ? 1 : 0) + (s3Lv >= 3 ? 1 : 0) + (s3Lv >= 5 ? 1 : 0)
-                        + (chargeRatio >= 0.999 ? 2 : 0);
+                    // v3.4.15 : 기본 5자루 + s3 2레벨부터 +1 (탭 최대 6) + 풀차지 +3 (최대 9)
+                    const swordCount = 5 + (s3Lv >= 2 ? 1 : 0) + (chargeRatio >= 0.999 ? 3 : 0);
                     // v3.4.9 : 이번 시전 태그 — 검에 실제로 맞은 적만 표시해 두고, 전부 착지한 뒤 그 적에게만 차원 일제 타격
                     const arcaneXTag = ++arcaneXSeq;
                     // v3.4.13 : 차원 일제 타격 위력을 X 시전 때 항상 미리 세팅한다.
@@ -13281,20 +13667,20 @@
                     // v3.4.14 : 번개 위력도 차지에 100% 연동
                     const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult * chargeDmgMult);
                     arcaneXPending = { tag: arcaneXTag, remaining: swordCount, chainDmg: chainDmg };
-                    // v3.4.14 : 기본 150px → 풀차지 270px (스마트 에임 중이면 표식 적 너머로 최대 520px)
-                    const castDist = 150 + 120 * chargeRatio;
+                    // v3.4.15 : 기본 130px → 풀차지 270px (스마트 에임 중이면 표식 적 너머로 최대 520px)
+                    const castDist = 130 + 140 * chargeRatio;
                     let tx = player.x + Math.cos(angle) * castDist;
                     let ty = player.y + Math.sin(angle) * castDist;
                     if (aimedTarget && aimedTarget.hp > 0) {
                         const tAng = Math.atan2(aimedTarget.y - player.y, aimedTarget.x - player.x);
-                        const tDist = Math.min(520, Math.hypot(aimedTarget.x - player.x, aimedTarget.y - player.y) + 120 * chargeRatio);
+                        const tDist = Math.min(520, Math.hypot(aimedTarget.x - player.x, aimedTarget.y - player.y) + 140 * chargeRatio);
                         tx = player.x + Math.cos(tAng) * tDist;
                         ty = player.y + Math.sin(tAng) * tDist;
                     }
                     tx = Math.max(60, Math.min(WORLD_WIDTH - 60, tx));
                     ty = Math.max(60, Math.min(WORLD_HEIGHT - 60, ty));
-                    // 마법진 반경 — 기본 115 + s3Lv*7 (Lv.0 115 ~ Lv.7 164), 풀차지 +35% (~155 ~ 220)
-                    const runeR = (115 + s3Lv * 7) * (1 + 0.35 * chargeRatio);
+                    // v3.4.15 : 마법진 반경 — 기본 78 + s3Lv*5 (Lv.0 78 ~ Lv.7 113), 풀차지 ×1.65 (~129 ~ 186)
+                    const runeR = (78 + s3Lv * 5) * (1 + 0.65 * chargeRatio);
                     arcaneRunes.push({ x: tx, y: ty, r: runeR, life: 1.15, maxLife: 1.15, seed: Math.floor(Math.random() * 500) });
                     for (let i = 0; i < swordCount; i++) {
                         const a2 = (i / swordCount) * Math.PI * 2 + 0.4;
@@ -13306,7 +13692,7 @@
                             delay: swDelay,
                             t: 0, fallDur: 0.20,
                             damage: swordDmg, heal: healPer,
-                            radius: 84 + s3Lv * 5, landed: false, deadT: 0,
+                            radius: 60 + s3Lv * 4, landed: false, deadT: 0,
                             hitTag: arcaneXTag,
                             seed: Math.floor(Math.random() * 900)
                         });
@@ -15802,7 +16188,24 @@
         let bossRushStageTheme = null;   // null = 기본 아레나
         let bossRushSparksKind = '';
 
+        // v3.4.15 : 보스 러시 — 층이 바뀔 때마다 아레나 시작 자리로 워프 + HP·MP·지구력 전부 풀회복
+        //   (워프하지 않으면 직전 층에서 몰려 있던 자리에서 다음 층이 시작되어 이상한 곳에서 보스를 만난다)
+        function warpBossRushStart() {
+            player.x = WORLD_WIDTH / 2;
+            player.y = WORLD_HEIGHT * 0.72;
+            player.facingX = 0;
+            player.facingY = -1;
+            player.dashTimer = 0;
+            player.hitStaggerTimer = 0;
+        }
+
         function spawnBossRushFloor(floor) {
+            // v3.4.15 : 새 층 시작 — 시작 자리로 워프하고 HP·MP·지구력을 가득 채운 뒤 보스를 배치한다
+            warpBossRushStart();
+            player.hp = player.maxHp;
+            player.mp = player.maxMp;
+            player.stamina = player.maxStamina;
+            updateHUD();
             // 플레이어 현재 위치를 유지하고, 보스/몬스터만 플레이어와 일정 거리 이상 떨어져 등장
             const allBosses = ['frost_queen', 'chimera', 'death_knight', 'abyss_lord', 'hydra', 'tentacle', 'salamander_king', 'scorpion_king'];
             const bossCount = floor <= 10 ? 1 : (Math.random() < 0.55 ? 2 : 1);
@@ -19301,6 +19704,11 @@
             if (player.invuln > 0) player.invuln -= dt;
             if (player.mp < player.maxMp) {
                 player.mp = Math.min(player.maxMp, player.mp + player.mpRegen * dt);
+            }
+            // v3.4.15 : 튜토리얼 수업(1~8단계) 중에는 MP가 모자라면 바로 채운다 — 스킬을 마음껏 써 보며 익히게
+            //   자유 연습장(9단계)은 실제 전투와 같게 두므로 자동 보충하지 않는다
+            if (gameMode === 'tutorial' && tutStep < TUT_FREE_PLAY_STEP && player.mp < player.maxMp) {
+                player.mp = player.maxMp;
             }
             if (player.staminaRegenDelay > 0) {
                 player.staminaRegenDelay = Math.max(0, player.staminaRegenDelay - dt);
