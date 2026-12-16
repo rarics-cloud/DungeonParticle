@@ -2649,8 +2649,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.4.15';
-        const GAME_BUILD_NUMBER = '20261216.6';
+        const GAME_BUILD_VERSION = 'v3.4.16';
+        const GAME_BUILD_NUMBER = '20261216.7';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -11650,7 +11650,7 @@
                 // v2.9.1 : 아무것도 없는 빈 아레나에서 1단계 시작 — [건너뛰기]로 바로 7단계 자유 연습장
                 tutResetProgress();
                 renderConsumableHUD();
-                showFullscreenToast('튜토리얼: 빈 아레나에서 시작합니다. 안내에 따라 1~8단계를 익히거나 [건너뛰기]로 바로 자유 연습장으로 갈 수 있어요.');
+                showFullscreenToast('튜토리얼: 빈 아레나에서 시작합니다. 안내에 따라 1~8단계를 익히거나 [건너뛰기]로 바로 자유 연습장으로 갈 수 있어요. 수업 내용은 언제든 메뉴 > 📖 가이드에서 다시 볼 수 있어요!');
                 updateTutorialUI();
             } else if (mode === 'boss_rush') {
                 // v3.4.15 : 시작 자리 워프와 초기 풀회복은 spawnBossRushFloor(1) 가 함께 처리한다
@@ -11714,7 +11714,7 @@
 
         // ===== v2.9.1 : 튜토리얼 단계 안내 (v3.3.9 : 상태이상·해머 스턴 단계 추가 → 수업 1~8 + 자유 연습장 9) =====
         const TUT_STEP_INFO = {
-            1: { label: '1/8', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치!' },
+            1: { label: '1/8', tip: '1. 방향키(WASD)·좌측 터치패드로 이동하세요. 다가오는 연습 슬라임을 기본 공격(클릭·Space·우측 [베기])으로 2마리 처치! 수업 내용은 언제든 메뉴 > 📖 가이드에서 다시 볼 수 있어요!' },
             2: { label: '2/8', tip: '2. Z·X 스킬을 한 번씩 써 보고, 스킬형 전환(Shift·스킬 버튼 옆 순환 버튼)으로 유형도 바꿔 보세요. 파괴형·마검형 X는 꾹 누르면 기를 모아 강화 발사 — 모으는 중 회피(C)로 캔슬하면 MP·쿨타임 0! 마검형은 Z(마검 각인) → X(마검 강림) 연계로 차원 일제 타격!' },
             3: { label: '3/8', tip: '3. 파괴 스킬형에서 Z를 쓴 뒤 1.8초 안에 X를 이어 쓰면 공격력 +25% 연계 증뎀! 또 안 맞고 연속 타격하면 우측에 콤보가 쌓여요.' },
             4: { label: '4/8', tip: '4. 오크가 흰색으로 번쩍이며 내려치기 전조! 그 순간 회피(C·[회피])로 흘리면 [저스트 회피] — MP +10 회복 · 회피 스태미너 100% 즉시 반환 · 1.5초 공격력 +25%.' },
@@ -12952,7 +12952,7 @@
         //   짧게 탭하면 그대로 발사, 꾹 누르면 0.85초에 풀차지(이속 감소 없음·피격 유지·회피 캔슬 MP 0)
         // ==========================================
         const X_CHARGE_FULL_TIME = 0.85;    // 풀차지까지 걸리는 시간
-        const X_CHARGE_MAX_HOLD = 2.6;      // 안전장치 — 이 시간을 넘기면 자동으로 풀차지 발사
+        // v3.4.16 : 자동 발사 안전장치(X_CHARGE_MAX_HOLD) 제거 — 풀차지 뒤에도 손을 뗄 때까지 계속 들고 있는다
         const X_CHARGE_RING_CELLS = 24;     // 도트 링 칸 수 (한 칸씩 차오른다)
 
         // v3.4.15 : 풀차지 완충 "뿅!" — 발동한 자리에 굳지 않고 **캐릭터를 실시간으로 따라간다**
@@ -13112,7 +13112,7 @@
                         Math.cos(a) * 20, -40 - Math.random() * 30, Math.random() < 0.5 ? '#ffffff' : col.bright, 0.3, 4);
                 }
             }
-            if (ch.t >= X_CHARGE_MAX_HOLD) { endXCharge('fire'); return; }
+            // v3.4.16 : 풀차지를 넘겨도 자동 발사하지 않는다 — 3초·5초를 들고 있어도 플레이어가 손을 뗄 때만 나간다
             // 손을 뗐으면 발사 — 키보드·터치·패드 어느 입력이든 여기서 한 번에 처리
             if (!isSpinHoldInputActive()) endXCharge('fire');
         }
@@ -13523,7 +13523,12 @@
                 addFloatingText(player.x, player.y - 35, '마나 부족!', '#38bdf8');
                 return;
             }
-            const aimedTarget = applySmartAim(SMART_AIM_FORWARD_SKILL);   // v3.3.5 : 조준 보정 / v3.4.8 : 마검 강림 낙하 지점 / v3.4.10 : 스킬 전방 400px
+            // v3.4.16 : 마검형 X 는 차지할수록 적 포착 사거리가 늘어난다 (탭 400 → 풀차지 520)
+            //   짧게 쓰면 기존처럼 전방 400px 안 가까운 적을 우선 잡고, 풀차지면 520px 밖 먼 적까지 노린다
+            const aimRange = (key === 'x' && currentTree === 'special')
+                ? SMART_AIM_FORWARD_SKILL + 120 * chargeRatio
+                : SMART_AIM_FORWARD_SKILL;
+            const aimedTarget = applySmartAim(aimRange);   // v3.3.5 : 조준 보정 / v3.4.8 : 마검 강림 낙하 지점 / v3.4.10 : 스킬 전방 400px
             player.mp -= mpCost;
             updateHUD();
             // v1.9 : 이 시점부터 0.6초 내 적중은 '스킬 적중'으로 판정 (콤보 연타 지연타 포함)
@@ -13668,17 +13673,18 @@
                     const chainDmg = Math.round((44 + s2Lv * 10 + s1Lv * 6) * commonDmgMult * strMult * chargeDmgMult);
                     arcaneXPending = { tag: arcaneXTag, remaining: swordCount, chainDmg: chainDmg };
                     // v3.4.15 : 기본 130px → 풀차지 270px (스마트 에임 중이면 표식 적 너머로 최대 520px)
-                    const castDist = 130 + 140 * chargeRatio;
-                    let tx = player.x + Math.cos(angle) * castDist;
-                    let ty = player.y + Math.sin(angle) * castDist;
-                    if (aimedTarget && aimedTarget.hp > 0) {
-                        const tAng = Math.atan2(aimedTarget.y - player.y, aimedTarget.x - player.x);
-                        const tDist = Math.min(520, Math.hypot(aimedTarget.x - player.x, aimedTarget.y - player.y) + 140 * chargeRatio);
-                        tx = player.x + Math.cos(tAng) * tDist;
-                        ty = player.y + Math.sin(tAng) * tDist;
+                    let tx, ty;
+                    if (aimedTarget && aimedTarget.hp > 0 && !aimedTarget.dead) {
+                        // v3.4.16 : 잡힌 적이 있으면 마법진을 "정확히 그 적 위치"에 떨어뜨린다
+                        //   (v3.4.15 까지는 적 거리에 +140*chargeRatio 를 더해 가까운 적을 지나쳐 허공에 깔렸다)
+                        tx = aimedTarget.x;
+                        ty = aimedTarget.y;
+                    } else {
+                        // 잡힌 적이 없을 때(허공 시전)만 차지 비율로 거리가 늘어난다 — 기본 130 → 풀차지 270
+                        const castDist = 130 + 140 * chargeRatio;
+                        tx = Math.max(60, Math.min(WORLD_WIDTH - 60, player.x + Math.cos(angle) * castDist));
+                        ty = Math.max(60, Math.min(WORLD_HEIGHT - 60, player.y + Math.sin(angle) * castDist));
                     }
-                    tx = Math.max(60, Math.min(WORLD_WIDTH - 60, tx));
-                    ty = Math.max(60, Math.min(WORLD_HEIGHT - 60, ty));
                     // v3.4.15 : 마법진 반경 — 기본 78 + s3Lv*5 (Lv.0 78 ~ Lv.7 113), 풀차지 ×1.65 (~129 ~ 186)
                     const runeR = (78 + s3Lv * 5) * (1 + 0.65 * chargeRatio);
                     arcaneRunes.push({ x: tx, y: ty, r: runeR, life: 1.15, maxLife: 1.15, seed: Math.floor(Math.random() * 500) });
