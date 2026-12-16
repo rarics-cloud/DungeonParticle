@@ -804,6 +804,9 @@
         }
         .adv-tile-name { font-size: 10px; font-weight: 900; line-height: 1.25; text-align: center; min-height: 25px; display: flex; align-items: center; }
         .adv-tile-status { font-size: 8.5px; font-weight: 900; letter-spacing: .06em; color: #94a3b8; }
+        /* v3.5.11 : 지역 난이도 등급 (별) */
+        .adv-tile-diff { font-size: 9px; font-weight: 900; letter-spacing: .08em; line-height: 1.2; }
+        .adv-d-diff { font-weight: 900; }
         .adv-tile.cleared .adv-tile-status { color: #4ade80; }
         .adv-tile.cleared canvas { border-color: #22c55e; }
         .adv-tile.final { border-style: double; }
@@ -2836,8 +2839,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.5.10';
-        const GAME_BUILD_NUMBER = '20261216.18';
+        const GAME_BUILD_VERSION = 'v3.5.11';
+        const GAME_BUILD_NUMBER = '20261216.19';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -3129,7 +3132,11 @@
             // v3.4.2 : 보스 러시도 50% 확률로 보스 고유 스테이지 BGM을 쓴다
             else if (gameMode === 'boss_rush' && bossRushStageTheme) regionId = bossRushStageTheme;
             const reg = regionId ? advBgmGet(regionId) : null;
-            if (reg) return { id: 'reg:' + regionId + (bossNow ? ':boss' : ''), events: reg.events, duration: reg.duration, bossVar: bossNow };
+            if (reg) {
+                const spec = ADV_BGM_SPECS[regionId] || {};
+                return { id: 'reg:' + regionId + (bossNow ? ':boss' : ''), events: reg.events, duration: reg.duration, bossVar: bossNow,
+                    bossTempo: spec.bossTempo || 1.19, bossVel: spec.bossVel || 1.14 };
+            }
             // 호드·튜토리얼·보스러시는 기존 트랙 유지
             return bossNow
                 ? { id: 'boss', events: BOSS_BGM_EVENTS, duration: BOSS_BGM_DURATION, bossVar: false }
@@ -3296,7 +3303,7 @@
                 bgmNextAudioTime = audioCtx.currentTime + 0.03;
             }
             const activeEvents = tr.events;
-            const tempoInv = tr.bossVar ? (1 / 1.19) : 1;
+            const tempoInv = tr.bossVar ? (1 / (tr.bossTempo || 1.19)) : 1;
             const activeDuration = tr.duration * tempoInv;
 
             const now = audioCtx.currentTime;
@@ -3311,7 +3318,7 @@
                     const ev = activeEvents[i];
                     const t = ev[0] * tempoInv;
                     if (t >= winStart && t < winEnd) {
-                        const mul = (tr.bossVar && (ev[2] === 1 || ev[2] === 9)) ? 1.14 : 1;
+                        const mul = (tr.bossVar && (ev[2] === 1 || ev[2] === 9)) ? (tr.bossVel || 1.14) : 1;
                         triggerBgmEvent(ev, bgmNextAudioTime + (t - winStart), mul);
                     }
                 }
@@ -3324,7 +3331,7 @@
                         const ev = activeEvents[i];
                         const t = ev[0] * tempoInv;
                         if (t < overflow) {
-                            const mul = (tr.bossVar && (ev[2] === 1 || ev[2] === 9)) ? 1.14 : 1;
+                            const mul = (tr.bossVar && (ev[2] === 1 || ev[2] === 9)) ? (tr.bossVel || 1.14) : 1;
                             triggerBgmEvent(ev, bgmNextAudioTime - overflow + t, mul);
                         }
                     }
@@ -3993,6 +4000,24 @@
             '`': '#0b1120' // 깊은 그림자
         };
 
+        // v3.5.11 : 배경과 색이 비슷한 몬스터 팔레트 조정 (전역 PALETTE 공유 키를 건드리지 않는 타입별 오버라이드)
+        const DP_MONSTER_PAL_OVERRIDES = {
+            // 망령 갑옷 — 판금 하이라이트 은보라, 틈새 망령 불꽃 선명하게
+            wraith_armor: { '"': '#a5b4fc', '|': '#37304f', 'L': '#d946ef', '2': '#f0abfc', '1': '#ffffff' },
+            // 가고일 — 몸통 밝게, 날개 주황 포인트(F)
+            gargoyle: { 'i': '#94a3b8', 'f': '#64748b', 'F': '#fb923c' },
+            // 밴시 — 머리·소복 명도 상향
+            banshee: { '>': '#78716c', '<': '#f5f5f4', '/': '#ffffff', '_': '#a8a29e' },
+            // 머맨 — 비늘 밝은 에메랄드, 지느러미 산호색
+            merman: { '=': '#34d399', '+': '#fb7185', '$': '#a7f3d0' },
+            // v3.5.11 : 신규 몹 4종 — 배경 타일과 갈라지는 색
+            // 신규 몹 4종 명암 확장 — 하이라이트/중간톤/그림자 3단계 + 질감 디더링용 톤
+            goblin_archer: { 'g': '#2f4a12', 'G': '#a3e635', 'O': '#65a30d', 'K': '#3f6212', 'b': '#7c4a21', 'm': '#b45309', 'Y': '#d97706', 'h': '#fbbf24', 'a': '#e2e8f0' },
+            mud_golem: { 'M': '#7c5a36', 't': '#45301d', 'b': '#a67c52', 'm': '#c19a6b', 'q': '#84cc16', 'Q': '#4d7c0f', 'j': '#bef264', 'Y': '#d9f99d', 's': '#78716c', 'i': '#a8a29e' },
+            shell_crab: { 'F': '#fb7185', 'f': '#9f1239', 'R': '#fff1f2', 'o': '#fda4af', 'c': '#be123c', 'y': '#7dd3fc', 'x': '#e0f2fe', 's': '#881337' },
+            cactus_spirit: { 'G': '#22c55e', 'g': '#14532d', 'p': '#16a34a', 'q': '#86efac', 'j': '#fef9c3', 'X': '#f472b6', 'Y': '#fde047', 'b': '#92400e' }
+        };
+
         // ===== v3.0.6 : 주인공 도트 리뉴얼 (10×12) =====
         // 시안(downloads/hero-cute-warrior-preview-v3.png) 그대로 — 하얀 머리 잘생긴 전사, 수염 없음,
         // 앞머리 갈라진 은발, 정면 눈 사이 2칸, 다크 가죽 갑옷·은색 버클·가죽 부츠.
@@ -4227,6 +4252,70 @@
                 '..OOOO..',
                 '.BBBBBB.',
                 '..B..B..'
+            ],
+            // v3.5.11 : 신규 몹 4종 스프라이트
+            goblin_archer: [
+                '....gggggg....Y.',
+                '...gggggggg...Y.',
+                '..ggGGGGGGgg.Y..',
+                '.gOOEEOOEEOOgY..',
+                '.gOOEWOOEWOOgY..',
+                'a.gOOOOOOOOg.Y..',
+                'aa.gKOKKOKKg.Y..',
+                '.bbmmmmmmmmbY...',
+                'bbmmBBBBBBmmbY..',
+                '.bOmmmmmmmmOOY..',
+                '..bbmBBBBmbb.Y..',
+                '...bb....bb..Y..',
+                '..BBB....BBB....',
+                '..BB......BB....'
+            ],
+            mud_golem: [
+                '.....ttMMMMtt.....',
+                '...ttMMbbbbMMtt...',
+                '..tMMbMMMMMMbMMt..',
+                '.qMMiMMMMMMMMiMMq.',
+                'tMMMqMMMMMMMMqMMMt',
+                'MMtMMYYMMMMYYMMtMM',
+                'MMbMMMMttttMMMMbMM',
+                'tMMqMMtMMMMtMMqMMt',
+                '.MMMtMbbbbbbMtMMM.',
+                '.bMMqMbmmmmbMqMMb.',
+                '..MMtMbbbbbbMtMM..',
+                '..ttMM.MMM.MMtt...',
+                '.tttMM.MMM.MMttt..',
+                '.tttt...t...tttt..'
+            ],
+            shell_crab: [
+                '...cW........Wc....',
+                '...cE........Ec....',
+                '..cFc........cFc...',
+                '.cFoFc..FFFF..cFoFc',
+                'cFoFFcFoFFFFoFcFFoc',
+                'cFFFFcFFFFFFFFcFFc.',
+                '.cFFoFFcFFcFFoFFc..',
+                '..FFoFFFFFFFFFFoF..',
+                '.oFFcFFoFFoFFcFFo..',
+                '..ccFFFFFFFFFFcc...',
+                '..s.s.s....s.s.s...',
+                '.ss.ss......ss.ss..'
+            ],
+            cactus_spirit: [
+                '......jXXj......',
+                '.....XYYYYX.....',
+                '....jXYYYYXj....',
+                '.....qGGGGq.....',
+                '.j...qGjjGq...j.',
+                '.GG..qGGGGq..GG.',
+                'jGGj.qGEGEGq.jGG',
+                '.GGj.qGGGGq.jGG.',
+                'jGGj.qGggGq.jGGj',
+                '.GG..qGjjGq..GG.',
+                '.j...qGGGGq...j.',
+                '.....qGjGGq.....',
+                '....gGGGGGGg....',
+                '.....gGGGGg.....',
+                '.....bb..bb.....'
             ],
             orc: [
                 '.KKKKKK.',
@@ -4603,8 +4692,8 @@
                 '..ggggg.....'
             ],
             gargoyle: [
-                'ff..........ff',
-                'fff..ff...ffff',
+                'Ff..........fF',
+                'Fff..ff...fffF',
                 'fiiiffii.ffhRf',
                 '.fiiiiiiiifiiF',
                 '.ffiiiiiiifii.',
@@ -8461,7 +8550,7 @@
             power: [
                 { id: 'p1', icon: 'dp-i-sword', name: '묵직한 검격', desc: '파괴형 스킬 피해 +16% (파괴형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 'p2', icon: 'dp-i-blast', name: '지진파 확장', desc: () => `대지 분쇄(Z · 소모 MP ${getSkillMpCost('power', 'z')}) 범위 +18%, 넉백 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가 · 꾹 눌러 모으면 최대 반경·피해 +45%`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
+                { id: 'p3', icon: 'dp-i-fire', name: '심판의 검기', desc: () => `심판의 일격(X · 소모 MP ${getSkillMpCost('power', 'x')}) 크기, 관통 피해 +18% & 위력 증가 · 꾹 눌러 모으면 최대 반경 +45% · 피해 +80%`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
             ],
             combo: [
                 { id: 'c1', icon: 'dp-i-run', name: '신속의 발걸음', desc: '이동속도 +8% & 기본 공격 쿨감 (연계형 선택 중에만)', lv: 0, maxLv: 5 },
@@ -10628,7 +10717,12 @@
             // v3.4.0 : 황금 사막 일반몹 2종 + 신규 보스 스콜피온 킹
             { type: 'desert_scorpion', name: '사막전갈',   cat: 'normal', tag: '꼬리 / 독침',      trait: '꼬리 180° 휘두르기, 직선 독침에 맞으면 중독' },
             { type: 'sandworm',    name: '모래지렁이', cat: 'normal', tag: '잠행 / 솟구침',    trait: '모래 속에선 무적인 채 빠르게 파고들다 쾅 솟구친다' },
-            { type: 'scorpion_king', name: '스콜피온 킹', cat: 'boss', tag: '보스 / 사막', trait: '황금 사막의 왕. 하늘에서 쏟아지는 독침 세례와 번갈아 내리치는 붉은 집게, 점점 빨라지는 꼬리 회전을 조심하라.' }
+            { type: 'scorpion_king', name: '스콜피온 킹', cat: 'boss', tag: '보스 / 사막', trait: '황금 사막의 왕. 하늘에서 쏟아지는 독침 세례와 번갈아 내리치는 붉은 집게, 점점 빨라지는 꼬리 회전을 조심하라.' },
+            // v3.5.11 : 신규 몹 4종
+            { type: 'goblin_archer', name: '고블린 궁수', cat: 'normal', tag: '원거리 / 화살', trait: '거리 유지하며 빠른 화살, 가끔 2연발. 다가가면 물러난다' },
+            { type: 'mud_golem', name: '머드 골렘', cat: 'normal', tag: '전위 / 진흙', trait: '양팔 내려찍기로 진흙 장판을 깐다. HP 절반 이하에서 갑옷이 떨어져 빨라진다' },
+            { type: 'shell_crab', name: '갑각 크랩', cat: 'normal', tag: '전위 / 껍질', trait: '정면 공격은 껍질에 막힌다 — 측면·후면을 노려라. 가끔 집게 돌진' },
+            { type: 'cactus_spirit', name: '선인장 정령', cat: 'normal', tag: '원거리 / 가시', trait: '가시 부채꼴 3발, 주기적으로 몸을 부풀려 가시를 방사한다' }
         ];
 
         // 미니 캔버스에 게임과 같은 픽셀 스프라이트를 그린다 (도감/몬스터 추가 공용)
@@ -10647,11 +10741,11 @@
             const scale = Math.max(1, Math.floor(Math.min((w - 4) / cols, (h - 4) / rows)));
             const startX = Math.floor((w - cols * scale) / 2);
             const startY = Math.floor((h - rows * scale) / 2);
-            const dpMobPal = DP_DEMON_MOB_TYPES[spriteKey] ? DP_DEMON_MOB_PAL : null;
+            const dpMobPal = DP_DEMON_MOB_TYPES[spriteKey] ? DP_DEMON_MOB_PAL : (DP_MONSTER_PAL_OVERRIDES[spriteKey] || null); // v3.5.11
             for (let r = 0; r < rows; r++) {
                 const row = sprite[r];
                 for (let c = 0; c < row.length; c++) {
-                    const color = dpMobPal ? dpMobPal[row[c]] : PALETTE[row[c]];
+                    const color = (dpMobPal && dpMobPal[row[c]] !== undefined) ? dpMobPal[row[c]] : PALETTE[row[c]]; // v3.5.11 : 부분 오버라이드 폴백
                     if (!color) continue;
                     c2.fillStyle = color;
                     c2.fillRect(startX + c * scale, startY + r * scale, scale, scale);
@@ -11385,7 +11479,7 @@
             const x = Math.max(40, Math.min(WORLD_WIDTH - 40, player.x + Math.cos(angle) * dist));
             const y = Math.max(40, Math.min(WORLD_HEIGHT - 40, player.y + Math.sin(angle) * dist));
             spawnEnemy(type, x, y);
-            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', wraith_armor: '망령 갑옷', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클', desert_scorpion: '사막전갈', sandworm: '모래지렁이', scorpion_king: '스콜피온 킹', demon_knight: '악마기사', demon_warrior: '마족전사', bone_archer: '해골궁수', lich: '리치', dark_priest: '암흑사제', demon_king: '마왕' };
+            const names = { slime: '슬라임', goblin: '고블린', mage: '메이지', orc: '오크', fire_giant: '불꽃거인', harpy: '하피', spider: '독거미', wraith: '망령', banshee: '밴시', wraith_armor: '망령 갑옷', minotaur: '미노타우루스', mummy: '미라', viper: '독사', gargoyle: '가고일', merman: '머맨', electric_anemone: '전기말미잘', abyss_lord: '심연의 군주', chimera: '키메라', death_knight: '데스나이트', frost_queen: '서리여왕', hydra: '히드라', tentacle: '텐타클', desert_scorpion: '사막전갈', sandworm: '모래지렁이', scorpion_king: '스콜피온 킹', demon_knight: '악마기사', demon_warrior: '마족전사', bone_archer: '해골궁수', lich: '리치', dark_priest: '암흑사제', demon_king: '마왕', goblin_archer: '고블린 궁수', mud_golem: '머드 골렘', shell_crab: '갑각 크랩', cactus_spirit: '선인장 정령' };
             addFloatingText(player.x, player.y - 45, `${names[type]} 소환!`, '#facc15');
             playSound('magic');
         }
@@ -13771,6 +13865,14 @@
             ctx.restore();
         }
 
+        // 질풍 연참 — 돌진 경로(선분)까지의 거리. 지나친 뒤에도 남은 연참이 닿게 하는 판정 기준
+        function dpWindDashClosest(wd, x, y) {
+            const ux = Math.cos(wd.angle), uy = Math.sin(wd.angle);
+            const along = Math.max(0, Math.min(wd.dist, (x - wd.startX) * ux + (y - wd.startY) * uy));
+            const cx = wd.startX + ux * along, cy = wd.startY + uy * along;
+            return { x: cx, y: cy, dist: Math.hypot(x - cx, y - cy) };
+        }
+
         // 질풍 연참 — 벽/장애물에 끼이지 않는 연속 돌진 베기
         function startWindDash(angle) {
             const c2Lv = SKILL_UPGRADES.combo[1].lv;
@@ -13778,13 +13880,23 @@
             const dist = 210 + c2Lv * 18;
             const dur = 0.44;
             player.windDash = {
-                t: 0, dur, angle,
+                t: 0, dur, angle, dist,
+                startX: player.x, startY: player.y,
                 speed: dist / dur,
                 hits, hitIdx: 0,
                 blocked: 0,
                 afterAcc: 0,
-                slashSeed: Math.random() * 100
+                slashSeed: Math.random() * 100,
+                // v3.5.11 : 돌진 경로 안에 있던 적은 지나친 뒤에도 남은 타격을 전부 받는다
+                //   (기존에는 전방 판정 밖으로 빠져 4타 중 2타, 만렙 9타 중 2~4타만 들어갔다)
+                targets: new Set()
             };
+            enemies.forEach(en => {
+                if (!en || en.hp <= 0 || en.abyssHidden || en.burrowed) return;
+                if (dpWindDashClosest(player.windDash, en.x, en.y).dist <= 92 + (en.radius || 0)) {
+                    player.windDash.targets.add(en);
+                }
+            });
             player.attackLockTimer = Math.max(player.attackLockTimer || 0, dur);
             player.facingX = Math.cos(angle);
             player.facingY = Math.sin(angle);
@@ -13834,7 +13946,37 @@
                 angle: wd.angle + (Math.random() - 0.5) * 0.7,
                 radius: 82, arcHalf: 1.15, life: 0.16, maxLife: 0.16, color: '#22d3ee', width: 11
             });
-            hitEnemiesInArc(player.x, player.y, 92, wd.angle, Math.PI * 1.05, dmg, 90);
+            // v3.5.11 : 돌진 중 새로 전방 판정에 들어온 적도 남은 타격 대상에 편입한다
+            const targets = wd.targets || (wd.targets = new Set());
+            enemies.forEach(en => {
+                if (!en || en.hp <= 0 || en.abyssHidden || en.burrowed || targets.has(en)) return;
+                const dx = en.x - player.x, dy = en.y - player.y;
+                if (Math.hypot(dx, dy) > 92 + (en.radius || 0)) return;
+                let diff = Math.atan2(dy, dx) - wd.angle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                if (Math.abs(diff) <= Math.PI * 1.05 / 2) targets.add(en);
+            });
+            // 경로 대상은 지나친 뒤에도 전타 적중 (경로에서 크게 벗어나면 제외). 나머지는 기존 전방 판정 그대로
+            const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
+            const lockedDmg = Math.max(1, Math.round(dmg * curseMult));
+            let lockedHit = false;
+            targets.forEach(en => {
+                if (!en || en.hp <= 0 || en.abyssHidden || en.burrowed) return;
+                const near = dpWindDashClosest(wd, en.x, en.y);
+                if (near.dist > 150 + (en.radius || 0)) return;
+                const srcX = near.x - Math.cos(wd.angle) * 24;
+                const srcY = near.y - Math.sin(wd.angle) * 24;
+                const part = (en.type === 'demon_king' && en.dkPhase === 3)
+                    ? dpDemonKingHitArc(en, near.x, near.y, 92, wd.angle, Math.PI * 2, 0) : null;
+                damageEnemy(en, lockedDmg, 90, srcX, srcY, part ? { dpPart: part } : undefined);
+                lockedHit = true;
+            });
+            hitEnemiesInArc(player.x, player.y, 92, wd.angle, Math.PI * 1.05, dmg, 90, targets);
+            if (lockedHit) {
+                hitStop = Math.max(hitStop, 0.04);
+                screenShake = Math.max(screenShake, 4);
+            }
             // v3.4.7 : 연참은 타격할 때마다 콤보 +2 추가
             if (comboCount > before) { addComboHit(); addComboHit(); }
             if (Math.random() < 0.6) playSound('slash');
@@ -14240,10 +14382,11 @@
                     playSound('skill', { tree: 'power', key: 'x' }); // v2.1.2 : 파괴형 X 전용 발동음
                     screenShake = 14 + 6 * chargeRatio;
                     triggerVibration(chargeRatio >= 0.999 ? [35, 25, 95, 25, 60] : [35, 30, 75]);
-                    // v3.4.14 : 차지 비율만큼 초승달 반경 +45% · 사거리/속도 +30% · 피해 +45%
+                    // v3.4.14 : 차지 비율만큼 초승달 반경 +45% · 사거리/속도 +30%
+                    // v3.5.11 : 풀차지 피해 배율만 +45% → +80% (탭 피해·2중 적중 구조는 그대로)
                     const chargeRadiusMult = 1 + 0.45 * chargeRatio;
                     const chargeSpeedMult = 1 + 0.30 * chargeRatio;
-                    const dmg = Math.round(65 * (1 + p1Lv * 0.16 + p3Lv * 0.18) * commonDmgMult * strMult * comboBuffMult * (1 + 0.45 * chargeRatio));
+                    const dmg = Math.round(65 * (1 + p1Lv * 0.16 + p3Lv * 0.18) * commonDmgMult * strMult * comboBuffMult * (1 + 0.80 * chargeRatio));
                     const cresR = (58 + p3Lv * 8) * chargeRadiusMult;
                     const cresSpeed = 540 * chargeSpeedMult;
                     // v3.4.8 : 초대형 진홍/황금 초승달 대검기 — 전방을 가르며 관통하고 궤적에 불꽃이 터진다
@@ -14388,7 +14531,7 @@
             }
         }
 
-        function hitEnemiesInArc(ox, oy, range, centerAngle, arcWidth, damage, knockback) {
+        function hitEnemiesInArc(ox, oy, range, centerAngle, arcWidth, damage, knockback, excludeEnemies) {
             // v1.8 떠돌이 상인 : 공격이 닿으면 데미지 없이 상점을 연다
             if (merchant && !merchantShopOpen && performance.now() >= merchantShopGuardUntil) {
                 if (Math.hypot(merchant.x - ox, merchant.y - oy) <= range + 28) {
@@ -14402,6 +14545,7 @@
             cutFrostIceWavesInArc(ox, oy, range, centerAngle, arcWidth); // v3.3.15 : 뾰족 얼음파도 패링
             let hitAny = false;
             enemies.forEach(en => {
+                if (excludeEnemies && excludeEnemies.has(en)) return;   // v3.5.11 : 질풍 연참 경로 대상은 별도 판정으로 이미 타격
                 if (en.abyssHidden) return;     // v3.3.21 : 은신 중인 본체는 판정에서도 제외 (헛타격 연출 방지)
                 if (en.burrowed) return;        // v3.4.0 : 모래 속에 잠긴 적은 무적 — 헛타격으로 치지 않는다
                 // v3.5.3 (steering) : 3페이즈 마왕 — 코어(1.35배)·관절 팔·관절 꼬리(0.8배) 부위별 판정
@@ -14727,6 +14871,8 @@
             if (en) en.dpHurtAt = performance.now();
             // v3.4.5 : 맞으면 그 몬스터가 속한 모험 군단이 즉시 전투에 돌입한다
             if (en && en.squad && !en.squad.engaged) advEngageLegion(en.squad);
+            // v3.5.11 : 자유 그룹은 맞은 개체만 각성한다 (그룹 전체 어그로 없음)
+            if (en && en.dpFree) { en.dpAggro = true; en.dpLostT = 0; }
             // v3.3.11 : 타격별 경직 배율 — 레이피어 연타처럼 짧은 간격으로 여러 번 때리는 공격이
             //   몹을 무한 경직으로 묶어 버리지 않도록, 공격 쪽에서 0(경직 없음)~1(기본)을 지정한다.
             const staggerMult = (opts && typeof opts.staggerMult === 'number') ? Math.max(0, opts.staggerMult) : 1;
@@ -14734,6 +14880,8 @@
             // v2.1.3 : 저스트 회피 보상 — 다음 1.5초 공격력 +25%
             let hitDmg = dmg;
             if (isRealHit && (player.justDodgeBuffTimer || 0) > 0) hitDmg = Math.round(hitDmg * 1.25);
+            // v3.5.11 : 피의 계약진 — 진 안에 서 있는 동안 공격력 +30%
+            if (isRealHit && player.dpBloodPact && advHaz && advHaz.kind === 'demon') hitDmg = Math.round(hitDmg * 1.3);
             // v3.5.3 (steering) : 3페이즈 마왕 부위별 배율 — 코어 약점 1.35배 / 팔·꼬리 0.5배 (여기서 한 번만 곱한다)
             if (opts && opts.dpPart && typeof opts.dpPart.mult === 'number') hitDmg = Math.round(hitDmg * opts.dpPart.mult);
             if (opts && typeof opts.dpHitMult === 'number') hitDmg = Math.round(hitDmg * opts.dpHitMult);
@@ -14741,6 +14889,20 @@
             //   (방패로 대신 받은 피해는 이미 반감됨 / 뒤·옆에서 들어온 공격은 방패 영향 없이 정상 피해)
             if (en && DP_SHIELD_TYPES[en.type] && en.dkShieldOn && !(opts && opts.dpFromShield) && dpShieldFacesOrigin(en, srcX, srcY)) {
                 hitDmg = Math.max(1, Math.round(hitDmg * 0.5));
+            }
+            // v3.5.11 : 갑각 크랩 — 바라보는 방향 정면(±70°)에서 들어온 공격은 껍질에 막혀 피해 60% 감소.
+            //   측면·후면은 정상 피해. 도트 피해는 껍질을 무시한다.
+            if (en && en.type === 'shell_crab' && kind !== 'dot' && typeof srcX === 'number') {
+                const facing = (typeof en.dpFacing === 'number') ? en.dpFacing : Math.atan2(player.y - en.y, player.x - en.x);
+                let diff = Math.atan2(srcY - en.y, srcX - en.x) - facing;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                if (Math.abs(diff) <= 1.22) {
+                    hitDmg = Math.max(1, Math.round(hitDmg * 0.4));
+                    spawnParticles(en.x + Math.cos(facing) * 22, en.y + Math.sin(facing) * 16, '#fda4af', 6, 130, { gravity: 60, bounces: 1 });
+                    spawnParticles(en.x + Math.cos(facing) * 22, en.y + Math.sin(facing) * 16, '#ffffff', 3, 90, { gravity: 40, bounces: 1 });
+                    if ((en.dpShellTextCd || 0) <= 0) { en.dpShellTextCd = 1.2; addFloatingText(en.x, en.y - 40, '껍질! 정면 감소', '#fda4af'); }
+                }
             }
             // v2.1 : 콤보가 쌓이면 치명타 확률이 소소하게 오른다(최대 +8%)
             const comboCrit = Math.min(0.08, Math.max(0, comboCount - 2) * 0.002);
@@ -14828,38 +14990,44 @@
 
         // 모든 몬스터의 기본 능력치 (스폰/도감 공용 단일 소스)
         // v3.4.11 : 일반몹 전체(보스 제외) HP ×1.40 · 공격력 ×1.18 · 이동속도 ×1.10 상향 — 보스 8종은 그대로
+        // v3.5.11 : 카이팅 완화 — 유격·근접 이속 약 +20%, 전위 약 +10%, 원거리·지원 소폭 상향 (보스·이속 배율 상한 1.55 유지)
         const ENEMY_STATS = {
-            slime:      { hp: 56,  speed: 31, radius: 13, dmg: 9,  scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            goblin:     { hp: 91,  speed: 48, radius: 17, dmg: 14, scale: 3.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            mage:       { hp: 84,  speed: 33, radius: 19, dmg: 17, scale: 3.4, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            orc:        { hp: 196, speed: 29, radius: 26, dmg: 21, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            fire_giant: { hp: 392, speed: 24, radius: 34, dmg: 26, scale: 4.8, ranged: false, isGiant: true,  isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            harpy:      { hp: 105,  speed: 68, radius: 18, dmg: 18, scale: 3.2, ranged: false, isGiant: false, isHarpy: true,  isSpider: false, isWraith: false, isChimera: false, isBoss: false },
-            spider:     { hp: 175, speed: 37, radius: 26, dmg: 17, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: true,  isWraith: false, isChimera: false, isBoss: false },
-            wraith:     { hp: 133,  speed: 40, radius: 20, dmg: 15, scale: 3.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: true,  isMinotaur: false, isChimera: false, isBoss: false },
+            slime:      { hp: 56,  speed: 36, radius: 13, dmg: 9,  scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            goblin:     { hp: 85,  speed: 58, radius: 17, dmg: 12, scale: 3.1, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            mage:       { hp: 80,  speed: 36, radius: 19, dmg: 15, scale: 3.4, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            orc:        { hp: 180, speed: 32, radius: 26, dmg: 19, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            fire_giant: { hp: 340, speed: 27, radius: 34, dmg: 24, scale: 4.8, ranged: false, isGiant: true,  isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            harpy:      { hp: 100,  speed: 82, radius: 18, dmg: 16, scale: 3.2, ranged: false, isGiant: false, isHarpy: true,  isSpider: false, isWraith: false, isChimera: false, isBoss: false },
+            spider:     { hp: 190, speed: 45, radius: 26, dmg: 16, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: true,  isWraith: false, isChimera: false, isBoss: false },
+            wraith:     { hp: 133,  speed: 48, radius: 20, dmg: 15, scale: 3.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: true,  isMinotaur: false, isChimera: false, isBoss: false },
             // v2.10.0 : 밴시 — 묘지 신규 일반몹. 묘지 몹 중 가장 빠르고, 급습하며 반투명해진다
-            banshee:    { hp: 134,  speed: 75, radius: 21, dmg: 15, scale: 3.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isBanshee: true, isMinotaur: false, isChimera: false, isBoss: false },
-            minotaur:   { hp: 259, speed: 31, radius: 27, dmg: 22, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: true,  isMummy: false, isChimera: false, isBoss: false },
-            mummy:      { hp: 119,  speed: 26, radius: 18, dmg: 6,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
-            viper:      { hp: 109,  speed: 62, radius: 18, dmg: 13, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
-            gargoyle:   { hp: 294, speed: 48, radius: 27, dmg: 24, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
+            banshee:    { hp: 125,  speed: 90, radius: 21, dmg: 15, scale: 3.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isBanshee: true, isMinotaur: false, isChimera: false, isBoss: false },
+            minotaur:   { hp: 235, speed: 38, radius: 27, dmg: 20, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: true,  isMummy: false, isChimera: false, isBoss: false },
+            mummy:      { hp: 130,  speed: 31, radius: 18, dmg: 10,  scale: 3.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: true,  isChimera: false, isBoss: false },
+            viper:      { hp: 105,  speed: 75, radius: 18, dmg: 12, scale: 3.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: true,  isGargoyle: false, isChimera: false, isBoss: false },
+            gargoyle:   { hp: 240, speed: 49, radius: 27, dmg: 21, scale: 4.3, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: true,  isChimera: false, isBoss: false },
             // v3.1.0 : 망령 갑옷 — 시공던전 전용 탱커. 느리지만 몹시 단단하고, 부서지면 속에서 망령이 나온다
-            wraith_armor: { hp: 371, speed: 36, radius: 28, dmg: 25, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
-            merman:     { hp: 165, speed: 62, radius: 22, dmg: 18, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
-            electric_anemone: { hp: 146, speed: 48, radius: 21, dmg: 14, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
-            abyss_lord:   { hp: 860, speed: 58, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
-            chimera:      { hp: 820, speed: 78, radius: 46, dmg: 26, scale: 3.8, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
-            death_knight: { hp: 880, speed: 62, radius: 46, dmg: 28, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
-            frost_queen:  { hp: 850, speed: 68, radius: 46, dmg: 25, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
+            wraith_armor: { hp: 270, speed: 40, radius: 28, dmg: 23, scale: 4.4, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isWraithArmor: true, isBoss: false },
+            merman:     { hp: 185, speed: 75, radius: 22, dmg: 17, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isMerman: true, isBoss: false },
+            electric_anemone: { hp: 135, speed: 52, radius: 21, dmg: 14, scale: 3.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isMinotaur: false, isMummy: false, isViper: false, isGargoyle: false, isAnemone: true, isBoss: false },
+            abyss_lord:   { hp: 900, speed: 58, radius: 46, dmg: 26, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isAbyssLord: true, isBoss: true },
+            chimera:      { hp: 850, speed: 78, radius: 46, dmg: 24, scale: 3.8, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: true,  isDeathKnight: false, isBoss: true },
+            death_knight: { hp: 920, speed: 62, radius: 46, dmg: 27, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: true,  isBoss: true },
+            frost_queen:  { hp: 900, speed: 68, radius: 46, dmg: 24, scale: 5.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: true, isHydra: false, isBoss: true },
             hydra:        { hp: 960, speed: 58, radius: 70, dmg: 27, scale: 9.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: true, isBoss: true },
-            tentacle:     { hp: 1080, speed: 52, radius: 52, dmg: 29, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
+            tentacle:     { hp: 1020, speed: 52, radius: 52, dmg: 28, scale: 6.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: true, isBoss: true },
             // v2.5.0 : 샐러맨더킹 — 불꽃 삼지창 4패턴 · 화상 / v3.4.4 : 기본 이동속도 62 → 84
-            salamander_king: { hp: 940, speed: 84, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true },
+            salamander_king: { hp: 940, speed: 80, radius: 39, dmg: 27, scale: 4.7, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: true, isBoss: true },
             // v3.4.0 : 황금 사막 일반몹 — 사막전갈(꼬리 180° 휘두르기 + 직선 독침) · 모래지렁이(모래 잠행 무적 → 솟구치기 + 모래 뱉기)
-            desert_scorpion: { hp: 231, speed: 44, radius: 24, dmg: 20, scale: 4.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDesertScorpion: true },
-            sandworm:        { hp: 259, speed: 40, radius: 26, dmg: 21, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isSandworm: true },
+            desert_scorpion: { hp: 215, speed: 49, radius: 24, dmg: 19, scale: 4.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDesertScorpion: true },
+            sandworm:        { hp: 230, speed: 48, radius: 26, dmg: 20, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isSandworm: true },
+            // v3.5.11 : 신규 몹 4종 — 고블린 궁수(숲·화산 지원) · 머드 골렘(늪 전위) · 갑각 크랩(심해 전위) · 선인장 정령(사막 지원)
+            goblin_archer:   { hp: 90,  speed: 50, radius: 19, dmg: 13, scale: 3.3, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isGoblinArcher: true },
+            mud_golem:       { hp: 215, speed: 27, radius: 33, dmg: 20, scale: 4.2, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isMudGolem: true },
+            shell_crab:      { hp: 215, speed: 38, radius: 30, dmg: 19, scale: 3.9, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isShellCrab: true },
+            cactus_spirit:   { hp: 115, speed: 24, radius: 22, dmg: 14, scale: 3.7, ranged: true,  isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isCactusSpirit: true },
             // v3.4.0 : 신규 보스 스콜피온 킹 — 보스 중 가장 빠른 기본 이동속도 · 6대 패턴 / v3.4.4 : 66 → 88
-            scorpion_king:   { hp: 1020, speed: 88, radius: 42, dmg: 28, scale: 5.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: false, isScorpionKing: true, isBoss: true }
+            scorpion_king:   { hp: 980, speed: 82, radius: 42, dmg: 27, scale: 5.0, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isFrostQueen: false, isHydra: false, isTentacle: false, isSalamanderKing: false, isScorpionKing: true, isBoss: true }
         };
 
         // ===== v3.3.4 : 모험모드 몬스터별 경험치 =====
@@ -14871,7 +15039,8 @@
             mage: 48, viper: 46, harpy: 48, spider: 51, wraith: 48,         // 중간
             banshee: 53, merman: 51, electric_anemone: 48,
             orc: 58, minotaur: 61, gargoyle: 62, fire_giant: 68, wraith_armor: 64,  // 단단한 몹
-            desert_scorpion: 52, sandworm: 56   // v3.4.0 : 사막 일반몹
+            desert_scorpion: 52, sandworm: 56,   // v3.4.0 : 사막 일반몹
+            goblin_archer: 48, mud_golem: 62, shell_crab: 60, cactus_spirit: 50   // v3.5.11 : 신규 몹 4종
         };
         const ADV_BOSS_EXP = 180;   // 모험모드 보스 처치 경험치 (7보스 공통, 기존 120)
         // v3.3.5 : 모험 회차(tier) 경험치 보너스 — 1회차 1.0배 · 2회차 1.7배 · 3회차 2.4배
@@ -15090,6 +15259,12 @@
                 dkSpinVy: 0,
                 dkSpinHitCd: 0,
                 shootCd: 1.5 + Math.random() * 1.0,
+                // v3.5.11 : 신규 몹 4종 상태
+                isGoblinArcher: !!stats.isGoblinArcher, isMudGolem: !!stats.isMudGolem,
+                isShellCrab: !!stats.isShellCrab, isCactusSpirit: !!stats.isCactusSpirit,
+                dpFacing: null, dpSlamCd: 1.6 + Math.random(), dpSlamState: 'idle', dpSlamTimer: 0, dpArmorOff: false,
+                dpDashCd: 2.2 + Math.random() * 1.2, dpDashState: 'idle', dpDashTimer: 0, dpDashAngle: 0, dpDashHit: false,
+                dpRadialCd: 5.5 + Math.random() * 2.0, dpPendingShot: 0, dpShellTextCd: 0,
                 throwCd: 2.6 + Math.random() * 1.0,
                 swoopCd: 1.6 + Math.random() * 0.8,
                 swoopTimer: 0,
@@ -18117,7 +18292,17 @@
             const ice = !!ep.isIceShot;   // v3.3.15 : 서리 창 — 얼음 결정으로 쩍 하고 부서진다
             const tint = ep.color || '#fde047';
             const mage = !!ep.isMageBolt; // v3.5.10 : 메이지 마법탄 패링 폭발도 보라 파티클
-            const cols = mage
+            const wraith = !!ep.isWraithBolt; // v3.5.11 : 망령 저주탄 패링 폭발 인디고 팔레트
+            const arrow = !!ep.isArrow, bubble = !!ep.isBubble, thorn = !!ep.isThorn; // v3.5.11 : 신규 몹 탄 패링 폭발
+            const cols = arrow
+                ? ['#92400e', '#d97706', '#fbbf24', '#fde68a', '#ffffff', '#b45309']
+                : bubble
+                ? ['#0369a1', '#38bdf8', '#7dd3fc', '#e0f2fe', '#ffffff', '#0ea5e9']
+                : thorn
+                ? ['#14532d', '#16a34a', '#a3e635', '#bef264', '#fef9c3', '#22c55e']
+                : wraith
+                ? ['#312e81', '#4338ca', '#6366f1', '#818cf8', '#7dd3fc', '#ffffff']
+                : mage
                 ? ['#7e22ce', '#a855f7', '#c084fc', '#e9d5ff', '#ffffff', '#9333ea']
                 : venom
                 ? ['#365314', '#4d7c0f', '#a3e635', '#bef264', '#ecfccb', '#166534']
@@ -18126,9 +18311,9 @@
                     : ice
                         ? ['#e0f2fe', '#7dd3fc', '#38bdf8', '#bae6fd', '#0284c7', '#ffffff']
                         : [tint, tint, '#ffffff', '#e2e8f0', tint, '#ffffff'];
-            const sparkA = mage ? '#ffffff' : (venom ? '#ecfccb' : (ink ? '#a5f3fc' : (ice ? '#e0f2fe' : '#ffffff')));
-            const sparkB = mage ? '#c084fc' : (venom ? '#65a30d' : (ink ? '#0e7490' : (ice ? '#38bdf8' : tint)));
-            const ringCol = mage ? '#c084fc' : (venom ? '#a3e635' : (ink ? '#22d3ee' : (ice ? '#7dd3fc' : tint)));
+            const sparkA = bubble ? '#ffffff' : (thorn ? '#fef9c3' : (wraith ? '#e0f2fe' : (mage ? '#ffffff' : (venom ? '#ecfccb' : (ink ? '#a5f3fc' : (ice ? '#e0f2fe' : '#ffffff'))))));
+            const sparkB = arrow ? '#d97706' : (bubble ? '#38bdf8' : (thorn ? '#16a34a' : (wraith ? '#818cf8' : (mage ? '#c084fc' : (venom ? '#65a30d' : (ink ? '#0e7490' : (ice ? '#38bdf8' : tint)))))));
+            const ringCol = arrow ? '#fbbf24' : (bubble ? '#7dd3fc' : (thorn ? '#a3e635' : (wraith ? '#818cf8' : (mage ? '#c084fc' : (venom ? '#a3e635' : (ink ? '#22d3ee' : (ice ? '#7dd3fc' : tint)))))));
             for (let i = 0; i < 18; i++) {
                 const a = Math.random() * Math.PI * 2;
                 const sp = 45 + Math.random() * 155;
@@ -20797,6 +20982,7 @@
             if (player.snareTimer > 0) player.snareTimer = Math.max(0, player.snareTimer - dt);
             if ((player.freezeTimer || 0) > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
             if (player.frostSlowTimer > 0) player.frostSlowTimer = Math.max(0, player.frostSlowTimer - dt);
+            if ((player.dpMudSlowTimer || 0) > 0) player.dpMudSlowTimer = Math.max(0, player.dpMudSlowTimer - dt); // v3.5.11 : 머드 골렘 진흙 장판 감속
             if ((player.freezeImmuneT || 0) > 0) player.freezeImmuneT = Math.max(0, player.freezeImmuneT - dt);
             if ((player.reverseTimer || 0) > 0) player.reverseTimer = Math.max(0, player.reverseTimer - dt);
             if (player.comboBuffTimer > 0) player.comboBuffTimer = Math.max(0, player.comboBuffTimer - dt);
@@ -20966,7 +21152,7 @@
                 const frostMult = (player.frostSlowTimer || 0) > 0 ? (hasEquip('frost_armor') ? 0.80 : 0.55) : 1;
                 // v3.4.12 : 신속의 발걸음(c1) 이동속도 +8%도 연계형 선택 중에만 적용
                 const c1MoveLv = currentTree === 'combo' ? SKILL_UPGRADES.combo[0].lv : 0;
-                const moveSpeed = player.speed * (1 + c1MoveLv * 0.08) * ((player.spinChainMoveTimer || 0) > 0 ? 1.20 : 1) * frostMult * (windElixirTimer > 0 ? 1.25 : 1) * eqMoveSpeedMult() * advEnvSpeedMult;
+                const moveSpeed = player.speed * (1 + c1MoveLv * 0.08) * ((player.spinChainMoveTimer || 0) > 0 ? 1.20 : 1) * frostMult * ((player.dpMudSlowTimer || 0) > 0 ? 0.6 : 1) * (windElixirTimer > 0 ? 1.25 : 1) * eqMoveSpeedMult() * advEnvSpeedMult; // v3.5.11 : 진흙 감속 -40%
                 player.x += ix * moveSpeed * dt;
                 player.y += iy * moveSpeed * dt;
                 player.facingX = ix;
@@ -21300,6 +21486,11 @@
                             }
                         }
                     }
+                    if (ep.isWraithBolt) { // v3.5.11 : 적중 시 인디고 파티클 폭발
+                        spawnParticles(ep.x, ep.y, '#818cf8', 12, 170, { gravity: 220, bounces: 1, lifeBase: 0.2, lifeSpread: 0.2 });
+                        spawnParticles(ep.x, ep.y, '#e0f2fe', 6, 120, { gravity: 160, bounces: 0, lifeBase: 0.16, lifeSpread: 0.16 });
+                        spawnParticles(ep.x, ep.y, '#4338ca', 5, 90, { gravity: 260, bounces: 1, lifeBase: 0.22, lifeSpread: 0.18 });
+                    }
                     enemyProjectiles.splice(i, 1);
                     continue;
                 }
@@ -21336,6 +21527,35 @@
                         0.2 + Math.random() * 0.16, Math.random() < 0.4 ? 4 : 3);
                 }
 
+                // v3.5.11 : 망령 저주탄 — 인디고·영체 하늘빛 파티클 꼬리
+                if (ep.isWraithBolt && Math.random() < 0.85) {
+                    const bAng = Math.atan2(ep.vy, ep.vx);
+                    const back = 6 + Math.random() * 12;
+                    emitSpark(
+                        ep.x - Math.cos(bAng) * back + (Math.random() - 0.5) * 7,
+                        ep.y - Math.sin(bAng) * back + (Math.random() - 0.5) * 7,
+                        -Math.cos(bAng) * 36 + (Math.random() - 0.5) * 34,
+                        -Math.sin(bAng) * 36 + (Math.random() - 0.5) * 34 - 12,
+                        Math.random() < 0.4 ? '#e0f2fe' : (Math.random() < 0.6 ? '#7dd3fc' : '#6366f1'),
+                        0.2 + Math.random() * 0.16, Math.random() < 0.4 ? 4 : 3);
+                }
+
+                // v3.5.11 : 신규 몹 탄 — 픽셀 파티클 꼬리 (화살·가시·거품)
+                if ((ep.isArrow || ep.isThorn || ep.isBubble) && Math.random() < 0.8) {
+                    const bAng = Math.atan2(ep.vy, ep.vx);
+                    const back = 5 + Math.random() * 10;
+                    emitSpark(ep.x - Math.cos(bAng) * back + (Math.random() - 0.5) * 6,
+                        ep.y - Math.sin(bAng) * back + (Math.random() - 0.5) * 6,
+                        -Math.cos(bAng) * 30, -Math.sin(bAng) * 30 - (ep.isBubble ? 26 : 0),
+                        ep.isBubble ? (Math.random() < 0.5 ? '#e0f2fe' : '#7dd3fc') : (ep.isThorn ? '#a3e635' : '#fde68a'),
+                        0.16 + Math.random() * 0.14, Math.random() < 0.4 ? 4 : 3);
+                }
+                if (ep.isBubble) { // 거품은 보글보글 흔들리며 날아간다
+                    ep.dpPhase = (ep.dpPhase || 0) + dt * 7;
+                    const bAng = Math.atan2(ep.vy, ep.vx);
+                    ep.x += -Math.sin(bAng) * Math.sin(ep.dpPhase) * 34 * dt;
+                    ep.y += Math.cos(bAng) * Math.sin(ep.dpPhase) * 34 * dt - 9 * dt;
+                }
                 const epHitDist = (ep.hitR || ep.radius) + 14;
                 const epDistNow = Math.hypot(ep.x - player.x, ep.y - player.y);
                 // v3.4.0 : 스쳐 피하기 — 실제 피격 반경을 빗나가도 몸 옆 18px를 스치면 저스트 회피가 발동한다
@@ -21367,6 +21587,11 @@
                             addPlayerSnare(1.05);
                             addFloatingText(player.x, player.y - 40, '🧻 붕대 속박! (이동 불가)', '#fde68a');
                         }
+                        // v3.5.11 : 갑각 크랩 거품 — 맞으면 1.2초 감속(진흙 감속과 같은 표시)
+                        if (ep.applyBubbleSlow) {
+                            player.dpMudSlowTimer = Math.max(player.dpMudSlowTimer || 0, 1.2);
+                            addFloatingText(player.x, player.y - 38, '🫧 거품! 감속', '#7dd3fc');
+                        }
                         // v3.4.0 : 모래 뱉기 — 1.8초 동안 화면이 모래 먼지로 살짝 흐려진다
                         if (ep.applySandBlind) {
                             triggerSandBlind(1.8);
@@ -21380,6 +21605,13 @@
                         spawnParticles(ep.x, ep.y, '#c084fc', 12, 170, { gravity: 220, bounces: 1, lifeBase: 0.2, lifeSpread: 0.2 });
                         spawnParticles(ep.x, ep.y, '#e9d5ff', 6, 120, { gravity: 160, bounces: 0, lifeBase: 0.16, lifeSpread: 0.16 });
                         spawnParticles(ep.x, ep.y, '#7e22ce', 5, 90, { gravity: 260, bounces: 1, lifeBase: 0.22, lifeSpread: 0.18 });
+                    }
+                    if (ep.isBubble) { // v3.5.11 : 거품이 팡 터지는 픽셀 파티클
+                        spawnParticles(ep.x, ep.y, '#e0f2fe', 9, 120, { gravity: -60, bounces: 0, lifeBase: 0.18, lifeSpread: 0.16 });
+                        spawnParticles(ep.x, ep.y, '#7dd3fc', 6, 90, { gravity: -30, bounces: 0, lifeBase: 0.2, lifeSpread: 0.16 });
+                    }
+                    if (ep.isArrow || ep.isThorn) {
+                        spawnParticles(ep.x, ep.y, ep.isThorn ? '#a3e635' : '#fde68a', 6, 110, { gravity: 200, bounces: 1, lifeBase: 0.14, lifeSpread: 0.12 });
                     }
                     enemyProjectiles.splice(i, 1);
                     continue;
@@ -21430,6 +21662,11 @@
             for (let i = hazardZones.length - 1; i >= 0; i--) {
                 const hz = hazardZones[i];
                 hz.timer -= dt;
+                // v3.5.11 : 머드 골렘 진흙 장판 — 안에 서면 감속만, 직접 피해 없음
+                if (hz.type === 'mud') {
+                    if (Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius) player.dpMudSlowTimer = Math.max(player.dpMudSlowTimer || 0, 0.35);
+                    if (Math.random() < 0.35) spawnParticles(hz.x + (Math.random() - 0.5) * hz.radius * 1.4, hz.y + (Math.random() - 0.5) * hz.radius * 0.8, Math.random() < 0.5 ? '#7c5a36' : '#a3e635', 1, 40, { gravity: 120, groundY: hz.y + 14, bounces: 0 });
+                }
                 if (hz.type === 'blizzard') continue;
                 if (hz.timer <= 0) {
                     if (hz.type === 'aoe') {
@@ -21855,7 +22092,7 @@
                 let pressure = false;
                 for (let k = 0; k < enemies.length; k++) {
                     const e = enemies[k];
-                    if (!e || e.hp <= 0 || e.isBoss) continue;
+                    if (!e || e.hp <= 0 || e.isBoss || e.dpFree) continue;   // v3.5.11 : 전위 오라는 군단원만
                     if (advRoleOf(e) !== 'vanguard') continue;
                     const d = Math.hypot(e.x - player.x, e.y - player.y);
                     if (d > 190) continue;
@@ -22047,7 +22284,12 @@
                     resolveObstacleCollision(en, en.radius);
                     continue;
                 }
-                if (advLegionCtx && !en.isBoss && !lureT && !confused && !feared) {
+                // v3.5.11 : 자유 그룹 — 개체 어그로 전에는 자기 자리 주변만 순찰 (군단 교전·포위 없음)
+                if (en.dpFree && en.hp > 0 && !lureT && !confused && !feared && advFreeAggroIdle(en, dt)) {
+                    resolveObstacleCollision(en, en.radius);
+                    continue;
+                }
+                if (advLegionCtx && !en.dpFree && !en.isBoss && !lureT && !confused && !feared) {
                     const role = advRoleOf(en);
                     const pd = Math.hypot(player.x - en.x, player.y - en.y);
                     if (role === 'flank') {
@@ -24731,6 +24973,101 @@
                     if (en.anePhase === 'off' && !lureT && !confused && !feared && dist < en.radius + 16) {
                         if (player.invuln <= 0) damagePlayer(en.dmg, en.x, en.y);
                     }
+                } else if (en.type === 'mud_golem') {
+                    // v3.5.11 : 머드 골렘 — 느리게 다가와 양팔 내려찍기(범위 타격 + 진흙 장판 감속).
+                    //   HP 절반 이하에서 진흙 갑옷이 떨어져 이속 상승.
+                    en.dpFacing = Math.atan2(dy, dx);
+                    if (!en.dpArmorOff && en.hp <= en.maxHp * 0.5) {
+                        en.dpArmorOff = true;
+                        en.speed *= 1.55;
+                        spawnParticles(en.x, en.y, '#7c5a36', 18, 170, { gravity: 320, groundY: en.y + 18, bounces: 1 });
+                        spawnParticles(en.x, en.y, '#a3e635', 8, 120, { gravity: 240, groundY: en.y + 18, bounces: 1 });
+                        addFloatingText(en.x, en.y - 46, '진흙 갑옷 붕괴! 이속 상승', '#a3e635');
+                    }
+                    en.dpSlamCd -= dt * (en.slowTimer > 0 ? 0.55 : 1);
+                    if (en.dpSlamState === 'windup') {
+                        en.dpSlamTimer -= dt;
+                        if (Math.random() < 0.8) spawnParticles(en.x + (Math.random() - 0.5) * 34, en.y + 14, '#7c5a36', 1, 60, { gravity: 200, groundY: en.y + 18, bounces: 1 });
+                        if (en.dpSlamTimer <= 0) {
+                            en.dpSlamState = 'idle';
+                            en.dpSlamCd = 3.4 + Math.random() * 0.8;
+                            hazardZones.push({ type: 'mud', x: en.x, y: en.y + 8, radius: 96, timer: 4.0, maxTimer: 4.0, dmg: 0 });
+                            spawnParticles(en.x, en.y + 8, '#7c5a36', 22, 230, { gravity: 380, groundY: en.y + 20, bounces: 1 });
+                            spawnParticles(en.x, en.y + 8, '#a3e635', 8, 150, { gravity: 300, groundY: en.y + 20, bounces: 1 });
+                            screenShake = Math.max(screenShake, 7);
+                            try { playSound('heavy'); } catch (e) {}
+                            if (Math.hypot(player.x - en.x, player.y - en.y) <= 104) {
+                                if (player.invuln > 0) tryJustDodge();
+                                else damagePlayer(Math.round(en.dmg * 1.2), en.x, en.y);
+                            }
+                        }
+                    } else if (en.dpSlamCd <= 0 && dist < 100 && dist > 1) {
+                        en.dpSlamState = 'windup';
+                        en.dpSlamTimer = 0.45;
+                        startAttackTelegraph(en, 0.45);
+                    } else if (dist > 1) {
+                        en.x += (dx / dist) * spd * dt;
+                        en.y += (dy / dist) * spd * dt;
+                    }
+                } else if (en.type === 'shell_crab') {
+                    // v3.5.11 : 갑각 크랩 — 정면 껍질(피해 감소는 damageEnemy), 가끔 집게 돌진, 입에서 보글보글 거품 부채꼴.
+                    //   바라보는 방향은 천천히 돌아 측면·후면을 노릴 틈을 준다.
+                    const wantFace = Math.atan2(dy, dx);
+                    if (typeof en.dpFacing !== 'number') en.dpFacing = wantFace;
+                    let fd = wantFace - en.dpFacing;
+                    while (fd > Math.PI) fd -= Math.PI * 2;
+                    while (fd < -Math.PI) fd += Math.PI * 2;
+                    en.dpFacing += Math.max(-2.1 * dt, Math.min(2.1 * dt, fd));
+                    en.dpShellTextCd = Math.max(0, (en.dpShellTextCd || 0) - dt);
+                    en.dpDashCd -= dt * (en.slowTimer > 0 ? 0.55 : 1);
+                    en.dpBubbleCd = (en.dpBubbleCd === undefined ? 2.4 : en.dpBubbleCd) - dt * (en.slowTimer > 0 ? 0.55 : 1);
+                    if (en.dpDashState === 'windup') {
+                        en.dpDashTimer -= dt;
+                        if (Math.random() < 0.7) spawnParticles(en.x, en.y + 12, '#7dd3fc', 1, 70, { gravity: -80, bounces: 0 });
+                        if (en.dpDashTimer <= 0) {
+                            en.dpDashState = 'dash';
+                            en.dpDashTimer = 0.38;
+                            en.dpDashHit = false;
+                            try { playSound('slash'); } catch (e) {}
+                        }
+                    } else if (en.dpDashState === 'dash') {
+                        en.dpDashTimer -= dt;
+                        en.x += Math.cos(en.dpDashAngle) * 430 * dt;
+                        en.y += Math.sin(en.dpDashAngle) * 430 * dt;
+                        spawnParticles(en.x, en.y + 10, '#e0f2fe', 2, 80, { gravity: -60, bounces: 0 });
+                        if (!en.dpDashHit && dist < en.radius + 20) {
+                            en.dpDashHit = true;
+                            if (player.invuln > 0) tryJustDodge();
+                            else damagePlayer(Math.round(en.dmg * 1.1), en.x, en.y);
+                        }
+                        if (en.dpDashTimer <= 0) { en.dpDashState = 'idle'; en.dpDashCd = 3.6 + Math.random() * 1.2; }
+                    } else if (en.dpBubbleCd <= 0 && dist >= 110 && dist <= 340 && (gameMode !== 'adventure' || advLineInRoom(en.x, en.y, player.x, player.y))) {
+                        // 보글보글 거품 부채꼴 5발 — 느리고 흔들리며 날아가 맞으면 감속
+                        en.dpBubbleCd = 4.2 + Math.random() * 1.0;
+                        const baseAng = Math.atan2(dy, dx);
+                        for (let k = -2; k <= 2; k++) {
+                            const a = baseAng + k * 0.17;
+                            const bspd = 165 + Math.random() * 35;
+                            enemyProjectiles.push({
+                                x: en.x + Math.cos(baseAng) * 20, y: en.y - 6 + Math.sin(baseAng) * 12,
+                                vx: Math.cos(a) * bspd, vy: Math.sin(a) * bspd,
+                                radius: 8, dmg: Math.max(1, Math.round(en.dmg * 0.55)), life: 2.6, color: '#7dd3fc',
+                                isParryable: true, isBubble: true, applyBubbleSlow: true, dpPhase: Math.random() * 6.28
+                            });
+                        }
+                        spawnParticles(en.x + Math.cos(baseAng) * 22, en.y - 8, '#e0f2fe', 8, 70, { gravity: -90, bounces: 0 });
+                        spawnParticles(en.x + Math.cos(baseAng) * 22, en.y - 8, '#7dd3fc', 6, 55, { gravity: -70, bounces: 0 });
+                        addFloatingText(en.x, en.y - 42, '🫧 보글보글!', '#7dd3fc');
+                        try { playSound('magic'); } catch (e) {}
+                    } else if (en.dpDashCd <= 0 && dist >= 150 && dist <= 330) {
+                        en.dpDashState = 'windup';
+                        en.dpDashTimer = 0.42;
+                        en.dpDashAngle = wantFace;
+                        startAttackTelegraph(en, 0.42);
+                    } else if (dist > 1) {
+                        en.x += (dx / dist) * spd * dt;
+                        en.y += (dy / dist) * spd * dt;
+                    }
                 } else if (en.ranged) {
                     if (en.tutMage) {
                         // v3.2.0 : 튜토리얼 5단계 연습 메이지 — 제자리에 서서 천천히 직선 마법탄만 쏜다
@@ -24756,14 +25093,16 @@
                     // v3.3.11 : 모험의 원거리/지원형은 사거리대(210~280px)를 유지하고, 너무 멀리 도망가
                     //   폰 조작을 피로하게 만들지 않는다(최대 320px). 사거리대 안에서는 사선 스텝으로 각을 잡는다.
                     const advSupport = !!advLegionCtx && advRoleOf(en) === 'support';
-                    const farR = advSupport ? 280 : 260;
-                    const nearR = advSupport ? 210 : 150;
+                    // v3.5.11 : 고블린 궁수는 더 멀리서, 선인장 정령은 제자리에서 느리게
+                    const farR = en.type === 'goblin_archer' ? 320 : (advSupport ? 280 : 260);
+                    const nearR = en.type === 'goblin_archer' ? 230 : (advSupport ? 210 : 150);
+                    const moveSpd = en.type === 'cactus_spirit' ? spd * 0.4 : spd;
                     if (dist > farR) {
-                        en.x += (dx / dist) * spd * dt;
-                        en.y += (dy / dist) * spd * dt;
+                        en.x += (dx / dist) * moveSpd * dt;
+                        en.y += (dy / dist) * moveSpd * dt;
                     } else if (dist < nearR && dist > 1) {
-                        en.x -= (dx / dist) * spd * 0.7 * dt;
-                        en.y -= (dy / dist) * spd * 0.7 * dt;
+                        en.x -= (dx / dist) * moveSpd * 0.7 * dt;
+                        en.y -= (dy / dist) * moveSpd * 0.7 * dt;
                     }
                     if (advSupport && dist >= nearR && dist <= farR && dist > 1) {
                         if (!en.advSideSign) en.advSideSign = Math.random() < 0.5 ? 1 : -1;
@@ -24771,19 +25110,71 @@
                         en.y += (dx / dist) * en.advSideSign * spd * 0.32 * dt;
                     }
                     en.shootCd -= dt * (en.slowTimer > 0 ? 0.5 : 1) * (en.legionHaste || 1);
-                    if (en.shootCd <= 0 && dist < 420) {
-                        en.shootCd = 2.4;
+                    // v3.5.11 : 고블린 궁수 2연발 — 두 번째 화살은 0.18초 뒤에 나간다
+                    if (en.dpPendingShot > 0) {
+                        en.dpPendingShot -= dt;
+                        if (en.dpPendingShot <= 0 && dist > 1) {
+                            const a2 = Math.atan2(dy, dx);
+                            enemyProjectiles.push({ x: en.x, y: en.y - 4, vx: Math.cos(a2) * 340, vy: Math.sin(a2) * 340, radius: 6, dmg: en.dmg, life: 1.9, color: '#fbbf24', isParryable: true, isArrow: true });
+                            spawnParticles(en.x, en.y - 4, '#fde68a', 4, 70, { gravity: 60, bounces: 0 });
+                        }
+                    }
+                    // v3.5.11 : 선인장 정령 — 주기적으로 몸을 부풀려 가시 방사
+                    if (en.type === 'cactus_spirit') {
+                        en.dpRadialCd -= dt * (en.slowTimer > 0 ? 0.55 : 1);
+                        if (en.dpRadialCd <= 0.45 && en.dpRadialCd > 0 && Math.random() < 0.7) {
+                            spawnParticles(en.x + (Math.random() - 0.5) * 26, en.y + (Math.random() - 0.5) * 26, '#a3e635', 1, 45, { gravity: -40, bounces: 0 });
+                        }
+                        if (en.dpRadialCd <= 0 && dist < 300) {
+                            en.dpRadialCd = 6.5 + Math.random() * 1.5;
+                            const off = Math.random() * Math.PI * 2;
+                            for (let k = 0; k < 10; k++) {
+                                const a = off + (k / 10) * Math.PI * 2;
+                                enemyProjectiles.push({ x: en.x, y: en.y - 6, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, radius: 6, dmg: Math.max(1, Math.round(en.dmg * 0.8)), life: 1.7, color: '#a3e635', isParryable: true, isThorn: true });
+                            }
+                            spawnParticles(en.x, en.y - 6, '#a3e635', 14, 150, { gravity: 120, bounces: 1 });
+                            spawnParticles(en.x, en.y - 6, '#f472b6', 6, 100, { gravity: 80, bounces: 1 });
+                            addFloatingText(en.x, en.y - 42, '🌵 가시 방사!', '#a3e635');
+                            try { playSound('slash'); } catch (e) {}
+                        }
+                    }
+                    // v3.5.11 : 모험에서는 시야선이 트이고 거리 상한 안일 때만 사격 (메이지 420→360px)
+                    const dpRangeCap = gameMode === 'adventure'
+                        ? (en.type === 'goblin_archer' ? 400 : (en.type === 'mage' || en.type === 'cactus_spirit' ? 360 : 420))
+                        : 420;
+                    const dpLosOk = gameMode !== 'adventure' || advLineInRoom(en.x, en.y, player.x, player.y);
+                    if (en.shootCd <= 0 && dist < dpRangeCap && !dpLosOk) en.shootCd = 0.25;
+                    if (en.shootCd <= 0 && dist < dpRangeCap && dpLosOk) {
                         const ang = Math.atan2(dy, dx);
-                        enemyProjectiles.push({
-                            x: en.x, y: en.y,
-                            vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240,
-                            radius: 7, dmg: en.dmg, life: 2.2, color: '#c084fc',
-                            isParryable: true, // v3.0.3 : 메이지 마법탄 — 일자로 날아와 베어 터뜨릴 수 있다
-                            isMageBolt: en.type === 'mage' // v3.5.10 : 메이지 마법탄 파티클화 (리치 등 다른 탄은 제외)
-                        });
-                        if (en.type === 'mage') {
-                            spawnParticles(en.x, en.y, '#c084fc', 8, 90, { gravity: 60, bounces: 0, lifeBase: 0.16, lifeSpread: 0.14 });
-                            spawnParticles(en.x, en.y, '#e9d5ff', 4, 60, { gravity: 40, bounces: 0, lifeBase: 0.14, lifeSpread: 0.12 });
+                        if (en.type === 'goblin_archer') {
+                            // 빠른 화살 단발, 가끔 2연발. 메이지보다 탄속 빠르고 피해는 낮다(기본 dmg 13)
+                            en.shootCd = 2.0;
+                            enemyProjectiles.push({ x: en.x, y: en.y - 4, vx: Math.cos(ang) * 340, vy: Math.sin(ang) * 340, radius: 6, dmg: en.dmg, life: 1.9, color: '#fbbf24', isParryable: true, isArrow: true });
+                            spawnParticles(en.x, en.y - 4, '#fde68a', 5, 80, { gravity: 60, bounces: 0 });
+                            if (Math.random() < 0.3) en.dpPendingShot = 0.18;
+                            try { playSound('slash'); } catch (e) {}
+                        } else if (en.type === 'cactus_spirit') {
+                            // 가시 부채꼴 3발
+                            en.shootCd = 2.8;
+                            for (let k = -1; k <= 1; k++) {
+                                const a = ang + k * 0.21;
+                                enemyProjectiles.push({ x: en.x, y: en.y - 6, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, radius: 6, dmg: en.dmg, life: 1.9, color: '#a3e635', isParryable: true, isThorn: true });
+                            }
+                            spawnParticles(en.x, en.y - 6, '#a3e635', 7, 90, { gravity: 80, bounces: 0 });
+                            try { playSound('slash'); } catch (e) {}
+                        } else {
+                            en.shootCd = 2.4;
+                            enemyProjectiles.push({
+                                x: en.x, y: en.y,
+                                vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240,
+                                radius: 7, dmg: en.dmg, life: 2.2, color: '#c084fc',
+                                isParryable: true, // v3.0.3 : 메이지 마법탄 — 일자로 날아와 베어 터뜨릴 수 있다
+                                isMageBolt: en.type === 'mage' // v3.5.10 : 메이지 마법탄 파티클화 (리치 등 다른 탄은 제외)
+                            });
+                            if (en.type === 'mage') {
+                                spawnParticles(en.x, en.y, '#c084fc', 8, 90, { gravity: 60, bounces: 0, lifeBase: 0.16, lifeSpread: 0.14 });
+                                spawnParticles(en.x, en.y, '#e9d5ff', 4, 60, { gravity: 40, bounces: 0, lifeBase: 0.14, lifeSpread: 0.12 });
+                            }
                         }
                     }
                     }
@@ -24914,8 +25305,11 @@
                             life: 2.2,
                             color: '#a78bfa',
                             applyCurse: true,
+                            isWraithBolt: true, // v3.5.11 : 망령 저주탄 파티클화
                             isParryable: true // v3.0.3 : 망령 저주탄도 직선탄 — 베어 터뜨리기
                         });
+                            spawnParticles(en.x, en.y, '#818cf8', 8, 90, { gravity: 60, bounces: 0, lifeBase: 0.16, lifeSpread: 0.14 });
+                            spawnParticles(en.x, en.y, '#e0f2fe', 4, 60, { gravity: 40, bounces: 0, lifeBase: 0.14, lifeSpread: 0.12 });
                             playSound('magic');
                     }
                 } else if (en.isViper) {
@@ -25550,6 +25944,7 @@
                         step: (en.isBoss ? 1 : fxLoadLevel() === 0 ? 1 : (fxLoadLevel() === 1 ? 2 : 3)),
                         leaveOnFloor: fxLoadLevel() < 2,
                         corpseId: bossCorpseId,
+                        palette: DP_MONSTER_PAL_OVERRIDES[en.type],
                         groundY: en.y + (en.isBoss ? 32 : 12)
                     });
                     if (en.isBoss && !dkDustDone) registerBossCorpse(bossCorpseId);
@@ -25566,7 +25961,8 @@
                     enemies.splice(i, 1);
                     killCount++;
                     // v3.1.0 : 망령 갑옷 — 판금 파편이 쨍그랑 부서지며 속에서 작은 망령 1마리가 나온다
-                    if (en.isWraithArmor) {
+                    // v3.5.11 : 보스 전멸 정리 이후에는 내부 망령이 나오지 않는다
+                    if (en.isWraithArmor && !(gameMode === 'adventure' && advRun && advRun.bossCleanupDone)) {
                         spawnParticles(en.x, en.y - 8, '#6d658c', 20, 230, { gravity: 160, groundY: en.y + 14, bounces: 2 });
                         spawnParticles(en.x, en.y - 12, '#a855f7', 16, 190);
                         spawnParticles(en.x, en.y - 12, '#f5f3ff', 6, 150);
@@ -26884,6 +27280,19 @@
                     ctx.arc(hz.x, hz.y, ir + (orr - ir) * progress, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.setLineDash([]);
+                } else if (hz.type === 'mud') {
+                    // v3.5.11 : 진흙 장판 — 픽셀 블록 디더링 (매끈한 도형 금지)
+                    const fade = Math.min(1, hz.timer / 0.8);
+                    for (let gx = -hz.radius; gx <= hz.radius; gx += FX_PX) {
+                        for (let gy = -hz.radius * 0.62; gy <= hz.radius * 0.62; gy += FX_PX) {
+                            const d = Math.hypot(gx / hz.radius, gy / (hz.radius * 0.62));
+                            if (d > 1) continue;
+                            if (d > 0.78 && fxHash(gx * 3 + hz.x, gy * 5 + hz.y) < (d - 0.78) * 3.2) continue;
+                            ctx.globalAlpha = 0.55 * fade;
+                            fxPixel(hz.x + gx, hz.y + gy, fxHash(gx + hz.y, gy + hz.x) < 0.16 ? '#5b4126' : (fxHash(gx * 7, gy * 3) < 0.1 ? '#84cc16' : '#7c5a36'));
+                        }
+                    }
+                    ctx.globalAlpha = 1;
                 } else if (hz.type === 'blizzard') {
                     // 픽셀화된 서리 장판 바닥 + 하늘에서 내리는 서리 기둥
                     const px = Math.floor(hz.x);
@@ -27539,7 +27948,7 @@
                         const ba = en.bsAlpha === undefined ? 0.7 : en.bsAlpha;
                         if (ba > 0.02) {
                             ctx.globalAlpha = Math.max(0, Math.min(0.42, ba * 0.55));
-                            ctx.fillStyle = '#57534e';
+                            ctx.fillStyle = '#78716c'; // v3.5.11 : 밴시 머리카락 잔상 명도 상향
                             for (let k = 0; k < 6; k++) {
                                 const sway = Math.sin(nowMs / 320 + en.bsHair + k * 0.8) * 5;
                                 const hx = bossX + (k - 2.5) * 5 * drawScale * 0.42 + sway;
@@ -27547,13 +27956,13 @@
                                 ctx.fillRect(Math.floor(hx), Math.floor(hy), 3, 7 + (k % 3) * 3);
                             }
                             ctx.globalAlpha = ba;
-                            drawPixelSprite(sprite, bossX, bossY, drawScale, spriteFlip, en.flash > 0 || teleBlink);
+                            drawPixelSprite(sprite, bossX, bossY, drawScale, spriteFlip, en.flash > 0 || teleBlink, DP_MONSTER_PAL_OVERRIDES[en.type]);
                         }
                         ctx.globalAlpha = 1;
                     } else if (DP_DEMON_MOB_TYPES[en.type]) {
                         drawPixelSprite(sprite, bossX, bossY, drawScale, spriteFlip, en.flash > 0 || teleBlink, DP_DEMON_MOB_PAL);
                     } else {
-                        drawPixelSprite(sprite, bossX, bossY, drawScale, spriteFlip, en.flash > 0 || teleBlink);
+                        drawPixelSprite(sprite, bossX, bossY, drawScale, spriteFlip, en.flash > 0 || teleBlink, DP_MONSTER_PAL_OVERRIDES[en.type]);
                     }
                 }
                 // v3.5.0 : 마계 신규몹 무기 모션 (창 찌르기 · 사슬낫 회전 · 활 당기기 · 지팡이 시전)
@@ -27612,7 +28021,7 @@
                     }
                     if (tintCol && tintA > 0) {
                         if (bossVis) drawBossTintSquash(sprite, bossX, bossY, drawScale * bossVis.sx, drawScale * bossVis.sy, spriteFlip, tintCol, tintA, bossVis.rot);
-                        else drawSpriteTint(sprite, bossX, bossY, drawScale, spriteFlip, tintCol, tintA, DP_DEMON_MOB_TYPES[en.type] ? DP_DEMON_MOB_PAL : undefined);
+                        else drawSpriteTint(sprite, bossX, bossY, drawScale, spriteFlip, tintCol, tintA, DP_DEMON_MOB_TYPES[en.type] ? DP_DEMON_MOB_PAL : DP_MONSTER_PAL_OVERRIDES[en.type]);
                     }
                 }
 
@@ -29129,6 +29538,42 @@
                         fxPixel(ox + Math.cos(oa) * 11, oy + Math.sin(oa) * 8, k === 0 ? '#ffffff' : '#e9d5ff');
                     }
                     if (Math.random() < 0.45) fxPixel(ox + (Math.random() - 0.5) * 18, oy + (Math.random() - 0.5) * 18, '#c084fc');
+                } else if (ep.isWraithBolt) {
+                    // v3.5.11 : 망령 저주탄 — 인디고+영체 하늘빛+흰 코어 픽셀 파티클 덩어리
+                    const ox = Math.floor(ep.x / FX_PX) * FX_PX, oy = Math.floor(ep.y / FX_PX) * FX_PX;
+                    const fl = Math.floor(performance.now() / 60);
+                    for (let gx = -2; gx <= 2; gx++) for (let gy = -2; gy <= 2; gy++) {
+                        const d = Math.hypot(gx, gy);
+                        if (d > 2.2) continue;
+                        if (d > 1.4 && fxHash(gx * 5 + fl, gy * 3) < 0.38) continue;
+                        fxPixel(ox + gx * FX_PX, oy + gy * FX_PX,
+                            d < 0.8 ? '#ffffff' : (d < 1.5 ? '#7dd3fc' : ((gx + gy + fl) % 2 ? '#818cf8' : '#4338ca')));
+                    }
+                    const orbT = performance.now() * 0.012;
+                    for (let k = 0; k < 3; k++) {
+                        const oa = -orbT + k * (Math.PI * 2 / 3);
+                        fxPixel(ox + Math.cos(oa) * 11, oy + Math.sin(oa) * 8, k === 0 ? '#ffffff' : '#7dd3fc');
+                    }
+                    if (Math.random() < 0.45) fxPixel(ox + (Math.random() - 0.5) * 18, oy + (Math.random() - 0.5) * 18, '#818cf8');
+                } else if (ep.isArrow || ep.isThorn || ep.isBubble) {
+                    // v3.5.11 : 화살·가시·거품 — 매끈한 원이 아니라 픽셀 블록으로 그린다
+                    const a = Math.atan2(ep.vy, ep.vx);
+                    if (ep.isBubble) {
+                        const fl = Math.floor(performance.now() / 90);
+                        for (let gx = -2; gx <= 2; gx++) for (let gy = -2; gy <= 2; gy++) {
+                            const d = Math.hypot(gx, gy);
+                            if (d > 2.3 || d < 1.25) continue; // 속 빈 거품 테두리
+                            if (fxHash(gx * 3 + fl, gy * 5) < 0.22) continue;
+                            fxPixel(ep.x + gx * FX_PX, ep.y + gy * FX_PX, (gx < 0 && gy < 0) ? '#ffffff' : '#7dd3fc');
+                        }
+                        fxPixel(ep.x - FX_PX, ep.y - FX_PX * 2, '#e0f2fe');
+                    } else {
+                        const col = ep.isThorn ? '#a3e635' : '#fbbf24';
+                        const col2 = ep.isThorn ? '#365314' : '#b45309';
+                        for (let k = -2; k <= 2; k++) fxPixel(ep.x + Math.cos(a) * k * FX_PX, ep.y + Math.sin(a) * k * FX_PX, k === 2 ? '#ffffff' : col);
+                        fxPixel(ep.x - Math.cos(a) * FX_PX * 2 - Math.sin(a) * FX_PX, ep.y - Math.sin(a) * FX_PX * 2 + Math.cos(a) * FX_PX, col2);
+                        fxPixel(ep.x - Math.cos(a) * FX_PX * 2 + Math.sin(a) * FX_PX, ep.y - Math.sin(a) * FX_PX * 2 - Math.cos(a) * FX_PX, col2);
+                    }
                 } else {
                     ctx.fillStyle = ep.color;
                     ctx.beginPath();
@@ -29625,6 +30070,8 @@
             if ((player.freezeTimer || 0) > 0) statuses.push(`빙결 ${player.freezeTimer.toFixed(1)}s`);
             if ((player.comboBuffTimer || 0) > 0) statuses.push(`공격+25% ${player.comboBuffTimer.toFixed(1)}s`);
             if ((player.justDodgeBuffTimer || 0) > 0) statuses.push(`저스트+25% ${player.justDodgeBuffTimer.toFixed(1)}s`);
+            if (player.dpBloodPact) statuses.push('피의 계약 공격력+30% HP-3%/초');   // v3.5.11 : 공증 표시도 상태이상과 같은 자리·형식
+            if ((player.dpMudSlowTimer || 0) > 0) statuses.push('진흙 감속');   // v3.5.11
             if (hasEquip('berserker_armor')) statuses.push('HP상한 40%');
             document.getElementById('lv-text').textContent = statuses.length > 0 ? `Lv.${player.lv} [${statuses.join('/')}]` : `Lv.${player.lv}`;
             if (gameMode === 'horde') {
@@ -29695,6 +30142,8 @@
             if ((player.freezeTimer || 0) > 0) statuses.push(`빙결 ${player.freezeTimer.toFixed(1)}s`);
             if ((player.comboBuffTimer || 0) > 0) statuses.push(`공격+25% ${player.comboBuffTimer.toFixed(1)}s`);
             if ((player.justDodgeBuffTimer || 0) > 0) statuses.push(`저스트+25% ${player.justDodgeBuffTimer.toFixed(1)}s`);
+            if (player.dpBloodPact) statuses.push('피의 계약 공격력+30% HP-3%/초');   // v3.5.11 : 공증 표시도 상태이상과 같은 자리·형식
+            if ((player.dpMudSlowTimer || 0) > 0) statuses.push('진흙 감속');   // v3.5.11
             document.getElementById('lv-text').textContent = statuses.length > 0 ? `Lv.${player.lv} [${statuses.join('/')}]` : `Lv.${player.lv}`;
         }
 
@@ -29934,17 +30383,17 @@
         // - 좁은 방(항아리·별)은 7~9마리, 넓은 방(원형·사각형·사다리꼴·오각형)은 10~12마리
         const ADV_MOB_POOLS = {
             // v2.10.0 : 숲에 미노타우루스 합류 / 묘지는 망령·미라·밴시 위주 + 틈틈이 독거미
-            forest: { melee: ['goblin', 'goblin', 'goblin', 'orc', 'minotaur', 'slime'], ranged: ['viper', 'viper', 'mage'], fill: 'goblin' },
-            swamp:  { melee: ['spider', 'spider', 'spider', 'slime'], ranged: ['viper', 'viper', 'mage'], fill: 'slime' },
+            forest: { melee: ['goblin', 'goblin', 'goblin', 'orc', 'minotaur', 'slime'], ranged: ['goblin_archer', 'goblin_archer', 'viper', 'mage'], fill: 'goblin' },
+            swamp:  { melee: ['mud_golem', 'spider', 'spider', 'slime'], ranged: ['viper', 'viper', 'mage'], fill: 'slime' },
             frost:  { melee: ['harpy', 'harpy', 'gargoyle', 'wraith'], ranged: ['mage', 'mage', 'wraith'], fill: 'goblin' },
-            fire:   { melee: ['fire_giant', 'orc', 'orc', 'goblin'], ranged: ['mage', 'goblin'], fill: 'goblin' },
+            fire:   { melee: ['fire_giant', 'orc', 'orc', 'goblin'], ranged: ['goblin_archer', 'goblin_archer', 'mage'], fill: 'goblin' },
             // v3.4.0 : 황금 사막 — 사막전갈·모래지렁이 + 하피 군단
-            desert: { melee: ['desert_scorpion', 'desert_scorpion', 'sandworm', 'harpy'], ranged: ['desert_scorpion', 'harpy', 'mage'], fill: 'desert_scorpion' },
+            desert: { melee: ['desert_scorpion', 'desert_scorpion', 'sandworm', 'harpy'], ranged: ['cactus_spirit', 'cactus_spirit', 'harpy'], fill: 'desert_scorpion' },
             crypt:  { melee: ['wraith', 'wraith', 'mummy', 'mummy', 'banshee', 'banshee', 'spider'], ranged: ['wraith', 'wraith'], fill: 'mummy' },
-            heart:  { melee: ['merman', 'merman', 'merman', 'electric_anemone'], ranged: ['electric_anemone', 'mage', 'electric_anemone'], fill: 'slime' },
+            heart:  { melee: ['shell_crab', 'merman', 'merman', 'electric_anemone'], ranged: ['electric_anemone', 'mage', 'electric_anemone'], fill: 'slime' },
             abyss:  { melee: ['wraith_armor', 'wraith_armor', 'wraith_armor', 'gargoyle', 'banshee', 'banshee'], ranged: ['mage', 'mage', 'banshee'], fill: 'banshee' }
         };
-        const ADV_MELEE_TYPES = { slime: 1, goblin: 1, orc: 1, spider: 1, harpy: 1, fire_giant: 1, mummy: 1, minotaur: 1, wraith: 1, banshee: 1, merman: 1, electric_anemone: 1, gargoyle: 1, wraith_armor: 1, viper: 1, desert_scorpion: 1, sandworm: 1 };   // v3.3.12 : 독사(viper)도 붙어서 무는 근거리다 / v3.4.0 : 사막전갈·모래지렁이
+        const ADV_MELEE_TYPES = { slime: 1, goblin: 1, orc: 1, spider: 1, harpy: 1, fire_giant: 1, mummy: 1, minotaur: 1, wraith: 1, banshee: 1, merman: 1, electric_anemone: 1, gargoyle: 1, wraith_armor: 1, viper: 1, desert_scorpion: 1, sandworm: 1, mud_golem: 1, shell_crab: 1 };   // v3.5.11 : 머드 골렘·갑각 크랩 근접   // v3.3.12 : 독사(viper)도 붙어서 무는 근거리다 / v3.4.0 : 사막전갈·모래지렁이
 
         // ===== v3.3.11 : 모험모드 몬스터 군단 · 역할별 AI =====
         //   swarm(단순 떼거리) · vanguard(전위 탱커/브루저) · flank(측후방 유격·기습) · support(원거리/지원)
@@ -29955,7 +30404,9 @@
             harpy: 'flank', banshee: 'flank', viper: 'flank', spider: 'flank', merman: 'flank', wraith: 'flank', mummy: 'flank',
             mage: 'support', electric_anemone: 'support',
             // v3.4.0 : 사막전갈은 집게로 앞을 막는 전위, 모래지렁이는 모래 속에서 측후방을 파고드는 유격
-            desert_scorpion: 'vanguard', sandworm: 'flank'
+            desert_scorpion: 'vanguard', sandworm: 'flank',
+            // v3.5.11 : 신규 몹 4종 역할
+            goblin_archer: 'support', mud_golem: 'vanguard', shell_crab: 'vanguard', cactus_spirit: 'support'
         };
         function advRoleOf(en) {
             if (!en) return 'swarm';
@@ -29996,6 +30447,7 @@
         // 방 전체에서 급습·돌진은 동시에 2마리까지만 — 나머지는 고리에서 차례를 기다린다
         //   retry: 토큰을 못 받았을 때 그 몹의 패턴 쿨타임을 잠시 미뤄 두는 콜백 (엇박자)
         function advRequestAmbush(en, retry) {
+            if (en && en.dpFree) return true;   // v3.5.11 : 자유 그룹은 기습 토큰 제한 없음 (개체 행동)
             if (!advLegionActive()) return true;   // 군단 AI가 꺼진 모드·단계는 기존 그대로(토큰 제한 없음)
             const now = performance.now();
             if ((en.advAmbushUntil || 0) > now) { en.advAmbushUntil = now + 1600; return true; }   // 이미 토큰 보유
@@ -30037,21 +30489,21 @@
         // v3.3.11 : 지역별 군단 풀 — 전위(탱커) + 측후방 유격 + 원거리 지원을 지역 정체성에 맞게 나눈다
         //   탱커 타입이 없는 지역(늪지·묘지·심해)은 그 지역의 단단한 근접몹이 전위를 맡는다
         const ADV_LEGION_POOLS = {
-            forest: { vanguard: ['orc', 'orc', 'minotaur'], flank: ['goblin', 'goblin', 'viper'], support: ['mage', 'viper'] },
-            swamp:  { vanguard: ['spider', 'spider'], flank: ['viper', 'viper', 'spider', 'slime'], support: ['mage', 'viper'] },
+            forest: { vanguard: ['orc', 'orc', 'minotaur'], flank: ['goblin', 'goblin', 'viper'], support: ['goblin_archer', 'goblin_archer', 'mage'] },
+            swamp:  { vanguard: ['mud_golem', 'mud_golem', 'spider'], flank: ['viper', 'viper', 'spider', 'slime'], support: ['mage', 'viper'] },
             frost:  { vanguard: ['gargoyle', 'gargoyle', 'wraith'], flank: ['harpy', 'harpy', 'wraith'], support: ['mage', 'mage'] },
-            fire:   { vanguard: ['fire_giant', 'orc', 'orc'], flank: ['goblin', 'goblin', 'orc'], support: ['mage', 'goblin'] },
+            fire:   { vanguard: ['fire_giant', 'orc', 'orc'], flank: ['goblin', 'goblin', 'orc'], support: ['goblin_archer', 'goblin_archer', 'mage'] },
             crypt:  { vanguard: ['spider', 'spider', 'mummy'], flank: ['banshee', 'banshee', 'wraith', 'mummy'], support: ['wraith', 'mummy'] },
-            heart:  { vanguard: ['merman', 'merman'], flank: ['merman', 'merman', 'electric_anemone'], support: ['electric_anemone', 'mage'] },
+            heart:  { vanguard: ['shell_crab', 'shell_crab', 'merman'], flank: ['merman', 'merman', 'electric_anemone'], support: ['electric_anemone', 'mage'] },
             // v3.4.0 : 황금 사막 군단 — 전갈(전위) + 지렁이·하피(유격) + 전갈 독사·하피(지원)
-            desert: { vanguard: ['desert_scorpion', 'desert_scorpion', 'desert_scorpion'], flank: ['sandworm', 'sandworm', 'harpy', 'harpy'], support: ['desert_scorpion', 'harpy', 'mage'] },
+            desert: { vanguard: ['desert_scorpion', 'desert_scorpion', 'sandworm'], flank: ['sandworm', 'sandworm', 'harpy', 'harpy'], support: ['cactus_spirit', 'cactus_spirit', 'harpy'] },
             abyss:  { vanguard: ['wraith_armor', 'wraith_armor', 'gargoyle'], flank: ['banshee', 'banshee', 'gargoyle'], support: ['mage', 'banshee'] }
         };
         // v3.4.5 : 모험 군단 — 5인 1조(정예 군단장 1 + 전위 2 + 유격 1 + 원거리/견제 1) × 2~5군단
         //   기존 몹만 사용한다. 군단장은 그 지역에서 가장 단단한 전위 타입이 맡는다.
         const ADV_LEGION_LEADERS = {
-            forest: 'minotaur', swamp: 'spider', frost: 'gargoyle', fire: 'orc',
-            crypt: 'spider', heart: 'merman', desert: 'desert_scorpion', abyss: 'wraith_armor'
+            forest: 'minotaur', swamp: 'mud_golem', frost: 'gargoyle', fire: 'orc',
+            crypt: 'spider', heart: 'shell_crab', desert: 'desert_scorpion', abyss: 'wraith_armor'
         };
         const ADV_LEGION_TEAM_SIZE = 5;
         // 1방 2군단(10) · 2방 3군단(15) · 3방 4군단(20) · 4방 4~5군단(20~25) · 시공 4섬 4군단(20)
@@ -30076,18 +30528,33 @@
                 giants++;
                 return t;
             };
+            // v3.5.11 : 군단 혼합 — 마계는 전 방 군단(dpDemonWave), 심연은 방마다 군단 2조,
+            //   그 외 지역은 방마다 군단 1조만 남기고 나머지 그룹은 자유 그룹(개체 어그로)으로 둔다.
+            const legionTeams = Math.min(teams, regionId === 'abyss' ? 2 : 1);
+            const freePool = legion.vanguard.concat(legion.flank, legion.support);
             for (let s = 0; s < teams; s++) {
-                const types = [leaderType];
-                const rl = ['leader'];
-                for (let k = 0; k < 2; k++) { types.push(pickVanguard()); rl.push('front'); }
-                types.push(pick(legion.flank)); rl.push('flank');
-                types.push(pick(legion.support)); rl.push('support');
-                squads.push({ types: types, roles: rl, home: null, r: 0, engaged: false });
+                const types = [];
+                const rl = [];
+                if (s < legionTeams) {
+                    types.push(leaderType); rl.push('leader');
+                    for (let k = 0; k < 2; k++) { types.push(pickVanguard()); rl.push('front'); }
+                    types.push(pick(legion.flank)); rl.push('flank');
+                    types.push(pick(legion.support)); rl.push('support');
+                } else {
+                    // 자유 그룹 — 군단장(정예 왕관) 없이 지역 풀에서 역할 강제 없이 섞는다
+                    for (let k = 0; k < ADV_LEGION_TEAM_SIZE; k++) {
+                        let t = pick(freePool);
+                        if (t === 'fire_giant') t = pickVanguard();
+                        types.push(t); rl.push('free');
+                    }
+                }
+                squads.push({ types: types, roles: rl, home: null, r: 0, engaged: false, legion: s < legionTeams });
                 for (let k = 0; k < types.length; k++) { out.push(types[k]); roles.push(rl[k]); }
             }
             out.advRoles = roles;   // advSpawnWave 가 스폰 자리·역할을 정할 때 쓴다
-            out.squads = squads;    // 5인 1조 군단 편성
-            out.legionTeams = teams;
+            out.squads = squads;    // 5인 1조 편성 (군단 + 자유 그룹)
+            out.legionTeams = legionTeams;
+            out.freeGroups = teams - legionTeams;
             return out;
         }
         function advApplyWavePlan() {
@@ -30579,6 +31046,18 @@
             return -1;
         }
 
+        // v3.5.11 : 지역 난이도 등급 — 마계 외 8지역은 첫 방문 기준 동등(★★), 심연만 준최종(+25%, ★★★),
+        //   마계는 최종(★★★★★). 클리어한 지역 수(tier)가 늘면 스케일링이 올라가므로 별도 함께 오른다.
+        function advDifficultyOf(id) {
+            const st = ADV_STAGES[id];
+            const cleared = advClearedCount();
+            if (st && st.demon) return { stars: 5, label: '최종', color: '#f43f5e', cleared: cleared };
+            const tierBonus = Math.min(2, Math.floor(cleared / 3));
+            if (id === 'abyss') return { stars: Math.min(5, 3 + tierBonus), label: '준최종', color: '#c084fc', cleared: cleared };
+            return { stars: Math.min(5, 2 + tierBonus), label: '보통', color: '#fcd477', cleared: cleared };
+        }
+        function advDiffStars(n) { return '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n)); }
+
         function advRenderSelect() {
             const grid = document.getElementById('adv-grid');
             if (!grid) return;
@@ -30590,9 +31069,11 @@
                 const slot = advGridSlotOf(idx);
                 const cls = 'adv-tile' + (idx === advSelectIndex ? ' selected' : '') + (cleared ? ' cleared' : '') + (unlocked ? '' : ' locked') + (st.final ? ' final' : '') + (st.demon ? ' demon-center' : '');
                 const status = !unlocked ? '🔒 LOCKED' : (cleared ? '✔ CLEAR' : 'READY');
+                const diff = advDifficultyOf(id);
                 return `<button type="button" class="${cls}" data-idx="${idx}" data-row="${slot[0]}" data-col="${slot[1]}" onclick="advSelectTile(${idx})" style="--adv-color:${st.color};grid-row:${slot[0] + 1};grid-column:${slot[1] + 1};">`
                     + `<canvas width="48" height="48" data-boss="${st.boss}"></canvas>`
                     + `<span class="adv-tile-name">${unlocked ? st.name : '? ? ?'}</span>`
+                    + `<span class="adv-tile-diff" style="color:${diff.color}" title="난이도 ${diff.label}">${advDiffStars(diff.stars)}</span>`
                     + `<span class="adv-tile-status">${status}</span></button>`;
             }).join('');
             grid.querySelectorAll('canvas[data-boss]').forEach(cv => { try { paintSpriteToCanvas(cv, cv.dataset.boss); } catch (e) {} });
@@ -30615,9 +31096,12 @@
                 if (btn) { btn.disabled = true; btn.textContent = '잠김'; }
                 return;
             }
+            const diff = advDifficultyOf(id);
             box.innerHTML = `<div class="adv-d-title" style="color:${st.color}">${st.name} <span class="adv-d-en">${st.en}</span></div>`
                 + `<div class="adv-d-desc">${st.desc}</div>`
-                + `<div class="adv-d-meta">수호자 <b style="color:${st.color}">${st.bossName}</b> · 클리어 시 <b style="color:#fcd477">${def ? def.name : '장비'}</b> 상점 해금 + ${ADV_BOSS_CLEAR_GOLD} G</div>`;
+                + `<div class="adv-d-meta">난이도 <span class="adv-d-diff" style="color:${diff.color}">${advDiffStars(diff.stars)} ${diff.label}</span>`
+                + (st.demon ? '' : ` <span style="color:#64748b">(클리어 ${diff.cleared}지역 반영)</span>`)
+                + ` · 수호자 <b style="color:${st.color}">${st.bossName}</b> · 클리어 시 <b style="color:#fcd477">${def ? def.name : '장비'}</b> 상점 해금 + ${ADV_BOSS_CLEAR_GOLD} G</div>`;
             if (btn) { btn.disabled = false; btn.textContent = cleared ? '재도전 ▶' : '출발 ▶'; }
         }
 
@@ -31759,6 +32243,8 @@
             // 영구 저장(advProgress.hero)은 오직 스테이지 보스방 클리어 때만 한다.
             advRun.roomCheckpoint = advCaptureHero();
             advRun.roomInvest = [];   // v3.0.5 : 이 방에서 새로 찍은 스텟·SP 투자 기록
+            advRun.bossAliveSeen = false;   // v3.5.11 : 보스 전멸 시 잔몹 소멸 판정용
+            advRun.bossCleanupDone = false;
             // v3.3.7 : 방에 들어간 시점을 중간 저장에 남긴다 (여기서 앱을 닫아도 이 방부터 이어서)
             try { advSaveResume(idx, advRun.roomCheckpoint); } catch (e) {}
             if (isBossRoom) {
@@ -31769,19 +32255,23 @@
             updateHUD();
         }
 
-        // v2.2.2 : 모험 모드 — 티어 배율 + 플레이어 레벨 비례 스케일링 (일반 몹 Lv.35 / 보스 Lv.40 상한)
-        //   레벨당 체력 +10%(일반 몹, v3.3.12) · 공격력 +3% · 이동속도 +1.5%
-        // v3.3.12 : 모험 일반 몹은 기본 체력도 ×1.6 — Lv.1에서도 스킬·평타 한두 대에 펑펑 터지지 않고
-        //   전위·유격 포위 압박이 살아나게 한다. 보스 배율과 호드·보스 러시는 그대로(이 함수는 모험 전용).
+        // v3.5.11 : 밸런스 재배열 — 일반몹 HP 배율 1.6+tier×0.25+단계×0.10 → 1.35+tier×0.15+단계×0.09
+        //   (초반 완화 + tier·레벨 이중 중첩 해소). 상한은 일반몹 Lv.35→50, 보스 실효 Lv.40→50으로 연장하고
+        //   후반 증가율은 완화한다(일반 HP 단계당 +0.09→+0.055, 공격 +0.03→+0.018 / 보스 HP +0.07→+0.045).
+        //   이 함수는 모험 전용 — 호드·보스러시 스케일링은 건드리지 않는다.
         function advScaleEnemy(en, extra) {
             const t = advRun ? advRun.tier : 0;
-            // v2.6.0 : 모험 보스는 캐릭터 레벨 +3 기준으로 계산하고 체력 ×1.4 (Lv.40 상한 유지)
+            // v2.6.0 : 모험 보스는 캐릭터 레벨 +3 기준으로 계산하고 체력 ×1.4
             const effLv = en.isBoss ? ((player.lv || 1) + 3) : (player.lv || 1);
-            const lvSteps = Math.max(0, Math.min(effLv, en.isBoss ? 40 : 35) - 1);
+            const lvSteps = Math.max(0, Math.min(effLv, 50) - 1);
+            const hpSteps = en.isBoss
+                ? Math.min(lvSteps, 39) * 0.07 + Math.max(0, lvSteps - 39) * 0.045
+                : Math.min(lvSteps, 34) * 0.09 + Math.max(0, lvSteps - 34) * 0.055;
             const hpMul = en.isBoss
-                ? (1 + t * 0.18 + lvSteps * 0.07) * (extra || 1) * 1.4
-                : (1.6 + t * 0.25 + lvSteps * 0.10) * (extra || 1);
-            const dmgMul = 1 + t * 0.08 + lvSteps * 0.03;
+                ? (1 + t * 0.18 + hpSteps) * (extra || 1) * 1.4
+                : (1.35 + t * 0.15 + hpSteps) * (extra || 1);
+            const dmgSteps = Math.min(lvSteps, 34) * 0.03 + Math.max(0, lvSteps - 34) * 0.018;
+            const dmgMul = 1 + t * 0.08 + dmgSteps;
             en.maxHp = Math.max(1, Math.round(en.maxHp * hpMul));
             en.hp = en.maxHp;
             en.dmg = Math.max(1, Math.round(en.dmg * dmgMul));
@@ -31883,7 +32373,7 @@
         }
         // 군단 거점 대기 — 교전 전에는 자기 영역 안에서만 어슬렁거린다
         function advLegionGarrisonMove(en, dt) {
-            const sq = en.squad;
+            const sq = en.squad || en.freeGroup;   // v3.5.11 : 자유 그룹도 자기 자리 주변 순찰은 같은 방식
             if (!sq) return;
             if (!en.garrisonTarget || (en.garrisonT || 0) <= 0
                 || Math.hypot(en.x - en.garrisonTarget.x, en.y - en.garrisonTarget.y) < 16) {
@@ -31908,7 +32398,9 @@
             const dx = en.garrisonTarget.x - en.x, dy = en.garrisonTarget.y - en.y;
             const d = Math.hypot(dx, dy);
             if (d > 4) {
-                const sp = en.speed * 0.34;
+                // v3.5.11 : 디어그로 후 거점에서 멀면 빠르게 복귀, 가까우면 느긋한 순찰
+                const post0 = en.legionPost || { x: sq.x, y: sq.y };
+                const sp = en.speed * (Math.hypot(en.x - post0.x, en.y - post0.y) > 220 ? 0.85 : 0.34);
                 en.x += (dx / d) * sp * dt;
                 en.y += (dy / d) * sp * dt;
             }
@@ -31926,6 +32418,39 @@
                 if (!advInRoom(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 0)) return false;
             }
             return true;
+        }
+        // v3.5.11 : 자유 그룹 개체 어그로 — 인지 반경(185~215px) + 시야선이 트일 때만 각성,
+        //   플레이어가 460px 이상 멀어지고 시야선이 2.5초 끊기면(최근 피격 없을 때) 디어그로·자리 복귀.
+        //   반환값 true = 아직 각성 전/복귀 중이라 순찰만 하고 전투 로직을 타지 않는다.
+        function advFreeAggroIdle(en, dt) {
+            const pd = Math.hypot(player.x - en.x, player.y - en.y);
+            if (!en.dpAggro) {
+                if (pd < (en.dpSenseR || 200) && advLineInRoom(player.x, player.y, en.x, en.y)) {
+                    en.dpAggro = true;
+                    en.dpLostT = 0;
+                    en.garrisonT = 0;
+                    addFloatingText(en.x, en.y - 44, '!', '#fde047');
+                    return false;
+                }
+                advLegionGarrisonMove(en, dt);
+                return true;
+            }
+            const far = pd > 460;
+            const blind = !advLineInRoom(player.x, player.y, en.x, en.y);
+            const recentlyHit = performance.now() - (en.dpHurtAt || 0) < 2500;
+            if (far && blind && !recentlyHit) {
+                en.dpLostT = (en.dpLostT || 0) + dt;
+                if (en.dpLostT >= 2.5) {
+                    en.dpAggro = false;
+                    en.dpLostT = 0;
+                    en.garrisonT = 0;
+                    en.garrisonTarget = null;
+                    en.vx = 0; en.vy = 0;
+                    advLegionGarrisonMove(en, dt);
+                    return true;
+                }
+            } else en.dpLostT = 0;
+            return false;
         }
         // 군단 교전 개시 — 영역 진입 · 피격 · 인접 군단 합류 · 끌려옴
         function advEngageLegion(sq) {
@@ -31976,12 +32501,45 @@
                 }
             }
             if (!advRun || advRun.state !== 'fight') return;
+            // 0) 디어그로 — 군단 중심에서 460px 이상 멀어지고 시야선이 2.5초 끊기면 교전 해제·거점 복귀
+            for (let s = 0; s < squads.length; s++) {
+                const sq = squads[s];
+                if (!sq.engaged) { sq.lostT = 0; continue; }
+                const far = Math.hypot(px - sq.x, py - sq.y) > 460;
+                const blind = !advLineInRoom(px, py, sq.x, sq.y);
+                const recentlyHit = (sq.aliveList || []).some(m => performance.now() - (m.dpHurtAt || 0) < 2500);
+                if (far && blind && !recentlyHit) {
+                    sq.lostT = (sq.lostT || 0) + dt;
+                    if (sq.lostT >= 2.5) {
+                        sq.engaged = false;
+                        sq.lostT = 0;
+                        for (let i = 0; i < sq.members.length; i++) {
+                            const m = sq.members[i];
+                            if (!m || m.hp <= 0) continue;
+                            m.garrisonT = 0;
+                            m.garrisonTarget = null;
+                            m.vx = 0; m.vy = 0;
+                        }
+                    }
+                } else sq.lostT = 0;
+            }
             // 1) 플레이어가 군단 영역에 들어오면 그 군단이 전투 돌입
             for (let s = 0; s < squads.length; s++) {
                 const sq = squads[s];
                 if (sq.engaged) continue;
                 // v3.5.10 : 벽 너머에서는 인지하지 않는다 — 영역 진입 + 시야선이 트일 때만 교전
-                if (Math.hypot(px - sq.x, py - sq.y) < sq.r && advLineInRoom(px, py, sq.x, sq.y)) advEngageLegion(sq);
+                // v3.5.11 : 멤버 개개인 시야선도 본다 — 중심이 가려져도 멤버가 보면 교전, 아무도 못 보면 교전 안 함
+                if (Math.hypot(px - sq.x, py - sq.y) < sq.r) {
+                    let seen = advLineInRoom(px, py, sq.x, sq.y);
+                    if (!seen) {
+                        const list = sq.aliveList || [];
+                        for (let i = 0; i < list.length; i++) {
+                            if (Math.hypot(px - list[i].x, py - list[i].y) < sq.r + 60
+                                && advLineInRoom(px, py, list[i].x, list[i].y)) { seen = true; break; }
+                        }
+                    }
+                    if (seen) advEngageLegion(sq);
+                }
             }
             // 2) 영역이 겹치는 인접 군단 합류
             for (let s = 0; s < squads.length; s++) {
@@ -32022,21 +32580,38 @@
             const isls = advIslands ? advIslands.islands : null;
             const homes = isls ? null : advLegionHomes(plans.length);
             advRun.legionSquads = [];
+            advRun.freeGroups = [];
             // 마릿수가 늘어난 만큼 처치 골드·경험치를 낮춰 방당 총합이 폭증하지 않게 한다
             //   v3.4.5 실측: 기존(v3.4.4) 1~4방 83·105·96·118G → 아래 배율로 84·107·104·134G 수준
             {
                 advRun.dropScale = isls ? 0.34 : [0.52, 0.38, 0.33, 0.30][Math.max(0, Math.min(3, advRun.room | 0))];
+                // v3.5.11 : 군단 혼합 — 마릿수는 그대로지만 군단장 보상 보너스(1.5배) 받는 수가 줄어
+                //   방당 총량이 기존과 비슷하게 배율을 소폭 올려 보정한다
+                const legionN = plans.filter(p => p.legion !== false).length;
+                const totalN = plans.reduce((a, p) => a + p.types.length, 0);
+                if (totalN > 0 && legionN < plans.length) {
+                    advRun.dropScale *= (totalN + 0.5 * plans.length) / (totalN + 0.5 * legionN);
+                }
                 advRun.expScale = advRun.dropScale;
             }
             for (let s = 0; s < plans.length; s++) {
                 const plan = plans[s];
                 const isl = isls ? isls[(s + advRun.room) % isls.length] : null;
                 const home = isl ? { x: isl.cx, y: isl.cy } : (homes[s] || advRoomPoint(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.5, 120));
-                const rec = { idx: s, x: home.x, y: home.y, r: 185 + Math.random() * 30, engaged: false, members: [], leader: null }; // v3.5.10 : 인지 반경 220~260 → 185~215로 축소
+                const isLegion = plan.legion !== false;   // v3.5.11 : 마계·기존 편성은 legion 미지정 = 군단
+                const rec = { idx: s, x: home.x, y: home.y, r: 185 + Math.random() * 30, engaged: false, members: [], leader: null, legion: isLegion }; // v3.5.10 : 인지 반경 220~260 → 185~215로 축소
                 let frontK = 0;
                 for (let k = 0; k < plan.types.length; k++) {
                     const role = plan.roles[k] || (k === 0 ? 'leader' : 'front');
-                    const spot = advLegionMemberSpot(home, role, role === 'front' ? (frontK++) : 0, isl);
+                    // 자유 그룹은 진형 없이 거점 주변에 흩어져 배치된다
+                    let spot;
+                    if (isLegion) {
+                        spot = advLegionMemberSpot(home, role, role === 'front' ? (frontK++) : 0, isl);
+                    } else {
+                        const fa = Math.random() * Math.PI * 2;
+                        const fd = 40 + Math.random() * 150;
+                        spot = advLegionMemberSpot({ x: home.x + Math.cos(fa) * fd, y: home.y + Math.sin(fa) * fd * 0.86 }, 'leader', 0, isl);
+                    }
                     spawnEnemy(plan.types[k], spot.x, spot.y);
                     const en = enemies[enemies.length - 1];
                     if (en) {
@@ -32051,14 +32626,14 @@
                             en.advFlankAngle = advRandomFlankAngle();
                         }
                         advScaleEnemy(en, 1);
-                        if (role === 'leader') {
-                            // v3.4.5 : 정예 군단장 — 크기 1.25배 · 체력 2.2배 · 공격력 1.35배
+                        if (isLegion && role === 'leader') {
+                            // v3.5.11 : 정예 군단장 — 크기 1.25배 · 체력 1.9배 · 공격력 1.25배 (기존 2.2/1.35에서 완화)
                             en.isLegionLeader = true;
                             en.radius = Math.round(en.radius * 1.25);
                             en.scale = (en.scale || 4) * 1.25;
-                            en.maxHp = Math.round(en.maxHp * 2.2);
+                            en.maxHp = Math.round(en.maxHp * 1.9);
                             en.hp = en.maxHp;
-                            en.dmg = Math.round(en.dmg * 1.35);
+                            en.dmg = Math.round(en.dmg * 1.25);
                             en.kbResistance = Math.max(en.kbResistance || 0, 0.55);
                             // v3.4.6 : 모험 모드에도 호드 모드의 정예병(ELITE_TRAITS)을 그대로 부여한다
                             //   → 황금 왕관·금빛 오라 링(군단장) + 재생·분노·폭발·분열·방어막·질주 특성까지
@@ -32074,20 +32649,34 @@
                         }
                         // v3.4.6 : 진형이 한 점에 몰리지 않도록 자기 자리를 기억해 두고 순찰한다
                         en.legionPost = { x: spot.x, y: spot.y };
-                        en.squad = rec;
+                        if (isLegion) {
+                            en.squad = rec;
+                        } else {
+                            // v3.5.11 : 자유 그룹 — 군단 소속 없이 개체 어그로로 행동
+                            en.squad = null;
+                            en.freeGroup = rec;
+                            en.dpFree = true;
+                            en.dpAggro = false;
+                            en.dpLostT = 0;
+                            en.dpSenseR = 185 + Math.random() * 30;
+                            en.legionHaste = 1;
+                        }
                         rec.members.push(en);
                     }
                     spawnParticles(spot.x, spot.y, st.color, 6, 100, { gravity: 20, groundY: spot.y + 12, bounces: 1 });
                 }
-                advRun.legionSquads.push(rec);
+                if (isLegion) advRun.legionSquads.push(rec);
+                else advRun.freeGroups.push(rec);
             }
             // v3.3.1 : 모험은 방당 1웨이브라 웨이브 알림 배너를 띄우지 않는다 (호드 모드의 웨이브 알림은 그대로)
             playSound('heavy');
             updateHUD();
         }
         function advSpawnBosses(st, room) {
+            advRun.bossAliveSeen = true;   // v3.5.11
             const list = room.bosses;
             advRun.legionSquads = [];   // v3.4.5 : 보스방에는 군단 편성이 없다
+            advRun.freeGroups = [];
             list.forEach((bType, i) => {
                 // v2.4.0 : 보스 스폰도 방 형태 내부에만 놓는다
                 const bp = list.length === 1
@@ -32146,6 +32735,27 @@
             try { advUpdateSpecialPortals(dt); } catch (e) { advReportError('special-portal', e); }
 
             if (advRun.state === 'fight') {
+                // v3.5.11 : 보스방 보스 전멸 시 남은 일반몹 파티클 소멸 + 적 탄환 제거 + 비석 소환 중단
+                //   보스 2마리 방은 둘 다 죽을 때만. 소멸 몹은 무보상(드롭·킬 카운트 없음).
+                if (room.bosses && advRun.bossAliveSeen && !advRun.bossCleanupDone
+                    && !enemies.some(e => e.isBoss && e.hp > 0)) {
+                    advRun.bossCleanupDone = true;
+                    for (let i = enemies.length - 1; i >= 0; i--) {
+                        const en = enemies[i];
+                        if (en.isBoss) continue;
+                        spawnParticles(en.x, en.y - 8, '#a855f7', 16, 170);
+                        spawnParticles(en.x, en.y - 8, '#f5f3ff', 8, 120);
+                        spawnParticles(en.x, en.y - 8, '#7c3aed', 10, 200);
+                        enemies.splice(i, 1);
+                    }
+                    enemyProjectiles.length = 0;
+                    if (advHaz && advHaz.tombs) {
+                        for (let i = 0; i < advHaz.tombs.length; i++) {
+                            advHaz.tombs[i].halfRespawnPending = false;
+                            advHaz.tombs[i].spawnTimer = 1e9;
+                        }
+                    }
+                }
                 if (enemies.length > 0) return;
                 // v2.10.0 : 묘지 소환 비석이 살아 있으면 방이 열리지 않는다 — 부숴야 다음 방으로
                 if (!room.bosses && advHaz && advHaz.kind === 'crypt' && advHazardTombsAlive()) {
@@ -39577,7 +40187,7 @@
         // v3.5.0 (BUILD 20261216.8) : 9지역 「마계 (demon_realm)」 & 최종 보스 「마왕」
         //   · 마왕성 가는 다리 → 성벽 안 해자 → 성 가운데 → 성 꼭대기 → 마왕진(최종 보스방)
         //   · 신규 일반몹 5종(악마기사·마족전사·해골궁수·리치·암흑사제) 5인 1조 군단
-        //   · 기믹 5종(곡사 대포·박쥐떼·낙하 함정·마왕의 벼락·좀비떼) + 비/천둥/먹구름 연출
+        //   · 기믹 5종(곡사 대포·박쥐떼·피의 계약진·마왕의 벼락·좀비떼) + 비/천둥/먹구름 연출
         //   · 마왕 3페이즈(마왕참격·추격탄·마공낙하 → 5갈래 마검참격·순간이동·천지낙뢰
         //     → 거대 오버로드: 마기 폭류·거대 운석·양손 강타·군단 소환·화염 브레스·꼬리 휘두르기)
         // =====================================================================
@@ -39967,12 +40577,12 @@
 
         // ----- 능력치 : 마계 일반몹 5종 + 마왕 -----
         Object.assign(ENEMY_STATS, {
-            demon_knight: { hp: 470, speed: 40, radius: 26, dmg: 24, scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDemonKnight: true },
-            demon_warrior: { hp: 330, speed: 62, radius: 23, dmg: 22, scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDemonWarrior: true },
-            bone_archer: { hp: 250, speed: 52, radius: 21, dmg: 20, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isBoneArcher: true },
-            lich: { hp: 290, speed: 44, radius: 22, dmg: 23, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isLich: true },
-            dark_priest: { hp: 310, speed: 46, radius: 22, dmg: 19, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDarkPriest: true },
-            demon_king: { hp: 1500, speed: 62, radius: 56, dmg: 32, scale: 6.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true, isDemonKing: true }
+            demon_knight: { hp: 280, speed: 44, radius: 26, dmg: 23, scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDemonKnight: true },
+            demon_warrior: { hp: 210, speed: 75, radius: 23, dmg: 21, scale: 2.5, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDemonWarrior: true },
+            bone_archer: { hp: 155, speed: 56, radius: 21, dmg: 19, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isBoneArcher: true },
+            lich: { hp: 175, speed: 47, radius: 22, dmg: 21, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isLich: true },
+            dark_priest: { hp: 185, speed: 49, radius: 22, dmg: 18, scale: 2.5, ranged: true, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isBoss: false, isDarkPriest: true },
+            demon_king: { hp: 780, speed: 62, radius: 56, dmg: 30, scale: 6.6, ranged: false, isGiant: false, isHarpy: false, isSpider: false, isWraith: false, isChimera: false, isDeathKnight: false, isBoss: true, isDemonKing: true }
         });
         Object.assign(ADV_MOB_EXP, {
             demon_knight: 70, demon_warrior: 62, bone_archer: 58, lich: 64, dark_priest: 66
@@ -40025,17 +40635,23 @@
         });
         ADV_MELEE_TYPES.demon_knight = 1;
         ADV_MELEE_TYPES.demon_warrior = 1;
-        // 마계 전용 BGM — 느리고 웅장한 흑암 오르간 (JRPG 최종던전)
+        // 마계 전용 BGM — v3.5.11 재작곡: 처지던 98BPM 오르간을 버리고 152BPM 하모닉 마이너로.
+        //   드라이브 베이스(저음 현) + 더블 킥·백비트 스네어·16분 하이햇(강한 타악),
+        //   짧게 끊는 브라스풍 리프 멜로디 + 16분 아르페지오로 긴장감을 유지한다.
+        //   마왕전 보스 변주는 bossTempo/bossVel 로 더 빠르고 세게 (152→약 170BPM).
         ADV_BGM_SPECS.demon_realm = {
-            bpm: 98, root: 45, melRoot: 57, scale: [0, 2, 3, 5, 7, 8, 10],
-            prog: [0, 2, 5, 4, 0, 2, 6, 4],
-            bass: 'R...R...5...R...', kick: 'x.....x.x...x...', snare: '....x.......x...', hat: '..x...x...x...x.',
-            padVel: 0.8, bassVel: 0.9, leadVel: 0.88,
+            bpm: 152, root: 45, melRoot: 57, scale: [0, 2, 3, 5, 7, 8, 11],
+            prog: [0, 5, 2, 6, 0, 5, 3, 6],
+            bass: 'R.R.R.R.5.5.R.O.',
+            kick: 'x.x.x.x.x.x.x.xx', snare: '....x.......x.xx', hat: 'x.xxx.xxx.xxx.xx',
+            arp: [0, 3, 7, 10, 7, 3], arpStep: 1, arpVel: 0.4,
+            padVel: 0.55, bassVel: 1.0, leadVel: 0.95,
+            bossTempo: 1.12, bossVel: 1.22,
             mel: [
-                [[0, 0, 4], [4, 2, 2], [6, 4, 6], [12, 2, 2], [14, 1, 2]],
-                [[0, 7, 6], [6, 4, 4], [10, 2, 6]],
-                [[0, 5, 4], [4, 4, 2], [6, 2, 6], [12, 0, 4]],
-                [[0, 4, 2], [2, 5, 2], [4, 7, 6], [10, 4, 2], [12, 2, 4]]
+                [[0, 0, 2], [2, 0, 1], [3, 7, 2], [6, 6, 2], [8, 7, 2], [10, 3, 2], [12, 2, 2], [14, 6, 2]],
+                [[0, 7, 2], [2, 7, 1], [3, 10, 2], [6, 9, 2], [8, 7, 2], [10, 6, 2], [12, 3, 4]],
+                [[0, 3, 2], [2, 6, 2], [4, 7, 2], [6, 6, 1], [7, 3, 1], [8, 2, 2], [10, 6, 2], [12, 7, 2], [14, 9, 2]],
+                [[0, 10, 2], [2, 9, 2], [4, 7, 2], [6, 6, 2], [8, 3, 2], [10, 2, 2], [12, 6, 2], [14, 7, 2]]
             ]
         };
         // v3.5.6 : 마왕 보상 3종(둠브링거·둠플레이트·아케인코어)은 EQUIPMENT_DEFS 에 직접 등록됐다 (임시 overlord_ring 대체)
@@ -43222,7 +43838,7 @@
         }
 
         // =====================================================================
-        // v3.5.0 : 마계 기믹 5종 — 곡사 대포 · 시공 박쥐떼 · 낙하 함정 · 마왕의 벼락 · 좀비떼
+        // v3.5.0 : 마계 기믹 5종 — 곡사 대포 · 시공 박쥐떼 · 피의 계약진 · 마왕의 벼락 · 좀비떼
         // =====================================================================
         function dpDemonFreeSpot(hz, minGap) {
             const sp = (hz && hz.startPt) || { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT - 200 };
@@ -43242,7 +43858,7 @@
             hz.kind = 'demon';
             hz.demon = true;
             hz.cannons = [];
-            hz.pits = [];
+            hz.pacts = [];
             hz.bolts = [];
             hz.pxBolts = [];
             hz.zombies = [];
@@ -43250,14 +43866,16 @@
             hz.cannonCd = 1.6;
             hz.boltCd = 3.4 + Math.random() * 2;
             hz.zombieCd = 3.6 + Math.random() * 2.4;
-            hz.pitCd = 0;
+            hz.pactOn = false;
+            hz.pactAcc = 0;
+            player.dpBloodPact = false;
             hz.batsEnabled = !isBoss;
             hz.zombieEnabled = !isBoss && roomIdx >= 1;
             hz.boltEnabled = !isBoss && roomIdx >= 1;
             // v3.5.5 : 마왕전(5방)에서는 대포·박쥐를 스폰·배치하지 않는다 (마왕 + 소환 군단에 집중)
             if (isBoss) {
                 hz.cannons = [];
-                hz.pits = [];
+                hz.pacts = [];
                 hz.batsEnabled = false;
                 hz.bats.active = 0;
                 hz.bats.t = 1e9;
@@ -43275,11 +43893,12 @@
                 }
             }
             if (roomIdx === 1) {
-                // 성벽 안 해자 — 아래가 뚫린 낭떠러지
+                // v3.5.11 : 성벽 안 해자 — 낙하 함정 대신 피의 계약진 4개
+                //   안에 서면 공격력 +30% 대신 HP가 조금씩 닳는 플레이어 전용 선택 기믹
                 for (let i = 0; i < 4; i++) {
                     const p = dpDemonFreeSpot(hz, 280);
                     if (!p) continue;
-                    hz.pits.push({ x: p.x, y: p.y, w: 170 + Math.random() * 110, h: 120 + Math.random() * 60, ph: Math.random() * 6.28 });
+                    hz.pacts.push({ x: p.x, y: p.y, r: 108 + Math.random() * 26, ph: Math.random() * 6.28 });
                 }
             }
         }
@@ -43313,6 +43932,48 @@
                 const c = hz.cannons[i];
                 if (c.flash > 0) c.flash = Math.max(0, c.flash - dt);
                 if (c.hp > 0 && Math.random() < 0.08) spawnParticles(c.x + (Math.random() - 0.5) * 16, c.y - 20, '#f43f5e', 1, 26);
+            }
+            // v3.5.11 : 피의 계약진 — 안에 서면 공격력 +30%, 대신 초당 최대HP 3% 소모 (최소 HP 1 보장)
+            {
+                let inPact = false;
+                for (let i = 0; i < hz.pacts.length; i++) {
+                    const p = hz.pacts[i];
+                    const ex = (player.x - p.x) / p.r, ey = (player.y - p.y) / (p.r * 0.62);
+                    if (ex * ex + ey * ey <= 1) { inPact = true; break; }
+                }
+                if (inPact && !hz.pactOn) {
+                    addFloatingText(player.x, player.y - 48, '피의 계약! 공격력 +30%', '#fda4af');
+                    spawnParticles(player.x, player.y - 10, '#f43f5e', 16, 130);
+                    spawnParticles(player.x, player.y - 10, '#fff1f2', 10, 90);
+                    playSound('magic');
+                }
+                hz.pactOn = inPact;
+                player.dpBloodPact = inPact;
+                if (inPact && player.hp > 1) {
+                    hz.pactAcc += player.maxHp * 0.03 * dt;
+                    if (hz.pactAcc >= 1) {
+                        const drain = Math.floor(hz.pactAcc);
+                        hz.pactAcc -= drain;
+                        player.hp = Math.max(1, player.hp - drain);
+                    }
+                    // 오라 — 밝은 진홍 기운이 캐릭터 주변을 너울너울 돌며 피어오른다 (마계 바닥과 구분되게 밝게)
+                    const tNow = now / 1000;
+                    for (let k = 0; k < 3; k++) {
+                        if (Math.random() < 0.2) continue;
+                        const ang = tNow * 2.6 + Math.random() * 6.28;
+                        const rr = 24 + Math.random() * 16;
+                        particles.push({
+                            x: player.x + Math.cos(ang) * rr,
+                            y: player.y + Math.sin(ang) * rr * 0.55 + 8,
+                            vx: -Math.sin(ang) * 46 + (Math.random() - 0.5) * 14,
+                            vy: -34 - Math.random() * 30,
+                            size: 4.5 + Math.random() * 4,
+                            color: ['#fda4af', '#fb7185', '#f43f5e', '#fff1f2'][(Math.random() * 4) | 0],
+                            life: 0.5 + Math.random() * 0.35,
+                            maxLife: 0.85
+                        });
+                    }
+                }
             }
             // v3.5.3 : 박쥐떼 — 시공던전 차원 균열 박쥐떼(dpDrawBatSwarm)와 같은 스프라이트/이펙트를 그대로 사용
             if (hz.batsEnabled) {
@@ -43360,27 +44021,6 @@
                     dpDemonCannonFire(alive[Math.floor(Math.random() * alive.length)]);
                     hz.cannonCd = 2.4 + Math.random() * 1.4;
                 } else hz.cannonCd = 3;
-            }
-            // 낙하 함정
-            if (hz.pitCd > 0) hz.pitCd -= dt;
-            if (hz.pits.length && hz.pitCd <= 0) {
-                for (let i = 0; i < hz.pits.length; i++) {
-                    const p = hz.pits[i];
-                    if (Math.abs(player.x - p.x) < p.w * 0.5 - 12 && Math.abs(player.y - p.y) < p.h * 0.5 - 14) {
-                        hz.pitCd = 2.4;
-                        const dmg = Math.max(8, Math.round(player.maxHp * 0.06));
-                        damagePlayer(dmg, p.x, p.y);
-                        const back = advRoomPoint(p.x, p.y - p.h * 0.5 - 70, 40);
-                        player.x = back.x; player.y = back.y;
-                        player.invuln = Math.max(player.invuln, 1.0);
-                        addFloatingText(player.x, player.y - 44, '낭떠러지!', '#fca5a5');
-                        spawnParticles(p.x, p.y, '#7e22ce', 20, 170);
-                        spawnParticles(p.x, p.y, '#f43f5e', 10, 140);
-                        screenShake = Math.max(screenShake, 8);
-                        playSound('heavy');
-                        break;
-                    }
-                }
             }
             // 마왕의 벼락
             if (hz.boltEnabled) {
@@ -43650,27 +44290,79 @@
             const hz = advHaz;
             if (!hz || hz.kind !== 'demon') return;
             const now = performance.now();
-            // 낙하 함정 — 아래가 뚫린 구멍
-            for (let i = 0; i < hz.pits.length; i++) {
-                const p = hz.pits[i];
+            // v3.5.11 : 피의 계약진 — 픽셀 블록으로 그린 마법진 (계단식 링·픽셀 룬·픽셀 오성진)
+            for (let i = 0; i < hz.pacts.length; i++) {
+                const p = hz.pacts[i];
+                const pulse = 0.5 + 0.5 * Math.sin(now / 420 + p.ph);
+                const active = hz.pactOn && Math.hypot(player.x - p.x, (player.y - p.y) / 0.62) <= p.r;
                 ctx.save();
-                ctx.fillStyle = '#07040a';
-                ctx.beginPath();
-                ctx.ellipse(p.x, p.y, p.w * 0.5, p.h * 0.42, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = 'rgba(244,63,94,0.55)';
-                ctx.lineWidth = 3;
-                ctx.setLineDash([10, 6]);
-                ctx.stroke();
-                ctx.setLineDash([]);
-                // 아래로 떨어지는 잔해
-                for (let k = 0; k < 4; k++) {
-                    const t = ((now / 900 + k * 0.25 + p.ph) % 1);
-                    ctx.globalAlpha = 0.5 * (1 - t);
-                    ctx.fillStyle = k % 2 ? '#5a1626' : '#a8324a';
-                    ctx.fillRect(Math.floor(p.x + Math.sin(k * 2.1 + p.ph) * p.w * 0.3), Math.floor(p.y + t * p.h * 0.5), 5, 5);
+                // 바닥 붉은 기운 — 픽셀 디더링으로 깔기
+                ctx.globalAlpha = active ? 0.62 : 0.38 + pulse * 0.12;
+                for (let gy = -p.r * 0.62; gy <= p.r * 0.62; gy += 8) {
+                    for (let gx = -p.r; gx <= p.r; gx += 8) {
+                        const ex = gx / p.r, ey = gy / (p.r * 0.62);
+                        if (ex * ex + ey * ey > 1) continue;
+                        if (((gx + gy) / 8) % 2 !== 0) continue;
+                        fxPixel(p.x + gx, p.y + gy, active ? '#e11d48' : '#9f1239');
+                    }
+                }
+                // 외곽 링 — 계단식 픽셀 블록
+                ctx.globalAlpha = active ? 1 : 0.7 + pulse * 0.3;
+                const ringCol = active ? '#fb7185' : '#f43f5e';
+                const ringN = Math.max(36, Math.floor(p.r * 0.9));
+                for (let j = 0; j < ringN; j++) {
+                    const ang = (j / ringN) * Math.PI * 2;
+                    fxPixel(p.x + Math.cos(ang) * p.r, p.y + Math.sin(ang) * p.r * 0.62, ringCol);
+                    fxPixel(p.x + Math.cos(ang) * (p.r - 7), p.y + Math.sin(ang) * (p.r - 7) * 0.62, active ? '#f43f5e' : '#be123c');
+                }
+                // 안쪽 룬 링 — 회전하는 픽셀 룬 블록
+                const runeN = 16;
+                const rot = now / 1600 + p.ph;
+                for (let j = 0; j < runeN; j++) {
+                    const ang = rot + (j / runeN) * Math.PI * 2;
+                    const rx = p.x + Math.cos(ang) * p.r * 0.78, ry = p.y + Math.sin(ang) * p.r * 0.62 * 0.78;
+                    fxPixel(rx, ry, '#fda4af');
+                    if (j % 2 === 0) { fxPixel(rx, ry - 6, '#fda4af'); fxPixel(rx + 5, ry, '#fb7185'); }
+                    else fxPixel(rx, ry + 6, '#fb7185');
+                }
+                // 오성진 — 픽셀 블록으로 샘플링한 별 선
+                ctx.globalAlpha = (active ? 0.9 : 0.55) + pulse * 0.25;
+                const starPts = [];
+                for (let k = 0; k < 5; k++) {
+                    const ang = -Math.PI / 2 + p.ph + (k * 4 % 5) * (Math.PI * 2 / 5);
+                    starPts.push([p.x + Math.cos(ang) * p.r * 0.92, p.y + Math.sin(ang) * p.r * 0.62 * 0.92]);
+                }
+                for (let k = 0; k < 5; k++) {
+                    const a = starPts[k], b = starPts[(k + 1) % 5];
+                    const steps = Math.max(8, Math.floor(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5));
+                    for (let tI = 0; tI <= steps; tI++) {
+                        fxPixel(a[0] + (b[0] - a[0]) * tI / steps, a[1] + (b[1] - a[1]) * tI / steps, active ? '#fda4af' : '#fb7185');
+                    }
+                }
+                // 피어오르는 밝은 불티 (픽셀)
+                for (let k = 0; k < 6; k++) {
+                    const t = ((now / 1400 + k * 0.17 + p.ph) % 1);
+                    ctx.globalAlpha = (active ? 0.95 : 0.65) * (1 - t);
+                    const ex = p.x + Math.sin(k * 2.4 + p.ph + t * 3) * p.r * 0.7;
+                    fxPixel(ex, p.y + p.r * 0.3 - t * 56, k % 2 ? '#fb7185' : '#fff1f2');
                 }
                 ctx.globalAlpha = 1;
+                ctx.restore();
+            }
+            // 계약 오라 링 — 캐릭터 발밑 밝은 진홍 픽셀 너울
+            if (hz.pactOn) {
+                ctx.save();
+                const wob = Math.sin(now / 260) * 3;
+                ctx.globalAlpha = 0.85 + 0.15 * Math.sin(now / 200);
+                for (let j = 0; j < 28; j++) {
+                    const ang = (j / 28) * Math.PI * 2 + now / 500;
+                    fxPixel(player.x + Math.cos(ang) * (30 + wob), player.y + 12 + Math.sin(ang) * (11 + wob * 0.35), j % 3 === 0 ? '#fff1f2' : '#fb7185');
+                }
+                ctx.globalAlpha = 0.6;
+                for (let j = 0; j < 22; j++) {
+                    const ang = (j / 22) * Math.PI * 2 - now / 700;
+                    fxPixel(player.x + Math.cos(ang) * (38 - wob), player.y + 12 + Math.sin(ang) * (14 - wob * 0.35), '#f43f5e');
+                }
                 ctx.restore();
             }
             // v3.5.3 : 곡사 대포 — 슈퍼마리오 빌런 대포(검은 픽셀 포신 + 받침대 + 해골/붉은 문양) 도트
@@ -43940,11 +44632,13 @@
                     if (t === 'demon_knight') return 'front';
                     return 'support';
                 });
-                squads.push({ types: types.slice(), roles: rl.slice(), home: null, r: 0, engaged: false });
+                squads.push({ types: types.slice(), roles: rl.slice(), home: null, r: 0, engaged: false, legion: true });   // 마계는 전 방 군단 유지
                 for (let k = 0; k < types.length; k++) { out.push(types[k]); roles.push(rl[k]); }
             }
             out.advRoles = roles;
             out.squads = squads;
+            out.legionTeams = teams;
+            out.freeGroups = 0;
             return out;
         }
         function dpDemonFinish() {
