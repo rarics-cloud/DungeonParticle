@@ -2759,8 +2759,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.5.4';
-        const GAME_BUILD_NUMBER = '20261216.12';
+        const GAME_BUILD_VERSION = 'v3.5.5';
+        const GAME_BUILD_NUMBER = '20261216.13';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -4915,6 +4915,26 @@
                     }
                 }
             }
+        }
+
+        // v3.5.5 : 스프라이트를 회전해 그리는 헬퍼 — 마왕 손·대검의 아크/내려치기용
+        function dpDrawSpriteRot(sprite, cx, cy, scale, rot, flipX, flashWhite, palette) {
+            const rows = sprite.length, cols = sprite[0].length;
+            ctx.save();
+            ctx.translate(Math.floor(cx), Math.floor(cy));
+            if (rot) ctx.rotate(rot);
+            const baseX = -(cols * scale) / 2, baseY = -(rows * scale) / 2;
+            const sz = Math.max(1, Math.round(scale));
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const ch = sprite[r][flipX ? (cols - 1 - c) : c];
+                    const color = spriteColor(ch, palette);
+                    if (!color) continue;
+                    ctx.fillStyle = flashWhite ? '#ffffff' : color;
+                    ctx.fillRect(Math.round(baseX + c * scale), Math.round(baseY + r * scale), sz, sz);
+                }
+            }
+            ctx.restore();
         }
 
         // v3.0.6 : 주인공(용병) 스프라이트는 MERC_PALETTE 색으로 그린다
@@ -10915,6 +10935,36 @@
                     + '<rect x="47" y="27" width="2" height="2" fill="#fde047"/>'
                     + '</svg>',
                 html: '수업을 마치면 <b>자유 연습장</b> — [몬스터 추가]로 원하는 몹·보스를 소환하고 [몹 제거]·[군단 AI]로 실험해 보세요.<br>메뉴 &gt; <b>가이드</b>에서 이 그림들을 <b>언제든</b> 다시 볼 수 있습니다.'
+            },
+            {
+                // v3.5.5 : 은색 쉴드 & 호위 — 오크·악마기사
+                title: '보스 · 은색 쉴드 & 호위',
+                art: '<svg viewBox="0 0 64 48" aria-hidden="true">'
+                    + '<rect x="0" y="41" width="64" height="1" fill="#243447"/>'
+                    + '<rect x="6" y="22" width="6" height="3" fill="#e2e8f0"/>'
+                    + '<rect x="5" y="25" width="8" height="9" fill="#334155"/>'
+                    + '<rect x="13" y="20" width="1" height="11" fill="#cbd5e1"/>'
+                    + '<rect x="12" y="30" width="3" height="1" fill="#8b6a32"/>'
+                    + '<rect x="21" y="23" width="4" height="15" fill="#e2e8f0"/>'
+                    + '<rect x="22" y="26" width="2" height="7" fill="#94a3b8"/>'
+                    + '<rect x="21" y="23" width="1" height="3" fill="#ffffff"/>'
+                    + '<rect x="21" y="35" width="4" height="2" fill="#ffffff"/>'
+                    + '<rect x="27" y="20" width="8" height="6" fill="#84cc16"/>'
+                    + '<rect x="28" y="21" width="1" height="1" fill="#ef4444"/>'
+                    + '<rect x="33" y="21" width="1" height="1" fill="#ef4444"/>'
+                    + '<rect x="25" y="26" width="12" height="12" fill="#65a30d"/>'
+                    + '<rect x="45" y="22" width="5" height="3" fill="#f8fafc"/>'
+                    + '<rect x="43" y="25" width="9" height="9" fill="#e2e8f0"/>'
+                    + '<rect x="46" y="27" width="3" height="1" fill="#fde047"/>'
+                    + '<rect x="47" y="26" width="1" height="3" fill="#fde047"/>'
+                    + '<text x="18" y="18" font-family="monospace" font-size="7" font-weight="bold" fill="#e2e8f0" text-anchor="middle">0</text>'
+                    + '<rect x="15" y="27" width="2" height="2" fill="#ffffff"/>'
+                    + '<rect x="17" y="31" width="2" height="2" fill="#e2e8f0"/>'
+                    + '<rect x="18" y="24" width="2" height="2" fill="#94a3b8"/>'
+                    + '<rect x="43" y="36" width="2" height="2" fill="#e2e8f0"/>'
+                    + '<rect x="48" y="36" width="2" height="2" fill="#94a3b8"/>'
+                    + '</svg>',
+                html: '<b>오크</b>·<b>악마기사</b>는 아군이 위험해지면 그 앞에 달려가 <span class="g-hot">은색 쉴드</span>를 세웁니다. 쉴드 태세에서는 받는 피해 <b>50% 감소</b>.<br>방패 <b>뒤쪽</b>(플레이어 → 기사 너머)에 가려진 아군 몹에게 들어가는 공격은 <b>0</b>이 되고, 은백 파티클이 튀며 그 피해를 기사·오크가 <b>50% 감소해 대신</b> 맞습니다.<br>옆이나 뒤로 돌아 들어가 <b>방패 정면이 아닌 곳</b>을 치면 평소처럼 피해가 들어갑니다 — 돌아서 치세요!<br>쉴드는 계속 켜져 있지 않습니다 — <b>악마기사 2.5초 · 쿨 6.5초</b> / <b>오크 2.0초 · 쿨 7.5초</b>. 방패가 걷힌 쿨타임에는 평소처럼 100% 피해가 들어갑니다.'
             }
         ];
 
@@ -13718,6 +13768,9 @@
         function landArcaneSword(sw) {
             sw.landed = true;
             const { x, y, radius } = sw;
+            // v3.5.5 : 쉴드 방향 판정은 마법진 중심(공격 원점) 기준
+            const sox = (sw.srcX != null) ? sw.srcX : x;
+            const soy = (sw.srcY != null) ? sw.srcY : y;
             shockwaves.push({ x, y, r: 10, maxR: radius, color: '#a855f7', life: 0.26, maxLife: 0.26 });
             shockwaves.push({ x, y, r: 4, maxR: radius * 0.55, color: '#f5d0fe', life: 0.18, maxLife: 0.18 });
             spawnParticles(x, y, '#a855f7', 9, 205, { groundY: y + 8, bounces: 2 });
@@ -13735,14 +13788,14 @@
                 const pB = dpDemonKingHitCircle(en, x, y, radius);
                 if (pB) {
                     if (sw.hitTag) en.arcaneXHitTag = sw.hitTag;
-                    damageEnemy(en, sw.damage, 150, x, y, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0.7, dpPart: pB });
+                    damageEnemy(en, sw.damage, 150, sox, soy, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0.7, dpPart: pB });
                     hitAny = true;
                     return;
                 }
                 if (Math.hypot(en.x - x, en.y - y) <= radius + en.radius) {
                     // v3.4.9 : 이번 시전에서 실제로 마법검에 맞은 적 표시 — Z→X 차원 일제 타격 대상 판정에 쓴다
                     if (sw.hitTag) en.arcaneXHitTag = sw.hitTag;
-                    damageEnemy(en, sw.damage, 150, x, y, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0.7 });
+                    damageEnemy(en, sw.damage, 150, sox, soy, { kind: 'arcane', noCrit: true, noArcaneProc: true, staggerMult: 0.7 });
                     hitAny = true;
                 }
             });
@@ -13992,6 +14045,8 @@
                             y: Math.max(28, Math.min(WORLD_HEIGHT - 28, ty + Math.sin(a2) * d2 * 0.62)),
                             delay: swDelay,
                             t: 0, fallDur: 0.20,
+                            // v3.5.5 : 쉴드 방향 판정용 공격 원점 = 마법진 중심
+                            srcX: tx, srcY: ty,
                             damage: swordDmg, heal: healPer,
                             radius: 60 + s3Lv * 4, landed: false, deadT: 0,
                             hitTag: arcaneXTag,
@@ -14352,6 +14407,13 @@
             // v3.4.0 : 모래 속에 잠긴 모래지렁이는 완전 무적 — 모래가 솟는 궤적만 보고 피해야 한다
             if (en && en.burrowed) return;
             const kind = (opts && opts.kind) || 'hit';
+            // v3.5.5 : 악마기사 은색 쉴드 — 기사 뒤쪽 아군에게 들어가는 플레이어 공격은 0(무효),
+            //   은백 파티클이 튀고 그 피해(50% 감소)는 암흑기사가 대신 받는다.
+            if (kind !== 'dot' && en && !en.isBoss && en.hp > 0 && !(opts && (opts.dpShieldBypass || opts.dpFromShield))) {
+                const kn = dpKnightShieldBlocker(en, dmg, srcX, srcY);
+                if (kn) { dpKnightShieldAbsorb(kn, en, dmg, srcX, srcY, opts); return; }
+            }
+            if (en) en.dpHurtAt = performance.now();
             // v3.4.5 : 맞으면 그 몬스터가 속한 모험 군단이 즉시 전투에 돌입한다
             if (en && en.squad && !en.squad.engaged) advEngageLegion(en.squad);
             // v3.3.11 : 타격별 경직 배율 — 레이피어 연타처럼 짧은 간격으로 여러 번 때리는 공격이
@@ -14364,6 +14426,11 @@
             // v3.5.3 (steering) : 3페이즈 마왕 부위별 배율 — 코어 약점 1.35배 / 팔·꼬리 0.5배 (여기서 한 번만 곱한다)
             if (opts && opts.dpPart && typeof opts.dpPart.mult === 'number') hitDmg = Math.round(hitDmg * opts.dpPart.mult);
             if (opts && typeof opts.dpHitMult === 'number') hitDmg = Math.round(hitDmg * opts.dpHitMult);
+            // v3.5.5 : 방패 태세의 기사·오크 본체 피해 50% 감소 — 단, 공격 원점이 방패 정면일 때만
+            //   (방패로 대신 받은 피해는 이미 반감됨 / 뒤·옆에서 들어온 공격은 방패 영향 없이 정상 피해)
+            if (en && DP_SHIELD_TYPES[en.type] && en.dkShieldOn && !(opts && opts.dpFromShield) && dpShieldFacesOrigin(en, srcX, srcY)) {
+                hitDmg = Math.max(1, Math.round(hitDmg * 0.5));
+            }
             // v2.1 : 콤보가 쌓이면 치명타 확률이 소소하게 오른다(최대 +8%)
             const comboCrit = Math.min(0.08, Math.max(0, comboCount - 2) * 0.002);
             const critChance = Math.min(0.65, 0.05 + player.stats.luk * 0.015 + COMMON_CRIT_BONUS + comboCrit   // v3.4.12 : 공통 패시브 치명타 +1% 기본 반영
@@ -21150,6 +21217,10 @@
                     }
                 }
                 if ((en.hitTintTimer || 0) > 0) en.hitTintTimer = Math.max(0, en.hitTintTimer - dt);
+                // v3.5.5 : 은색 쉴드 지속·쿨타임·사거리 해제 (악마기사 · 오크)
+                if (DP_SHIELD_TYPES[en.type] && en.hp > 0) {
+                    try { dpShieldTimersTick(en, dt); } catch (e) {}
+                }
                 if (en.slowTimer > 0) en.slowTimer -= dt;
                 if (en.staggerTimer > 0) en.staggerTimer = Math.max(0, en.staggerTimer - dt);
                 // v3.3.9 : 전투 해머 스턴 스택 — 마지막 타격 뒤 4.5초가 지나면 사라진다
@@ -21287,6 +21358,11 @@
                     } else en.advCircling = false;
                 }
 
+                // v3.5.5 : 오크 은색 쉴드 — 위험한 아군 앞으로 이동하거나 단독이면 간헐적 방어 태세
+                if (en.type === 'orc' && en.hp > 0 && !lureT && !confused && !feared) {
+                    const gpt = dpOrcShieldTick(en, dt, performance.now());
+                    if (gpt) { tgtX = gpt.x; tgtY = gpt.y; }
+                }
                 const dx = tgtX - en.x;
                 const dy = tgtY - en.y;
                 const dist = Math.hypot(dx, dy);
@@ -26738,6 +26814,8 @@
                 }
                 // v3.5.0 : 마계 신규몹 무기 모션 (창 찌르기 · 사슬낫 회전 · 활 당기기 · 지팡이 시전)
                 if (DP_DEMON_MOB_TYPES[en.type]) { try { drawDemonMobWeaponFx(en, bossX, bossY, drawScale, spriteFlip); } catch (e) {} }
+                // v3.5.5 : 방어 태세의 오크 — 오크 몸 앞에 은색 쉴드
+                if (en.type === 'orc' && en.dkShieldOn) { try { dpDrawKnightShield(en, bossX, bossY, drawScale); } catch (e) {} }
                 // v2.9.0 : 심연의 군주 양손(공허 건틀릿) — 몸 앞에 그려 모션이 잘 보이게 한다
                 if (en.isAbyssLord) { try { drawAbyssLordHands(en, performance.now()); } catch (e) { console.error('abyss-hands:', e); } }
                 if (bossVis) drawBossLifeFx(en, bossX, bossY, drawScale, bossVis, 'front');
@@ -30742,6 +30820,8 @@
             for (let i = 0; i < st.id.length; i++) seed = (seed * 31 + st.id.charCodeAt(i)) >>> 0;
             const rnd = advRng(seed);
             const props = [];
+            // v3.5.5 : 마계 5방(마왕전)은 보스러시식 탁 트인 아레나 — 장식 소품을 두지 않는다
+            if (st.demon && st.rooms && st.rooms[roomIdx] && st.rooms[roomIdx].bosses) return props;
             const count = Math.round((WORLD_WIDTH * WORLD_HEIGHT) / 38000);
             const startP = advRoomStartPoint(120);
             for (let i = 0; i < count; i++) {
@@ -38238,6 +38318,10 @@
                 if (!advRun.sparks) advRun.sparks = dpMakeFloorSparks(floorKind, 48);
                 dpDrawFloorSparks(advRun.sparks, viewW, viewH, now);
             }
+            // v3.5.5 : 마왕 3페이즈 — 아레나 바닥 오성마법진 (바닥 레이어)
+            if (advRun && advRun.stageId === DP_DEMON_ID) {
+                try { dpDrawDemonPentagram(now); } catch (e) { advReportError('pentagram', e); }
+            }
             // v3.1.0 : 4개 섬 · X자 맵의 순환 포탈 (바닥 위 · 소품 아래)
             if (advRun && (advIslands || advXMap)) {
                 try { drawAdvSpecialPads(now); } catch (e) { advReportError('portal-draw', e); }
@@ -38782,6 +38866,39 @@
             '............................................ddd.......ddd..................................................',
         ];
 
+        // v3.5.5 : 3페이즈 몸통 도트 — 스프라이트에 박혀 있던 정적 꼬리를 잘라내고,
+        //   같은 자리에서 실제로 휘둘러지는 14마디 관절 꼬리(dpDrawDemonP3Tail)를 따로 그린다.
+        //   아래쪽 행에서 남길 것은 4관절 팔 블록뿐이다.
+        const DK_P3_ARM_KEEP = [
+            [43, 46, 19, 24], [43, 46, 81, 86],
+            [49, 52, 13, 16], [49, 52, 89, 92],
+            [55, 59, 4, 14], [55, 59, 92, 102]
+        ];
+        const DK_P3_BODY = (function () {
+            const out = [];
+            for (let r = 0; r < DK_P3_SPRITE.length; r++) {
+                if (r < 44) { out.push(DK_P3_SPRITE[r]); continue; }
+                const chars = DK_P3_SPRITE[r].split('');
+                for (let c = 0; c < chars.length; c++) {
+                    if (chars[c] === '.') continue;
+                    let keep = false;
+                    for (let a = 0; a < DK_P3_ARM_KEEP.length; a++) {
+                        const q = DK_P3_ARM_KEEP[a];
+                        if (r >= q[0] && r <= q[1] && c >= q[2] && c <= q[3]) { keep = true; break; }
+                    }
+                    if (!keep) chars[c] = '.';
+                }
+                out.push(chars.join(''));
+            }
+            return out;
+        })();
+        // 스프라이트에 박혀 있던 그 관절 꼬리의 휴식 자세 (스프라이트 좌표 × 4.6 → 월드 오프셋)
+        const DP_DK_P3_TAIL_REST = [
+            [-39, 5], [-71, 23], [-103, 46], [-131, 74], [-149, 106],
+            [-145, 138], [-117, 166], [-80, 184], [-39, 193], [7, 193],
+            [53, 189], [99, 179], [145, 170], [191, 161], [221, 156]
+        ];
+
         // v3.5.3 : 마계 일반몹 5종 20×20 도트 — 확정 시안(tmp/demon_mobs_preview_v2.png) 3단계 명암
         const DP_DEMON_MOB_PAL = {
             '.': null,
@@ -38946,7 +39063,7 @@
                     { shape: 'rect', waves: [[]], title: '성벽 안 해자' },
                     { shape: 'cross', waves: [[]], title: '성 가운데' },
                     { shape: 'U_shape', waves: [[]], title: '성 꼭대기' },
-                    { bosses: ['demon_king'], title: '마왕진' }
+                    { bosses: ['demon_king'], shape: 'rect', title: '마왕진' }
                 ],
                 intro: [
                     '여덟 수호자가 쓰러지자, 그 아래 묻혀 있던 길이 열렸다. 검붉은 비가 내리는 마왕성으로 향하는 다리.',
@@ -39072,6 +39189,329 @@
                 });
             }
         }
+        // =====================================================================
+        // v3.5.5 : 악마기사 군단 호위 · 은색 쉴드
+        //   · 보호 우선순위 dark_priest > lich > demon_warrior > bone_archer
+        //   · 위험해진 아군에게 (짧은 돌진으로) 달려가 플레이어와 그 아군 사이에 서고 방패 태세
+        //   · 쉴드 중: 기사 피해 50% 감소 / 기사 뒤쪽 아군은 플레이어 공격을 대신 맞아 0
+        // =====================================================================
+        const DP_SHIELD_PRIORITY = { dark_priest: 0, lich: 1, demon_warrior: 2, bone_archer: 3 };
+        // v3.5.5 : 은색 쉴드를 쓰는 몹 — 악마기사 · 오크
+        const DP_SHIELD_TYPES = { demon_knight: 1, orc: 1 };
+        // v3.5.5 : 쉴드 지속 · 쿨타임 — 지속이 끝나면 방패가 걷히고 쿨동안은 일반 피격(100%)
+        const DP_SHIELD_DUR = { demon_knight: 2.5, orc: 2.0 };
+        const DP_SHIELD_CD = { demon_knight: 6.5, orc: 7.5 };
+        function dpShieldTimersTick(en, dt) {
+            if (en.dkShieldCd > 0) en.dkShieldCd = Math.max(0, en.dkShieldCd - dt);
+            // v3.5.5 : 플레이어가 사거리 밖(350px 초과)으로 벗어나면 방패를 바로 내린다 (낭비 방지)
+            if (en.dkShieldOn && Math.hypot(player.x - en.x, player.y - en.y) > 350) {
+                dpShieldLower(en);
+                return;
+            }
+            if (en.dkShieldT > 0) {
+                en.dkShieldT = Math.max(0, en.dkShieldT - dt);
+                if (en.dkShieldT <= 0) {
+                    en.dkShieldOn = false;
+                    en.dkShieldCd = DP_SHIELD_CD[en.type] || 6.0;
+                }
+            }
+        }
+        function dpShieldRaise(en) {
+            if (en.dkShieldOn) return true;
+            if ((en.dkShieldCd || 0) > 0) return false;
+            // v3.5.5 : 스킬 사거리(320px) 안에 플레이어가 있을 때만 방패를 세운다
+            if (Math.hypot(player.x - en.x, player.y - en.y) > 320) return false;
+            en.dkShieldOn = true;
+            en.dkShieldT = DP_SHIELD_DUR[en.type] || 3.5;
+            return true;
+        }
+        function dpShieldLower(en) {
+            en.dkShieldOn = false;
+            en.dkShieldT = 0;
+        }
+        // v3.5.5 : 공격 원점이 방패 정면(±72°)인가 — 쉴드 50% 감소·뒤쪽 보호 판정의 기준
+        function dpShieldFacesOrigin(en, ox, oy) {
+            if (!en || !en.dkShieldOn) return false;
+            const ax0 = (typeof ox === 'number' && isFinite(ox)) ? ox : player.x;
+            const ay0 = (typeof oy === 'number' && isFinite(oy)) ? oy : player.y;
+            const sa = en.dkShieldAim || 0;
+            const pvx = ax0 - en.x, pvy = ay0 - en.y;
+            const pd = Math.hypot(pvx, pvy);
+            if (pd < 1) return true;
+            return (pvx * Math.cos(sa) + pvy * Math.sin(sa)) / pd >= 0.30;
+        }
+        function dpShieldAimTurn(en, dt) {
+            const wantA = Math.atan2(player.y - en.y, player.x - en.x);
+            if (en.dkShieldAim == null) en.dkShieldAim = wantA;
+            let da = wantA - en.dkShieldAim;
+            while (da > Math.PI) da -= Math.PI * 2;
+            while (da < -Math.PI) da += Math.PI * 2;
+            const maxTurn = 2.6 * dt;
+            en.dkShieldAim += Math.max(-maxTurn, Math.min(maxTurn, da));
+            en.dkAim = en.dkShieldAim;
+            if ((en.dkShieldFlash || 0) > 0) en.dkShieldFlash = Math.max(0, en.dkShieldFlash - dt);
+        }
+        // 은색·강철 픽셀 방패 — w 흰 테두리 / E 은백 / s 강철
+        const DP_KNIGHT_SHIELD = [
+            '..wwwwwwww..',
+            '.wEEEEEEEEw.',
+            'wEEssssssEEw',
+            'wEsswwwwssEw',
+            'wEswwEEwwsEw',
+            'wEsswwwwssEw',
+            'wEEssssssEEw',
+            'wEEssssssEEw',
+            '.wEEssssEEw.',
+            '.wEEssssEEw.',
+            '..wEEssEEw..',
+            '..wEEssEEw..',
+            '...wEEEEw...',
+            '....wEEw....',
+            '.....ww.....',
+            '............'
+        ];
+        const DP_KNIGHT_SHIELD_PAL = { '.': null, 'w': '#ffffff', 'E': '#e2e8f0', 's': '#94a3b8' };
+        // 아군이 위험한가 — 최근 피격(1.4초) 또는 플레이어가 붙어 있거나 HP가 크게 줄었다
+        function dpAllyInDanger(al, nowMs) {
+            if (!al || al.hp <= 0 || al.isBoss) return false;
+            if (al.dpHurtAt && nowMs - al.dpHurtAt < 1400) return true;
+            const dPl = Math.hypot(al.x - player.x, al.y - player.y);
+            if (dPl < 240 && al.hp < al.maxHp * 0.99) return true;
+            if (al.hp < al.maxHp * 0.62) return true;
+            return false;
+        }
+        function dpKnightPickWard(en, nowMs, allowAny) {
+            let best = null, bestPri = 99, bestD = 1e9;
+            for (let i = 0; i < enemies.length; i++) {
+                const al = enemies[i];
+                if (!al || al === en || al.hp <= 0) continue;
+                let pri = DP_SHIELD_PRIORITY[al.type];
+                if (pri === undefined) {
+                    if (!allowAny || al.isBoss) continue;
+                    pri = 9;
+                }
+                const d = Math.hypot(al.x - en.x, al.y - en.y);
+                if (d > 560) continue;
+                if (!dpAllyInDanger(al, nowMs)) continue;
+                if (pri < bestPri || (pri === bestPri && d < bestD)) { best = al; bestPri = pri; bestD = d; }
+            }
+            return best;
+        }
+        // 암흑사제가 숨을 악마기사 — 가장 가깝고 살아있는 기사
+        function dpFindShelterKnight(en) {
+            let best = null, bestD = 1e9;
+            for (let i = 0; i < enemies.length; i++) {
+                const kn = enemies[i];
+                if (!kn || kn === en || kn.type !== 'demon_knight' || kn.hp <= 0) continue;
+                const d = Math.hypot(kn.x - en.x, kn.y - en.y);
+                if (d > 460) continue;
+                if (d < bestD) { bestD = d; best = kn; }
+            }
+            return best;
+        }
+        // 악마기사 호위 태세 — true 를 돌려주면 이번 프레임 이동은 호위가 처리한 것
+        function dpKnightGuardTick(en, dt, spd, nowMs) {
+            if (en.dkGuardHold === undefined) en.dkGuardHold = 0;
+            if (en.dkDashCd > 0) en.dkDashCd = Math.max(0, en.dkDashCd - dt);
+            const w = en.dkWard;
+            if (w && (w.hp <= 0 || w.dead)) en.dkWard = null;
+            if (en.dkWard) {
+                if (dpAllyInDanger(en.dkWard, nowMs) && Math.hypot(en.dkWard.x - en.x, en.dkWard.y - en.y) < 640) {
+                    en.dkGuardHold = 1.5;
+                } else {
+                    en.dkGuardHold -= dt;
+                    if (en.dkGuardHold <= 0) en.dkWard = null;
+                }
+            }
+            if (!en.dkWard) {
+                const pick = dpKnightPickWard(en, nowMs);
+                if (pick) { en.dkWard = pick; en.dkGuardHold = 1.5; }
+            }
+            if (!en.dkWard) {
+                // 호위할 아군이 없으면 방패를 내리고 평소처럼 싸운다
+                dpShieldLower(en);
+                return false;
+            }
+            const wd = en.dkWard;
+            // 플레이어와 아군 사이 지점 (아군 쪽으로 조금 붙어 선다)
+            let ax = wd.x - player.x, ay = wd.y - player.y;
+            const ad = Math.hypot(ax, ay) || 1;
+            ax /= ad; ay /= ad;
+            let gx, gy;
+            if (ad > 96) { gx = wd.x - ax * 66; gy = wd.y - ay * 66; }
+            else { gx = wd.x + ax * 46; gy = wd.y + ay * 46; }
+            const rp = advRoomPoint(gx, gy, 30);
+            gx = rp.x; gy = rp.y;
+            en.dkGuardSpotX = gx; en.dkGuardSpotY = gy;
+            const vx = gx - en.x, vy = gy - en.y;
+            const vd = Math.hypot(vx, vy);
+            if (vd > 8) {
+                if (vd > 150 && (en.dkDashCd || 0) <= 0 && !(en.dkDashT > 0)) {
+                    en.dkDashT = 0.32;
+                    en.dkDashCd = 2.6;
+                    addFloatingText(en.x, en.y - 46, '호위 돌진!', '#e2e8f0');
+                    playSound('slash');
+                }
+                let mv = spd * 1.45;
+                if (en.dkDashT > 0) {
+                    en.dkDashT -= dt;
+                    mv = spd * 3.6;
+                    for (let k = 0; k < 3; k++) {
+                        fxPixel(en.x + (Math.random() - 0.5) * 26, en.y + 8 + (Math.random() - 0.5) * 12, k === 0 ? '#ffffff' : (k === 1 ? '#e2e8f0' : '#94a3b8'));
+                    }
+                }
+                const step = Math.min(vd, mv * dt);
+                en.x += (vx / vd) * step;
+                en.y += (vy / vd) * step;
+            }
+            // 방패 태세 — 지속/쿨타임 안에서만 선다
+            if (dpShieldRaise(en)) {
+                dpShieldAimTurn(en, dt);
+            } else {
+                en.dkAim = Math.atan2(player.y - en.y, player.x - en.x);
+            }
+            return true;
+        }
+        // 플레이어 공격이 기사 뒤쪽 아군에게 들어갈 때, 가려주는 악마기사/오크를 찾는다
+        //   v3.5.5 : 방향 판정은 플레이어 좌표가 아니라 실제 공격 원점(ox, oy) 기준 —
+        //   마검진·폭발 장판처럼 원점이 다른 스킬을 방패 뒤쪽에 깔면 막히지 않는다.
+        function dpKnightShieldBlocker(targetEn, dmg, ox, oy) {
+            if (!targetEn || targetEn.isBoss || targetEn.hp <= 0) return null;
+            const ax0 = (typeof ox === 'number' && isFinite(ox)) ? ox : player.x;
+            const ay0 = (typeof oy === 'number' && isFinite(oy)) ? oy : player.y;
+            let best = null, bestD = 1e9;
+            for (let i = 0; i < enemies.length; i++) {
+                const kn = enemies[i];
+                if (!kn || !DP_SHIELD_TYPES[kn.type] || kn === targetEn) continue;
+                if (kn.hp <= 0 || !kn.dkShieldOn) continue;
+                const sa = kn.dkShieldAim || 0;
+                const sx = Math.cos(sa), sy = Math.sin(sa);
+                // 공격 원점이 방패 앞면(정면 ±72°)에 있어야 막힌다 — 옆·뒤에서 들어오면 정상 타격
+                const pvx = ax0 - kn.x, pvy = ay0 - kn.y;
+                const pf = pvx * sx + pvy * sy;
+                const pd = Math.hypot(pvx, pvy) || 1;
+                if (pf / pd < 0.30) continue;
+                // 대상이 기사 뒤에 가려져 있는가 — 원점→대상 선분이 기사 몸을 지나야 한다
+                const segx = targetEn.x - ax0, segy = targetEn.y - ay0;
+                const segLen2 = segx * segx + segy * segy;
+                if (segLen2 < 1) continue;
+                let t = ((kn.x - ax0) * segx + (kn.y - ay0) * segy) / segLen2;
+                if (t <= 0.02 || t >= 0.99) continue;
+                const qx = ax0 + segx * t, qy = ay0 + segy * t;
+                if (Math.hypot(kn.x - qx, kn.y - qy) > 56) continue;
+                if (Math.hypot(kn.x - targetEn.x, kn.y - targetEn.y) > 260) continue;
+                const dd = Math.hypot(kn.x - targetEn.x, kn.y - targetEn.y);
+                if (dd < bestD) { bestD = dd; best = kn; }
+            }
+            return best;
+        }
+        // 방패에 막힘 — 은백 파티클이 팍팍 튀고 기사가 50% 감소 피해를 대신 받는다
+        function dpKnightShieldAbsorb(kn, targetEn, dmg, srcX, srcY, opts) {
+            const sa = kn.dkShieldAim || 0;
+            const bx2 = kn.x + Math.cos(sa) * 34, by2 = kn.y - 8 + Math.sin(sa) * 12;
+            kn.dkShieldFlash = 0.22;
+            const pc = ['#ffffff', '#e2e8f0', '#94a3b8'];
+            for (let i = 0; i < 16; i++) {
+                const a = sa + (Math.random() - 0.5) * 2.1;
+                const sp = 90 + Math.random() * 210;
+                particles.push({
+                    x: bx2 + (Math.random() - 0.5) * 22, y: by2 + (Math.random() - 0.5) * 26,
+                    vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+                    size: 2 + Math.random() * 2, color: pc[i % 3],
+                    life: 0.18 + Math.random() * 0.22, maxLife: 0.4
+                });
+            }
+            for (let i = 0; i < 8; i++) fxPixel(bx2 + (Math.random() - 0.5) * 40, by2 + (Math.random() - 0.5) * 40, pc[i % 3]);
+            shockwaves.push({ x: bx2, y: by2, r: 6, maxR: 40, color: '#e2e8f0', life: 0.18, maxLife: 0.18 });
+            addFloatingText(targetEn.x, targetEn.y - 30, '방패! 0', '#e2e8f0');
+            addFloatingText(kn.x, kn.y - 46, '대신 맞음', '#94a3b8');
+            screenShake = Math.max(screenShake, 4);
+            playSound('heavy');
+            const realDmg = Math.max(1, Math.round(dmg * 0.5));
+            damageEnemy(kn, realDmg, 40, srcX, srcY, { kind: 'hit', dpFromShield: true, noCrit: true });
+        }
+        // v3.5.5 : 오크 은색 쉴드 — 위험한 아군이 있으면 그 앞에 서고, 단독이면 간헐적으로 방어 태세
+        function dpOrcShieldTick(en, dt, nowMs) {
+            if (en.dkGuardHold === undefined) {
+                en.dkGuardHold = 0;
+                en.dkShieldOn = false;
+                en.dkShieldT = 0;
+                en.dkShieldCd = 0;
+                en.dkShieldAim = null;
+                en.dkSoloGuardT = 0;
+                en.dkSoloGuardCd = 1.6 + Math.random() * 2.4;
+                en.dkDashCd = 0;
+            }
+            if (en.dkDashCd > 0) en.dkDashCd = Math.max(0, en.dkDashCd - dt);
+            const w = en.dkWard;
+            if (w && w.hp <= 0) en.dkWard = null;
+            if (en.dkWard) {
+                if (dpAllyInDanger(en.dkWard, nowMs) && Math.hypot(en.dkWard.x - en.x, en.dkWard.y - en.y) < 640) en.dkGuardHold = 1.5;
+                else {
+                    en.dkGuardHold -= dt;
+                    if (en.dkGuardHold <= 0) en.dkWard = null;
+                }
+            }
+            if (!en.dkWard) {
+                const pick = dpKnightPickWard(en, nowMs, true);
+                if (pick) { en.dkWard = pick; en.dkGuardHold = 1.5; }
+            }
+            if (!en.dkWard) {
+                // 단독·여유 상황 — 몇 초마다 짧게 방패를 세운다
+                if (en.dkSoloGuardT > 0) {
+                    en.dkSoloGuardT -= dt;
+                    if (dpShieldRaise(en)) dpShieldAimTurn(en, dt);
+                    else dpShieldLower(en);
+                    return null;
+                }
+                en.dkSoloGuardCd -= dt;
+                if (en.dkSoloGuardCd <= 0) {
+                    en.dkSoloGuardT = DP_SHIELD_DUR.orc;
+                    en.dkSoloGuardCd = DP_SHIELD_CD.orc + DP_SHIELD_DUR.orc + 2.5 + Math.random() * 2.5;
+                    if (dpShieldRaise(en)) dpShieldAimTurn(en, dt);
+                    return null;
+                }
+                dpShieldLower(en);
+                return null;
+            }
+            const wd = en.dkWard;
+            let ax = wd.x - player.x, ay = wd.y - player.y;
+            const ad = Math.hypot(ax, ay) || 1;
+            ax /= ad; ay /= ad;
+            let gx, gy;
+            if (ad > 96) { gx = wd.x - ax * 62; gy = wd.y - ay * 62; }
+            else { gx = wd.x + ax * 44; gy = wd.y + ay * 44; }
+            const rp = advRoomPoint(gx, gy, 26);
+            if (dpShieldRaise(en)) dpShieldAimTurn(en, dt);
+            else en.dkAim = Math.atan2(player.y - en.y, player.x - en.x);
+            const ddx = rp.x - en.x, ddy = rp.y - en.y;
+            if (Math.hypot(ddx, ddy) > 150 && (en.dkDashCd || 0) <= 0) en.dkDashCd = 2.6;
+            return rp;
+        }
+        // 방어/호위 태세의 은색 방패 이펙트
+        function dpDrawKnightShield(en, bx, by, sc) {
+            const sa = en.dkShieldAim || 0;
+            const fx = Math.cos(sa), fy = Math.sin(sa);
+            const flip = fx < 0;
+            const cx2 = bx + fx * 32, cy2 = by - 6 + fy * 12;
+            const s = 3.4;
+            drawPixelSprite(DP_KNIGHT_SHIELD, cx2, cy2, s, flip, (en.dkShieldFlash || 0) > 0, DP_KNIGHT_SHIELD_PAL);
+            // 테두리 은백 광택 · 위로 흐르는 강철 픽셀
+            const now = performance.now();
+            for (let i = 0; i < 6; i++) {
+                const t2 = ((now * 0.0013 + i * 0.17) % 1);
+                const px2 = cx2 + (i % 2 ? 1 : -1) * (18 - i * 2) + Math.sin(now / 220 + i) * 2;
+                const py2 = cy2 + 24 - t2 * 52;
+                fxPixel(px2, py2, i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#e2e8f0' : '#94a3b8'));
+            }
+            const gl = 0.45 + 0.35 * Math.abs(Math.sin(now / 210));
+            ctx.save();
+            ctx.globalAlpha = gl;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.floor((cx2 - 12) / 4) * 4, Math.floor((cy2 - 26) / 4) * 4, 4, 10);
+            ctx.fillRect(Math.floor((cx2 + 8) / 4) * 4, Math.floor((cy2 + 14) / 4) * 4, 4, 8);
+            ctx.restore();
+        }
         function updateDemonMobAI(en, dt, dist, dx, dy, spd) {
             const rate = (en.slowTimer > 0 ? 0.6 : 1) * getBossRushPatternRate(en);
             const aim = dist > 1 ? Math.atan2(dy, dx) : 0;
@@ -39085,6 +39525,18 @@
                 en.dkHitDone = false;
                 en.dkWhipD = 0;
                 en.dkWhipHit = false;
+                // v3.5.5 : 악마기사 호위·은색 쉴드 상태
+                en.dkShieldOn = false;
+                en.dkShieldT = 0;
+                en.dkShieldCd = 0;
+                en.dkShieldAim = null;
+                en.dkShieldFlash = 0;
+                en.dkWard = null;
+                en.dkGuardHold = 0;
+                en.dkDashT = 0;
+                en.dkDashCd = 0;
+                en.dkSheltered = false;
+                en.dkShelterOff = null;
             }
             const RANGED = (en.type === 'bone_archer' || en.type === 'lich' || en.type === 'dark_priest');
 
@@ -39241,11 +39693,32 @@
             }
 
             // ----- 이동 -----
-            if (RANGED) {
+            const nowMs = performance.now();
+            if (en.type === 'demon_knight' && dpKnightGuardTick(en, dt, spd, nowMs)) {
+                // v3.5.5 : 호위 태세 — 이동·방패 방향은 dpKnightGuardTick 이 처리했다
+            } else if (RANGED) {
                 const far = 300, near = 215;
                 const fleeing = low && dist < 250;
                 if (fleeing) {
-                    if (dist > 1) { en.x -= (dx / dist) * spd * 1.15 * dt; en.y -= (dy / dist) * spd * 1.15 * dt; }
+                    // v3.5.5 : 저체력 도피 — 주변에 살아있는 악마기사가 있으면 그 뒤쪽(플레이어 기준 55~95px)으로 숨는다
+                    const kn = (en.type === 'dark_priest') ? dpFindShelterKnight(en) : null;
+                    if (kn) {
+                        if (en.dkShelterOff == null) en.dkShelterOff = 55 + Math.random() * 40;
+                        const ka = Math.atan2(kn.y - player.y, kn.x - player.x);
+                        const sp2 = advRoomPoint(kn.x + Math.cos(ka) * en.dkShelterOff, kn.y + Math.sin(ka) * en.dkShelterOff, 24);
+                        const sx2 = sp2.x - en.x, sy2 = sp2.y - en.y;
+                        const sd = Math.hypot(sx2, sy2);
+                        if (sd > 5) {
+                            const step = Math.min(sd, spd * 1.45 * dt);
+                            en.x += (sx2 / sd) * step;
+                            en.y += (sy2 / sd) * step;
+                        }
+                        en.dkSheltered = true;
+                        if (Math.random() < 0.35) fxPixel(en.x + (Math.random() - 0.5) * 22, en.y - 10 - Math.random() * 16, Math.random() < 0.5 ? '#e2e8f0' : '#ffffff');
+                    } else {
+                        en.dkSheltered = false;
+                        if (dist > 1) { en.x -= (dx / dist) * spd * 1.15 * dt; en.y -= (dy / dist) * spd * 1.15 * dt; }
+                    }
                 } else if (dist > far) {
                     en.x += (dx / dist) * spd * dt; en.y += (dy / dist) * spd * dt;
                 } else if (dist < near) {
@@ -39301,6 +39774,8 @@
         function drawDemonMobWeaponFx(en, bx, by, sc, flip) {
             const now = performance.now();
             const px = (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(Math.floor(x / 2) * 2, Math.floor(y / 2) * 2, 3, 3); };
+            // v3.5.5 : 방어/호위 태세의 악마기사 — 플레이어 쪽 앞면에 은색·강철 픽셀 방패
+            if (en.type === 'demon_knight' && en.dkShieldOn) dpDrawKnightShield(en, bx, by, sc);
             if (!en.dkState || en.dkState === 'idle') {
                 if (en.type === 'lich' && Math.random() < 0.10) fxPixel(bx + 16, by - 20, '#c084fc');
                 if (en.type === 'dark_priest' && Math.random() < 0.10) fxPixel(bx + 16, by - 18, '#f8fafc');
@@ -39660,8 +40135,16 @@
             en.dkBoltFx = [];
             en.dkClawN = 0;
             en.dkClawArm = 0;
+            en.dkClawSwing = null;
             en.dkCoreFlash = 0;
+            en.dkSummonN = 0;
+            en.dkSummonPhase = 0;
+            en.dkChargeT = 0;
+            en.dkChargeRing = 0;
         }
+        // v3.5.5 : 페이즈 전환 연출용 — 화이트 플래시 시각 · 오성마법진 등장 시각
+        let dpWhiteFlashAt = 0;
+        let dpPentaAt = 0;
         function dpDemonSetPhase(en, ph) {
             en.dkPhase = ph;
             en.dkState = 'idle';
@@ -39676,30 +40159,68 @@
             en.dkHands = [];       // v3.5.3 : 3페이즈 소형 부유 손(양손 강타) 제거
             en.dkRocks = [];
             en.dkBreath = null;
-            screenShake = Math.max(screenShake, 16);
-            try { playSound('rumble'); } catch (e) {}
+            en.dkClawSwing = null;
+            en.dkSummonN = 0;
+            screenShake = Math.max(screenShake, ph === 3 ? 26 : 17);
+            // v3.5.5 : 천둥소리(번개 크랙 + 저음 우르릉) 를 겹쳐 재생
+            try { playSound('lightning'); } catch (e) {}
+            try { setTimeout(() => { try { playSound('rumble'); } catch (_) {} }, 90); } catch (e) {}
             spawnParticles(en.x, en.y, '#f43f5e', 44, 280);
             spawnParticles(en.x, en.y, '#fbbf24', 26, 230);
             spawnParticles(en.x, en.y, '#fff5d6', 14, 190);
             shockwaves.push({ x: en.x, y: en.y, r: 20, maxR: 360, color: '#f43f5e', life: 0.62, maxLife: 0.62 });
             if (ph === 2) {
-                advBanner('마왕 · 분노', '푸른 마염이 타오른다 — 5갈래 마검참격', '#38bdf8');
+                // v3.5.5 : 페이즈 전환 — 마왕 대사 배너
+                advBanner('마왕', '크크… 진심을 보여줄 때가 되었군.', '#38bdf8');
+                addFloatingText(en.x, en.y - 150, '크크… 진심을 보여줄 때가 되었군.', '#bae6fd');
             } else if (ph === 3) {
-                advBanner('마왕 · 각성', '성벽을 삼킨 거대 오버로드 — 흉갑 코어를 노려라', '#f43f5e');
+                advBanner('마왕', '나락의 끝에서 소멸하라!!', '#f43f5e');
+                addFloatingText(en.x, en.y - 130, '나락의 끝에서 소멸하라!!', '#fecaca');
                 en.dkWallBody = true;
                 en.x = WORLD_WIDTH / 2;
                 en.y = 238;
                 en.radius = 100;
                 en.scale = 4.6;
                 enemyProjectiles = [];
-                screenShake = Math.max(screenShake, 22);
+                // v3.5.5 : 화이트 플래시가 화면을 덮은 순간에 대치 구도로 재배치
+                //   마왕 = 상단 성벽 중앙 / 은발용병 = 아레나 중앙 하단 정면 — 약 1초 무적
+                try {
+                    const ps = advRoomPoint(WORLD_WIDTH / 2, WORLD_HEIGHT - 340, 70);
+                    player.x = ps.x;
+                    player.y = ps.y;
+                    player.kbVx = 0; player.kbVy = 0;
+                    player.facingX = 0; player.facingY = -1;
+                    player.invuln = Math.max(player.invuln || 0, 1.0);
+                    player.dashT = 0;
+                } catch (e) {}
+                dpWhiteFlashAt = performance.now();
+                dpPentaAt = performance.now() + 420;   // 플래시가 걷히며 오성마법진이 서서히 선명해진다
+                screenShake = Math.max(screenShake, 26);
             }
         }
+        // v3.5.5 : 군단 소환 제한 — 필드에 살아있는 소환 군단이 있으면 동시에 2군단을 쌓지 않고 대기,
+        //   페이즈별 소환 횟수 상한은 1·2페이즈 각 1회 · 3페이즈 3회
+        function dpDemonSummonedAlive(en) {
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (!e || e === en || e.hp <= 0 || e.isBoss) continue;
+                if (e.summoned || e.noReward) return true;
+            }
+            return false;
+        }
+        function dpDemonSummonCap(en) { return en.dkPhase === 3 ? 3 : 1; }
+        function dpDemonCanSummon(en) {
+            if ((en.dkSummonN || 0) >= dpDemonSummonCap(en)) return false;
+            return !dpDemonSummonedAlive(en);
+        }
         function dpDemonPickPattern(en) {
+            const canSummon = dpDemonCanSummon(en);
             let pool;
-            if (en.dkPhase === 1) pool = [0, 1, 2];             // 참격 · 추격탄 · 마공낙하
-            else if (en.dkPhase === 2) pool = [1, 3, 4, 5];     // 추격탄(빠름) · 5갈래 · 순간이동 베기 · 천지낙뢰
-            else pool = [0, 1, 2, 3, 4];                        // 마기폭류 · 운석 · 마검 강타 · 군단 소환 · 꼬리
+            if (en.dkPhase === 1) pool = [0, 1, 2, 6];             // 참격 · 추격탄 · 마공낙하 · 군단 소환
+            else if (en.dkPhase === 2) pool = [1, 3, 4, 5, 6];     // 추격탄(빠름) · 5갈래 · 순간이동 베기 · 천지낙뢰 · 군단 소환
+            else pool = [0, 1, 2, 3, 4];                            // 마기폭류 · 운석 · 마검 강타 · 군단 소환 · 꼬리
+            if (!canSummon) pool = pool.filter(p => p !== 3 && p !== 6);
+            if (!pool.length) pool = [1];
             let pick = pool[Math.floor(Math.random() * pool.length)];
             let guard = 0;
             while (pick === en.dkLastPattern && guard++ < 8) pick = pool[Math.floor(Math.random() * pool.length)];
@@ -39824,6 +40345,13 @@
                 for (let k = 0; k < 3; k++) {
                     fxPixel(tl.headX - tl.dir * Math.random() * 60, tl.y - 10 + (Math.random() - 0.5) * 50, k === 0 ? '#fda4af' : '#7e22ce');
                 }
+                // v3.5.5 : 꼬리 끝이 지나가며 픽셀 충격파와 잔해가 남는다
+                tl.fxT = (tl.fxT || 0) - dt;
+                if (tl.fxT <= 0) {
+                    tl.fxT = 0.07;
+                    shockwaves.push({ x: tl.headX, y: tl.y, r: 8, maxR: 54, color: '#f43f5e', life: 0.22, maxLife: 0.22 });
+                    spawnParticles(tl.headX, tl.y, '#fda4af', 6, 170, { groundY: tl.y + 12, bounces: 1 });
+                }
                 if (Math.abs(tl.headX - tl.endX) <= 60) { tl.phase = 'fade'; tl.t = 0; tl.fadeT = 0; }
             } else if (tl.phase === 'fade') {
                 tl.fadeT += dt;
@@ -39854,6 +40382,9 @@
                     }
                     spawnParticles(sw.tx, sw.ty, '#c084fc', 24, 250, { groundY: sw.ty + 14, bounces: 2 });
                     spawnParticles(sw.tx, sw.ty, '#f43f5e', 14, 210, { groundY: sw.ty + 14, bounces: 2 });
+                    // v3.5.5 : 칼끝이 바닥에 박히며 지면 파편이 튄다
+                    spawnParticles(sw.tx, sw.ty + 6, '#94a3b8', 20, 260, { groundY: sw.ty + 16, bounces: 2 });
+                    spawnParticles(sw.tx, sw.ty + 6, '#475569', 12, 200, { groundY: sw.ty + 16, bounces: 2 });
                     screenShake = Math.max(screenShake, 16);
                     playSound('heavy');
                     en.dkSlashes.push({ kind: 'sword', x: sw.tx, y: sw.ty, t: 0, dur: 0.28 });
@@ -39866,7 +40397,7 @@
                         if (!al || al === en || al.hp <= 0) continue;
                         if (!DP_DEMON_MOB_TYPES[al.type]) continue;
                         if (Math.hypot(al.x - sw.tx, al.y - sw.ty) <= rr + 10) {
-                            damageEnemy(al, Math.round(al.maxHp * 0.55), 60, sw.tx, sw.ty, { kind: 'slam' });
+                            damageEnemy(al, Math.round(al.maxHp * 0.55), 60, sw.tx, sw.ty, { kind: 'slam', dpShieldBypass: true });
                             addFloatingText(al.x, al.y - 30, '팀킬!', '#fca5a5');
                         }
                     }
@@ -39888,7 +40419,54 @@
             const rate = (en.slowTimer > 0 ? 0.62 : 1) * getBossRushPatternRate(en);
             if (dist > 1) en.dkAim = Math.atan2(dy, dx);
             if (en.dkPhase === 1 && en.hp <= en.maxHp * 0.65) dpDemonSetPhase(en, 2);
-            else if (en.dkPhase === 2 && en.hp <= en.maxHp * 0.30) dpDemonSetPhase(en, 3);
+            else if (en.dkPhase === 2 && en.hp <= en.maxHp * 0.30 && en.hp > 0) {
+                // v3.5.5 : 2→3페이즈 변신 전조 — 0.8초 동안 기운을 모은 뒤 화이트 플래시로 각성
+                if (!(en.dkChargeT > 0)) {
+                    en.dkChargeT = 0.8;
+                    try { playSound('rumble'); } catch (e) {}
+                }
+            }
+            if (en.dkChargeT > 0) {
+                if (en.hp <= 0) { en.dkChargeT = 0; }
+                else {
+                    en.dkChargeT -= dt;
+                    // 공격 중단 — 2페이즈 도트 그대로 기운만 응축한다
+                    if (en.dkState !== 'idle') { en.dkState = 'idle'; en.dkTimer = 0; }
+                    en.dkCd = 0.9;
+                    const kck = 1 - Math.max(0, en.dkChargeT) / 0.8;
+                    screenShake = Math.max(screenShake, 3 + 5 * kck);
+                    // 진홍·흰빛 픽셀이 몸으로 빨려들고(응축) 바깥으로 터진다(팽창)
+                    for (let i = 0; i < 5; i++) {
+                        const a = Math.random() * Math.PI * 2;
+                        const rr = 40 + Math.random() * 170 * (0.35 + kck);
+                        const px2 = en.x + Math.cos(a) * rr, py2 = en.y - 16 + Math.sin(a) * rr * 0.7;
+                        const cols = ['#ffffff', '#fecaca', '#f43f5e', '#fb7185', '#fda4af'];
+                        const col = cols[Math.floor(Math.random() * cols.length)];
+                        if (i % 2 === 0) {
+                            particles.push({
+                                x: px2, y: py2,
+                                vx: -Math.cos(a) * (150 + 260 * kck), vy: -Math.sin(a) * (150 + 260 * kck) - 10,
+                                size: 3, color: col, life: 0.24 + Math.random() * 0.16, maxLife: 0.4
+                            });
+                        } else {
+                            particles.push({
+                                x: en.x + (Math.random() - 0.5) * 40, y: en.y - 16 + (Math.random() - 0.5) * 40,
+                                vx: Math.cos(a) * (140 + 300 * kck), vy: Math.sin(a) * (140 + 300 * kck) - 40,
+                                size: 3, color: col, life: 0.22 + Math.random() * 0.18, maxLife: 0.4
+                            });
+                        }
+                    }
+                    // 퓽퓽퓽 — 팽창/응축하는 빛 고리
+                    en.dkChargeRing = (en.dkChargeRing || 0) - dt;
+                    if (en.dkChargeRing <= 0) {
+                        en.dkChargeRing = 0.14;
+                        shockwaves.push({ x: en.x, y: en.y - 10, r: 24 + 60 * kck, maxR: 90 + 190 * kck, color: kck > 0.5 ? '#ffffff' : '#f43f5e', life: 0.2, maxLife: 0.2 });
+                        try { playSound('magic'); } catch (e) {}
+                    }
+                    if (en.dkChargeT <= 0) dpDemonSetPhase(en, 3);
+                    return;
+                }
+            }
             if (en.dkTrans > 0) en.dkTrans = Math.max(0, en.dkTrans - dt);
             if (en.dkCoreFlash > 0) en.dkCoreFlash = Math.max(0, en.dkCoreFlash - dt);
             // 유도 추격탄 — 살짝 따라 꺾인다 (2페이즈는 더 빠르고 잘 꺾인다)
@@ -39909,6 +40487,21 @@
                 ep.angle = na;
             }
             dpDemonMarksTick(en, dt, rate);
+            // v3.5.5 : 마왕참격 180° 아크 진행 + 손끝 진홍 궤적 파티클
+            if (en.dkClawSwing) {
+                const sw = en.dkClawSwing;
+                sw.t += dt * rate;
+                const kkS = Math.min(1, sw.t / sw.dur);
+                const eS = 1 - Math.pow(1 - kkS, 2.4);
+                const angS = sw.a0 + (sw.a1 - sw.a0) * eS;
+                for (let i = 0; i < 4; i++) {
+                    const d2 = 150 + (Math.random() - 0.5) * 54;
+                    const px2 = en.x + Math.cos(angS + (Math.random() - 0.5) * 0.22) * d2;
+                    const py2 = en.y + 12 + Math.sin(angS + (Math.random() - 0.5) * 0.22) * d2 * 0.72;
+                    fxPixel(px2, py2, i === 0 ? '#fff5f5' : (i === 1 ? '#fca5a5' : '#f43f5e'));
+                }
+                if (sw.t >= sw.dur) en.dkClawSwing = null;
+            }
             if (en.dkPhase === 3) { dpDemonSwordTick(en, dt); dpDemonTailTick(en, dt); }
             // 마기 불티 — 본체 뒤 불덩이에서 떨어져 나오는 픽셀
             if (en.dkPhase !== 3 && Math.random() < 0.7) {
@@ -39943,21 +40536,26 @@
             en.dkTimer -= dt * rate;
             const st = en.dkState;
             if (st === 'claw') {
-                // v3.5.3 : 마왕참격 — 바닥 장판 없음. 양손을 각각 한 번씩 들어 올리는 모션 전조 후 180° 붉은 손톱 픽셀 2연격
+                // v3.5.5 : 마왕참격 — 손을 뒤로 크게 젖혀 발톱을 기른 뒤, 실제 손이 몸 주위 180° 아크를 휩쓴다
                 if (en.dkTimer <= 0) {
                     const aimC = Math.atan2(player.y - en.y, player.x - en.x);
                     en.dkAim = aimC;
-                    en.dkSlashes.push({ kind: 'claw', aim: aimC, arm: en.dkClawArm, t: 0, dur: 0.24 });
-                    dpDemonHitPlayer(en, 215, 1.5, 1.25, aimC);
-                    for (let k = 0; k < 20; k++) {
-                        const a2 = aimC + (Math.random() - 0.5) * 3.0;
-                        const rr2 = 70 + Math.random() * 150;
+                    const dir = en.dkClawArm === 0 ? 1 : -1;
+                    en.dkClawSwing = {
+                        arm: en.dkClawArm, t: 0, dur: 0.26, aim: aimC, dir: dir,
+                        a0: aimC - dir * 1.62, a1: aimC + dir * 1.62
+                    };
+                    en.dkSlashes.push({ kind: 'claw', aim: aimC, arm: en.dkClawArm, dir: dir, t: 0, dur: 0.34 });
+                    dpDemonHitPlayer(en, 215, 1.55, 1.25, aimC);
+                    for (let k = 0; k < 26; k++) {
+                        const a2 = aimC + (Math.random() - 0.5) * 3.2;
+                        const rr2 = 70 + Math.random() * 170;
                         fxPixel(en.x + Math.cos(a2) * rr2, en.y + Math.sin(a2) * rr2, k % 3 === 0 ? '#fff5f5' : (k % 3 === 1 ? '#fca5a5' : '#f43f5e'));
                     }
                     screenShake = Math.max(screenShake, 10);
                     playSound('slash');
                     en.dkClawN++;
-                    if (en.dkClawN === 1) { en.dkClawArm = 1; en.dkTimer = 0.44; en.dkClawTotal = 0.44; }
+                    if (en.dkClawN === 1) { en.dkClawArm = 1; en.dkTimer = 0.46; en.dkClawTotal = 0.46; }
                     else { en.dkState = 'recover'; en.dkTimer = 0.42; }
                 }
             } else if (st === 'chase') {
@@ -40095,18 +40693,30 @@
             } else if (st === 'summon') {
                 if (!en.dkHitDone && en.dkTimer <= 0) {
                     en.dkHitDone = true;
-                    const types = ['demon_warrior', 'bone_archer', 'demon_knight', 'lich', 'dark_priest'];
-                    for (let k = 0; k < 5; k++) {
-                        const ang = Math.PI * (0.25 + 0.125 * k);
-                        const sp2 = advRoomPoint(en.x + Math.cos(ang) * 340, en.y + 360 + Math.sin(k) * 40, 60);
-                        spawnEnemy(types[k], sp2.x, sp2.y);
-                        const ne = enemies[enemies.length - 1];
-                        if (ne) { advScaleEnemy(ne, 0.8); ne.advRole = ADV_ROLE_BY_TYPE[ne.type] || 'flank'; }
-                        spawnParticles(sp2.x, sp2.y, '#a855f7', 14, 170);
+                    // v3.5.5 : 살아있는 소환 군단이 남아 있거나 페이즈 상한을 넘으면 소환하지 않는다
+                    if (!dpDemonCanSummon(en)) {
+                        en.dkState = 'recover'; en.dkTimer = 0.45;
+                    } else {
+                        const types = ['demon_warrior', 'bone_archer', 'demon_knight', 'lich', 'dark_priest'];
+                        for (let k = 0; k < 5; k++) {
+                            const ang = Math.PI * (0.25 + 0.125 * k);
+                            const sp2 = advRoomPoint(en.x + Math.cos(ang) * 340, en.y + 360 + Math.sin(k) * 40, 60);
+                            spawnEnemy(types[k], sp2.x, sp2.y);
+                            const ne = enemies[enemies.length - 1];
+                            if (ne) {
+                                advScaleEnemy(ne, 0.8);
+                                ne.advRole = ADV_ROLE_BY_TYPE[ne.type] || 'flank';
+                                ne.summoned = true;
+                                ne.noReward = true;
+                                if (ne.squad) ne.squad.engaged = true;
+                            }
+                            spawnParticles(sp2.x, sp2.y, '#a855f7', 14, 170);
+                        }
+                        en.dkSummonN = (en.dkSummonN || 0) + 1;
+                        advBanner('마계 군단 소환', '마왕이 부하들을 불러냈다', '#c084fc');
+                        playSound('magic');
+                        en.dkState = 'recover'; en.dkTimer = 1.2;
                     }
-                    advBanner('마계 군단 소환', '마왕이 부하들을 불러냈다', '#c084fc');
-                    playSound('magic');
-                    en.dkState = 'recover'; en.dkTimer = 1.2;
                 }
             } else if (st === 'tail') {
                 if (!en.dkTail) { en.dkState = 'recover'; en.dkTimer = 0.3; }
@@ -40146,21 +40756,25 @@
                 return;
             }
             if (ph === 1) {
-                // 1페이즈 — 마왕참격 · 마왕추격탄 · 마공낙하
+                // 1페이즈 — 마왕참격 · 마왕추격탄 · 마공낙하 · 군단 소환(최대 1회)
                 if (pat === 0) {
-                    en.dkState = 'claw'; en.dkTimer = 0.42; en.dkClawN = 0; en.dkClawArm = 0; en.dkClawTotal = 0.42;
-                    startAttackTelegraph(en, 0.42);
+                    en.dkState = 'claw'; en.dkTimer = 0.46; en.dkClawN = 0; en.dkClawArm = 0; en.dkClawTotal = 0.46;
+                    en.dkClawSwing = null;
+                    startAttackTelegraph(en, 0.46);
                 } else if (pat === 1) {
                     en.dkState = 'chase'; en.dkTimer = 1.7; en.dkSeq = { left: 6, t: 0.18, idx: 0 };
+                } else if (pat === 6) {
+                    en.dkState = 'summon'; en.dkTimer = 0.6;
                 } else {
                     en.dkState = 'fall'; en.dkTimer = 0.6;
                 }
                 return;
             }
-            // 2페이즈 — 마왕추격탄만 유지(더 빠름) + 5갈래 마검참격 · 순간이동 베기 · 천지낙뢰
+            // 2페이즈 — 마왕추격탄만 유지(더 빠름) + 5갈래 마검참격 · 순간이동 베기 · 천지낙뢰 · 군단 소환(최대 1회)
             if (pat === 1) { en.dkState = 'chase'; en.dkTimer = 1.5; en.dkSeq = { left: 6, t: 0.14, idx: 0 }; }
             else if (pat === 3) { en.dkState = 'fan'; en.dkTimer = 0.7; startAttackTelegraph(en, 0.7); }
             else if (pat === 4) { en.dkState = 'tele'; en.dkTimer = 0.4; }
+            else if (pat === 6) { en.dkState = 'summon'; en.dkTimer = 0.6; }
             else { en.dkState = 'sky'; en.dkTimer = 0.55; startAttackTelegraph(en, 0.4); }
         }
         // =====================================================================
@@ -40291,18 +40905,36 @@
                     const kk = sl.t / sl.dur;
                     const fade = Math.max(0, 1 - kk);
                     if (sl.kind === 'claw') {
-                        for (let f = -2; f <= 2; f++) {
-                            const rrB = 86 + (f + 2) * 30;
-                            const steps = 26;
-                            for (let j = 0; j <= steps * Math.min(1, kk * 1.6); j++) {
+                        // v3.5.5 : 손이 지나간 자리 — 굵고 선명한 진홍·백색 4줄 궤적 + 비산 파티클
+                        const dirC = sl.dir || 1;
+                        const a0 = sl.aim - dirC * 1.62, a1 = sl.aim + dirC * 1.62;
+                        const prog = Math.min(1, kk * 3.2);
+                        const lineA = 0.35 + 0.65 * (1 - kk);   // 궤적이 다 그려진 뒤에도 선명하게 남는다
+                        const lines = [1.0, 0.92, 0.82, 0.6];
+                        for (let f = 0; f < 4; f++) {
+                            const rrB = 92 + f * 34;
+                            const steps = 34;
+                            const upto = steps * prog;
+                            for (let j = 0; j <= upto; j++) {
                                 const u = j / steps;
-                                const ang = sl.aim - 1.48 + u * 2.96;
-                                const rr2 = rrB + Math.sin(u * Math.PI) * 26;
-                                const px2 = en.x + Math.cos(ang) * rr2, py2 = en.y + Math.sin(ang) * rr2;
-                                ctx.globalAlpha = fade;
-                                ctx.fillStyle = j % 4 === 0 ? '#fff5f5' : (f % 2 === 0 ? '#fca5a5' : '#f43f5e');
-                                ctx.fillRect(Math.floor(px2 / 4) * 4, Math.floor(py2 / 4) * 4, 5, 5);
+                                const ang = a0 + (a1 - a0) * u;
+                                const rr2 = rrB + Math.sin(u * Math.PI) * 22;
+                                const px2 = en.x + Math.cos(ang) * rr2;
+                                const py2 = en.y + 6 + Math.sin(ang) * rr2 * 0.72;
+                                ctx.globalAlpha = lineA * lines[f];
+                                ctx.fillStyle = f === 3 ? '#ffffff' : (j % 5 === 0 ? '#fff5f5' : (f % 2 === 0 ? '#f43f5e' : '#fca5a5'));
+                                const sz = f === 0 ? 12 : (f === 3 ? 7 : 10);
+                                ctx.fillRect(Math.floor(px2 / 4) * 4, Math.floor(py2 / 4) * 4, sz, sz);
                             }
+                        }
+                        // 궤적 바깥으로 튀는 붉은·백색 비산 파티클
+                        for (let i = 0; i < 22; i++) {
+                            const u = Math.random() * prog;
+                            const ang = a0 + (a1 - a0) * u;
+                            const rr2 = 66 + Math.random() * 200;
+                            ctx.globalAlpha = lineA * (0.4 + Math.random() * 0.6);
+                            ctx.fillStyle = i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fca5a5' : '#f43f5e');
+                            ctx.fillRect(Math.floor((en.x + Math.cos(ang) * rr2) / 4) * 4, Math.floor((en.y + 6 + Math.sin(ang) * rr2 * 0.72) / 4) * 4, 5, 5);
                         }
                         ctx.globalAlpha = 1;
                     } else if (sl.kind === 'fan') {
@@ -40348,12 +40980,13 @@
                     }
                 }
             }
-            // 마검 강타 거대 마왕대검
+            // v3.5.5 : 마검 강타 — 손잡이가 위, 칼끝이 아래로 180° 뒤집혀 바닥에 쾅 꽂힌다
             const sw = en.dkSword;
             if (sw) {
-                let sx2 = sw.x, sy2 = sw.y, sAlpha = 1;
+                const SW_SC = 4, SW_HALF = (DK_GREATSWORD.length * SW_SC) / 2;
+                let tipX = sw.x, tipY = sw.y, sAlpha = 1;
                 if (sw.phase === 'follow') {
-                    sx2 = sw.x; sy2 = sw.y - 196 + Math.sin(now / 130) * 8;
+                    tipX = sw.x; tipY = sw.y - 150 + Math.sin(now / 130) * 8;
                     // 떨어질 자리 픽셀 원 표시
                     ctx.save();
                     ctx.globalAlpha = 0.35 + 0.3 * Math.abs(Math.sin(now / 90));
@@ -40364,19 +40997,20 @@
                     }
                     ctx.restore();
                 } else if (sw.phase === 'drop') {
-                    sx2 = sw.tx; sy2 = sw.ty - 196 + Math.min(1, sw.t / 0.10) * 126;
+                    tipX = sw.tx; tipY = sw.ty - 150 + Math.min(1, sw.t / 0.10) * 150;
                 } else if (sw.phase === 'stuck') {
-                    sx2 = sw.tx; sy2 = sw.ty - 70;
+                    tipX = sw.tx; tipY = sw.ty + 6;
                 } else if (sw.phase === 'rise') {
-                    sx2 = sw.tx; sy2 = sw.ty - 70 - sw.t * 260; sAlpha = Math.max(0, 1 - sw.t / 0.3);
+                    tipX = sw.tx; tipY = sw.ty + 6 - sw.t * 260; sAlpha = Math.max(0, 1 - sw.t / 0.3);
                 }
+                const scy = tipY - SW_HALF;
                 ctx.save();
                 ctx.globalAlpha = sAlpha;
                 // 어둡고 붉은 마기 후광 (픽셀)
-                for (let j = 0; j < 12; j++) {
-                    fxPixel(sx2 + (j % 2 ? 22 : -22) + (Math.random() - 0.5) * 10, sy2 - 60 + j * 12, j % 2 ? '#a855f7' : '#f43f5e');
+                for (let j = 0; j < 14; j++) {
+                    fxPixel(tipX + (j % 2 ? 20 : -20) + (Math.random() - 0.5) * 10, scy - 40 + j * 14, j % 2 ? '#a855f7' : '#f43f5e');
                 }
-                drawPixelSprite(DK_GREATSWORD, sx2, sy2, 4, false, false, DK_SWORD_PAL);
+                dpDrawSpriteRot(DK_GREATSWORD, tipX, scy, SW_SC, Math.PI, false, false, DK_SWORD_PAL);
                 ctx.restore();
             }
             // 꼬리 휘두르기 — 옅은 붉은 장판으로 방향을 미리 고지하고 긴 관절 꼬리가 실제로 휘둘러진다
@@ -40401,41 +41035,180 @@
                         }
                     }
                     ctx.restore();
-                } else {
-                    // 실제로 휘둘러지는 3페이즈 긴 관절 꼬리
-                    let headX, fadeT;
-                    if (tl.phase === 'sweep') { headX = tl.headX; fadeT = 1; }
-                    else { headX = tl.endX; fadeT = Math.max(0, 1 - tl.fadeT / 0.5); }
-                    const segs = 26;
-                    const ax0 = en.x, ay0 = en.y + 90;
-                    const hxTarget = headX, hyTarget = tl.y;
-                    ctx.save();
-                    for (let s2 = 0; s2 < segs; s2++) {
-                        const u = s2 / (segs - 1);
-                        // 관절 꼬리 — 벽 성체에서 아래로 흘러나와 수평으로 휩쓰는 곡선
-                        const px2 = ax0 + (hxTarget - ax0) * Math.pow(u, 1.7);
-                        const py2 = ay0 + (hyTarget - ay0) * Math.min(1, u * 1.35) + Math.sin(u * Math.PI * 3 + now / 120) * 16 * u;
-                        const sz = 20 - u * 9;
-                        ctx.globalAlpha = fadeT * 0.95;
-                        ctx.fillStyle = '#2a1620';
-                        ctx.fillRect(Math.floor(px2 - sz / 2) / 4 * 4, Math.floor(py2 - sz / 2) / 4 * 4, sz + 4, sz + 4);
-                        ctx.fillStyle = s2 % 3 === 0 ? '#f43f5e' : '#7e22ce';
-                        ctx.fillRect(Math.floor(px2 - sz / 2 + 3) / 4 * 4, Math.floor(py2 - sz / 2 + 3) / 4 * 4, sz - 4, sz - 4);
-                        ctx.fillStyle = s2 % 3 === 0 ? '#fecdd3' : '#c084fc';
-                        ctx.fillRect(Math.floor(px2 - 3) / 4 * 4, Math.floor(py2 - 3) / 4 * 4, 6, 6);
-                        if (s2 === segs - 1) {
-                            // 꼬리 끝 갈퀴 — 붉은 픽셀 가시
-                            for (let j = 0; j < 7; j++) {
-                                ctx.fillStyle = j % 2 ? '#fda4af' : '#f43f5e';
-                                ctx.fillRect(Math.floor(hxTarget + (j - 3) * 9) / 4 * 4, Math.floor(hyTarget + Math.abs(j - 3) * 6) / 4 * 4, 10, 10);
-                            }
-                        }
-                    }
-                    ctx.globalAlpha = 1;
-                    ctx.restore();
                 }
             }
         }
+        // =====================================================================
+        // v3.5.5 : 3페이즈 관절 꼬리 — 몸통에 붙은 14마디 꼬리 자체가 한쪽으로 쭉 젖혀졌다가
+        //   끝에서 끝으로 휩쓸며 픽셀 잔상·충격파를 남긴다. (별도의 꼬리를 옆에 덧그리지 않는다)
+        // =====================================================================
+        function dpDemonP3TailChain(en, tipX, tipY, w, bendAmp) {
+            const rest = DP_DK_P3_TAIL_REST, n = rest.length;
+            const rootX = en.x + rest[0][0], rootY = en.y + rest[0][1];
+            // 사거리 제한 — 뿌리에서 너무 멀어지면 끝을 당겨 온다
+            const rdx = tipX - rootX, rdy = tipY - rootY;
+            const rd = Math.hypot(rdx, rdy);
+            if (rd > 640) { tipX = rootX + (rdx / rd) * 640; tipY = rootY + (rdy / rd) * 640; }
+            const mx = (rootX + tipX) / 2, my = (rootY + tipY) / 2;
+            let nx = -(tipY - rootY), ny = (tipX - rootX);
+            const nl = Math.hypot(nx, ny) || 1;
+            nx /= nl; ny /= nl;
+            const cx2 = mx + nx * bendAmp, cy2 = my + ny * bendAmp;
+            const pts = [];
+            for (let i = 0; i < n; i++) {
+                const u = i / (n - 1);
+                const bx2 = (1 - u) * (1 - u) * rootX + 2 * (1 - u) * u * cx2 + u * u * tipX;
+                const by2 = (1 - u) * (1 - u) * rootY + 2 * (1 - u) * u * cy2 + u * u * tipY;
+                pts.push([
+                    bx2 * w + (en.x + rest[i][0]) * (1 - w),
+                    by2 * w + (en.y + rest[i][1]) * (1 - w)
+                ]);
+            }
+            return pts;
+        }
+        function dpDemonP3TailPose(en) {
+            const tl = en.dkTail;
+            const restTip = DP_DK_P3_TAIL_REST[DP_DK_P3_TAIL_REST.length - 1];
+            if (!tl) return { tipX: en.x + restTip[0], tipY: en.y + restTip[1], w: 0, bend: 0, alpha: 1 };
+            if (tl.phase === 'telegraph') {
+                const k = Math.min(1, tl.t / 0.85);
+                const e2 = Math.sin(k * Math.PI * 0.5);
+                // 휘두를 방향의 반대쪽 끝으로 쭉 젖혀진다
+                return {
+                    tipX: en.x - tl.dir * (130 + 210 * e2),
+                    tipY: en.y + 30 + 110 * e2,
+                    w: Math.min(1, 0.30 + k * 1.1),
+                    bend: -120 * tl.dir,
+                    alpha: 1
+                };
+            }
+            if (tl.phase === 'sweep') return { tipX: tl.headX, tipY: tl.y, w: 1, bend: -150 * tl.dir, alpha: 1 };
+            const k = Math.max(0, 1 - (tl.fadeT || 0) / 0.5);
+            return { tipX: tl.endX, tipY: tl.y, w: k, bend: -150 * tl.dir, alpha: k };
+        }
+        function dpDrawDemonP3Tail(en, now) {
+            const pose = dpDemonP3TailPose(en);
+            const tl = en.dkTail;
+            const drawOne = (tipX, tipY, w, bend, alpha, ghost) => {
+                if (alpha <= 0.02) return;
+                const pts = dpDemonP3TailChain(en, tipX, tipY, w, bend);
+                const n = pts.length;
+                ctx.save();
+                ctx.globalAlpha = alpha * (ghost ? 0.42 : 1);
+                for (let i = 0; i < n; i++) {
+                    const u = i / (n - 1);
+                    const sz = ghost ? 12 : Math.round(20 - u * 9);
+                    const px2 = pts[i][0], py2 = pts[i][1];
+                    // v3.5.5 : 마디 사이를 4px 돌트 블록으로 이어 관절 꼬리가 끊겨 보이지 않게 한다
+                    if (i > 0) {
+                        const q0 = pts[i - 1];
+                        const gap = Math.hypot(px2 - q0[0], py2 - q0[1]);
+                        const stepsG = Math.max(1, Math.round(gap / 10));
+                        for (let g2 = 0; g2 < stepsG; g2++) {
+                            const gu = g2 / stepsG;
+                            const gx2 = q0[0] + (px2 - q0[0]) * gu, gy2 = q0[1] + (py2 - q0[1]) * gu;
+                            const gs = Math.max(4, sz - 6);
+                            ctx.fillStyle = (i + g2) % 3 === 0 ? '#a21caf' : '#4c1d95';
+                            ctx.fillRect(Math.floor((gx2 - gs / 2) / 4) * 4, Math.floor((gy2 - gs / 2) / 4) * 4, gs, gs);
+                            if (g2 === 0) {
+                                ctx.fillStyle = (i % 3 === 0) ? '#f43f5e' : '#c084fc';
+                                ctx.fillRect(Math.floor((gx2 - 2) / 4) * 4, Math.floor((gy2 - 2) / 4) * 4, 5, 5);
+                            }
+                        }
+                    }
+                    if (!ghost) {
+                        ctx.fillStyle = '#2a1620';
+                        ctx.fillRect(Math.floor((px2 - sz / 2) / 4) * 4, Math.floor((py2 - sz / 2) / 4) * 4, sz + 4, sz + 4);
+                    }
+                    ctx.fillStyle = i % 3 === 0 ? '#f43f5e' : '#7e22ce';
+                    ctx.fillRect(Math.floor((px2 - sz / 2 + 3) / 4) * 4, Math.floor((py2 - sz / 2 + 3) / 4) * 4, Math.max(4, sz - 4), Math.max(4, sz - 4));
+                    ctx.fillStyle = i % 3 === 0 ? '#fecdd3' : '#c084fc';
+                    ctx.fillRect(Math.floor((px2 - 3) / 4) * 4, Math.floor((py2 - 3) / 4) * 4, 6, 6);
+                    if (i === n - 1 && !ghost) {
+                        for (let j = 0; j < 7; j++) {
+                            ctx.fillStyle = j % 2 ? '#fda4af' : '#f43f5e';
+                            ctx.fillRect(Math.floor((px2 + (j - 3) * 9) / 4) * 4, Math.floor((py2 + Math.abs(j - 3) * 6) / 4) * 4, 10, 10);
+                        }
+                    }
+                }
+                ctx.restore();
+            };
+            // 휘두르는 동안 꼬리 끝이 지나온 자리에 잔상
+            if (tl && tl.phase === 'sweep') {
+                for (let g = 3; g >= 1; g--) {
+                    drawOne(pose.tipX - tl.dir * g * 52, pose.tipY, pose.w, pose.bend, Math.max(0, 1 - g * 0.26) * 0.6, true);
+                }
+            }
+            drawOne(pose.tipX, pose.tipY, pose.w, pose.bend, pose.alpha, false);
+        }
+
+        // =====================================================================
+        // v3.5.5 : 3페이즈 오성마법진 — 아레나 바닥에 진홍·보라 오각별(외곽 원 + 룬 점)이
+        //   서서히 선명해지며 은은하게 회전·맥동한다. 바닥 레이어에 그린다.
+        // =====================================================================
+        function dpDrawDemonPentagram(now) {
+            if (!dpDemonKingP3Active()) return;
+            const t = dpPentaAt > 0 ? Math.max(0, Math.min(1, (now - dpPentaAt) / 1500)) : 1;
+            if (t <= 0) return;
+            const grow = 0.35 + 0.65 * t;
+            const cx = WORLD_WIDTH / 2, cy = WORLD_HEIGHT * 0.60;
+            const rx = 340 * grow, ry = 208 * grow;
+            const rot = now * 0.00016;
+            const pulse = 0.5 + 0.5 * Math.sin(now / 520);
+            const dot = (x, y, col, a) => { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.floor(x / 4) * 4, Math.floor(y / 4) * 4, 4, 4); };
+            ctx.save();
+            // 바닥을 덮는 은은한 진홍·보라 광휘
+            const g = ctx.createRadialGradient(cx, cy, 16, cx, cy, rx * 1.22);
+            g.addColorStop(0, 'rgba(244,63,94,' + ((0.10 + 0.05 * pulse) * t).toFixed(3) + ')');
+            g.addColorStop(0.62, 'rgba(168,85,247,' + ((0.055 + 0.03 * pulse) * t).toFixed(3) + ')');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.ellipse(cx, cy, rx * 1.25, ry * 1.25, 0, 0, Math.PI * 2); ctx.fill();
+            // 외곽 원 — 픽셀 점선 링
+            for (let i = 0; i < 128; i++) {
+                const a = (i / 128) * Math.PI * 2 + rot;
+                dot(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, i % 5 === 0 ? '#fda4af' : '#f43f5e', (i % 5 === 0 ? 0.85 : 0.45) * t);
+            }
+            // 안쪽 원 — 반대 방향으로 느리게
+            for (let i = 0; i < 96; i++) {
+                const a = (i / 96) * Math.PI * 2 - rot * 0.7;
+                dot(cx + Math.cos(a) * rx * 0.74, cy + Math.sin(a) * ry * 0.74, '#a855f7', 0.42 * t);
+            }
+            // 오각별 — 꼭짓점 다섯을 두 칸씩 이어 5개의 선
+            const P = [];
+            for (let i = 0; i < 5; i++) {
+                const a = -Math.PI / 2 + (i / 5) * Math.PI * 2 + rot;
+                P.push([cx + Math.cos(a) * rx * 0.92, cy + Math.sin(a) * ry * 0.92]);
+            }
+            for (let i = 0; i < 5; i++) {
+                const p0 = P[i], p1 = P[(i + 2) % 5];
+                const steps = 48;
+                for (let s = 0; s <= steps; s++) {
+                    const u = s / steps;
+                    const x = p0[0] + (p1[0] - p0[0]) * u;
+                    const y = p0[1] + (p1[1] - p0[1]) * u;
+                    dot(x, y, s % 6 === 0 ? '#ffffff' : (s % 3 === 0 ? '#fda4af' : '#c084fc'), (0.5 + 0.3 * pulse) * t);
+                }
+            }
+            // 꼭짓점 룬 점 + 사이사이 룬
+            for (let i = 0; i < 5; i++) {
+                dot(P[i][0], P[i][1], '#ffffff', 0.92 * t);
+                for (let k = -1; k <= 1; k++) dot(P[i][0] + k * 9, P[i][1] + 5, k === 0 ? '#fde047' : '#f43f5e', 0.8 * t);
+            }
+            for (let i = 0; i < 20; i++) {
+                const a = (i / 20) * Math.PI * 2 + rot * 1.3;
+                const rr = 1.03 + (i % 2) * 0.05;
+                dot(cx + Math.cos(a) * rx * rr, cy + Math.sin(a) * ry * rr, i % 4 === 0 ? '#fde047' : '#a855f7', (0.32 + 0.3 * pulse) * t);
+            }
+            // 가운데 맥동하는 마력 핵
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2 - rot * 2;
+                dot(cx + Math.cos(a) * (18 + 10 * pulse), cy + Math.sin(a) * (11 + 6 * pulse), i % 3 === 0 ? '#ffffff' : '#f43f5e', (0.45 + 0.35 * pulse) * t);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
         function drawDemonKingUnit(en) {
             const now = performance.now();
             const ph = en.dkPhase || 1;
@@ -40460,13 +41233,14 @@
                 ctx.fillStyle = bg2;
                 ctx.fillRect(en.x - w, en.y - h, w * 2, h * 2);
                 ctx.restore();
-                // 3페이즈 확정 시안 도트 (흉갑 + 불꽃 코어 + 황금 후광 + 4관절 팔 + 긴 관절 꼬리)
-                drawPixelSprite(DK_P3_SPRITE, en.x, en.y + bob, sc, false, false, DK_P3PAL);
+                // 3페이즈 확정 시안 도트 (흉갑 + 불꽃 코어 + 황금 후광 + 4관절 팔) + 몸통에 붙은 관절 꼬리
+                dpDrawDemonP3Tail(en, now);
+                drawPixelSprite(DK_P3_BODY, en.x, en.y + bob, sc, false, false, DK_P3PAL);
                 // v3.5.3 : 피격 흰 네모 버그 제거 — 오프스크린 흰 실루엣 대신 '픽셀 블록 플래시'만 (사각 박스 없음)
                 if (flash) {
                     ctx.save();
                     ctx.globalAlpha = 0.34 + 0.14 * Math.abs(Math.sin(now / 45));
-                    drawPixelSprite(DK_P3_SPRITE, en.x, en.y + bob, sc, false, true, DK_P3PAL);
+                    drawPixelSprite(DK_P3_BODY, en.x, en.y + bob, sc, false, true, DK_P3PAL);
                     ctx.restore();
                 }
                 // 살아 움직이는 픽셀 파티클 — 후광 주위 황금·주황 불티 + 붉은/보라 마기
@@ -40518,6 +41292,12 @@
             const sc = en.scale || 5.6;
             const bob = Math.sin(now / 620 + 1.3) * 5 - (en.dkTrans > 0 ? 8 * Math.sin((1 - en.dkTrans) * 9) : 0);
             const bx = en.x, by = en.y + bob - 8;
+            const angLerp = (a, b, t2) => {
+                let d2 = b - a;
+                while (d2 > Math.PI) d2 -= Math.PI * 2;
+                while (d2 < -Math.PI) d2 += Math.PI * 2;
+                return a + d2 * t2;
+            };
             // 마기 아우라
             ctx.save();
             const auraR = sc * 13.5;
@@ -40532,48 +41312,132 @@
             ctx.restore();
             // v3.5.3 : 본체 뒤 불덩이 픽셀 파티클 — 1페이즈 빨강 / 2페이즈 파랑
             dpDrawDemonFireOrb(bx, by, ph, now);
-            // 2페이즈 — 7시 방향 거대 마왕대검 (몸 뒤)
+            // v3.5.5 : 2페이즈 — 손에 들고 있는 마왕대검(DK_SWORD) 자체가 치켜올려졌다가 내려치고,
+            //   5갈래 마검참격에서는 그 칼이 크게 휘둘린다. 별도의 대검을 허공에 소환해 그리지 않는다.
             if (ph === 2) {
-                drawPixelSprite(DK_SWORD, bx - (flip ? -52 : 52), by + 34, sc * 0.86, flip, false, pal);
-                ctx.save();
-                ctx.globalAlpha = 0.4 + 0.3 * Math.abs(Math.sin(now / 180));
-                for (let i = 0; i < 8; i++) fxPixel(bx - (flip ? -70 : 70) + (i % 3 - 1) * 8, by + 90 + (i - 4) * 7, i % 2 ? '#38bdf8' : '#bae6fd');
-                ctx.restore();
-            }
-            // 부유 양손 — 2페이즈는 본체 각성 팔레트(DK_P2PAL)와 통일, 마왕참격 땐 한 손씩 들어올린다
-            const handBob = Math.sin(now / 420) * 6;
-            let h0y = by + 16 + handBob, h1y = by + 22 - handBob;
-            if (en.dkState === 'claw') {
-                const total = en.dkClawTotal || 0.42;
-                const kk = en.dkTimer > 0 ? Math.max(0, Math.min(1, 1 - en.dkTimer / total)) : 1;
-                const lift = Math.sin(kk * Math.PI * 0.5) * 62;
-                if (en.dkClawArm === 0) h0y -= lift; else h1y -= lift;
-                // 들어올린 손에서 붉은 손톱 픽셀이 반짝인다
-                const hy2 = en.dkClawArm === 0 ? h0y : h1y;
-                const hx2 = en.dkClawArm === 0 ? bx - 88 : bx + 88;
-                ctx.save();
-                ctx.globalAlpha = 0.75;
-                for (let j = 0; j < 5; j++) fxPixel(hx2 + (j - 2) * 8, hy2 + 30 + (j % 2) * 6, j % 2 ? '#fca5a5' : '#f43f5e');
-                ctx.restore();
-            }
-            dpDrawDemonHand(bx - 88, h0y, sc * 0.9, -1, false, false, pal);
-            dpDrawDemonHand(bx + 88, h1y, sc * 0.9, 1, false, false, pal);
-            // 본체
-            drawPixelSprite(spr, bx, by, sc, flip, flash, pal);
-            // 순간이동 대검 베기 — 워프 후 대검이 위로 올라갔다가 내려오며 내려친다
-            if (en.dkState === 'tele_slash' && (en.dkTimer || 0) > 0) {
-                const kk = 1 - Math.min(1, en.dkTimer / 0.42);
-                if (kk < 0.68) {
-                    const rise = kk / 0.68;
-                    drawPixelSprite(DK_GREATSWORD, bx + Math.cos(en.dkAim) * 20, by - 60 - rise * 86, 3.2, false, false, DK_SWORD_PAL);
+                const aimSword = en.dkAim || 0;
+                let sAng = flip ? -0.95 : -2.20;          // 휴식: 한쪽으로 비껴 든 자세 (칼날 방향)
+                let sX = bx + (flip ? 58 : -58), sY = by + 40;
+                let sGlow = 0;
+                if (en.dkState === 'tele' && en.dkTimer > 0) {
+                    // 순간이동 전 — 머리 위로 치켜올린다
+                    const kk2 = Math.max(0, Math.min(1, 1 - en.dkTimer / 0.42));
+                    const e2 = Math.sin(kk2 * Math.PI * 0.5);
+                    sAng = angLerp(sAng, -Math.PI / 2, e2);
+                    sX = bx + (flip ? 58 : -58) * (1 - e2);
+                    sY = by + 40 - 172 * e2;
+                    sGlow = 0.7 * e2;
+                } else if (en.dkState === 'tele_slash' && en.dkTimer > 0) {
+                    // 플레이어 쪽으로 크게 내려친다
+                    const kk2 = Math.max(0, Math.min(1, 1 - en.dkTimer / 0.42));
+                    const e2 = kk2 * kk2;
+                    sAng = angLerp(-Math.PI / 2, Math.atan2(player.y - en.y, player.x - en.x), e2);
+                    sX = bx + Math.cos(sAng) * (26 + 58 * e2);
+                    sY = by - 132 + 176 * e2;
+                    sGlow = 1;
+                } else if (en.dkState === 'fan') {
+                    // 5갈래 마검참격 — 들고 있는 칼을 크게 휘두른다
+                    const kk2 = Math.max(0, Math.min(1, 1 - (en.dkTimer || 0) / 0.7));
+                    const e2 = 1 - Math.pow(1 - kk2, 1.7);
+                    sAng = angLerp(aimSword - 1.5, aimSword + 1.5, e2);
+                    sX = bx + Math.cos(sAng) * 44;
+                    sY = by + 4 + Math.sin(sAng) * 26;
+                    sGlow = 0.85;
+                }
+                dpDrawSpriteRot(DK_SWORD, sX, sY, sc * 0.92, sAng + (flip ? Math.PI * 0.75 : Math.PI * 0.25), flip, false, pal);
+                // 칼날을 따라 흐르는 보라·청색 검기 픽셀
+                const bladeCols = ['#ffffff', '#c084fc', '#a855f7', '#38bdf8'];
+                if (sGlow > 0) {
+                    for (let i = 0; i < 14; i++) {
+                        const t2 = i / 14;
+                        const px2 = sX + Math.cos(sAng) * (-38 + t2 * 116);
+                        const py2 = sY + Math.sin(sAng) * (-38 + t2 * 116);
+                        ctx.save();
+                        ctx.globalAlpha = sGlow * (0.35 + 0.65 * (1 - t2));
+                        ctx.fillStyle = bladeCols[i % 4];
+                        ctx.fillRect(Math.floor((px2 + (Math.random() - 0.5) * 6) / 4) * 4, Math.floor((py2 + (Math.random() - 0.5) * 6) / 4) * 4, 4, 4);
+                        ctx.restore();
+                    }
                 } else {
-                    const fall = (kk - 0.68) / 0.32;
                     ctx.save();
-                    ctx.globalAlpha = 0.85;
-                    drawPixelSprite(DK_GREATSWORD, bx + Math.cos(en.dkAim) * 70, by - 140 + fall * 120, 3.4, false, false, DK_SWORD_PAL);
+                    ctx.globalAlpha = 0.4 + 0.3 * Math.abs(Math.sin(now / 180));
+                    for (let i = 0; i < 8; i++) fxPixel(sX + Math.cos(sAng) * (i - 4) * 14, sY + Math.sin(sAng) * (i - 4) * 14, i % 2 ? '#38bdf8' : '#bae6fd');
                     ctx.restore();
                 }
             }
+            // 부유 양손 — 2페이즈는 본체 각성 팔레트(DK_P2PAL)와 통일, 마왕참격 땐 한 손씩 크게 젖혔다가 180° 아크를 휩쓴다
+            const handBob = Math.sin(now / 420) * 6;
+            const clawHandPose = (arm) => {
+                let ang = arm === 0 ? Math.PI - 0.10 : 0.10;
+                let rad = 92;
+                let clawLen = 12;
+                if (en.dkState === 'claw' && en.dkClawArm === arm && en.dkTimer > 0) {
+                    const total = en.dkClawTotal || 0.42;
+                    const kk = Math.max(0, Math.min(1, 1 - en.dkTimer / total));
+                    const e2 = Math.sin(kk * Math.PI * 0.5);
+                    const aimC = en.dkAim || 0;
+                    const dir = arm === 0 ? 1 : -1;
+                    ang = angLerp(ang, aimC - dir * 2.05, e2);
+                    rad = 92 + 52 * e2;
+                    clawLen = 12 + 42 * e2;
+                }
+                if (en.dkClawSwing && en.dkClawSwing.arm === arm) {
+                    const sw = en.dkClawSwing;
+                    const kk2 = Math.max(0, Math.min(1, sw.t / sw.dur));
+                    const e3 = 1 - Math.pow(1 - kk2, 2.4);
+                    ang = sw.a0 + (sw.a1 - sw.a0) * e3;
+                    rad = 146;
+                    clawLen = 46;
+                }
+                return { ang: ang, rad: rad, clawLen: clawLen };
+            };
+            const drawClawHand = (arm) => {
+                const pose = clawHandPose(arm);
+                const bob = arm === 0 ? handBob : -handBob;
+                const px2 = bx + Math.cos(pose.ang) * pose.rad;
+                const py2 = by + 12 + bob + Math.sin(pose.ang) * pose.rad * 0.62;
+                dpDrawSpriteRot(ENEMY_SPRITES.demon_hand, px2, py2, sc * 0.95, pose.ang - Math.PI / 2, arm === 0, false, pal);
+                // 손끝에서 길게 자라는 진홍 발톱 픽셀 (전조에선 점점 길어지고, 발동 순간 최대)
+                const nx2 = Math.cos(pose.ang + Math.PI / 2), ny2 = Math.sin(pose.ang + Math.PI / 2);
+                for (let i = 0; i < 4; i++) {
+                    const off = (i - 1.5) * 7;
+                    for (let d2 = 9; d2 < 9 + pose.clawLen; d2 += 5) {
+                        const t2 = (d2 - 9) / Math.max(1, pose.clawLen);
+                        ctx.fillStyle = t2 > 0.78 ? '#fff5f5' : (t2 > 0.42 ? '#fca5a5' : '#f43f5e');
+                        ctx.fillRect(Math.floor((px2 + Math.cos(pose.ang) * d2 + nx2 * off) / 4) * 4, Math.floor((py2 + Math.sin(pose.ang) * d2 + ny2 * off) / 4) * 4, 4, 4);
+                    }
+                }
+                if (pose.clawLen > 30 && Math.random() < 0.5) fxPixel(px2 + (Math.random() - 0.5) * 26, py2 + (Math.random() - 0.5) * 26, '#fda4af');
+            };
+            drawClawHand(0);
+            drawClawHand(1);
+            // 본체
+            drawPixelSprite(spr, bx, by, sc, flip, flash, pal);
+            // v3.5.5 : 2→3페이즈 변신 기운 — 몸에서 뻗어 나갔다 돌아오는 진홍·흰빛 빛줄기
+            if (en.dkChargeT > 0) {
+                const kck = 1 - Math.max(0, en.dkChargeT) / 0.8;
+                const pulse2 = Math.abs(Math.sin(now / 90));
+                ctx.save();
+                for (let i = 0; i < 14; i++) {
+                    const a = (i / 14) * Math.PI * 2 + now * 0.002;
+                    const len = (60 + 160 * kck) * (0.55 + 0.45 * pulse2);
+                    for (let d2 = 26; d2 < len; d2 += 8) {
+                        const t2 = d2 / len;
+                        ctx.globalAlpha = (0.22 + 0.5 * (1 - t2)) * (0.5 + 0.5 * kck);
+                        ctx.fillStyle = t2 > 0.75 ? '#ffffff' : (t2 > 0.4 ? '#fda4af' : '#f43f5e');
+                        ctx.fillRect(Math.floor((bx + Math.cos(a) * d2) / 4) * 4, Math.floor((by - 14 + Math.sin(a) * d2 * 0.8) / 4) * 4, 4, 4);
+                    }
+                }
+                ctx.save();
+                const cg = ctx.createRadialGradient(bx, by - 6, 4, bx, by - 6, sc * 7.2);
+                cg.addColorStop(0, 'rgba(255,255,255,' + (0.20 + 0.42 * kck * pulse2).toFixed(3) + ')');
+                cg.addColorStop(0.45, 'rgba(254,202,202,' + (0.12 + 0.26 * kck * pulse2).toFixed(3) + ')');
+                cg.addColorStop(1, 'rgba(244,63,94,0)');
+                ctx.fillStyle = cg;
+                ctx.beginPath(); ctx.arc(bx, by - 6, sc * 7.2, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+            // v3.5.5 : 별도 대검 소환 삭제 — 위의 DK_SWORD 자체가 치켜올려졌다 내려치는 연출이 담당한다
             // 전조 표시
             if ((en.teleTimer || 0) > 0 && Math.floor(now / 85) % 2 === 0) {
                 ctx.save();
@@ -40632,6 +41496,17 @@
             hz.batsEnabled = !isBoss;
             hz.zombieEnabled = !isBoss && roomIdx >= 1;
             hz.boltEnabled = !isBoss && roomIdx >= 1;
+            // v3.5.5 : 마왕전(5방)에서는 대포·박쥐를 스폰·배치하지 않는다 (마왕 + 소환 군단에 집중)
+            if (isBoss) {
+                hz.cannons = [];
+                hz.pits = [];
+                hz.batsEnabled = false;
+                hz.bats.active = 0;
+                hz.bats.t = 1e9;
+                hz.cannonCd = 1e9;
+                hz.boltEnabled = false;
+                hz.zombieEnabled = false;
+            }
             if (!isBoss) {
                 const n = roomIdx === 0 ? 3 : 2;
                 for (let i = 0; i < n; i++) {
@@ -41248,6 +42123,24 @@
                 g.addColorStop(1, 'rgba(10,6,14,0.72)');
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, W, H);
+            }
+            // v3.5.5 : 2→3페이즈 전환 화이트 플래시 — 번쩍 뒤 천천히 걷힌다
+            if (dpWhiteFlashAt > 0) {
+                const el = (now - dpWhiteFlashAt) / 1000;
+                if (el > 1.0) dpWhiteFlashAt = 0;
+                else {
+                    const a = el < 0.18 ? 1 : Math.max(0, 1 - (el - 0.18) / 0.68);
+                    ctx.globalAlpha = a;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, W, H);
+                    // 걷히는 순간 가장자리부터 붉은 잔광
+                    if (a < 0.85) {
+                        ctx.globalAlpha = (1 - a) * 0.12;
+                        ctx.fillStyle = '#f43f5e';
+                        ctx.fillRect(0, 0, W, H);
+                    }
+                    ctx.globalAlpha = 1;
+                }
             }
             ctx.restore();
         }
