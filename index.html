@@ -40176,7 +40176,7 @@
             };
             const _isUnlocked = advIsUnlocked;
             advIsUnlocked = function (id) {
-                if (id === DP_DEMON_ID) return dpDemonCoreCleared() >= 8 || dpDemonTestUnlock;
+                if (id === DP_DEMON_ID) return !!(advProgress.cleared && advProgress.cleared[DP_DEMON_ID]) || dpDemonCoreCleared() >= 8 || dpDemonTestUnlock;
                 return _isUnlocked(id);
             };
             const _makeWave = advMakeWave;
