@@ -40349,7 +40349,7 @@
                     for (let c = 0; c < row.length; c++) {
                         const ch = row[c];
                         if (ch === '.') continue;
-                        const color = DK_P1PAL[ch] || PALETTE[ch];
+                        const color = DK_P2PAL[ch] || DK_P1PAL[ch] || PALETTE[ch];
                         if (!color) continue;
                         c2.fillStyle = color;
                         c2.fillRect(sx + c * scale, sy + r * scale, scale, scale);
