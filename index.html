@@ -30263,7 +30263,7 @@
                 : (advRun.stageId === 'heart' ? 2100 : advRun.stageId === 'demon_realm' ? 1900 : 1800);
             WORLD_HEIGHT = isBossRoom
                 ? (advRun.stageId === 'heart' ? 1160 : advRun.stageId === 'crypt' ? 1326
-                    : advRun.stageId === 'demon_realm' ? 1180 : 1020)
+                    : advRun.stageId === 'demon_realm' ? 900 : 1020)
                 : (advRun.stageId === 'heart' ? 1500 : advRun.stageId === 'demon_realm' ? 1320 : 1300);
             // v2.4.0 : 방 형태(비사각형) + 형태에 맞춘 바닥/외벽 셸
             // v2.10.0 : 묘지는 방마다 형태를 새로 뽑는다 — 일반방은 넓은 십자형/ㅁ자 회랑, 보스방은 마름모(◇)
@@ -38743,7 +38743,7 @@
                 advBanner('마왕 · 각성', '성벽을 삼킨 거대 오버로드 — 코어와 양손을 노려라', '#f43f5e');
                 en.dkWallBody = true;
                 en.x = WORLD_WIDTH / 2;
-                en.y = 200;
+                en.y = 172;
                 en.radius = 100;
                 en.scale = 6.0;
                 en.dkHands = [dpMakeHand(en, -1), dpMakeHand(en, 1)];
@@ -39260,7 +39260,7 @@
             // 그림자
             ctx.fillStyle = ph === 3 ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.5)';
             ctx.beginPath();
-            ctx.ellipse(en.x, en.y + (ph === 3 ? 196 : 42), ph === 3 ? 150 : 62, ph === 3 ? 26 : 20, 0, 0, Math.PI * 2);
+            ctx.ellipse(en.x, en.y + (ph === 3 ? 190 : 42), ph === 3 ? 150 : 62, ph === 3 ? 26 : 20, 0, 0, Math.PI * 2);
             ctx.fill();
 
             if (ph === 3) {
