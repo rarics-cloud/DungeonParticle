@@ -19954,7 +19954,9 @@
             const viewW = width / camZoom;
             const viewH = height / camZoom;
             camera.x = viewW >= WORLD_WIDTH ? (WORLD_WIDTH - viewW) / 2 : Math.max(0, Math.min(WORLD_WIDTH - viewW, player.x - viewW / 2));
-            camera.y = viewH >= WORLD_HEIGHT ? (WORLD_HEIGHT - viewH) / 2 : Math.max(0, Math.min(WORLD_HEIGHT - viewH, player.y - viewH / 2));
+            // v3.5.0 : 마왕 3페이즈 — 성벽 위쪽 거대 상체가 보이도록 카메라를 살짝 위로 편향
+            const dpCamUp = (typeof dpDemonKingP3Active === 'function' && dpDemonKingP3Active()) ? 118 : 0;
+            camera.y = viewH >= WORLD_HEIGHT ? (WORLD_HEIGHT - viewH) / 2 : Math.max(0, Math.min(WORLD_HEIGHT - viewH, player.y - viewH / 2 - dpCamUp));
 
             // 플레이어 투사체
             for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -38673,6 +38675,14 @@
         // =====================================================================
         // v3.5.0 : 최종 보스 「마왕」 — 3페이즈
         // =====================================================================
+        function dpDemonKingP3Active() {
+            if (gameMode !== 'adventure' || !advRun) return false;
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (e && e.type === 'demon_king' && e.hp > 0 && e.dkPhase === 3) return true;
+            }
+            return false;
+        }
         function dpDemonFace(en) {
             const ax = player.x - en.x, ay = player.y - en.y;
             if (Math.abs(ax) >= Math.abs(ay) * 1.05) return ax >= 0 ? 'right' : 'left';
@@ -38733,9 +38743,9 @@
                 advBanner('마왕 · 각성', '성벽을 삼킨 거대 오버로드 — 코어와 양손을 노려라', '#f43f5e');
                 en.dkWallBody = true;
                 en.x = WORLD_WIDTH / 2;
-                en.y = 250;
-                en.radius = 110;
-                en.scale = 7.0;
+                en.y = 200;
+                en.radius = 100;
+                en.scale = 6.0;
                 en.dkHands = [dpMakeHand(en, -1), dpMakeHand(en, 1)];
                 en.dkRocks = [];
                 en.dkBreath = null;
@@ -39250,7 +39260,7 @@
             // 그림자
             ctx.fillStyle = ph === 3 ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.5)';
             ctx.beginPath();
-            ctx.ellipse(en.x, en.y + (ph === 3 ? 246 : 42), ph === 3 ? 150 : 62, ph === 3 ? 26 : 20, 0, 0, Math.PI * 2);
+            ctx.ellipse(en.x, en.y + (ph === 3 ? 196 : 42), ph === 3 ? 150 : 62, ph === 3 ? 26 : 20, 0, 0, Math.PI * 2);
             ctx.fill();
 
             if (ph === 3) {
@@ -39380,7 +39390,7 @@
                     for (let i = 0; i < en.dkHands.length; i++) {
                         const h = en.dkHands[i];
                         const bob = Math.sin(now / 260 + i * 1.7) * 10;
-                        const hsc = 12;
+                        const hsc = 11;
                         dpDrawDemonHand(h.x, h.y + bob, hsc, h.side, h.hitFlash > 0, h.state === 'stun');
                         if (h.state === 'wind') {
                             ctx.save();
