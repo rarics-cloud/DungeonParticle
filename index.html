@@ -39442,6 +39442,30 @@
             dpDrawDemonHand(bx + 88, by + 22 - handBob, sc * 0.9, 1, false, false);
             // 본체
             drawPixelSprite(spr, bx, by, sc, flip, flash, pal);
+            // 마왕참격 전조 — 180° 붉은 손톱 부채꼴
+            if (en.dkState === 'claw' && (en.dkTimer || 0) > 0) {
+                const k = Math.max(0, Math.min(1, 1 - (en.dkTimer / 0.75)));
+                ctx.save();
+                ctx.globalAlpha = 0.28 + 0.32 * k;
+                ctx.fillStyle = 'rgba(244,63,94,0.42)';
+                ctx.beginPath();
+                ctx.moveTo(bx, by);
+                ctx.arc(bx, by, 215, en.dkAim - 1.5, en.dkAim + 1.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.globalAlpha = 0.55 + 0.4 * k;
+                ctx.strokeStyle = '#fda4af';
+                ctx.lineWidth = 4;
+                for (let i = -2; i <= 2; i++) {
+                    const a2 = en.dkAim + i * 0.62;
+                    ctx.beginPath();
+                    ctx.moveTo(bx + Math.cos(a2) * 40, by + Math.sin(a2) * 40);
+                    ctx.lineTo(bx + Math.cos(a2) * (140 + 60 * k), by + Math.sin(a2) * (140 + 60 * k));
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+                ctx.restore();
+            }
             // 전조 표시
             if ((en.teleTimer || 0) > 0 && Math.floor(now / 85) % 2 === 0) {
                 ctx.save();
