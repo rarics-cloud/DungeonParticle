@@ -2759,8 +2759,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.5.3';
-        const GAME_BUILD_NUMBER = '20261216.11';
+        const GAME_BUILD_VERSION = 'v3.5.4';
+        const GAME_BUILD_NUMBER = '20261216.12';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -8326,23 +8326,23 @@
         const SKILL_TREES = {
             power: {
                 name: '파괴형',
-                // v3.4.11 : 스킬 MP 소모 ~1.5배 상향 (Z 20→30 · X 30→45)
-                z: { name: '대지 분쇄', cd: 3.5, mp: 30 },
-                x: { name: '심판의 일격', cd: 5.0, mp: 45 }
+                // v3.5.4 : 스킬 MP 레벨 비례 리밸런싱 — Z base 10(레벨당 +2, Lv.5 20) · X base 12(레벨당 +3, Lv.7 33)
+                z: { name: '대지 분쇄', cd: 3.5, mp: 10 },
+                x: { name: '심판의 일격', cd: 5.0, mp: 12 }
             },
             combo: {
                 name: '연계형',
                 // v3.4.7 : Z는 미끄러지는 연속 돌진 연참, X는 누르고 있는 동안 지속되는 홀드 회전 베기
-                //   X는 시작 MP(20)를 쓰고 누르는 동안 초당 34 MP를 더 태운다 (drain)
-                // v3.4.11 : 스킬 MP 소모 ~1.5배 상향 (Z 18→26 · X 시작 8→14 · 초당 18→24)
-                z: { name: '질풍 연참', cd: 3.0, mp: 26 },
-                x: { name: '회전 베기', cd: 4.5, mp: 20, drain: 34 }   // v3.4.12 : 시작 14→20 · 지속 초당 24→34 (0.5초당 17 · 2초 회전 시 시작 포함 88 MP)
+                // v3.5.4 : Z base 10(레벨당 +2) · X 홀드 시작 base 10(레벨당 +1, Lv.7 17) · 초당 유지 14 + lv (14~21/s)
+                z: { name: '질풍 연참', cd: 3.0, mp: 10 },
+                x: { name: '회전 베기', cd: 4.5, mp: 10, drain: 14 }
             },
             special: {
                 // v3.4.7 : 표시 이름만 마검형 — 저장 키 'special'은 세이브 호환을 위해 그대로 둔다
                 name: '마검형',
-                z: { name: '마검 각인', cd: 4.0, mp: 32 },
-                x: { name: '마검 강림', cd: 5.0, mp: 42 }
+                // v3.5.4 : Z base 10(레벨당 +2, Lv.5 20) · X base 12(레벨당 +3, Lv.7 33)
+                z: { name: '마검 각인', cd: 4.0, mp: 10 },
+                x: { name: '마검 강림', cd: 5.0, mp: 12 }
             }
         };
 
@@ -8359,7 +8359,7 @@
             combo: [
                 { id: 'c1', icon: 'dp-i-run', name: '신속의 발걸음', desc: '이동속도 +8% & 기본 공격 쿨감 (연계형 선택 중에만)', lv: 0, maxLv: 5 },
                 { id: 'c2', icon: 'dp-i-bolt', name: '연참 가속', desc: () => `질풍 연참(Z · 소모 MP ${getSkillMpCost('combo', 'z')}) 레벨당 타격 +1회 · 돌진 거리 & 위력 증가`, lv: 0, maxLv: 5 },
-                { id: 'c3', icon: 'dp-i-cyclone', name: '폭풍 회전', desc: () => `회전 베기(X · 소모 MP ${getSkillMpCost('combo', 'x')}) 범위 +12%, 최대 지속 +0.1초(최대 3.5초) & 쿨감 · 위력 증가`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
+                { id: 'c3', icon: 'dp-i-cyclone', name: '폭풍 회전', desc: () => `회전 베기(X · 소모 MP ${getSkillMpCost('combo', 'x')} · 초당 유지 MP ${getSpinMpDrain()}) 범위 +12%, 최대 지속 +0.1초(최대 3.5초) & 쿨감 · 위력 증가`, lv: 0, maxLv: 7 },   // v3.4.12 : X 스킬만 최대 Lv.7
             ],
             special: [
                 { id: 's1', icon: 'dp-i-hourglass', name: '마력 순환', desc: '스킬 쿨타임 -7% & 마검 위력 증가 (마검형 선택 중에만)', lv: 0, maxLv: 5 },
@@ -9342,6 +9342,8 @@
             advSelectActive = false;
             advStoryActive = false;
             advStory = null;
+            // v3.5.4 : 마계 테스트 런 도중 타이틀로 나가면 격리 사본을 버리고 본편 진행도를 되돌린다
+            try { if (advRun && advRun.isDemonTest) dpDemonTestRestoreProgress(); } catch (e) {}
             advRun = null;
             // v3.4.4 : 모험 외 모드에서 타이틀로 나갈 때는 방 도형·장판도 함께 정리
             if (gameMode !== 'adventure') { try { advResetRoomShapeState(); } catch (e) {} }
@@ -11298,12 +11300,15 @@
         function renderStatModal() {
             document.getElementById('modal-stat-points').textContent = player.statPoints;
             try { updateStatAutoUI(); } catch (e) {}
-            const atkMultPct = 100 + player.stats.str * 5;
+            // v3.5.4 : STR 계수 분리 — 평타 +2%/pt · 스킬 +1.5%/pt
+            const strNow = player.stats.str;
+            const atkMultPct = 100 + strNow * 2;
+            const sklMultPct = 100 + strNow * 1.5;
             const atkMultEl = document.getElementById('modal-atk-mult');
-            if (atkMultEl) atkMultEl.textContent = `(총 공격력 배율: ${atkMultPct}%)`;
+            if (atkMultEl) atkMultEl.textContent = `(평타 배율: ${atkMultPct}% · 스킬 배율: ${sklMultPct}%)`;
             const list = document.getElementById('stat-list');
             const defs = [
-                { key: 'str', icon: 'dp-i-str', name: '힘 (STR)', desc: `공격력 +5% (현재 +${player.stats.str * 5}%)`, color: 'text-rose-400' },
+                { key: 'str', icon: 'dp-i-str', name: '힘 (STR)', desc: `평타 +2% · 스킬 +1.5% (현재 평타 +${strNow * 2}% · 스킬 +${strNow * 1.5}%)`, color: 'text-rose-400' },
                 { key: 'vit', icon: 'dp-i-vit', name: '체력 (VIT)', desc: `최대 체력 +15 (현재 ${player.maxHp})`, color: 'text-red-400' },
                 { key: 'int', icon: 'dp-i-int', name: '지력 (INT)', desc: `최대 마나 +12, 마나회복 +${INT_MP_REGEN}/s (현재 ${player.maxMp} / ${player.mpRegen.toFixed(1)}/s)`, color: 'text-cyan-400' },
                 { key: 'luk', icon: 'dp-i-luk', name: '운 (LUK)', desc: `크리티컬 +1.5%, 회피율 +1% (크리 ${Math.min(60, 5 + player.stats.luk * 1.5).toFixed(1)}% / 회피 ${Math.min(50, player.stats.luk)}%)`, color: 'text-amber-400' }
@@ -11649,12 +11654,14 @@
         function getSkillMpCost(treeKey, key) {
             const base = SKILL_TREES[treeKey][key].mp;
             const nodes = SKILL_UPGRADES[treeKey];
-            if (key === 'z') {
-                return base + nodes[1].lv * 3;
-            } else {
-                // v3.4.7 : 홀드형(지속 MP 소모) 스킬은 초기 소모만 레벨당 +1 (지속 소모가 따로 있다)
-                return base + nodes[2].lv * (SKILL_TREES[treeKey][key].drain ? 1 : 4);
-            }
+            // v3.5.4 : Z는 레벨당 +2 (Lv.0 10 ~ Lv.5 20) · X는 레벨당 +3 (Lv.0 12 ~ Lv.7 33)
+            //   연계형 X 홀드는 시작만 레벨당 +1 (Lv.0 10 ~ Lv.7 17) · 초당 유지 소모는 14 + lv (14~21/s)
+            if (key === 'z') return base + nodes[1].lv * 2;
+            return base + nodes[2].lv * (SKILL_TREES[treeKey][key].drain ? 1 : 3);
+        }
+        // v3.5.4 : 연계형 X(회전 베기) 홀드 중 초당 유지 MP 소모 — c3(폭풍 회전) 레벨 비례 14 + lv
+        function getSpinMpDrain() {
+            return 14 + SKILL_UPGRADES.combo[2].lv;
         }
 
         function renderSkillTreeModal() {
@@ -11799,7 +11806,7 @@
                 if (gameMode === 'boss_rush' && (bossRushFloor > 1 || killCount > 0)) recordBossRushScore();
             }
             pendingModeRecordSkip = false;
-            if (mode !== 'adventure') { advRun = null; advIslands = null; advXMap = null; }
+            if (mode !== 'adventure') { try { if (advRun && advRun.isDemonTest) dpDemonTestRestoreProgress(); } catch (e) {} advRun = null; advIslands = null; advXMap = null; }
             advHazClear();
             // v3.4.4 : 모험 외 모드로 전환하면 방 도형·환경 배율도 반드시 초기화한다
             if (mode !== 'adventure') advResetRoomShapeState();
@@ -12839,7 +12846,8 @@
             // v3.3.6 : 무기별 휘두름음 (레이피어는 rapierThrustCombo 가 타수마다 직접 울린다)
             if (weaponKey !== 'rapier') playSound('slash', { weapon: weaponKey });
 
-            const strMult = 1 + player.stats.str * 0.05;
+            // v3.5.4 : 힘(STR) 계수 — 평타(및 평타 무기 파생) +2%/pt
+            const strMult = 1 + player.stats.str * 0.02;
             const comboMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
             const curseMult = player.curseTimer > 0 ? (1 - player.curseReduction) : 1;
             let dmg = Math.max(1, Math.round(22 * getCommonDamageMult() * strMult * comboMult * curseMult));
@@ -13083,7 +13091,7 @@
         const SPIN_BASE_DURATION = 3.0;     // 회전 베기 기본 최대 지속
         const SPIN_C3_BONUS = 0.1;          // c3 레벨당 최대 지속 +0.1초 (5레벨 = 3.5초)
         const SPIN_INVULN_TIME = 2.0;       // 회전 시작 뒤 2.0초 무적
-        const SPIN_MP_DRAIN = 34;           // 누르고 있는 동안 초당 MP 소모 (v3.4.12 : 24 → 34, SKILL_TREES.combo.x.drain 과 동기화)
+        // v3.5.4 : 홀드 중 초당 MP 소모는 getSpinMpDrain() = 14 + c3 레벨 (14~21/s)
         const SPIN_TICK = 0.18;             // 다단히트 간격
         const ARCANE_MARK_TIME = 5.0;       // 마검 표식 지속
         const ARCANE_PROC_CD = 0.65;        // v3.4.8 : 표식 폭발 내부 쿨 0.3 → 0.65초 (과도한 폭딜 억제)
@@ -13164,7 +13172,7 @@
             if (sc.t <= SPIN_INVULN_TIME) player.invuln = Math.max(player.invuln || 0, 0.08);
             // 누르고 있는 동안 초당 MP 지속 소모
             if (player.mp > 0) {
-                const drain = SPIN_MP_DRAIN * dt;
+                const drain = getSpinMpDrain() * dt;
                 player.mp = Math.max(0, player.mp - drain);
                 sc.drainAcc += drain;
                 // v3.4.10 : 홀드 중 MP 가 깎이는데 HUD 를 안 불러 바·숫자가 멈춰 보이던 문제 —
@@ -13194,7 +13202,7 @@
             if (!sc) return;
             const c1Lv = SKILL_UPGRADES.combo[0].lv;
             const c3Lv = SKILL_UPGRADES.combo[2].lv;
-            const strMult = 1 + player.stats.str * 0.05;
+            const strMult = 1 + player.stats.str * 0.015;   // v3.5.4 : 스킬은 +1.5%/pt
             const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
             const range = 118 * (1 + c3Lv * 0.12);
             const dmg = Math.round(26 * (1 + c1Lv * 0.08 + c3Lv * 0.14) * getCommonDamageMult() * strMult * comboBuffMult);
@@ -13537,7 +13545,7 @@
         function windDashHit(wd) {
             const c1Lv = SKILL_UPGRADES.combo[0].lv;
             const c2Lv = SKILL_UPGRADES.combo[1].lv;
-            const strMult = 1 + player.stats.str * 0.05;
+            const strMult = 1 + player.stats.str * 0.015;   // v3.5.4 : 스킬은 +1.5%/pt
             const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
             const dmg = Math.round(18 * (1 + c1Lv * 0.10 + c2Lv * 0.14) * getCommonDamageMult() * strMult * comboBuffMult);
             const before = comboCount;
@@ -13577,7 +13585,7 @@
             if (!en || en.hp <= 0) return;
             const s1Lv = SKILL_UPGRADES.special[0].lv;
             const s2Lv = SKILL_UPGRADES.special[1].lv;
-            const strMult = 1 + player.stats.str * 0.05;
+            const strMult = 1 + player.stats.str * 0.015;   // v3.5.4 : 스킬은 +1.5%/pt
             const comboBuffMult = player.comboBuffTimer > 0 ? (1 + player.comboAtkBonus) : 1;
             // v3.4.8 : 폭발 피해 20+s2*6 → 10+s2*3 (과도한 폭딜 완화) · 내부 쿨 0.65초
             const dmg = Math.round((10 + s2Lv * 3) * getCommonDamageMult() * strMult * comboBuffMult);
@@ -13854,7 +13862,7 @@
             const c2Lv = SKILL_UPGRADES.combo[1].lv;
             const s2Lv = SKILL_UPGRADES.special[1].lv;
             const s3Lv = SKILL_UPGRADES.special[2].lv;
-            const strMult = 1 + player.stats.str * 0.05;
+            const strMult = 1 + player.stats.str * 0.015;   // v3.5.4 : 스킬은 +1.5%/pt
             // v3.4.11 : 파괴형 Z→X 연계로 나가는 심판의 일격(X) 자체 피해에도 +25% 를 바로 적용
             //   (전에는 X 피해를 다 계산한 뒤에 4.5초 버프를 켜서 연계 X 본체는 +25% 를 못 받았다)
             const chainXSelfBuff = isChainCombo && currentTree === 'power' && key === 'x';
@@ -17889,7 +17897,7 @@
                     off: 0
                 });
             }
-            thrustEffects.push({ x: sx, y: sy, angle, length: drawLen, color: cMain, spikes, life: 0.24, maxLife: 0.24 });
+            thrustEffects.push({ x: sx, y: sy, angle, length: drawLen, color: cMain, glow: cGlow, spikes, life: 0.24, maxLife: 0.24 });
             // 시작점 충격 링 — 칼날이 뻗어 나오는 자리에서 작게 번진다 (연타 2·3타는 생략)
             if (!light) shockwaves.push({ x: sx, y: sy, r: 5, maxR: 30, color: cGlow, life: 0.16, maxLife: 0.16 });
             const tipX = sx + Math.cos(angle) * drawLen;
@@ -18661,6 +18669,7 @@
                 const taper = 0.42 + k * 0.58;                        // 역방향 스케일링: 처음이 가장 길고 앞으로 갈수록 사그라든다
                 ctx.globalAlpha = Math.min(1, k * 2.0);
                 const spikes = (th.spikes && th.spikes.length) ? th.spikes : [{ ang: th.angle, len: th.length, off: 0 }];
+                const glowC = th.glow || th.color;
                 spikes.forEach((sp, si) => {
                     const ang = (sp.ang == null) ? th.angle : sp.ang;
                     const px = Math.cos(ang), py = Math.sin(ang);
@@ -18668,11 +18677,12 @@
                     const len = (sp.len || th.length) * taper;
                     const ox = th.x + nx * (sp.off || 0), oy = th.y + ny * (sp.off || 0);
                     const flick = Math.floor((th.maxLife - th.life) * 40) + si;
-                    // 1) 민트빛 잔상 — 침 바로 옆 한 줄(도트 1칸)로 따라붙는 잔상
+                    // 1) 잔상 — 침 바로 옆 한 줄(도트 1칸)로 따라붙는 잔상 (본색↔빛색 교차)
                     for (let d = 2; d <= len * 0.9; d += 4) {
                         if (fxHash(d * 0.37 + si * 3.1, flick) < 0.35) continue;
-                        fxPixel(ox + px * d + nx * FX_PX, oy + py * d + ny * FX_PX, th.color);
-                        if (d < len * 0.45) fxPixel(ox + px * d - nx * FX_PX, oy + py * d - ny * FX_PX, th.color);
+                        const tc = ((Math.floor(d / 4) + si) % 2) ? th.color : glowC;
+                        fxPixel(ox + px * d + nx * FX_PX, oy + py * d + ny * FX_PX, tc);
+                        if (d < len * 0.45) fxPixel(ox + px * d - nx * FX_PX, oy + py * d - ny * FX_PX, glowC);
                     }
                     // 2) 흰색 코어 — 침 한가운데를 끝까지 꿰뚫는 심지 (도트 1칸 두께)
                     for (let d = 4; d <= len; d += 4) {
@@ -18682,12 +18692,12 @@
                     const tipX = ox + px * len, tipY = oy + py * len;
                     fxPixel(tipX + px * 4, tipY + py * 4, '#ffffff');
                     fxPixel(tipX + px * 6, tipY + py * 6, '#ffffff');
-                    fxPixel(tipX + px * 10 + nx * 2, tipY + py * 10 + ny * 2, th.color);
+                    fxPixel(tipX + px * 10 + nx * 2, tipY + py * 10 + ny * 2, glowC);
                 });
                 // 4) 시작점 — 침이 한꺼번에 박히는 자리의 밝은 심지
                 const bxp = Math.cos(th.angle), byp = Math.sin(th.angle);
                 fxPixel(th.x + bxp * 4, th.y + byp * 4, '#ffffff');
-                fxPixel(th.x + bxp * 4 - byp * FX_PX, th.y + byp * 4 + bxp * FX_PX, '#d1fae5');
+                fxPixel(th.x + bxp * 4 - byp * FX_PX, th.y + byp * 4 + bxp * FX_PX, th.glow || '#d1fae5');
                 ctx.globalAlpha = 1;
             });
             // 파동검 검기 : 시안 파티클 파도
@@ -29405,6 +29415,8 @@
             } catch (e) { /* 저장 데이터 오류는 무시하고 새로 시작 */ }
         }
         function advSaveProgress() {
+            // v3.5.4 : [🧪 마계 테스트 입장] 런은 본편 모험 세이브(localStorage)와 완전히 격리 — 저장하지 않는다
+            if (advRun && advRun.isDemonTest) return;
             try { localStorage.setItem(ADV_SAVE_KEY, JSON.stringify(advProgress)); } catch (e) { /* 저장 불가 환경 */ }
         }
         function advClearedCount() { return advStageList().filter(id => advProgress.cleared[id]).length; }
@@ -31474,12 +31486,15 @@
             if (o) o.remove();
             hordeGameOver = false;
             hordeDeathTimer = null;
+            // v3.5.4 : 마계 테스트 런 포기 → 격리 사본을 버리고 본편 진행도로 복귀
+            const wasDemonTestLeave = !!(advRun && advRun.isDemonTest);
             advRun = null;
             advIslands = null;
             advXMap = null;
             enemies = [];
             // v3.3.7 : 사망 후 포기 → 지역 선택으로 나가면 이어하기 스냅샷도 정리한다
-            try { advClearResume(); } catch (e) {}
+            if (wasDemonTestLeave) { try { dpDemonTestRestoreProgress(); } catch (e) {} }
+            else { try { advClearResume(); } catch (e) {} }
             openAdventureSelect();
         }
 
@@ -38922,9 +38937,9 @@
                 color: '#f43f5e', reward: 'overlord_ring', shape: 'rect', final: true, demon: true,
                 desc: '검은 비가 쏟아지는 마왕성. 성벽을 넘어 꼭대기까지 오르면, 성 전체를 삼킨 거대한 마왕이 기다린다. 모든 지역의 수호자를 넘어선 진짜 최종 결전.',
                 pal: {
-                    edge: '#0a0609', floor: '#33232f', tile: '#3d2b39', line: 'rgba(244,63,94,0.24)',
+                    edge: '#120a10', floor: '#4a3645', tile: '#574050', line: 'rgba(244,63,94,0.24)',
                     torch: '#f43f5e', torch2: '#fda4af', shape: 'spire',
-                    c: ['#3a1522', '#6e1d33', '#c2415c'], flat: ['#3a202d', '#22151e'], spark: '#fda4af', sparkDir: -1
+                    c: ['#4a1a2b', '#7e2139', '#d14f6a'], flat: ['#51313f', '#33212c'], spark: '#fda4af', sparkDir: -1
                 },
                 rooms: [
                     { shape: 'rect', waves: [[]], title: '마왕성 가는 다리' },
@@ -38982,11 +38997,11 @@
         })();
         // 도감 · 보스 UI · 소환 이름
         if (typeof MONSTER_CODEX !== 'undefined' && Array.isArray(MONSTER_CODEX)) {
-            [['demon_knight', '악마기사', 'normal', '탱커 / 창', '뿔투구·방패·창. 창을 뒤로 0.5초 당긴 뒤 전방 300px를 찌른다 — 옆으로 돌자'],
-             ['demon_warrior', '마족전사', 'normal', '근딜 / 사슬낫', '뾰족귀·사슬낫. 붕붕 회전 전조 뒤 사슬낫을 일자로 던져 적중 시 사슬로 강하게 끌어온다'],
-             ['bone_archer', '해골궁수', 'normal', '원딜 / 활', '활을 당겨 화살 3연발을 쏜다 — 화살은 평타로 베어낼 수 있고, 저체력이면 도망간다'],
+            [['demon_knight', '악마기사', 'normal', '탱커 / 창', '뿔투구·방패·창. 창을 뒤로 0.5초 당긴 뒤 전방 150px를 진홍빛으로 찌른다 — 옆으로 돌자'],
+             ['demon_warrior', '마족전사', 'normal', '근딜 / 사슬낫', '뾰족귀·사슬낫. 붕붕 회전 전조 뒤 사슬낫을 던져 비행 중 플레이어 쪽으로 살짝 휘어 따라오고, 적중 시 사슬로 강하게 끌어온다'],
+             ['bone_archer', '해골궁수', 'normal', '원딜 / 활', '활을 당겨 화살 3연발을 넓게 퍼뜨려 쏜다 — 화살은 평타로 베어낼 수 있고, 저체력이면 도망간다'],
              ['lich', '리치', 'normal', '마딜 / 지팡이', '지팡이 시전 후 보라 마탄 3발 — 평타로 베어낼 수 있지만 맞으면 저주(공격력 -35%, 4.5초)에 걸린다'],
-             ['dark_priest', '암흑사제', 'normal', '버퍼 / 힐', '흰 사제복·검은 피부. 반경 300px 내 HP 75% 미만 아군을 최대 HP 20% 치유(6.5초 쿨), 탄환은 베어낼 수 있다'],
+             ['dark_priest', '암흑사제', 'normal', '버퍼 / 힐', '흰 사제복·검은 피부. 반경 300px 내 HP 75% 미만인 모든 아군 일반 몹(자기 자신·소환몹 포함)을 최대 HP 20% 치유(6.5초 쿨), 탄환은 베어낼 수 있다'],
              ['demon_king', '마왕', 'boss', '보스 / 최종', '성 전체를 삼킨 최종 보스. 3페이즈로 각성하며, 3페이즈에는 흉갑 불꽃 코어가 피격 판정이고 마검 강타·운석·꼬리 휘두르기를 쓴다']
             ].forEach(row => {
                 if (!MONSTER_CODEX.some(m => m && m.type === row[0])) MONSTER_CODEX.push({ type: row[0], name: row[1], cat: row[2], tag: row[3], trait: row[4] });
@@ -38998,12 +39013,12 @@
         //   · 암흑사제(아군 힐 위주 + 패링 가능 탄환·도망)
         // =====================================================================
         // =====================================================================
-        // v3.5.3 : 마계 일반몹 5종 AI — 100% 픽셀 이펙트
-        //   · 악마기사: 0.5초 창 당김 전조 → 전방 300px 찌르기 (픽셀 창 궤적)
-        //   · 마족전사: 사슬낫 회전 전조 → 일자 사슬낫 투척·적중 시 강하게 끌어옴(그랩)
-        //   · 해골궁수: 3연발 화살(평타 패링 가능, 픽셀 화살)
+        // v3.5.4 : 마계 일반몹 5종 AI — 100% 픽셀 이펙트
+        //   · 악마기사: 0.5초 창 당김 전조 → 전방 150px 찌르기 (레이피어식 진홍 다중 침 픽셀 이펙트)
+        //   · 마족전사: 사슬낫 회전 전조 → 약유도(회전 1.6 rad/s) 사슬낫 투척·적중 시 강하게 끌어옴(그랩)
+        //   · 해골궁수: 3연발 화살 각도 ±0.14 rad(평타 패링 가능, 픽셀 화살)
         //   · 리치: 지팡이 시전 → 보라 마탄 3발(패링 가능!) · 피격 시 저주 4.5초(공격력 -35%)
-        //   · 암흑사제: 반경 300px 내 HP 75% 미만 아군 최대 HP 20% 광역 힐(쿨 6.5초) + 성광 탄환
+        //   · 암흑사제: 반경 300px 내 HP 75% 미만인 모든 아군 일반 몹(자기 자신·소환몹 포함) 최대 HP 20% 광역 힐(쿨 6.5초) + 성광 탄환
         // =====================================================================
         function dpPxLine(x0, y0, x1, y1, color, gap) {
             const g = gap || FX_PX;
@@ -39012,6 +39027,49 @@
             for (let i = 0; i <= n; i++) {
                 const t = i / n;
                 fxPixel(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, color);
+            }
+        }
+        // v3.5.4 : 악마기사 창 찌르기 — 장비 '레이피어' 다중 침 찌르기(spawnThrustEffect)와 같은 스타일의 픽셀 이펙트.
+        //   색만 진홍·붉은빛(#f43f5e · #fda4af · #ffffff)으로 바꿔 4갈래 창날이 150px를 꿰뚫는다.
+        function spawnDemonKnightThrustFx(x, y, angle, length) {
+            const START = 10;
+            const sx = x + Math.cos(angle) * START;
+            const sy = y - 6 + Math.sin(angle) * START;
+            const drawLen = Math.max(16, length - START);
+            const spikes = [];
+            for (let i = 0; i < 4; i++) {
+                const f = i / 3 - 0.5;
+                spikes.push({
+                    ang: angle + f * 0.26 + (Math.random() - 0.5) * 0.02,
+                    len: drawLen * (0.94 + Math.random() * 0.10 - Math.abs(f) * 0.14),
+                    off: 0
+                });
+            }
+            thrustEffects.push({ x: sx, y: sy, angle, length: drawLen, color: '#f43f5e', glow: '#fda4af', spikes, life: 0.26, maxLife: 0.26, demonKnight: true });
+            // 시작점 충격 링 — 창이 박히는 자리에서 연분홍으로 번진다
+            shockwaves.push({ x: sx, y: sy, r: 6, maxR: 34, color: '#fda4af', life: 0.16, maxLife: 0.16 });
+            const tipX = sx + Math.cos(angle) * drawLen, tipY = sy + Math.sin(angle) * drawLen;
+            const pcols = ['#f43f5e', '#fda4af', '#ffffff'];
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: tipX + (Math.random() - 0.5) * 12,
+                    y: tipY + (Math.random() - 0.5) * 12,
+                    vx: Math.cos(angle) * (80 + Math.random() * 150) + (Math.random() - 0.5) * 110,
+                    vy: Math.sin(angle) * (80 + Math.random() * 150) + (Math.random() - 0.5) * 110,
+                    size: 2 + Math.random() * 2,
+                    color: pcols[i % 3],
+                    life: 0.20 + Math.random() * 0.20, maxLife: 0.42
+                });
+            }
+            for (let i = 0; i < 7; i++) {
+                const f = 0.3 + Math.random() * 0.65;
+                particles.push({
+                    x: sx + Math.cos(angle + (Math.random() - 0.5) * 0.14) * drawLen * f,
+                    y: sy + Math.sin(angle + (Math.random() - 0.5) * 0.14) * drawLen * f,
+                    vx: Math.cos(angle) * 40, vy: Math.sin(angle) * 40, size: 2,
+                    color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#f43f5e' : '#fda4af'),
+                    life: 0.12 + Math.random() * 0.08, maxLife: 0.2
+                });
             }
         }
         function updateDemonMobAI(en, dt, dist, dx, dy, spd) {
@@ -39037,36 +39095,30 @@
                     if (en.dkTimer <= 0) {
                         en.dkHitDone = false;
                         if (en.type === 'demon_knight') {
-                            // v3.5.3 : 창을 뒤로 0.5초 당긴 뒤 전방 300px 일직선 찌르기
+                            // v3.5.4 : 창 찌르기 사거리 300 → 150px, 이펙트는 레이피어 다중 침 찌르기 스타일(진홍·붉은빛)
                             const a = en.dkAim;
                             const ux = Math.cos(a), uy = Math.sin(a);
                             const rx = player.x - en.x, ry = player.y - en.y;
                             const along = rx * ux + ry * uy;
                             const perp = Math.abs(-rx * uy + ry * ux);
-                            if (along >= -12 && along <= 312 && perp <= 30) {
+                            if (along >= -12 && along <= 158 && perp <= 30) {
                                 if (player.invuln > 0) tryJustDodge();
                                 else damagePlayer(en.dmg, en.x, en.y);
                             }
-                            // 픽셀 창 궤적 파티클 — 300px 직선으로 도트가 쭉 뻗는다
-                            for (let d2 = 20; d2 <= 300; d2 += 14) {
-                                const jitter = ((d2 * 7) % 5 - 2) * 2;
-                                fxPixel(en.x + ux * d2 - uy * jitter, en.y + uy * d2 + ux * jitter, d2 < 140 ? '#fff5f5' : '#fca5a5');
-                                if (d2 % 28 === 0) fxPixel(en.x + ux * d2 + uy * (jitter + 8), en.y + uy * d2 - ux * (jitter + 8), '#f43f5e');
-                            }
-                            spawnParticles(en.x + ux * 300, en.y + uy * 300, '#fca5a5', 10, 150, { angle: a, arcHalf: 0.5 });
+                            spawnDemonKnightThrustFx(en.x, en.y, a, 150);
                             playSound('slash');
-                            en.dkState = 'thrust'; en.dkTimer = 0.16;
-                            en.dkThrustX = en.x + ux * 300; en.dkThrustY = en.y + uy * 300;
+                            en.dkState = 'thrust'; en.dkTimer = 0.18;
+                            en.dkThrustX = en.x + ux * 150; en.dkThrustY = en.y + uy * 150;
                         } else if (en.type === 'demon_warrior') {
                             // v3.5.3 : 사슬낫을 일자로 던진다 — 적중하면 강하게 끌어옴
-                            en.dkState = 'throw'; en.dkTimer = 0.6; en.dkWhipD = 12; en.dkWhipHit = false;
+                            en.dkState = 'throw'; en.dkTimer = 0.6; en.dkWhipD = 12; en.dkWhipHit = false; en.dkWhipA0 = en.dkAim;
                             playSound('magic');
                         } else {
                             // 원거리 발사
                             en.dkHitDone = true;
                             if (en.type === 'bone_archer') {
                                 for (let k = -1; k <= 1; k++) {
-                                    const a2 = en.dkAim + k * 0.045;
+                                    const a2 = en.dkAim + k * 0.14;   // v3.5.4 : 3연발 화살 각도 간격 0.045 → 0.14 rad
                                     enemyProjectiles.push({
                                         x: en.x, y: en.y - 6,
                                         vx: Math.cos(a2) * 350, vy: Math.sin(a2) * 350,
@@ -39110,14 +39162,24 @@
                         }
                     }
                 } else if (st === 'thrust') {
-                    // 창이 앞으로 뻗은 상태 — 픽셀 잔상만 잠깐 유지
-                    if (Math.random() < 0.6) {
+                    // v3.5.4 : 창이 150px 앞까지 뻗은 상태 — 연분홍/진홍 잔상 픽셀만 잠깐 유지
+                    if (Math.random() < 0.7) {
                         const a = en.dkAim;
-                        fxPixel(en.x + Math.cos(a) * (120 + Math.random() * 180), en.y + Math.sin(a) * (120 + Math.random() * 180), '#fff5f5');
+                        const d2 = 24 + Math.random() * 126;
+                        fxPixel(en.x + Math.cos(a) * d2, en.y - 6 + Math.sin(a) * d2, Math.random() < 0.5 ? '#fda4af' : '#f43f5e');
                     }
                     if (en.dkTimer <= 0) { en.dkState = 'recover'; en.dkTimer = 0.34; }
                 } else if (st === 'throw') {
-                    // 사슬낫이 300px까지 곧게 날아간다
+                    // v3.5.4 : 사슬낫 약유도 — 비행 중 플레이어 방향으로 회전 각속도 제한(1.6 rad/s)으로 살짝 휘어 따라온다
+                    if (!en.dkWhipHit) {
+                        const want = Math.atan2(player.y - en.y, player.x - en.x);
+                        let dAng = want - en.dkAim;
+                        while (dAng > Math.PI) dAng -= Math.PI * 2;
+                        while (dAng < -Math.PI) dAng += Math.PI * 2;
+                        const maxTurn = 1.6 * dt * rate;
+                        const step = Math.max(-maxTurn, Math.min(maxTurn, dAng));
+                        en.dkAim += step;
+                    }
                     const a = en.dkAim;
                     en.dkWhipD = Math.min(300, (en.dkWhipD || 0) + 760 * dt * rate);
                     const tipX = en.x + Math.cos(a) * en.dkWhipD, tipY = en.y + Math.sin(a) * en.dkWhipD;
@@ -39148,14 +39210,13 @@
                         if (Math.random() < 0.5) fxPixel(hx - 4, hy, '#f8fafc');
                     }
                     if (en.dkTimer <= 0) {
-                        // v3.5.3 : 반경 300px 내 HP 75% 미만 아군 마계 몹을 최대 HP 20% 광역 치유
+                        // v3.5.4 : 반경 300px 내 HP 75% 미만인 모든 아군 일반 몹(자기 자신·소환몹 포함)을 최대 HP 20% 광역 치유
                         let healed = 0;
-                        for (let i = 0; i < enemies.length; i++) {
-                            const al = enemies[i];
-                            if (!al || al === en || al.hp <= 0 || al.isBoss) continue;
-                            if (!DP_DEMON_MOB_TYPES[al.type]) continue;
-                            if (Math.hypot(al.x - en.x, al.y - en.y) > 300) continue;
-                            if (al.hp >= al.maxHp * 0.75) continue;
+                        let sawSelf = false;
+                        const healOne = (al) => {
+                            if (!al || al.hp <= 0 || al.isBoss) return;
+                            if (Math.hypot(al.x - en.x, al.y - en.y) > 300) return;
+                            if (al.hp >= al.maxHp * 0.75) return;
                             al.hp = Math.min(al.maxHp, al.hp + Math.round(al.maxHp * 0.20));
                             healed++;
                             addFloatingText(al.x, al.y - 34, '+치유', '#f1f5f9');
@@ -39163,7 +39224,13 @@
                             // 픽셀 십자 치유 표식
                             for (let k = -1; k <= 1; k++) { fxPixel(al.x + k * 6, al.y - 44, '#f8fafc'); fxPixel(al.x, al.y - 44 + k * 6, '#f8fafc'); }
                             spawnParticles(al.x, al.y - 8, '#f8fafc', 8, 100);
+                        };
+                        for (let i = 0; i < enemies.length; i++) {
+                            const al = enemies[i];
+                            if (al === en) sawSelf = true;
+                            healOne(al);
                         }
+                        if (!sawSelf) healOne(en);
                         if (healed) addFloatingText(en.x, en.y - 40, '암흑 치유', '#e2e8f0');
                         en.dkState = 'recover'; en.dkTimer = 0.4;
                     }
@@ -39205,13 +39272,15 @@
                 en.dkState = 'wind'; en.dkTimer = 0.62; en.dkAim = aim; en.dkAtk = 2.4 + Math.random();
                 startAttackTelegraph(en, 0.62); playSound('magic');
             } else if (en.type === 'dark_priest') {
-                // v3.5.3 : 힐 조건 — 반경 300px 내 HP < 75% 아군 마계 몹, 20% 광역 힐, 쿨 6.5초
+                // v3.5.4 : 힐 조건 — 반경 300px 내 HP < 75% 아군 일반 몹 전부(자기 자신·소환몹 포함), 20% 광역 힐, 쿨 6.5초
                 let needHeal = false;
-                for (let i = 0; i < enemies.length; i++) {
-                    const al = enemies[i];
-                    if (!al || al === en || al.hp <= 0 || al.isBoss) continue;
-                    if (!DP_DEMON_MOB_TYPES[al.type]) continue;
-                    if (al.hp < al.maxHp * 0.75 && Math.hypot(al.x - en.x, al.y - en.y) < 300) { needHeal = true; break; }
+                if (en.hp < en.maxHp * 0.75) needHeal = true;
+                if (!needHeal) {
+                    for (let i = 0; i < enemies.length; i++) {
+                        const al = enemies[i];
+                        if (!al || al.hp <= 0 || al.isBoss) continue;
+                        if (al.hp < al.maxHp * 0.75 && Math.hypot(al.x - en.x, al.y - en.y) < 300) { needHeal = true; break; }
+                    }
                 }
                 if (needHeal && en.dkHealCd <= 0) {
                     en.dkState = 'heal'; en.dkTimer = 0.85; en.dkHealCd = 6.5;
@@ -39313,10 +39382,16 @@
                     fxPixel(cx2 + Math.cos(a2) * 20, cy2 + Math.sin(a2) * 14, '#f8fafc');
                 }
             } else if (en.dkState === 'throw' && en.dkWhipD > 0) {
-                // 사슬낫이 일자로 뻗은 모습 — 픽셀 사슬(회색 점) + 픽셀 낫날
+                // v3.5.4 : 약유도로 휘어 나가는 사슬 — 시작 각도(dkWhipA0)에서 현재 각도로 부드럽게 꺾인다
                 const tipX = bx + ux * en.dkWhipD, tipY = by - 6 + uy * en.dkWhipD;
+                const a0 = (en.dkWhipA0 == null) ? aim : en.dkWhipA0;
+                let da0 = aim - a0;
+                while (da0 > Math.PI) da0 -= Math.PI * 2;
+                while (da0 < -Math.PI) da0 += Math.PI * 2;
                 for (let d2 = 10; d2 < en.dkWhipD; d2 += 6) {
-                    fxPixel(bx + ux * d2, by - 6 + uy * d2, (Math.floor(d2 / 6) % 2) ? '#94a3b8' : '#e2e8f0');
+                    const t2 = d2 / Math.max(1, en.dkWhipD);
+                    const at = a0 + da0 * t2;
+                    fxPixel(bx + Math.cos(at) * d2, by - 6 + Math.sin(at) * d2, (Math.floor(d2 / 6) % 2) ? '#94a3b8' : '#e2e8f0');
                 }
                 const nx = -uy, ny = ux;
                 for (let j = -3; j <= 3; j++) px(tipX + nx * j * 3 + ux * 6, tipY + ny * j * 3 + uy * 6, j % 2 ? '#fecdd3' : '#ffffff');
@@ -39329,18 +39404,9 @@
                 const nx = -uy, ny = ux;
                 for (let j = -2; j <= 2; j++) px(tipX + nx * j * 3, tipY + ny * j * 3, j % 2 ? '#fecdd3' : '#ffffff');
             } else if (en.dkState === 'thrust') {
-                // v3.5.3 : 악마기사 창 찌르기 — 창이 300px 앞까지 쭉 뻗어 나간다 (자루 회색 + 촉 백색 + 붉은 창날)
-                const reach = Math.min(300, Math.hypot((en.dkThrustX || bx) - bx, (en.dkThrustY || by) - by) || 300);
-                for (let d2 = 8; d2 <= reach; d2 += 4) {
-                    px(bx - ux * 14 + ux * d2, by - 6 + uy * d2, d2 > reach - 26 ? '#e2e8f0' : '#94a3b8');
-                }
-                const tipX = bx - ux * 14 + ux * reach, tipY = by - 6 + uy * reach;
-                const nx = -uy, ny = ux;
-                for (let j = -2; j <= 2; j++) px(tipX + nx * j * 3, tipY + ny * j * 3, j % 2 ? '#ffffff' : '#fca5a5');
-                px(tipX + ux * 8, tipY + uy * 8, '#ffffff');
-                px(tipX + ux * 14, tipY + uy * 14, '#f43f5e');
-                // 창 끝 잔상 픽셀
-                for (let j = 1; j <= 4; j++) fxPixel(tipX - ux * j * 14 + (j % 2 ? 6 : -6), tipY - uy * j * 14, j < 2 ? '#ffffff' : '#fda4af');
+                // v3.5.4 : 창 궤적 본체는 thrustEffects(레이피어식 진홍 다중 침)가 그린다 — 여기선 자루 끝 잔광만 살짝
+                for (let d2 = 10; d2 <= 36; d2 += 6) px(bx + ux * d2, by - 6 + uy * d2, d2 % 12 < 6 ? '#f43f5e' : '#fda4af');
+                px(bx + ux * 6, by - 6 + uy * 6, '#ffffff');
             }
         }
 
@@ -40591,15 +40657,16 @@
             const g = 760;
             const vx = dx / flight;
             const vy = dy / flight - 0.5 * g * flight;
+            const fireAim = Math.atan2(ty - c.y, tx - c.x);
             enemyProjectiles.push({
-                x: c.x, y: c.y - 14,
+                x: c.x + Math.cos(fireAim) * 18, y: c.y - 18 + Math.sin(fireAim) * 18,
                 vx: vx, vy: vy, arcG: g, landX: tx, landY: ty,
-                radius: 13, dmg: 16, life: 3.4, color: '#111827', isDemonCannon: true
+                radius: 14, dmg: 16, life: 3.4, color: '#111827', isDemonCannon: true
             });
             c.flash = 0.22;
-            spawnParticles(c.x + Math.cos(Math.atan2(ty - c.y, tx - c.x)) * 30, c.y - 14 + Math.sin(Math.atan2(ty - c.y, tx - c.x)) * 30, '#f97316', 12, 150);
-            if (Math.random() < 0.8) spawnParticles(c.x + Math.cos(Math.atan2(ty - c.y, tx - c.x)) * 26, c.y - 12 + Math.sin(Math.atan2(ty - c.y, tx - c.x)) * 26, '#fde047', 6, 120);
-            spawnParticles(c.x, c.y - 18, '#7f1d1d', 6, 100);
+            spawnParticles(c.x + Math.cos(fireAim) * 42, c.y - 18 + Math.sin(fireAim) * 42, '#f97316', 14, 160);
+            if (Math.random() < 0.8) spawnParticles(c.x + Math.cos(fireAim) * 38, c.y - 16 + Math.sin(fireAim) * 38, '#fde047', 7, 130);
+            spawnParticles(c.x, c.y - 22, '#7f1d1d', 7, 110);
             // v3.5.3 (steering) : 대포 발사음 — 묵직한 저음 '쾅'
             playSound('heavy');
             screenShake = Math.max(screenShake, 4);
@@ -40787,7 +40854,7 @@
             for (let i = advHaz.cannons.length - 1; i >= 0; i--) {
                 const c = advHaz.cannons[i];
                 if (c.hp <= 0) continue;
-                if (!test(c.x, c.y, 26)) continue;
+                if (!test(c.x, c.y, 32)) continue;
                 dpDemonHitProp(c, damage, ox, oy, false);
                 if (c.hp <= 0) { c.hp = 0; advHaz.cannons.splice(i, 1); }
                 any = true;
@@ -40814,7 +40881,7 @@
             };
             for (let i = advHaz.cannons.length - 1; i >= 0; i--) {
                 const c = advHaz.cannons[i];
-                if (c.hp <= 0 || !test(c.x, c.y, 26)) continue;
+                if (c.hp <= 0 || !test(c.x, c.y, 32)) continue;
                 dpDemonHitProp(c, damage, ox, oy, false);
                 if (c.hp <= 0) { c.hp = 0; advHaz.cannons.splice(i, 1); }
                 any = true;
@@ -40829,15 +40896,16 @@
             // v3.5.3 : 3페이즈 소형 양손 제거
             return any;
         }
-        // v3.5.3 : 슈퍼마리오 스타일 대포 도트 — 받침대(성벽 해골 문양) + 통통한 검은 포신 + 붉은 테두리 입구
+        // v3.5.4 : 슈퍼마리오 스타일 대포 도트 — 크기 1.35배(도트 2.2→2.97px)
+        //   강철·은백 하이라이트 테두리 + 붉은 해골 문양(금색 눈) + 금색 띠·붉은 포구로 어두운 바닥에서도 한눈에 띈다
         function dpDrawDemonCannonPx(c, now) {
             const aim = Math.atan2(player.y - c.y, player.x - c.x);
-            const u = 2.2;   // 도트 한 칸 크기(px)
+            const u = 2.97;   // 도트 한 칸 크기(px) = 2.2 × 1.35
             // 그림자
             ctx.save();
             ctx.fillStyle = 'rgba(0,0,0,0.45)';
-            ctx.fillRect(Math.floor(c.x - 30), Math.floor(c.y + 13), 60, 8);
-            // 1) 받침대 — 둥글고 큼직한 석조 베이스 + 해골/붉은 문양
+            ctx.fillRect(Math.floor(c.x - 40), Math.floor(c.y + 24), 80, 11);
+            // 1) 받침대 — 둥글고 큼직한 석조 베이스 + 붉은 해골/금색 눈 + 은백 하이라이트 테두리
             const base = [
                 '....kkkkkkkkkkkk....',
                 '..kkmmmmmmmmmmmmkk..',
@@ -40853,16 +40921,22 @@
                 '...kkmmllllllmmkk...',
                 '.....kkmmmmmmkk.....',
             ];
-            const palB = { 'k': '#0b0a10', 'm': '#2a222e', 'l': '#493c4e', 'r': '#b91c1c', 'w': '#fecaca', ' ': null };
+            const palB = { 'k': '#0b0a10', 'm': '#332b3a', 'l': '#6a5a70', 'r': '#dc2626', 'w': '#fde047', ' ': null };
             ctx.imageSmoothingEnabled = false;
             for (let r = 0; r < base.length; r++) for (let q = 0; q < base[r].length; q++) {
                 const ch = base[r][q];
                 if (ch === '.') continue;
-                ctx.fillStyle = palB[ch] || '#2a222e';
+                let col = palB[ch] || '#332b3a';
+                // 은백·강철 하이라이트 테두리 (상단·측면 가장자리)
+                if (ch === 'k' && r <= 1) col = '#cbd5e1';
+                else if (ch === 'l' && r <= 3) col = '#94a3b8';
+                else if (ch === 'm' && r <= 2) col = '#4a3f52';
+                else if (ch === 'r' && r === 5) col = '#f43f5e';
+                ctx.fillStyle = col;
                 ctx.fillRect(Math.floor(c.x + (q - 10) * u), Math.floor(c.y - 8 + r * u), Math.ceil(u), Math.ceil(u));
             }
-            // 2) 포신 — os 회전한 통통한 검은 픽셀 대포 (붉은 테두리 입구, 노란 띠)
-            ctx.translate(Math.floor(c.x), Math.floor(c.y - 12));
+            // 2) 포신 — os 회전한 통통한 흑철 대포 + 은백 하이라이트 + 금색 띠 + 붉은 해골/포구
+            ctx.translate(Math.floor(c.x), Math.floor(c.y - 16));
             ctx.rotate(aim);
             const barrel = [
                 '......kkkkkkkkkkkkkkkkkkkk....',
@@ -40875,28 +40949,64 @@
                 '...kkkmmmmmmmmmmmmmmmmmmmmkk..',
                 '......kkkkkkkkkkkkkkkkkkkk....',
             ];
-            // 입구 쪽 마지막 6칸은 붉은 테두리로
-            const palC = { 'k': '#08070c', 'm': '#1f2430', 'l': '#3a4254' };
-            for (let r = 0; r < barrel.length; r++) for (let q = 0; q < barrel[r].length; q++) {
-                const ch = barrel[r][q];
-                if (ch === '.') continue;
-                const isMuzzle = q >= barrel[r].length - 7;
-                let col = c.flash > 0 && isMuzzle ? '#fff5d6' : (palC[ch] || '#1f2430');
-                if (isMuzzle && c.flash <= 0) col = (ch === 'k') ? '#7f1d1d' : ((r === 3 || r === 4 || r === 5) && q >= barrel[r].length - 5 ? '#dc2626' : col);
-                ctx.fillStyle = col;
-                ctx.fillRect(Math.floor((q - 20) * u), Math.floor((r - 4.5) * u), Math.ceil(u), Math.ceil(u));
+            const palC = { 'k': '#090a10', 'm': '#1c2434', 'l': '#3e4d66' };
+            for (let r = 0; r < barrel.length; r++) {
+                const rowLen = barrel[r].length;
+                for (let q = 0; q < rowLen; q++) {
+                    const ch = barrel[r][q];
+                    if (ch === '.') continue;
+                    const isMuzzle = q >= rowLen - 7;
+                    let col = palC[ch] || '#1c2434';
+                    if (c.flash > 0 && isMuzzle) {
+                        col = '#fff5d6';
+                    } else if (isMuzzle) {
+                        // 붉은 포구 테두리 — 바깥 어두운 진홍, 안쪽 밝은 진홍/분홍
+                        if (ch === 'k') col = '#7f1d1d';
+                        else if (r === 3 || r === 4 || r === 5) col = q >= rowLen - 4 ? '#fda4af' : '#f43f5e';
+                        else col = '#dc2626';
+                    } else if (ch === 'k' && r <= 1) {
+                        col = '#94a3b8';                       // 은백 테두리
+                    } else if (ch === 'm' && r <= 2) {
+                        col = '#5b6e8a';                       // 강철 상단 하이라이트
+                    } else if (ch === 'l' && r <= 2) {
+                        col = '#e2e8f0';                       // 흰 은빛 광택
+                    } else if (ch === 'l' && r >= 6) {
+                        col = '#5c6c86';
+                    } else if (ch === 'l' && r <= 4) {
+                        col = '#55657f';
+                    }
+                    ctx.fillStyle = col;
+                    ctx.fillRect(Math.floor((q - 20) * u), Math.floor((r - 4.5) * u), Math.ceil(u), Math.ceil(u));
+                }
             }
-            // 노란 rivet 띠 (포신 중간)
-            for (let r = -3; r <= 2; r++) {
-                ctx.fillStyle = r % 2 === 0 ? '#facc15' : '#b45309';
-                ctx.fillRect(Math.floor(2 * u), Math.floor(r * u), Math.ceil(u), Math.ceil(u));
+            // 금색 rivet 띠 (포신 뒤쪽) — 밝은 금/주황 번갈아
+            for (let r = 1; r <= 7; r++) {
+                ctx.fillStyle = r % 2 === 0 ? '#fde047' : '#f59e0b';
+                ctx.fillRect(Math.floor(2 * u), Math.floor((r - 4.5) * u), Math.ceil(u), Math.ceil(u));
+                ctx.fillRect(Math.floor(3 * u), Math.floor((r - 4.5) * u), Math.ceil(u), Math.ceil(u));
+            }
+            // 포구 바로 뒤 금색 띠
+            for (let r = 1; r <= 7; r++) {
+                ctx.fillStyle = r % 2 === 0 ? '#f59e0b' : '#fde047';
+                ctx.fillRect(Math.floor(19 * u), Math.floor((r - 4.5) * u), Math.ceil(u), Math.ceil(u));
+            }
+            // 포신 위 작은 붉은 해골 문양 (은백 포신 위에서도 또렷)
+            if (c.flash <= 0) {
+                const ex = 11, ey = 2;
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(Math.floor((ex - 20) * u), Math.floor((ey - 4.5) * u), Math.ceil(u * 4), Math.ceil(u));
+                ctx.fillRect(Math.floor((ex - 1 - 20) * u), Math.floor((ey + 1 - 4.5) * u), Math.ceil(u * 5), Math.ceil(u * 2));
+                ctx.fillRect(Math.floor((ex - 20) * u), Math.floor((ey + 3 - 4.5) * u), Math.ceil(u * 4), Math.ceil(u));
+                ctx.fillStyle = '#1a0b10';
+                ctx.fillRect(Math.floor((ex + 0.5 - 20) * u), Math.floor((ey + 2 - 4.5) * u), Math.ceil(u), Math.ceil(u));
+                ctx.fillRect(Math.floor((ex + 2.5 - 20) * u), Math.floor((ey + 2 - 4.5) * u), Math.ceil(u), Math.ceil(u));
             }
             // 발사 섬광 — 픽셀 불꽃
             if (c.flash > 0) {
                 const fl = Math.floor(now / 40);
                 for (let j = 0; j < 6; j++) {
                     ctx.fillStyle = j % 2 ? '#fde047' : '#f97316';
-                    const fx2 = (38 + j * 5 + (fl + j) % 3 * 2) * u;
+                    const fx2 = (11 + j * 4 + (fl + j) % 3 * 2) * u;
                     const fy2 = ((j * 7) % 9 - 4) * u;
                     ctx.fillRect(Math.floor(fx2), Math.floor(fy2), Math.ceil(u * 2), Math.ceil(u * 2));
                 }
@@ -40935,12 +41045,12 @@
                 const c = hz.cannons[i];
                 if (c.hp <= 0) continue;
                 dpDrawDemonCannonPx(c, now);
-                // 체력 바
+                // 체력 바 (v3.5.4 : 대포 1.35배 확대에 맞춰 위치·폭 보정)
                 if (c.hp < c.maxHp) {
                     ctx.save();
-                    const w = 60, k = Math.max(0, c.hp / c.maxHp);
-                    ctx.fillStyle = '#0b111b'; ctx.fillRect(Math.floor(c.x - w / 2), Math.floor(c.y - 52), w, 6);
-                    ctx.fillStyle = '#f43f5e'; ctx.fillRect(Math.floor(c.x - w / 2), Math.floor(c.y - 52), Math.floor(w * k), 6);
+                    const w = 84, k = Math.max(0, c.hp / c.maxHp);
+                    ctx.fillStyle = '#0b111b'; ctx.fillRect(Math.floor(c.x - w / 2), Math.floor(c.y - 68), w, 7);
+                    ctx.fillStyle = '#f43f5e'; ctx.fillRect(Math.floor(c.x - w / 2), Math.floor(c.y - 68), Math.floor(w * k), 7);
                     ctx.restore();
                 }
             }
@@ -41189,9 +41299,18 @@
         function dpDemonFinish() {
             if (!advRun || advRun.busy) return;
             const st = ADV_STAGES[advRun.stageId];
+            const isTest = !!advRun.isDemonTest;   // v3.5.4 : 마계 테스트 런 — 본편 해금·진 엔딩 기록과 격리
             try { playSound('magic'); } catch (e) {}
-            try { advClearResume(); } catch (e) {}
+            if (!isTest) { try { advClearResume(); } catch (e) {} }
             advFade(() => {
+                if (isTest) {
+                    // 테스트 완료 확인용 — localStorage 진 엔딩 기록/본편 cleared 를 전혀 건드리지 않는다
+                    const tlines = st.clear.slice();
+                    tlines.push('🧪 마계 테스트 클리어 — Lv.20 테스트 런에서 마왕을 격파했다. 본편 모험 세이브에는 아무 영향을 주지 않는다.');
+                    isPaused = true;
+                    advShowStory(tlines, () => { dpDemonTestRestoreProgress(); advRun = null; openAdventureSelect(); }, { title: '🧪 마계 테스트 · 마왕 격파', color: DP_DEMON_ENDING_DATA.color });
+                    return;
+                }
                 const lines = st.clear.slice();
                 const first = !dpDemonEndingSeen();
                 dpDemonMarkEnding();
@@ -41221,10 +41340,58 @@
                 advShowStory(lines, () => { advRun = null; openAdventureSelect(); }, { title: st.name + ' 클리어', color: st.color });
             });
         }
+        // ===== v3.5.4 : [🧪 마계 테스트 입장] — 본편 모험 세이브와 완전 격리된 Lv.20 테스트 런 =====
+        //   · 본편 advProgress 는 백업해 두고, 테스트 동안에는 빈 작업 사본만 사용 (advSaveProgress 저장 차단)
+        //   · 진짜 모험 세이브(localStorage)의 레벨·스텟·SP·해금·이어하기·진 엔딩 기록을 전혀 건드리지 않는다
+        //   · 마왕 격파/사망 후 나가도 테스트 완료 확인용으로만 동작하고, 끝나면 백업한 본편 진행도를 그대로 되돌린다
+        let dpDemonTestProgressBackup = null;
+        function dpDemonTestRestoreProgress() {
+            if (dpDemonTestProgressBackup) {
+                advProgress = dpDemonTestProgressBackup;
+                dpDemonTestProgressBackup = null;
+            }
+        }
+        function dpDemonTestLaunch() {
+            const st = ADV_STAGES[DP_DEMON_ID];
+            tryEnterMobileFullscreen();
+            forceCloseBossLoadout();
+            hideMenuStageOverlays('game');
+            modeSelectFromMenu = false;
+            advSelectActive = false;
+            const sel = document.getElementById('adv-select-overlay');
+            if (sel) sel.style.display = 'none';
+            closeLobby();
+            advRun = null;
+            setGameMode('adventure');
+            // 시작 즉시 레벨 20 — HP/MP/스태미너 풀, statPoints = 19 × 5 = 95, sp = 1 + 19 × 2 = 39
+            player.lv = 20;
+            player.exp = 0;
+            let ne = 100;
+            for (let i = 1; i < 20; i++) ne = Math.round(ne * 1.12);
+            player.nextExp = ne;
+            player.statPoints = 19 * 5;
+            player.sp = 1 + 19 * 2;
+            player.hp = player.maxHp;
+            player.mp = player.maxMp;
+            player.stamina = player.maxStamina;
+            advRun = {
+                stageId: DP_DEMON_ID, room: 0, waveIdx: 0, state: 'fight', portal: null, props: [],
+                tier: 0, busy: false, bossPos: null, timer: 0, isDemonTest: true
+            };
+            advBeginRoom(0);
+            // 테스트 런에서는 인트로 스토리 없이 바로 준비 화면으로
+            advShowReady(st);
+            updateHUD();
+            try { showFullscreenToast('🧪 마계 테스트 · Lv.20 · 본편 세이브와 격리'); } catch (e) {}
+        }
         function advStartDemonTest() {
             if (!advSelectActive) return;
             dpDemonTestUnlock = true;
-            try { advStartStage(DP_DEMON_ID); } catch (e) { console.error('마계 테스트 입장 오류:', e); }
+            try {
+                if (!advRun || !advRun.isDemonTest) dpDemonTestProgressBackup = advProgress;
+                advProgress = { cleared: {}, seen: { demon_realm: true }, prologue: true, finalAnnounced: false, hero: null, resume: null };
+                dpDemonTestLaunch();
+            } catch (e) { console.error('마계 테스트 입장 오류:', e); try { dpDemonTestRestoreProgress(); } catch (_) {} }
         }
 
         // ----- 기존 모험 시스템에 마계 연결 (기존 동작은 그대로 두고 감싼다) -----
@@ -41364,13 +41531,13 @@
         })();
 
         // ----- 마계 바닥·벽 타일 (검붉은 마왕성 석판) -----
-        // v3.5.3 : 마계 바닥 한 단계 밝게 — 몹·함정·장판이 배경 위에서 또렷이 읽히게
+        // v3.5.4 : 마계 바닥을 한 단계 더 밝게 — 검은 대포·몹·함정이 바닥 위에서 확실히 구분되게
         const DP_DEMON_TILE = {
             seed: 97, dot: DP_DOT, tile: DP_TILE, slab: 56,
-            base: ['#3e2c39', '#483543', '#352530', '#513d4c'], grout: '#261a24', hi: '#64495c', lo: '#2b1d27',
-            patch: ['#48303d', '#2c1d27', '#563746', '#3a2834'],
+            base: ['#5a4352', '#695064', '#4d3847', '#765c71'], grout: '#372633', hi: '#94738a', lo: '#402e3c',
+            patch: ['#654758', '#402c39', '#775463', '#523c4b'],
             detail: 'ash', spark: ['#fda4af', '#f43f5e', '#fecdd3'], rise: 20,
-            wall: { a: '#0a0609', b: '#3a1020', c: '#7f1d3a', d: '#060406' }
+            wall: { a: '#120a10', b: '#4a1529', c: '#a02546', d: '#0c070b' }
         };
         (function () {
             const _tileSpec = dpTileSpec;
