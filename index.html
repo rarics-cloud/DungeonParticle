@@ -40324,6 +40324,40 @@
             });
         })();
 
+        // 마왕 아이콘 — 전역 PALETTE 의 D 가 거의 검정이라 지역 타일·도감에서 실루엣이 사라진다.
+        //   마왕 전용 1페이즈 팔레트로 그려서 타일에서도 얼굴이 보이게 한다.
+        (function () {
+            const _paint = paintSpriteToCanvas;
+            paintSpriteToCanvas = function (cv, key) {
+                if (key !== 'demon_king' || !cv) return _paint.apply(null, arguments);
+                const sprite = ENEMY_SPRITES.demon_king;
+                const c2 = cv.getContext('2d');
+                if (!sprite || !c2) return;
+                const w = cv.width, h = cv.height;
+                c2.clearRect(0, 0, w, h);
+                const rows = sprite.length, cols = sprite[0].length;
+                const scale = Math.max(1, Math.floor(Math.min((w - 4) / cols, (h - 4) / rows)));
+                const sx = Math.floor((w - cols * scale) / 2), sy = Math.floor((h - rows * scale) / 2);
+                // 붉은 마기 후광
+                const g = c2.createRadialGradient(w / 2, h / 2, 3, w / 2, h / 2, w / 2);
+                g.addColorStop(0, 'rgba(244,63,94,0.45)');
+                g.addColorStop(1, 'rgba(244,63,94,0)');
+                c2.fillStyle = g;
+                c2.fillRect(0, 0, w, h);
+                for (let r = 0; r < rows; r++) {
+                    const row = sprite[r];
+                    for (let c = 0; c < row.length; c++) {
+                        const ch = row[c];
+                        if (ch === '.') continue;
+                        const color = DK_P1PAL[ch] || PALETTE[ch];
+                        if (!color) continue;
+                        c2.fillStyle = color;
+                        c2.fillRect(sx + c * scale, sy + r * scale, scale, scale);
+                    }
+                }
+            };
+        })();
+
         // ----- 지역 선택창에 [🧪 마계 테스트 입장] 임시 버튼 -----
         (function dpDemonTestButton() {
             try {
