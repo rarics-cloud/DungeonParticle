@@ -642,6 +642,27 @@
             background: transparent;
             pointer-events: auto;
         }
+        /* ===== v3.5.2 : 터치패드 크기 조절 (보통 1.0x / 크게 1.25x / 최대 1.5x) =====
+           좌측 조이스틱 래퍼(#touch-left-wrap)와 우측 버튼 클러스터 래퍼(#touch-right-wrap)를
+           각자의 화면 아래 모서리(bottom left / bottom right) 기준으로 함께 스케일한다.
+           기준점이 아래 모서리라 커져도 화면 밖으로 잘리지 않고, ::before 확장 히트박스도
+           transform 과 함께 같은 비율로 스케일되어 손가락 판정이 그대로 유지된다. */
+        :root { --touchpad-scale: 1; }
+        #touch-left-wrap {
+            transform: scale(var(--touchpad-scale, 1));
+            transform-origin: left bottom;
+        }
+        #touch-right-wrap {
+            transform: scale(var(--touchpad-scale, 1));
+            transform-origin: right bottom;
+        }
+        /* v3.5.2 : 작은 화면(가로 높이 500px 이하 또는 폭 1100px 이하)에서는 전체화면·설정 안내 토스트를
+           우측 버튼 클러스터(스킬형 전환 버튼·소모품 슬롯)와 조이스틱 위로 올려 겹치지 않게 한다.
+           터치패드 배율별 위치(--touchpad-toast-bottom)는 applyTouchpadSize() 가 정한다.
+           showFullscreenToast 인라인 bottom:74px 보다 우선하도록 !important. */
+        @media screen and (max-height: 500px), screen and (max-width: 1100px) {
+            #fullscreen-toast { bottom: var(--touchpad-toast-bottom, 122px) !important; max-width: min(90vw, 360px) !important; }
+        }
         /* 버튼 안쪽 쿨타임 게이지는 overflow-hidden 없이도 모서리가 삐져나오지 않게 */
         #touch-cd-atk, #touch-cd-dash, #touch-cd-z, #touch-cd-x {
             border-radius: 2px;
@@ -713,18 +734,41 @@
             width: min(94vw, 500px) !important;
         }
         /* v2.4.0 : 지역 타일 — 데스크톱/세로 4열로 흐르고(8지역이면 4+4), 가로는 한 줄로 배치
-           v3.4.0 : 황금 사막이 들어와 8지역이 되어 가로 한 줄 열 수를 8로 맞춤 */
-        .adv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+           v3.4.0 : 황금 사막이 들어와 8지역이 되어 가로 한 줄 열 수를 8로 맞춤
+           v3.5.2 : 록맨식 3×3 그리드 — 바깥 8칸(둘레)에 8지역, 정중앙(2행 2열)에 9지역 「마계」 */
+        .adv-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: repeat(3, auto);
+            gap: 8px;
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto;
+        }
         .adv-tile {
             position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
             padding: 8px 4px 6px; background: #182333; border: 2px solid #526078; border-radius: 2px;
             box-shadow: inset 0 0 0 2px #0b111b, 2px 2px 0 #090d14; cursor: pointer; color: #e2e8f0;
             transition: transform .1s ease, border-color .1s ease, background .1s ease;
+            min-width: 0;
         }
         .adv-tile canvas { width: 48px; height: 48px; image-rendering: pixelated; background: #0b111b; border: 2px solid #35465b; }
+        /* v3.5.2 : 정중앙 「마계」 타일 — 진홍/황금 테두리로 최종 지역임을 은은하게 강조 */
+        .adv-tile.demon-center {
+            border-color: #f43f5e;
+            background: radial-gradient(circle at 50% 35%, #3a1522 0%, #1c1018 72%);
+            box-shadow: inset 0 0 0 2px #170408, 0 0 0 1px rgba(252, 211, 77, .5), 0 0 12px rgba(244, 63, 94, .32), 2px 2px 0 #090d14;
+        }
+        .adv-tile.demon-center canvas { border-color: #9f1239; }
+        .adv-tile.demon-center .adv-tile-name { color: #fecdd3; }
         .adv-tile:hover, .adv-tile.selected {
             transform: translateY(-2px); background: #233044; border-color: var(--adv-color, #f2c66d);
             box-shadow: inset 0 0 0 2px #0b111b, 0 0 0 2px rgba(250, 204, 21, .3);
+        }
+        .adv-tile.demon-center:hover, .adv-tile.demon-center.selected {
+            border-color: #fcd34d;
+            background: radial-gradient(circle at 50% 35%, #4a1c2b 0%, #22141c 72%);
+            box-shadow: inset 0 0 0 2px #170408, 0 0 0 2px rgba(244, 63, 94, .55), 0 0 16px rgba(252, 211, 77, .42);
         }
         .adv-tile-name { font-size: 10px; font-weight: 900; line-height: 1.25; text-align: center; min-height: 25px; display: flex; align-items: center; }
         .adv-tile-status { font-size: 8.5px; font-weight: 900; letter-spacing: .06em; color: #94a3b8; }
@@ -773,21 +817,46 @@
            .pixel-dialog-box 의 padding 이 뒤에 선언되어 무시되던 것도 !important 로 함께 고정한다. */
         @media (max-height: 520px) {
             .adv-box {
-                width: min(97vw, 680px) !important;
+                width: min(97vw, 620px) !important;
                 min-width: min(97vw, 300px) !important;
                 max-height: calc(100dvh - 12px) !important;
-                padding: 8px 10px !important;
+                padding: 5px 10px !important;
             }
-            .adv-grid { grid-template-columns: repeat(8, 1fr); gap: 3px; }
-            .adv-tile { padding: 4px 1px 3px; gap: 2px; }
-            .adv-tile canvas { width: 26px; height: 26px; }
-            .adv-tile-name { font-size: 8px; min-height: 0; }
-            .adv-tile-status { font-size: 7.5px; }
+            #adv-select-overlay > .adv-box > div:first-child { padding-bottom: 3px !important; margin-bottom: 4px !important; }
+            #adv-select-overlay > .adv-box > div:first-child span:first-child { font-size: 11px !important; letter-spacing: .08em !important; }
+            #adv-select-overlay > .adv-box > div:first-child button { padding: 2px 6px !important; font-size: 9px !important; }
+            .adv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 280px; }
+            .adv-tile { padding: 2px 3px 1px; gap: 0; }
+            .adv-tile canvas { width: 20px; height: 20px; border-width: 1px; }
+            .adv-tile-name { font-size: 8px; min-height: 0; line-height: 1.1; }
+            .adv-tile-status { font-size: 6.5px; line-height: 1.1; }
+            .adv-detail { margin-top: 3px; padding: 2px 8px; min-height: 0; }
+            .adv-d-title { font-size: 11px; line-height: 1.2; }
+            .adv-d-desc { font-size: 9px; margin-top: 0; line-height: 1.25; }
+            .adv-d-meta { font-size: 8.5px; margin-top: 0; line-height: 1.25; }
+            #adv-demon-test-btn { margin-top: 3px !important; padding: 3px 8px !important; font-size: 9.5px !important; line-height: 1.2 !important; }
+            .adv-go { margin-top: 3px; padding: 3px 6px; font-size: 11px; line-height: 1.2; }
+            #adv-shop-open-btn { margin-top: 3px !important; padding: 3px 8px !important; font-size: 10.5px !important; line-height: 1.2 !important; }
+            .adv-resume { margin-top: 3px; padding: 4px 8px; font-size: 10.5px; }
+            #adv-conquer-banner { margin-bottom: 3px !important; padding: 3px 6px !important; font-size: 9.5px !important; line-height: 1.25 !important; }
+            #adv-conquer-banner > div { margin-top: 1px !important; font-size: 8px !important; line-height: 1.2 !important; }
+            #adv-select-foot { margin-top: 3px !important; }
+            #adv-select-foot .adv-link, #adv-select-foot span { font-size: 8.5px !important; line-height: 1.2 !important; padding: 1px 3px !important; }
+        }
+        /* v3.5.2 : 중간 높이(태블릿 가로 600px 부근)에서도 3×3과 상세 패널이 한 화면에 들어오게 타일을 살짝 줄인다 */
+        @media screen and (max-height: 660px) and (min-height: 521px) {
+            .adv-grid { gap: 6px; max-width: 360px; }
+            .adv-tile { padding: 4px 4px 3px; gap: 1px; }
+            .adv-tile canvas { width: 38px; height: 38px; }
+            .adv-tile-name { font-size: 9.5px; min-height: 0; line-height: 1.2; }
+            .adv-tile-status { font-size: 8px; line-height: 1.2; }
             .adv-detail { margin-top: 6px; padding: 5px 8px; min-height: 0; }
-            .adv-d-title { font-size: 12px; }
-            .adv-d-desc { font-size: 9.5px; margin-top: 1px; line-height: 1.35; }
-            .adv-d-meta { font-size: 9px; margin-top: 2px; }
-            .adv-go { margin-top: 6px; padding: 7px; font-size: 13px; }
+            .adv-d-desc { line-height: 1.35; margin-top: 2px; }
+            .adv-d-meta { margin-top: 2px; }
+            .adv-go { margin-top: 6px; padding: 6px; font-size: 12.5px; }
+            #adv-demon-test-btn { margin-top: 5px !important; padding: 5px 8px !important; font-size: 10.5px !important; }
+            #adv-shop-open-btn { margin-top: 6px !important; padding: 6px 10px !important; font-size: 11.5px !important; }
+            #adv-select-overlay > .adv-box > div:first-child { padding-bottom: 5px !important; margin-bottom: 6px !important; }
         }
         @keyframes pixelSparkFloat {
             0%, 100% { transform: translateY(0px); opacity: 0.95; }
@@ -2052,7 +2121,7 @@
                 <button type="button" id="adv-go-btn" class="adv-go" onclick="advConfirmSelect()">출발 ▶</button>
                 <button type="button" id="adv-shop-open-btn" onclick="openAdventureShopFromSelect()" title="모험 상점 · 해금한 골드로 소모품과 장비 구매" style="margin-top:8px;padding:10px 12px;background:#3f6212;border:2px solid #a3e635;color:#f7fee7;font-weight:900;font-size:12px;letter-spacing:.04em;cursor:pointer;border-radius:2px;box-shadow:inset 0 -3px #1a2e05;white-space:nowrap;touch-action:manipulation;">상점 <span style="font-size:10px;color:#d9f99d;">GOLD</span></button>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;">
+            <div id="adv-select-foot" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;">
                 <button type="button" id="adv-reset-btn" class="adv-link" onclick="advResetProgress()">처음부터 새로 시작</button>
                 <span style="font-size:9.5px;color:#64748b;font-weight:700;text-align:right;">방향키 · Enter/A 출발 · ESC/B 뒤로</span>
             </div>
@@ -2237,11 +2306,14 @@
 
     <!-- 모바일 터치패드 UI -->
     <div id="touch-controls" class="hidden fixed bottom-0 left-0 right-0 p-4 flex justify-between items-end pointer-events-none z-30">
-        <!-- 좌측: 가상 조이스틱 -->
-        <div id="joystick-zone" class="w-32 h-32 rounded-full bg-slate-900/60 border-2 border-slate-500/60 relative flex items-center justify-center pointer-events-auto backdrop-blur-sm">
-            <div id="joystick-knob" class="w-12 h-12 rounded-full bg-cyan-400/80 border-2 border-white shadow-lg"></div>
+        <!-- 좌측: 가상 조이스틱 (v3.5.2 : #touch-left-wrap 이 화면 왼쪽 아래 기준으로 스케일) -->
+        <div id="touch-left-wrap">
+            <div id="joystick-zone" class="w-32 h-32 rounded-full bg-slate-900/60 border-2 border-slate-500/60 relative flex items-center justify-center pointer-events-auto backdrop-blur-sm">
+                <div id="joystick-knob" class="w-12 h-12 rounded-full bg-cyan-400/80 border-2 border-white shadow-lg"></div>
+            </div>
         </div>
-        <!-- 우측: Z/X 스킬과 기본 공격, 회피 버튼 -->
+        <!-- 우측: Z/X 스킬과 기본 공격, 회피 버튼 (v3.5.2 : #touch-right-wrap 이 화면 오른쪽 아래 기준으로 스케일) -->
+        <div id="touch-right-wrap">
         <div class="flex items-end gap-4 pointer-events-auto">
             <!-- 스킬형 전환(모바일) + Z / X 스킬 : 전환 버튼을 Z/X 바로 위에 배치 -->
             <div id="touch-skill-cluster" class="flex flex-col items-center gap-1.5">
@@ -2278,6 +2350,7 @@
                     <span class="text-sm font-black text-white relative z-10">공격</span>
                 </button>
             </div>
+        </div>
         </div>
     </div>
 
@@ -2327,7 +2400,7 @@
                     <span class="menu-hub-icon"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg></span>
                     <span>
                         <span class="menu-hub-title">전투</span>
-                        <span class="menu-hub-desc" style="display:block">조준 보정 · 진동 · 가상 조이스틱</span>
+                        <span class="menu-hub-desc" style="display:block">조준 보정 · 진동 · 가상 조이스틱 · 터치패드 크기</span>
                     </span>
                 </button>
                 <button type="button" class="menu-hub-btn" onclick="openMenuPanel('codex')">
@@ -2523,6 +2596,18 @@
                         <button type="button" onclick="setJoystickMode('fixed')" id="joy-mode-fixed" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">고정</button>
                     </div>
                 </div>
+                <!-- v3.5.2 : 터치패드(좌측 조이스틱 + 우측 버튼 클러스터) 크기 조절 -->
+                <div id="menu-row-touchpad-size" class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                    <div>
+                        <div class="text-xs font-black text-cyan-300 dp-inline-ico"><span class="dp-row-ico"><svg class="dp-ico" aria-hidden="true"><use href="#dp-i-pad"/></svg></span>터치패드 크기</div>
+                        <div class="text-[10px] text-slate-400">모바일 조이스틱과 우측 버튼(공격·회피·Z·X·전환·소모품)을 <b>함께</b> 키웁니다. 키운 만큼 터치 판정 영역도 같이 커집니다.</div>
+                    </div>
+                    <div class="flex gap-1 shrink-0">
+                        <button type="button" onclick="setTouchpadSize(1)" id="touchpad-size-normal" title="1.0x — 기본 크기" class="px-2 py-1 rounded text-[11px] font-black border bg-cyan-600 text-white border-cyan-400">보통 1.0x</button>
+                        <button type="button" onclick="setTouchpadSize(1.25)" id="touchpad-size-large" title="1.25x — 크게" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">크게 1.25x</button>
+                        <button type="button" onclick="setTouchpadSize(1.5)" id="touchpad-size-xlarge" title="1.5x — 최대" class="px-2 py-1 rounded text-[11px] font-black border bg-slate-900 text-slate-300 border-slate-600">최대 1.5x</button>
+                    </div>
+                </div>
             </div>
 
             <!-- 도감 패널 -->
@@ -2673,8 +2758,8 @@
         // ==========================================
         // 0. 빌드 버전 (타이틀 화면 우측 하단 배지 · 릴리스마다 이 값만 바꾸면 됩니다)
         // ==========================================
-        const GAME_BUILD_VERSION = 'v3.5.1';
-        const GAME_BUILD_NUMBER = '20261216.9';
+        const GAME_BUILD_VERSION = 'v3.5.2';
+        const GAME_BUILD_NUMBER = '20261216.10';
         const GAME_BUILD_LABEL = GAME_BUILD_VERSION + ' · BUILD ' + GAME_BUILD_NUMBER;
 
         // ==========================================
@@ -8424,6 +8509,13 @@
         let joystickMode = 'dynamic';   // 기본 다이내믹(플로팅)
         let autoPotionEnabled = false;  // 기본 OFF
         let autoPotionCd = 0;           // 자동 물약 내부 쿨타임(초)
+        // v3.5.2 : 터치패드(좌측 조이스틱 + 우측 버튼 클러스터) 크기 배율 — 기본 1.0x
+        let touchpadSize = 1.0;
+        const TOUCHPAD_SIZE_PRESETS = [
+            { value: 1.0, id: 'normal', label: '보통 1.0x', toast: '보통 1.0x', toastBottom: '122px' },
+            { value: 1.25, id: 'large', label: '크게 1.25x', toast: '크게 1.25x', toastBottom: '174px' },
+            { value: 1.5, id: 'xlarge', label: '최대 1.5x', toast: '최대 1.5x', toastBottom: '206px' }
+        ];
         // v3.3.8 : 진동 ON/OFF (기본 ON) — 꺼짐이면 triggerVibration 이 아무것도 울리지 않는다
         let vibrationEnabled = true;
         const STAT_AUTO_PRESETS = [
@@ -8477,6 +8569,8 @@
                     if (typeof saved.autoPotion === 'boolean') autoPotionEnabled = saved.autoPotion;
                     // v3.3.8 : 진동 ON/OFF
                     if (typeof saved.vibrationEnabled === 'boolean') vibrationEnabled = saved.vibrationEnabled;
+                    // v3.5.2 : 터치패드 크기 (1.0 / 1.25 / 1.5 만 허용)
+                    if (typeof saved.touchpadSize === 'number' && TOUCHPAD_SIZE_PRESETS.some(p => Math.abs(p.value - saved.touchpadSize) < 0.001)) touchpadSize = saved.touchpadSize;
                 }
             } catch (e) {}
         }
@@ -8495,7 +8589,8 @@
                     statAutoMode: statAutoMode,
                     joystickMode: joystickMode,
                     autoPotion: autoPotionEnabled,
-                    vibrationEnabled: vibrationEnabled
+                    vibrationEnabled: vibrationEnabled,
+                    touchpadSize: touchpadSize
                 }));
                 const st = document.getElementById('keybind-save-status');
                 if (st) {
@@ -8560,6 +8655,36 @@
             showFullscreenToast(mode === 'dynamic'
                 ? '다이내믹 조이스틱 — 화면 왼쪽 아무 곳이나 터치하면 그 자리에서 조이스틱이 생깁니다.'
                 : '고정 조이스틱 — 왼쪽 아래 조이스틱 자리만 사용합니다.');
+        }
+
+        // v3.5.2 : 터치패드 크기 UI (보통 1.0x / 크게 1.25x / 최대 1.5x)
+        function updateTouchpadSizeUI() {
+            const on = 'px-2 py-1 rounded text-[11px] font-black border shrink-0 bg-cyan-600 text-white border-cyan-400';
+            const off = 'px-2 py-1 rounded text-[11px] font-black border shrink-0 bg-slate-900 text-slate-300 border-slate-600';
+            TOUCHPAD_SIZE_PRESETS.forEach(p => {
+                const el = document.getElementById('touchpad-size-' + p.id);
+                if (el) el.className = Math.abs(touchpadSize - p.value) < 0.001 ? on : off;
+            });
+        }
+        // CSS 변수 --touchpad-scale 을 바꾸면 #touch-left-wrap(좌하단 기준)과 #touch-right-wrap(우하단 기준)이
+        // 함께 스케일된다. 진행 중인 조이스틱 터치는 놓아 스케일 변경 순간의 기준점·벡터가 어긋나지 않게 한다.
+        function applyTouchpadSize() {
+            const preset = TOUCHPAD_SIZE_PRESETS.find(p => Math.abs(p.value - touchpadSize) < 0.001) || TOUCHPAD_SIZE_PRESETS[0];
+            touchpadSize = preset.value;
+            document.documentElement.style.setProperty('--touchpad-scale', String(preset.value));
+            // 작은 화면에서 토스트가 커진 버튼·조이스틱을 가리지 않을 높이 (배율별)
+            document.documentElement.style.setProperty('--touchpad-toast-bottom', preset.toastBottom);
+            try { resetJoystick(); } catch (e) {}
+            try { dynJoyRelease(); } catch (e) {}
+        }
+        function setTouchpadSize(v) {
+            const preset = TOUCHPAD_SIZE_PRESETS.find(p => Math.abs(p.value - v) < 0.001);
+            if (!preset) return;
+            touchpadSize = preset.value;
+            updateTouchpadSizeUI();
+            applyTouchpadSize();
+            saveUserSettings();
+            showFullscreenToast('터치패드 크기: ' + preset.toast + ' — 조이스틱과 우측 버튼이 함께 ' + preset.value + 'x 로 조절됩니다.');
         }
 
         // v3.3.7 : 자동 물약 (HP 30% 이하) UI — v3.3.10 : 가방(인벤토리) 토글이 중심
@@ -10078,14 +10203,20 @@
         const joyKnob = document.getElementById('joystick-knob');
         let joyTouchId = null;
 
+        // v3.5.2 : 터치패드 크기 배율 보정 — 래퍼(#touch-left-wrap)의 transform: scale() 때문에
+        // getBoundingClientRect() 는 스케일된 화면 좌표를 돌려준다. 반지름(maxR)과 손가락 델타를
+        // 로컬 좌표(스케일 1 기준)로 환산해 계산하므로 1.0x / 1.25x / 1.5x 어디서든
+        // 손가락 위치와 노브 이동, joyVec(-1..1) 정규화가 정확히 맞는다.
         function updateJoystick(clientX, clientY) {
             const rect = joyZone.getBoundingClientRect();
+            const sc = (rect.width && joyZone.offsetWidth) ? (rect.width / joyZone.offsetWidth) : (touchpadSize || 1);
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
-            const maxR = Math.max(28, rect.width / 2 - 8);
+            const localW = rect.width / sc;                 // 레이아웃(스케일 전) 조이스틱 폭
+            const maxR = Math.max(28, localW / 2 - 8);      // 로컬 기준 최대 반지름
 
-            let dx = clientX - cx;
-            let dy = clientY - cy;
+            let dx = (clientX - cx) / sc;                   // 화면 델타 → 로컬 델타
+            let dy = (clientY - cy) / sc;
             const dist = Math.hypot(dx, dy);
 
             if (dist > maxR) {
@@ -10167,12 +10298,15 @@
             const rect = joyZone.getBoundingClientRect();
             joyZone.style.transform = prev;
             if (!rect.width) return;
+            // v3.5.2 : 래퍼 스케일 보정 — translate 는 래퍼의 scale(sc) 안쪽 좌표라서
+            // 화면 델타(tx - bcx)를 sc 로 나눠야 베이스 중심이 손가락 위치에 정확히 온다.
+            const sc = joyZone.offsetWidth ? (rect.width / joyZone.offsetWidth) : (touchpadSize || 1);
             const bcx = rect.left + rect.width / 2;
             const bcy = rect.top + rect.height / 2;
             // 기준점은 화면 안에만 둔다 (링 가장자리는 화면 밖으로 살짝 나가도 된다)
             const tx = Math.max(0, Math.min(window.innerWidth, clientX));
             const ty = Math.max(0, Math.min(window.innerHeight, clientY));
-            joyZone.style.transform = `translate(${tx - bcx}px, ${ty - bcy}px)`;
+            joyZone.style.transform = `translate(${(tx - bcx) / sc}px, ${(ty - bcy) / sc}px)`;
         }
 
         function dynJoyRelease() {
@@ -10533,7 +10667,7 @@
             });
             if (name === 'keys') renderKeyBindings();
             if (name === 'display') { updateViewZoomUI(); updateSoundUI(); }
-            if (name === 'combat') { updateAutoAimUI(); updateAutoPotionUI(); updateJoystickModeUI(); updateVibrationUI(); }
+            if (name === 'combat') { updateAutoAimUI(); updateAutoPotionUI(); updateJoystickModeUI(); updateVibrationUI(); updateTouchpadSizeUI(); }
             if (name === 'codex') {
                 renderEnemyCodex();
                 switchCodexTab('enemies');
@@ -29269,6 +29403,34 @@
             }
         }
 
+        // ===== v3.5.2 : 록맨식 3×3 지역 선택 그리드 =====
+        //   바깥 8칸(둘레)에 기존 8지역, 정중앙(2행 2열, 0-based [1,1])에 9지역 「마계」.
+        //   왼→오, 위→아래 읽는 순서대로 둘레를 채운다:
+        //     [0] [1] [2]
+        //     [3] [마계] [4]
+        //     [5] [6] [7]
+        const ADV_GRID_RING = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]];
+        const ADV_GRID_CENTER = [1, 1];
+        function advGridSlotOf(idx) {
+            const list = advStageList();
+            const st = ADV_STAGES[list[idx]];
+            if (st && st.demon) return ADV_GRID_CENTER;
+            let ring = 0;
+            for (let i = 0; i < idx && i < list.length; i++) {
+                const s = ADV_STAGES[list[i]];
+                if (!(s && s.demon)) ring++;
+            }
+            return ADV_GRID_RING[Math.min(ring, ADV_GRID_RING.length - 1)];
+        }
+        function advGridIndexAt(row, col) {
+            const list = advStageList();
+            for (let i = 0; i < list.length; i++) {
+                const p = advGridSlotOf(i);
+                if (p[0] === row && p[1] === col) return i;
+            }
+            return -1;
+        }
+
         function advRenderSelect() {
             const grid = document.getElementById('adv-grid');
             if (!grid) return;
@@ -29277,9 +29439,10 @@
                 const st = ADV_STAGES[id];
                 const unlocked = advIsUnlocked(id);
                 const cleared = !!advProgress.cleared[id];
-                const cls = 'adv-tile' + (idx === advSelectIndex ? ' selected' : '') + (cleared ? ' cleared' : '') + (unlocked ? '' : ' locked') + (st.final ? ' final' : '');
+                const slot = advGridSlotOf(idx);
+                const cls = 'adv-tile' + (idx === advSelectIndex ? ' selected' : '') + (cleared ? ' cleared' : '') + (unlocked ? '' : ' locked') + (st.final ? ' final' : '') + (st.demon ? ' demon-center' : '');
                 const status = !unlocked ? '🔒 LOCKED' : (cleared ? '✔ CLEAR' : 'READY');
-                return `<button type="button" class="${cls}" data-idx="${idx}" onclick="advSelectTile(${idx})" style="--adv-color:${st.color}">`
+                return `<button type="button" class="${cls}" data-idx="${idx}" data-row="${slot[0]}" data-col="${slot[1]}" onclick="advSelectTile(${idx})" style="--adv-color:${st.color};grid-row:${slot[0] + 1};grid-column:${slot[1] + 1};">`
                     + `<canvas width="48" height="48" data-boss="${st.boss}"></canvas>`
                     + `<span class="adv-tile-name">${unlocked ? st.name : '? ? ?'}</span>`
                     + `<span class="adv-tile-status">${status}</span></button>`;
@@ -29319,13 +29482,15 @@
             advRenderSelect();
             if (changed) { try { playSound('slash'); } catch (_) {} }
         }
+        // v3.5.2 : 3×3 시각 그리드(row 0..2, col 0..2) 기준으로 방향키 이동 — 실제 화면 칸 이동과 일치
         function advMoveSelect(dx, dy) {
             if (!advSelectActive) return;
-            const n = advStageList().length;
-            let idx = advSelectIndex;
-            if (dx) idx = (idx + dx + n) % n;
-            if (dy) idx = Math.max(0, Math.min(n - 1, idx + dy * 4));
-            advSelectTile(idx);
+            const cur = advGridSlotOf(advSelectIndex);
+            const nr = cur[0] + dy, nc = cur[1] + dx;
+            if (nr < 0 || nr > 2 || nc < 0 || nc > 2) return;   // 그리드 밖으로는 나가지 않는다
+            const next = advGridIndexAt(nr, nc);
+            if (next < 0) return;
+            advSelectTile(next);
         }
         function advConfirmSelect() {
             if (!advSelectActive || performance.now() < uiTransitionLockUntil) return;
@@ -40494,6 +40659,8 @@
             try { updateAutoPotionUI(); } catch (_) {}
             try { updateJoystickModeUI(); } catch (_) {}
             try { updateVibrationUI(); } catch (_) {}
+            // v3.5.2 : 저장된 터치패드 크기 복원 (기본 1.0x)
+            try { updateTouchpadSizeUI(); applyTouchpadSize(); } catch (_) {}
             // v1.9.2 : 첫 화면부터 빌드 배지를 상수와 일치시킨다
             try { syncTitleBuildBadge(); } catch (_) {}
             updateDpadModeUI();
