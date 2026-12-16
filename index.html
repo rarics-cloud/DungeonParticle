@@ -38733,9 +38733,9 @@
                 advBanner('마왕 · 각성', '성벽을 삼킨 거대 오버로드 — 코어와 양손을 노려라', '#f43f5e');
                 en.dkWallBody = true;
                 en.x = WORLD_WIDTH / 2;
-                en.y = 300;
-                en.radius = 92;
-                en.scale = 6.2;
+                en.y = 250;
+                en.radius = 110;
+                en.scale = 8.0;
                 en.dkHands = [dpMakeHand(en, -1), dpMakeHand(en, 1)];
                 en.dkRocks = [];
                 en.dkBreath = null;
@@ -39250,7 +39250,7 @@
             // 그림자
             ctx.fillStyle = 'rgba(0,0,0,0.5)';
             ctx.beginPath();
-            ctx.ellipse(en.x, en.y + (ph === 3 ? 210 : 42), ph === 3 ? 190 : 62, ph === 3 ? 34 : 20, 0, 0, Math.PI * 2);
+            ctx.ellipse(en.x, en.y + (ph === 3 ? 250 : 42), ph === 3 ? 210 : 62, ph === 3 ? 36 : 20, 0, 0, Math.PI * 2);
             ctx.fill();
 
             if (ph === 3) {
@@ -39281,12 +39281,12 @@
                 ctx.save();
                 ctx.globalAlpha = 0.35 + 0.3 * pulse;
                 ctx.fillStyle = '#f43f5e';
-                ctx.beginPath(); ctx.arc(en.x, en.y + 8, 62 + 8 * pulse, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(en.x, en.y + 8, 74 + 10 * pulse, 0, Math.PI * 2); ctx.fill();
                 ctx.globalAlpha = 0.9;
                 ctx.fillStyle = '#fda4af';
-                ctx.beginPath(); ctx.arc(en.x, en.y + 8, 22 + 4 * pulse, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(en.x, en.y + 8, 26 + 5 * pulse, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = '#fff5d6';
-                ctx.beginPath(); ctx.arc(en.x, en.y + 8, 9, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(en.x, en.y + 8, 11, 0, Math.PI * 2); ctx.fill();
                 ctx.restore();
                 // 바위 엄폐물
                 for (let i = 0; i < en.dkRocks.length; i++) {
@@ -39380,7 +39380,7 @@
                     for (let i = 0; i < en.dkHands.length; i++) {
                         const h = en.dkHands[i];
                         const bob = Math.sin(now / 260 + i * 1.7) * 10;
-                        const hsc = 10.5;
+                        const hsc = 12;
                         dpDrawDemonHand(h.x, h.y + bob, hsc, h.side, h.hitFlash > 0, h.state === 'stun');
                         if (h.state === 'wind') {
                             ctx.save();
@@ -40010,14 +40010,14 @@
             }
             // 5방 마왕진 — 성벽 바깥 먹구름과 번개
             if (room === 4) {
-                const band = H * 0.26;
-                for (let i = 0; i < 14; i++) {
+                const band = H * 0.11;
+                for (let i = 0; i < 16; i++) {
                     const seed = i * 53.7;
                     const cx = ((seed * 197 + now / (26 + (i % 4) * 6)) % (W + 240)) - 120;
-                    const cy = (seed * 71) % band * 0.75;
-                    const rr = 46 + (i % 5) * 18;
+                    const cy = (seed * 71) % band * 0.85;
+                    const rr = 30 + (i % 5) * 11;
                     ctx.globalAlpha = 0.5 + (i % 3) * 0.08;
-                    ctx.fillStyle = i % 4 === 0 ? '#2a2233' : (i % 4 === 1 ? '#1d1826' : '#110f18');
+                    ctx.fillStyle = i % 4 === 0 ? '#3b3247' : (i % 4 === 1 ? '#2c2438' : '#1d1826');
                     ctx.beginPath();
                     ctx.ellipse(cx, cy, rr, rr * 0.55, 0, 0, Math.PI * 2);
                     ctx.fill();
