@@ -38743,7 +38743,7 @@
                 advBanner('마왕 · 각성', '성벽을 삼킨 거대 오버로드 — 코어와 양손을 노려라', '#f43f5e');
                 en.dkWallBody = true;
                 en.x = WORLD_WIDTH / 2;
-                en.y = 172;
+                en.y = 238;
                 en.radius = 100;
                 en.scale = 6.0;
                 en.dkHands = [dpMakeHand(en, -1), dpMakeHand(en, 1)];
@@ -39260,7 +39260,7 @@
             // 그림자
             ctx.fillStyle = ph === 3 ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.5)';
             ctx.beginPath();
-            ctx.ellipse(en.x, en.y + (ph === 3 ? 190 : 42), ph === 3 ? 150 : 62, ph === 3 ? 26 : 20, 0, 0, Math.PI * 2);
+            ctx.ellipse(en.x, en.y + (ph === 3 ? 206 : 42), ph === 3 ? 150 : 62, ph === 3 ? 26 : 20, 0, 0, Math.PI * 2);
             ctx.fill();
 
             if (ph === 3) {
