@@ -1,0 +1,10 @@
+{
+  "name": "dungeon-particle-verify",
+  "version": "1.0.0",
+  "private": true,
+  "description": "던전 파티클 핵심 수치 검증 스크립트 (게임 파일 밖 로컬 도구)",
+  "main": "verify.js",
+  "scripts": { "test": "node verify.js" },
+  "license": "ISC",
+  "dependencies": { "jsdom": "^31.3.0" }
+}
