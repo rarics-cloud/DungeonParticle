@@ -41088,12 +41088,7 @@
                 roomIdx: idx,
                 tier: (typeof advRun.tier === 'number' ? advRun.tier : advClearedCount()),
                 skiDone: !!(advRun && advRun.skiDone), // v3.6.3 : 스키를 끝낸 뒤 보스방에서 이어해도 스키 HP 그대로
-                // v3.7.0 (BUILD 20261221.3) : 전반부 유지 룰 상태도 함께 저장 — 이어해도 룰렛·룰이 이어진다
-                roulette: {
-                    frontRuleId: advRun.frontRuleId || null,
-                    frontRuleRoom: (typeof advRun.frontRuleRoom === 'number') ? advRun.frontRuleRoom : -1,
-                    frontTreasureRerolled: !!advRun.frontTreasureRerolled
-                },
+                // v3.7.0 (BUILD 20261222.1) : 룰은 방마다 새로 뽑는다 — 이어하기에서도 첫 전투 방은 룰렛 UI, 나머지 방은 자동 추첨
                 hero: hero || advCaptureHero(),
                 at: Date.now()
             };
@@ -41152,11 +41147,7 @@
                 busy: false,
                 bossPos: null,
                 timer: 0,
-                // v3.7.0 (BUILD 20261221.3) : 저장해 둔 전반부 룰 상태 복원
-                frontRuleId: (r.roulette && r.roulette.frontRuleId) || null,
-                frontRuleRoom: (r.roulette && typeof r.roulette.frontRuleRoom === 'number') ? r.roulette.frontRuleRoom : -1,
-                frontTreasureRerolled: !!(r.roulette && r.roulette.frontTreasureRerolled),
-                rouletteMode: null
+                autoRuleId: null
             };
             advPerfReset();   // v3.6.8 (BUILD 20261220.3) : 이어하기로 지역 모험을 시작할 때도 기록 초기화
             advBeginRoom(roomIdx);
@@ -42386,13 +42377,13 @@
 
         // =====================================================================
         // v3.7.0 : 모험 카지노 룰렛 — 28종 룰(기존 13종 + 스킬 유형별 15종)
-        //   ※ v3.7.0 (BUILD 20261221.3) 룰렛 빈도 개편
-        //   · 전반부(1~4방): 첫 일반 전투 방 진입 시 1회만 추첨하고 그 룰을 전반부 일반 전투 방 전체에 유지
-        //     (1방이 심해 슈팅 같은 특수 방이면 그다음 첫 일반 전투 방에서 추첨)
-        //   · 1방(또는 첫 추첨 방)에서 보물방 계열 룰(보물 고블린·보급 수송대)이 나오면 클리어 후 다음 방에서
-        //     딱 한 번 다시 추첨(보물 룰 제외 풀)하고 2~4방에 적용 — 보물방이 또 나와도 재추첨하지 않는다
-        //   · 보스방(5방, 마계 포함) 입장 직전에는 보스 전용 풀(잡몹 스폰·편성 룰 제외)로 1회 추첨
-        //   · 타이틀·모드 전환·스테이지 클리어 시 초기화, 이어하기(advProgress.resume)에도 진행 중 룰 유지
+        //   ※ v3.7.0 (BUILD 20261222.1) 룰렛 빈도 개편 2차
+        //   · 첫 전투 방(1방 — 1방이 미니게임·특수 방이면 건너뛴 첫 순수 전투 방)만 도트 카지노 룰렛 UI로 룰 결정.
+        //     이 룰은 그 방에서만 적용된다 (다음 방으로 유지되지 않음)
+        //   · 나머지 방(2~5방, 보스방 포함) — 룰렛 창 없이 방 진입 시 랜덤 룰이 자동으로 뽑혀 바로 적용되고
+        //     하단 토스트·머리 위 문구로 어떤 룰이 걸렸는지 알린다 (보스방은 잡몹 편성·스폰 룰 제외한 보스 전용 풀)
+        //   · 미니게임 방 — 룰렛·랜덤 룰 변경 없이 스킵
+        //   · 타이틀·모드 전환·스테이지 클리어 시 초기화
         //   · 가중치 비례 부채꼴 · 모자이크 배경 · 도트 전구 20개 체이스 · 터치/아무 키 감속 정지 · 틱/당첨/따단!!! 사운드
         // =====================================================================
         // v3.7.0 : 스킬 유형별 룰 메타 — 파괴형(power·주황) / 연계형(combo·하늘) / 마검형(special·보라)
@@ -42447,6 +42438,12 @@
             if (mode === 'boss') return ADV_RULES.filter(r => !ADV_RULE_BOSS_EXCLUDE[r.id]);
             if (mode === 'frontReroll') return ADV_RULES.filter(r => !ADV_RULE_TREASURE[r.id]);
             return ADV_RULES;
+        }
+        // v3.7.0 (BUILD 20261222.1) : 룰렛 UI를 여는 「첫 전투 방」 — 1방이 미니게임·보물 등 비전투 방이면 건너뛴 첫 순수 전투 방
+        function advFirstFightRoomIndex(st) {
+            if (!st || !Array.isArray(st.rooms)) return -1;
+            for (let i = 0; i < st.rooms.length; i++) if (advIsPureFightRoom(st.rooms[i])) return i;
+            return -1;
         }
         function advRuleOn(id) { return !!(advRule && advRule.id === id && advRun && gameMode === 'adventure'); }
         function advRuleEnemyRate() { return advRuleOn('overload') ? 1.4 : (advRuleOn('gale') ? 1.25 : 1); }
@@ -42570,6 +42567,20 @@
             } else if (id === 'goblin') {
                 advSpawnTreasureGoblin(st);
             }
+        }
+        // v3.7.0 (BUILD 20261222.1) : 2방 이후 자동 랜덤 룰 — 룰렛 창 없이 바로 적용하고 토스트·머리 위 문구로 안내
+        function advRuleLabel(rule) {
+            if (!rule) return '';
+            const tm = rule.tree ? ADV_RULE_TREES[rule.tree] : null;
+            return (tm ? `[${tm.label}] ` : '') + rule.name;
+        }
+        function advRuleAutoNotice(rule) {
+            if (!rule) return;
+            const label = advRuleLabel(rule);
+            const tm = rule.tree ? ADV_RULE_TREES[rule.tree] : null;
+            const color = tm ? tm.color : '#fde047';
+            try { showFullscreenToast(`운명의 룰 자동 추첨 · ${label} — ${rule.desc}`, { duration: 2800 }); } catch (e) {}
+            try { addFloatingText(player.x, player.y - 50, `운명의 룰 · ${label}`, color, 13); } catch (e) {}
         }
         // ----- 룰렛 연출 -----
         function advRgb(c) { return (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]; }
@@ -42871,28 +42882,22 @@
         function advRouletteConfirm() {
             const rq = advRoulette;
             if (!rq || rq.phase !== 'stopped' || !advRun) return;
-            const st = rq.st, room = rq.room, rule = rq.rule, mode = rq.mode || 'front';
+            const st = rq.st, room = rq.room, rule = rq.rule;
             advRouletteCancel();
             advRule = rule;
             advRun.state = 'fight';
             advRun.rouletteMode = null;
-            if (mode === 'boss') {
-                // v3.7.0 (BUILD 20261221.3) : 보스방 전용 룰 — 이 방에서만 쓰고 전반부 룰 상태는 비운다
-                advRun.frontRuleId = null; advRun.frontRuleRoom = -1; advRun.frontTreasureRerolled = false;
-                isPaused = false; lastTime = performance.now();
-                try { advSpawnBosses(st, room); } catch (e) { advReportError('roulette-boss-spawn', e); }
-                uiTransitionLockUntil = performance.now() + 180;
-                updateHUD();
-                return;
-            }
-            // v3.7.0 (BUILD 20261221.3) : 전반부 룰을 advRun에 저장해 다음 방들에도 유지한다
-            advRun.frontRuleId = rule.id;
-            advRun.frontRuleRoom = advRun.room;
-            if (mode === 'frontReroll') advRun.frontTreasureRerolled = true;
-            try { advRulePrepWave(room.waves[0]); } catch (e) {}
+            advRun.pendingRoulette = false;
+            advRun.autoRuleId = null;
             isPaused = false; lastTime = performance.now();
-            try { advSpawnWave(st, room.waves[0]); } catch (e) { advReportError('roulette-spawn', e); }
-            try { advRuleAfterSpawn(st, room); } catch (e) {}
+            // v3.7.0 (BUILD 20261222.1) : 룰렛 UI는 첫 전투 방 전용 — 이 룰은 이 방에서만 쓰고 다음 방은 새로 자동 추첨된다
+            if (room && room.bosses) {
+                try { advSpawnBosses(st, room); } catch (e) { advReportError('roulette-boss-spawn', e); }
+            } else {
+                try { advRulePrepWave(room.waves[0]); } catch (e) {}
+                try { advSpawnWave(st, room.waves[0]); } catch (e) { advReportError('roulette-spawn', e); }
+                try { advRuleAfterSpawn(st, room); } catch (e) {}
+            }
             uiTransitionLockUntil = performance.now() + 180;
             updateHUD();
         }
@@ -43002,45 +43007,33 @@
                 advRoomStartHits = playerHits;
                 advRoomTotalMobs = 0;
             }
-            // v3.7.0 (BUILD 20261221.3) : 룰렛 빈도 개편
-            //   · 보스방(5방·마계 최종 보스방) — 입장 직전 보스 전용 풀로 1회 추첨
-            //   · 전반부 일반 전투 방 — 첫 일반 전투 방에서 1회 추첨한 룰을 전반부 끝까지 유지
-            //     (룰을 굴린 방을 재도전하면 새로 추첨 / 보물방 룰 뒤 다음 방은 한 번만 재추첨)
+            // v3.7.0 (BUILD 20261222.1) : 룰렛 빈도 개편 2차
+            //   · 첫 전투 방(1방 — 1방이 미니게임·특수 방이면 건너뛴 첫 순수 전투 방) — 도트 카지노 룰렛 UI로 룰 결정
+            //   · 나머지 방(2~5방, 보스방 포함) — 룰렛 창 없이 랜덤 룰 자동 추첨·즉시 적용 (보스방은 보스 전용 풀)
+            //   · 미니게임 등 특수 방 — 룰렛·랜덤 룰 없이 스킵
+            let advRuleAutoPicked = false;
             if (gameMode === 'adventure') {
-                if (isBossRoom) {
+                const firstFightIdx = advFirstFightRoomIndex(st);
+                if (perfFightRoom && idx === firstFightIdx) {
                     advRule = null;
                     advRun.pendingRoulette = true;
-                    advRun.rouletteMode = 'boss';
+                    advRun.rouletteMode = 'front';
                     advRun.state = 'roulette';
                     updateHUD();
                     return;
                 }
-                if (perfFightRoom) {
-                    const prevId = advRun.frontRuleId || null;
-                    const prevRule = prevId ? advRuleById(prevId) : null;
-                    const rolledHere = (typeof advRun.frontRuleRoom === 'number') && idx <= advRun.frontRuleRoom;
-                    let rollMode = null;
-                    if (!prevRule || rolledHere) {
-                        // 첫 일반 전투 방(또는 룰을 굴린 방 재도전) — 전반부 룰 새로 추첨
-                        advRun.frontRuleId = null; advRun.frontRuleRoom = -1; advRun.frontTreasureRerolled = false;
-                        rollMode = 'front';
-                    } else if (ADV_RULE_TREASURE[prevRule.id] && !advRun.frontTreasureRerolled) {
-                        // 보물방 클리어 후 다음 방 — 보물 룰을 뺀 풀로 딱 한 번 다시 추첨
-                        rollMode = 'frontReroll';
-                    }
-                    if (rollMode) {
-                        advRule = null;
-                        advRun.pendingRoulette = true;
-                        advRun.rouletteMode = rollMode;
-                        advRun.state = 'roulette';
-                        updateHUD();
-                        return;
-                    }
-                    // 진행 중인 전반부 룰을 그대로 유지 — 룰렛 없이 이 방에도 적용
-                    advRule = prevRule;
+                if (perfFightRoom || isBossRoom) {
+                    const autoRule = advRoulettePick(advRoulettePool(isBossRoom ? 'boss' : 'front'));
+                    advRule = autoRule || null;
+                    advRun.pendingRoulette = false;
+                    advRun.rouletteMode = null;
+                    advRun.autoRuleId = autoRule ? autoRule.id : null;
+                    advRuleAutoPicked = !!autoRule;
                 } else {
-                    // 미니게임 등 특수 방 — 룰렛 없음. 전반부 룰 상태(frontRuleId)는 다음 전투 방을 위해 남겨 둔다
                     advRule = null;
+                    advRun.pendingRoulette = false;
+                    advRun.rouletteMode = null;
+                    advRun.autoRuleId = null;
                 }
             } else {
                 advRule = null;
@@ -43062,13 +43055,15 @@
                 if (typeof window.openForestVineStageRoom === 'function') window.openForestVineStageRoom();
             } else if (isBossRoom) {
                 advSpawnBosses(st, room);
+                // v3.7.0 (BUILD 20261222.1) : 보스방도 룰렛 창 없이 자동 추첨된 랜덤 룰을 바로 적용·안내
+                if (advRuleAutoPicked) { try { advRuleAutoNotice(advRule); } catch (e) {} }
             } else {
-                // v3.7.0 (BUILD 20261221.3) : 전반부 유지 룰이 있으면 이 방의 웨이브에도 적용한다
+                // v3.7.0 (BUILD 20261222.1) : 2방 이후 자동 추첨 랜덤 룰을 이 방의 웨이브에도 바로 적용
                 if (advRule) { try { advRulePrepWave(room.waves[0]); } catch (e) { advReportError('rule-prep', e); } }
                 advSpawnWave(st, room.waves[0]);
                 if (advRule) {
                     try { advRuleAfterSpawn(st, room); } catch (e) { advReportError('rule-after', e); }
-                    try { addFloatingText(player.x, player.y - 50, `운명의 룰 유지 · ${advRule.name}`, '#fde047', 13); } catch (e) {}
+                    if (advRuleAutoPicked) { try { advRuleAutoNotice(advRule); } catch (e) {} }
                 }
             }
             updateHUD();
