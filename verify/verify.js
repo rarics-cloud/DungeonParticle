@@ -7,7 +7,8 @@
  *   node verify.js <index.html>    # 지정 파일 검증
  *
  * 항목: 인라인 JS 문법 · 버전 배지 · jsdom 로딩 오류 · 주요 모드 진입 ·
- *       몹·보스 스폰 · 스킬 피해 핵심 수치 · 보스 패턴 판정 핵심 · 세이브 로딩
+ *       몹·보스 스폰 · 스킬 피해 핵심 수치 · 보스 패턴 판정 핵심 · 세이브 로딩 ·
+ *       고저차 시뮬레이션 (절벽 차단 · 계단/다리 통과 · 근접 차단 · 원거리 감소)
  * 종료 코드: 전부 통과 0, 하나라도 실패 1
  */
 'use strict';
@@ -213,6 +214,80 @@ check('세이브 로딩', () => {
   ev(`localStorage.setItem(ADV_SAVE_KEY, '{broken json')`);
   ev('advLoadProgress()');
   return `세이브 키 ${keys.length}종 · 모험 세이브 왕복 · 깨진 데이터 무시`;
+});
+
+// ---- 8. 고저차(DPRegionElevation) 시뮬레이션 ----
+// 숲 1방(rect · band_river): 절벽 띠 y=780~836, 계단 구간 x=360~612 / 1188~1440,
+// 띠 위(y<780)는 tier 1, 아래는 tier 0. 좌표는 1800×1300 방 기준 고정값이다.
+function setupElevation() {
+  const mode = ev(`(function () {
+    setGameMode('adventure');
+    WORLD_WIDTH = 1800; WORLD_HEIGHT = 1300;
+    advRun = { stageId: 'forest', room: 0, waveIdx: 0, state: 'fight', portal: null, props: [], tier: 0, busy: false };
+    advRoomShape = advShapeBuild('rect', 1800, 1300);
+    advHaz = { kind: 'forest', isBossRoom: false };
+    window._dpCurRoomIsBoss = false; window._dpCurRoomIsMini = false;
+    const lay = DPRegionElevation.currentLayout();
+    return lay ? lay.mode : null;
+  })()`);
+  eq(mode, 'band_river', '고저차 레이아웃 모드');
+}
+const evJson = code => JSON.parse(ev(`JSON.stringify(${code})`));
+
+check('고저차: 절벽 너머 이동 차단', () => {
+  setupElevation();
+  const r = evJson(`(function () {
+    const lay = DPRegionElevation.currentLayout();
+    const ent = { x: 900, y: 900 };
+    DPRegionElevation.resolve(ent);
+    ent.y = 700;
+    const blocked = DPRegionElevation.resolve(ent);
+    return { x: ent.x, y: ent.y, blocked, cliffPoint: DPRegionElevation.isBlockedPoint(900, 800, lay) };
+  })()`);
+  eq(r.cliffPoint, true, '절벽 띠 지점 차단');
+  eq(r.y, 900, '절벽 너머 이동 후 y (되돌려짐)');
+  return `저지대 (900,900)→(900,700) 시도 시 y=${r.y} 유지 · 절벽 지점 차단`;
+});
+
+check('고저차: 계단/다리 통과', () => {
+  setupElevation();
+  const r = evJson(`(function () {
+    const lay = DPRegionElevation.currentLayout();
+    const ent = { x: 486, y: 900 };
+    DPRegionElevation.resolve(ent);
+    for (let y = 880; y >= 700; y -= 20) { ent.y = y; DPRegionElevation.resolve(ent); }
+    return { x: ent.x, y: ent.y, tier: DPRegionElevation.getTier(ent.x, ent.y),
+             gapPoint: DPRegionElevation.isBlockedPoint(486, 800, lay) };
+  })()`);
+  eq(r.gapPoint, false, '계단 구간 지점 통과');
+  eq(r.y, 700, '계단 통과 후 y');
+  eq(r.tier, 1, '계단 통과 후 tier');
+  return `계단 구간 x=486으로 (486,900)→(486,${r.y}) 통과 · tier ${r.tier}`;
+});
+
+check('고저차: 높이 다른 근접 피해 차단', () => {
+  setupElevation();
+  const r = evJson(`DPRegionElevation.filterDamage(100, 900, 900, { x: 900, y: 700 }, false, true)`);
+  eq(r.block, true, 'filterDamage 근접 block');
+  eq(r.dmg, 0, 'filterDamage 근접 dmg');
+  return '저지대→고지대 근접 100 피해가 block · dmg 0';
+});
+
+check('고저차: 원거리 피해 감소 (0.70배)', () => {
+  setupElevation();
+  const r = evJson(`DPRegionElevation.filterDamage(100, 900, 900, { x: 900, y: 700 }, true, true)`);
+  eq(r.block, false, 'filterDamage 원거리 block');
+  eq(r.dmg, 70, 'filterDamage 원거리 dmg (100×0.70)');
+  return '저지대→고지대 원거리 100 → 70 (0.70배)';
+});
+
+check('고저차: 같은 높이 근접 피해 통과', () => {
+  setupElevation();
+  const r = evJson(`DPRegionElevation.filterDamage(100, 900, 900, { x: 950, y: 920 }, false, true)`);
+  eq(r.block, false, 'filterDamage 같은 높이 block');
+  eq(r.dmg, 100, 'filterDamage 같은 높이 dmg');
+  ev("setGameMode('tutorial')");
+  return '같은 tier 근접 100 피해 그대로 통과';
 });
 
 // ---- 결과 출력 ----
