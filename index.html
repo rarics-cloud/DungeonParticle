@@ -2065,6 +2065,142 @@
             #stat-modal::before, #skill-tree-modal::before, #inventory-modal::before,
             .dp-popup::after, .pixel-dialog-box::after { animation: none !important; }
         }
+        /* ===== 원형 스킬창 (Lite 스타일, BUILD 20261224.5 로컬) =====
+           반투명 검정 원 + 유형색 얇은 링, 아이콘 32px(16x2 정수 배율) 도트 영역 중심 정렬,
+           쿨타임은 원 둘레 링 + 부채꼴 어둠, 연계 창은 X 바깥 노란 링. */
+        #touch-controls #touch-btn-z, #touch-controls #touch-btn-x,
+        #touch-controls #touch-btn-dash, #touch-controls #touch-btn-atk,
+        #touch-controls #touch-btn-skill-switch {
+            border-radius: 50% !important;
+            background: rgba(5, 8, 14, 0.72) !important;
+            border: 2px solid var(--ring, #94a3b8) !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55) !important;
+            opacity: 1 !important;
+            overflow: visible;
+        }
+        #touch-controls #touch-btn-z, #touch-controls #touch-btn-x,
+        #touch-controls #touch-btn-atk {
+            width: 56px !important; height: 56px !important;
+            min-width: 56px; flex: none;
+        }
+        #touch-controls #touch-btn-dash, #touch-controls #touch-btn-skill-switch {
+            width: 48px !important; height: 48px !important;
+            min-width: 48px !important; flex: none;
+        }
+        #touch-btn-dash { --ring: #34d399; }
+        #touch-btn-atk { --ring: #fb7185; }
+        #touch-btn-dash .dp-btn-label { color: #6ee7b7; font-size: 12px; font-weight: 900; position: relative; z-index: 10; }
+        #touch-btn-atk .dp-btn-label { color: #fda4af; font-size: 13px; font-weight: 900; position: relative; z-index: 10; }
+        #touch-btn-skill-switch .skill-switch-icon { width: 32px !important; height: 32px !important; }
+        #touch-btn-skill-switch .skill-switch-label {
+            position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+            z-index: 30; padding: 0 6px; white-space: nowrap;
+            background: #0b111b; border: 1px solid #475569; border-radius: 4px;
+            font-size: 9.5px !important; font-weight: 900; line-height: 15px; color: #e2e8f0;
+        }
+        /* 쿨타임 부채꼴 어둠 (아래에서 차오르던 게이지 대체) */
+        #touch-cd-z, #touch-cd-x, #touch-cd-dash, #touch-cd-atk,
+        #pc-cd-z, #pc-cd-x, #pc-cd-dash {
+            position: absolute; inset: 0; height: auto !important;
+            border-radius: 50% !important; pointer-events: none; z-index: 5;
+            background: conic-gradient(rgba(2, 6, 12, 0.68) calc(var(--cd, 0) * 1%), transparent 0);
+        }
+        .dp-cd-ring {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            transform: rotate(-90deg); pointer-events: none; z-index: 15; overflow: visible;
+        }
+        .dp-cd-ring circle { fill: none; stroke-width: 3; }
+        .dp-cd-ring-track { stroke: rgba(255, 255, 255, 0.13); }
+        .dp-cd-ring-fg {
+            stroke: var(--ring, #e2e8f0); stroke-linecap: round;
+            stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0;
+            transition: opacity 0.15s linear;
+        }
+        /* 연계 창 노란 링 (X 바깥 둘레, 남은 시간만큼 줄어든다) */
+        .dp-link-ring {
+            position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px);
+            transform: rotate(-90deg); pointer-events: none; z-index: 16; overflow: visible;
+        }
+        .dp-link-ring-fg {
+            fill: none; stroke: #facc15; stroke-width: 3.5; stroke-linecap: round;
+            stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0;
+            filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.9));
+            transition: opacity 0.12s linear;
+        }
+        #touch-controls #touch-btn-z.z-hold-active {
+            border-color: #f3e8ff !important;
+            box-shadow: 0 0 0 3px rgba(196, 132, 252, 0.85), 0 0 16px rgba(168, 85, 247, 0.9) !important;
+        }
+        #touch-controls #touch-btn-x.x-link-ready {
+            border-color: #facc15 !important;
+            box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 0 14px rgba(250, 204, 21, 0.75) !important;
+        }
+        #touch-controls #touch-btn-x.x-link-ready.x-link-bright {
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.8), 0 0 24px rgba(250, 204, 21, 0.95) !important;
+        }
+        /* 소모품 슬롯 원형 (터치 36px · PC 44px, 노란 링) */
+        .consumable-slot {
+            border-radius: 50% !important;
+            background: rgba(5, 8, 14, 0.78) !important;
+            border: 2px solid #f59e0b;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+        .consumable-slot.empty { border-style: dashed; border-color: #92600f; }
+        .touch-consumable-slot { width: 36px; height: 36px; flex: 0 0 36px; }
+        .touch-consumable-slot .cs-ico { width: 22px; height: 22px; }
+        .pc-consumable-slot { width: 44px; height: 44px; flex: 0 0 44px; }
+        .pc-consumable-slot .cs-ico { width: 26px; height: 26px; }
+        /* PC 하단 알약 트레이 + 원형 슬롯 56px, 키 배지는 원 아래쪽 */
+        #pc-skill-bar {
+            align-items: center; gap: 14px;
+            padding: 10px 18px 15px;
+            background: rgba(8, 12, 20, 0.72);
+            border: 1.5px solid rgba(100, 116, 139, 0.55);
+            border-radius: 999px !important;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55) !important;
+            backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+        }
+        #pc-skill-bar > .pc-slot {
+            position: relative; display: flex; flex-direction: column; align-items: center;
+            min-width: 0; padding: 0; background: none; border: none;
+            border-radius: 0 !important; box-shadow: none !important;
+        }
+        .pc-circle {
+            position: relative; width: 56px; height: 56px; flex: none;
+            border-radius: 50%;
+            background: rgba(5, 8, 14, 0.78);
+            border: 2px solid var(--ring, #64748b);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+        #pc-slot-atk { --ring: #e2e8f0; }
+        #pc-slot-dash { --ring: #34d399; }
+        .pc-circle .dp-ico { width: 32px; height: 32px; position: relative; z-index: 10; }
+        .pc-key-badge {
+            position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+            z-index: 30; min-width: 20px; padding: 0 6px; text-align: center; white-space: nowrap;
+            background: #0b111b; border: 1px solid #475569; border-radius: 4px;
+            font-size: 10px; font-weight: 900; line-height: 15px; color: #e2e8f0;
+        }
+        #pc-skill-bar .pc-slot .pc-key-desc { margin-top: 11px; font-size: 10.5px; font-weight: 800; color: #cbd5e1; }
+        #pc-skill-bar > #pc-consumable-bar {
+            flex-direction: row; align-items: center; gap: 10px;
+            min-width: 0; padding: 0 0 0 14px; margin-left: 2px;
+            background: none; border: none; border-left: 1px solid rgba(100, 116, 139, 0.4);
+            border-radius: 0 !important; box-shadow: none !important;
+        }
+        #pc-cd-x.x-link-ready { animation: none; }
+        #pc-slot-x.x-link-ready .pc-circle {
+            border-color: #facc15;
+            box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 0 14px rgba(250, 204, 21, 0.75);
+        }
+        #pc-slot-x.x-link-ready.x-link-bright .pc-circle {
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.8), 0 0 24px rgba(250, 204, 21, 0.95);
+        }
+        #pc-slot-x.x-link-ready #pc-key-x {
+            border-color: #facc15 !important; color: #fef08a !important;
+            box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+        }
 </style>
 </head>
 <!-- [구역 경계] HTML/UI: body · 타이틀/로비/HUD/터치패드/모달 껍데기 -->
@@ -2906,35 +3042,52 @@
         </div>
     </div>
 
-    <!-- 하단 PC 스킬바 (데스크탑/태블릿 표시) -->
-    <div id="pc-skill-bar" class="hidden sm:flex absolute bottom-4 left-1/2 -translate-x-1/2 gap-2.5 pointer-events-none z-10">
-        <div class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl">
-            <span id="pc-key-atk" class="px-2 py-0.5 bg-slate-800 border border-slate-600 rounded text-xs font-black text-slate-200">SPACE</span>
-            <span class="pc-key-desc text-xs font-bold text-slate-300">기본 공격</span>
+    <!-- 하단 PC 스킬바 (데스크탑/태블릿 표시) — 원형 슬롯 + 알약 트레이 -->
+    <div id="pc-skill-bar" class="hidden sm:flex absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none z-10">
+        <div class="pc-slot" id="pc-slot-atk">
+            <div class="pc-circle">
+                <svg class="dp-ico" aria-hidden="true"><use href="#dp-i-sword"/></svg>
+                <span id="pc-key-atk" class="pc-key-badge">SPACE</span>
+            </div>
+            <span class="pc-key-desc">기본 공격</span>
         </div>
-        <div class="bg-slate-900/90 border border-emerald-700/60 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl relative overflow-hidden">
-            <div id="pc-cd-dash" class="absolute inset-0 bg-slate-950/75 origin-bottom transition-all" style="height: 0%;"></div>
-            <span id="pc-key-dash" class="px-2 py-0.5 bg-emerald-900 border border-emerald-500 rounded text-xs font-black text-emerald-300 relative z-10">C</span>
-            <span class="pc-key-desc text-xs font-bold text-emerald-200 relative z-10">회피</span>
+        <div class="pc-slot" id="pc-slot-dash">
+            <div class="pc-circle">
+                <div id="pc-cd-dash"></div>
+                <svg class="dp-cd-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dp-cd-ring-track" cx="28" cy="28" r="24.5" pathLength="100"/><circle id="pc-ring-dash" class="dp-cd-ring-fg" cx="28" cy="28" r="24.5" pathLength="100"/></svg>
+                <svg class="dp-ico" aria-hidden="true"><use href="#dp-i-run"/></svg>
+                <span id="pc-key-dash" class="pc-key-badge">C</span>
+            </div>
+            <span class="pc-key-desc">회피</span>
         </div>
-        <div class="bg-slate-900/90 border border-amber-700/60 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl">
-            <span id="pc-key-switch" class="px-2 py-0.5 bg-amber-900 border border-amber-500 rounded text-xs font-black text-amber-300">SHIFT</span>
-            <span class="pc-key-desc text-xs font-bold text-amber-200">스킬형 전환</span>
+        <div class="pc-slot" id="pc-slot-switch">
+            <div class="pc-circle">
+                <svg id="pc-skill-switch-icon" class="dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg>
+                <span id="pc-key-switch" class="pc-key-badge">SHIFT</span>
+            </div>
+            <span class="pc-key-desc">스킬형 전환</span>
         </div>
-        <div class="bg-slate-900/90 border border-cyan-700/60 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl relative overflow-hidden">
-            <div id="pc-cd-z" class="absolute inset-0 bg-slate-950/75 origin-bottom transition-all" style="height: 0%;"></div>
-            <span id="pc-key-z" class="px-2 py-0.5 bg-cyan-900 border border-cyan-500 rounded text-xs font-black text-cyan-300 relative z-10">Z</span>
-            <canvas id="pc-icon-z" class="dp-zx-icon" width="16" height="16" style="width:24px;height:24px" aria-hidden="true"></canvas>
-            <span id="pc-name-z" class="pc-key-desc text-xs font-bold text-cyan-200 relative z-10">대지 분쇄</span>
+        <div class="pc-slot" id="pc-slot-z">
+            <div class="pc-circle">
+                <div id="pc-cd-z"></div>
+                <svg class="dp-cd-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dp-cd-ring-track" cx="28" cy="28" r="24.5" pathLength="100"/><circle id="pc-ring-z" class="dp-cd-ring-fg" cx="28" cy="28" r="24.5" pathLength="100"/></svg>
+                <canvas id="pc-icon-z" class="dp-zx-icon" width="16" height="16" style="width:32px;height:32px" aria-hidden="true"></canvas>
+                <span id="pc-key-z" class="pc-key-badge">Z</span>
+            </div>
+            <span id="pc-name-z" class="pc-key-desc">대지 분쇄</span>
         </div>
-        <div class="bg-slate-900/90 border border-purple-700/60 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl relative overflow-hidden">
-            <div id="pc-cd-x" class="absolute inset-0 bg-slate-950/75 origin-bottom transition-all" style="height: 0%;"></div>
-            <span id="pc-key-x" class="px-2 py-0.5 bg-purple-900 border border-purple-500 rounded text-xs font-black text-purple-300 relative z-10">X</span>
-            <canvas id="pc-icon-x" class="dp-zx-icon" width="16" height="16" style="width:24px;height:24px" aria-hidden="true"></canvas>
-            <span id="pc-name-x" class="pc-key-desc text-xs font-bold text-purple-200 relative z-10">심판의 일격</span>
+        <div class="pc-slot" id="pc-slot-x">
+            <div class="pc-circle">
+                <div id="pc-cd-x"></div>
+                <svg class="dp-cd-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dp-cd-ring-track" cx="28" cy="28" r="24.5" pathLength="100"/><circle id="pc-ring-x" class="dp-cd-ring-fg" cx="28" cy="28" r="24.5" pathLength="100"/></svg>
+                <svg class="dp-link-ring" viewBox="0 0 66 66" aria-hidden="true"><circle id="pc-link-ring" class="dp-link-ring-fg" cx="33" cy="33" r="30.5" pathLength="100"/></svg>
+                <canvas id="pc-icon-x" class="dp-zx-icon" width="16" height="16" style="width:32px;height:32px" aria-hidden="true"></canvas>
+                <span id="pc-key-x" class="pc-key-badge">X</span>
+            </div>
+            <span id="pc-name-x" class="pc-key-desc">심판의 일격</span>
         </div>
         <!-- v1.8 소모품 슬롯 (PC 스킬바 우측) -->
-        <div id="pc-consumable-bar" class="bg-slate-900/90 border border-amber-700/60 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-xl pointer-events-auto">
+        <div id="pc-consumable-bar" class="flex items-center pointer-events-auto">
             <span class="pc-key-desc text-[10px] font-black text-amber-300/90 tracking-wider">소모품</span>
             <div class="consumable-slot pc-consumable-slot" data-cslot="0" id="consumable-slot-p-0" role="button" tabindex="0" aria-label="소모품 슬롯 1 사용"></div>
             <div class="consumable-slot pc-consumable-slot" data-cslot="1" id="consumable-slot-p-1" role="button" tabindex="0" aria-label="소모품 슬롯 2 사용"></div>
@@ -2958,18 +3111,21 @@
             <!-- 스킬형 전환(모바일) + Z / X 스킬 : 전환 버튼을 Z/X 바로 위에 배치 -->
             <div id="touch-skill-cluster" class="flex flex-col items-center gap-1.5">
                 <button type="button" id="touch-btn-skill-switch" aria-label="스킬형 전환" title="탭하여 스킬형 전환 (파괴 → 연계 → 마검 → 발도)">
-                    <svg id="touch-skill-switch-icon" class="skill-switch-icon dp-ico" style="width:22px;height:22px" aria-hidden="true"><use href="#dp-i-blast"/></svg>
+                    <svg id="touch-skill-switch-icon" class="skill-switch-icon dp-ico" aria-hidden="true"><use href="#dp-i-blast"/></svg>
                     <span id="touch-skill-switch-label" class="skill-switch-label">파괴</span>
                 </button>
                 <div class="flex items-end gap-3.5">
-                    <button id="touch-btn-z" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-cyan-600 to-blue-800 border-2 border-cyan-300 shadow-lg flex flex-col items-center justify-center relative">
-                        <div id="touch-cd-z" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
-                        <canvas id="touch-icon-z" class="dp-zx-icon" width="16" height="16" style="width:34px;height:34px" aria-hidden="true"></canvas>
+                    <button id="touch-btn-z" class="btn-glow flex flex-col items-center justify-center relative">
+                        <div id="touch-cd-z"></div>
+                        <svg class="dp-cd-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dp-cd-ring-track" cx="28" cy="28" r="24.5" pathLength="100"/><circle id="touch-ring-z" class="dp-cd-ring-fg" cx="28" cy="28" r="24.5" pathLength="100"/></svg>
+                        <canvas id="touch-icon-z" class="dp-zx-icon" width="16" height="16" style="width:32px;height:32px" aria-hidden="true"></canvas>
                         <span id="touch-cd-z-num" class="cd-num"></span>
                     </button>
-                    <button id="touch-btn-x" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-indigo-900 border-2 border-purple-300 shadow-lg flex flex-col items-center justify-center relative">
-                        <div id="touch-cd-x" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
-                        <canvas id="touch-icon-x" class="dp-zx-icon" width="16" height="16" style="width:34px;height:34px" aria-hidden="true"></canvas>
+                    <button id="touch-btn-x" class="btn-glow flex flex-col items-center justify-center relative">
+                        <div id="touch-cd-x"></div>
+                        <svg class="dp-cd-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dp-cd-ring-track" cx="28" cy="28" r="24.5" pathLength="100"/><circle id="touch-ring-x" class="dp-cd-ring-fg" cx="28" cy="28" r="24.5" pathLength="100"/></svg>
+                        <svg class="dp-link-ring" viewBox="0 0 66 66" aria-hidden="true"><circle id="touch-link-ring" class="dp-link-ring-fg" cx="33" cy="33" r="30.5" pathLength="100"/></svg>
+                        <canvas id="touch-icon-x" class="dp-zx-icon" width="16" height="16" style="width:32px;height:32px" aria-hidden="true"></canvas>
                         <span id="touch-cd-x-num" class="cd-num"></span>
                     </button>
                 </div>
@@ -2981,13 +3137,15 @@
                     <div class="consumable-slot touch-consumable-slot" data-cslot="0" id="consumable-slot-m-0" role="button" aria-label="소모품 슬롯 1 사용"></div>
                     <div class="consumable-slot touch-consumable-slot" data-cslot="1" id="consumable-slot-m-1" role="button" aria-label="소모품 슬롯 2 사용"></div>
                 </div>
-                <button id="touch-btn-dash" class="btn-glow w-14 h-14 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 border-2 border-emerald-300 shadow-lg flex flex-col items-center justify-center relative">
-                    <div id="touch-cd-dash" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
-                    <span class="text-xs font-black text-white relative z-10">회피</span>
+                <button id="touch-btn-dash" class="btn-glow flex flex-col items-center justify-center relative">
+                    <div id="touch-cd-dash"></div>
+                    <svg class="dp-cd-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dp-cd-ring-track" cx="28" cy="28" r="24.5" pathLength="100"/><circle id="touch-ring-dash" class="dp-cd-ring-fg" cx="28" cy="28" r="24.5" pathLength="100"/></svg>
+                    <span class="dp-btn-label">회피</span>
                 </button>
-                <button id="touch-btn-atk" class="btn-glow w-20 h-20 rounded-full bg-gradient-to-br from-rose-600 to-red-800 border-2 border-rose-300 shadow-xl flex flex-col items-center justify-center relative">
-                    <div id="touch-cd-atk" class="absolute inset-0 bg-black/70" style="height: 0%;"></div>
-                    <span class="text-sm font-black text-white relative z-10">공격</span>
+                <button id="touch-btn-atk" class="btn-glow flex flex-col items-center justify-center relative">
+                    <div id="touch-cd-atk"></div>
+                    <svg class="dp-cd-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="dp-cd-ring-track" cx="28" cy="28" r="24.5" pathLength="100"/><circle id="touch-ring-atk" class="dp-cd-ring-fg" cx="28" cy="28" r="24.5" pathLength="100"/></svg>
+                    <span class="dp-btn-label">공격</span>
                 </button>
             </div>
         </div>
@@ -16687,17 +16845,29 @@
         // v3.8.0 (BUILD 20261224.5) : Z/X 스킬 픽셀 아이콘 (Lite 시안 16x16 도트) — 터치 버튼 글자 대체, PC 스킬바 병기
         const DP_ZX_ICONS = {"power_z": [".......WW.......", ".......WW.......", ".......WW.......", ".......SS.......", "....SSSSSSSS....", ".......SS.......", ".......SS.......", "..WWWWWWWWWWWW..", ".......SS.......", "......SSSS......", ".....SS..SS.....", "....SS....SS....", "...SS......SS...", "..SS........SS..", "................", "................"], "power_x": ["................", ".........SS.....", "........SSWW....", "..SS...SS.WWW...", "..SSS.SS...WW...", "..SSSSSS....WW..", "..WWWWWWWWWWWWW.", "..SSSSSS....WW..", "..SSS.SS...WW...", "..SS...SS.WWW...", "........SSWW....", ".........SS.....", "................", "................", "................", "................"], "combo_z": ["....WW...SS.....", "...WW...SS..SS..", "...WW..SS..SS...", "..WW...SS..SS...", "..WW..SS...SS...", ".WW...SS..SS....", ".WW..SS...SS....", "WW...SS..SS.....", "WW..SS...SS.....", "....SS..SS......", "...SS...SS......", "...SS..SS.......", "..SS...SS.......", "..SS..SS........", "................", "................"], "combo_x": [".....SSSSSS.....", "...SS......SSW..", "..SS........SWW.", ".SS..........S..", ".SS.............", "SS.............S", "SS.............S", "SS.............S", "SS.............S", "SS.............S", ".SS.............", ".SS.............", "..SS........SS..", "...SS......SS...", ".....SSSSSS.....", "................"], "special_z": [".......SS.......", "......SSSS......", ".....SS..SS.....", "....SS....SS....", "...SS..WW..SS...", "..SS..WWWW..SS..", ".SS..WW..WW..SS.", "SS..WW....WW..SS", ".SS..WW..WW..SS.", "..SS..WWWW..SS..", "...SS..WW..SS...", "....SS....SS....", ".....SS..SS.....", "......SSSS......", ".......SS.......", "................"], "special_x": [".WW....WW....WW.", ".WW....WW....WW.", "SSSS..SSSS..SSSS", ".SS....SS....SS.", ".SS....SS....SS.", ".SS....SS....SS.", ".SS....SS....SS.", "..S.....S.....S.", "..S.....S.....S.", "...S.....S.....S", "...S.....S.....S", "....S.....S....S", "................", ".SS....SS....SS.", "................", "................"], "baldo_z": [".....SSSSSS.....", "...SSSS.........", "..SSSS..........", ".SSSS...........", ".SSS............", "SSS.............", "SSS.............", "SS..............", "SS..............", "SSS.............", "SSS.............", ".SSS............", ".SSSS...........", "..SSSS....W.....", "...SSSS.........", ".....SSSSSS....."], "baldo_x": ["WW............WW", ".WW..........WW.", "..WW........WW..", "...SS......SS...", "....SS....SS....", ".....SS..SS.....", "......SSSS......", ".......SS.......", "......SSSS......", ".....SS..SS.....", "....SS....SS....", "...SS......SS...", "..WW........WW..", ".WW..........WW.", "WW............WW", "................"]};
         const DP_ZX_ICON_COLORS = {"power": ["#fb923c", "#ffe4c4"], "combo": ["#38bdf8", "#e0f2fe"], "special": ["#c084fc", "#f3e8ff"], "baldo": ["#f87171", "#ffe4e6"]};
+        // 유형시프트 아이콘(SVG 16x16) 도트 영역 중심 보정 — 32px 표시 기준 translate(px)
+        const DP_SWITCH_ICON_OFFSET = { power: [-1, -1], combo: [-1, -1], special: [0, 2], baldo: [1, 0] };
         function dpDrawZxIcon(cv, tree, key) {
             if (!cv) return;
             const rows = DP_ZX_ICONS[tree + '_' + key] || DP_ZX_ICONS['power_' + key];
             const col = DP_ZX_ICON_COLORS[tree] || DP_ZX_ICON_COLORS.power;
             const g = cv.getContext('2d');
             g.clearRect(0, 0, 16, 16);
+            let minX = 16, maxX = -1, minY = 16, maxY = -1;
             for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
                 const c = rows[y][x];
                 if (c === '.') continue;
                 g.fillStyle = (c === 'W') ? col[1] : col[0];
                 g.fillRect(x, y, 1, 1);
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+            // 캔버스 중심이 아니라 실제 도트 영역 중심을 원 중심에 맞춘다 (32px 표시 = 2배)
+            if (maxX >= 0) {
+                const ox = (8 - (minX + maxX + 1) / 2) * 2;
+                const oy = (8 - (minY + maxY + 1) / 2) * 2;
+                cv.style.transform = `translate(${ox}px, ${oy}px)`;
+                cv.dataset.iconOffset = `${ox},${oy}`;
             }
         }
         function dpDrawZxIcons() {
@@ -16709,6 +16879,23 @@
             const zb = document.getElementById('touch-btn-z'), xb = document.getElementById('touch-btn-x');
             if (zb && info) zb.setAttribute('aria-label', 'Z 스킬 ' + info.z.name);
             if (xb && info) xb.setAttribute('aria-label', 'X 스킬 ' + info.x.name);
+            // 원형 스킬창: Z/X·유형시프트 링 색을 현재 유형색으로 (터치·PC 공통)
+            const ringCol = (DP_ZX_ICON_COLORS[currentTree] || DP_ZX_ICON_COLORS.power)[0];
+            ['touch-btn-z', 'touch-btn-x', 'touch-btn-skill-switch',
+             'pc-slot-z', 'pc-slot-x', 'pc-slot-switch'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.setProperty('--ring', ringCol);
+            });
+            // PC 유형시프트 아이콘도 터치와 같은 도트·중앙 보정으로
+            const st = TOUCH_SKILL_SWITCH_STYLE[currentTree] || TOUCH_SKILL_SWITCH_STYLE.power;
+            const off = DP_SWITCH_ICON_OFFSET[currentTree] || [0, 0];
+            ['touch-skill-switch-icon', 'pc-skill-switch-icon'].forEach(id => {
+                const ic = document.getElementById(id);
+                if (!ic) return;
+                const useEl = ic.querySelector('use');
+                if (useEl) useEl.setAttribute('href', `#${st.icon}`);
+                ic.style.transform = `translate(${off[0]}px, ${off[1]}px)`;
+            });
         }
         function updateTouchSkillSwitch() {
             try { dpDrawZxIcons(); } catch (e) { dpWarn(e, 'dpDrawZxIcons'); }
@@ -16725,8 +16912,8 @@
             }
             label.textContent = st.label;
             btn.style.color = st.color;
-            btn.style.background = st.bg;
-            btn.style.borderColor = st.border;
+            btn.style.background = '';
+            btn.style.borderColor = '';
             btn.setAttribute('aria-label', `스킬형 전환 (현재 ${info.name})`);
             // v3.8.0 : 2유형 입장 모드에서는 고른 2개 사이 1:1 전환임을 툴팁에도 표시
             if (isSkillLoadoutRestricted && isSkillLoadoutRestricted()) {
@@ -44054,6 +44241,16 @@
             try { updateBossRushHud(); } catch (e) { dpWarn(e, 'catch'); }
         }
 
+        function dpSetCdRing(dimId, ringId, pct) {
+            const d = document.getElementById(dimId);
+            if (d) d.style.setProperty('--cd', pct.toFixed(1));
+            const r = document.getElementById(ringId);
+            if (r) {
+                r.style.strokeDashoffset = pct.toFixed(1);
+                r.style.opacity = pct > 0.5 ? '1' : '0';
+            }
+        }
+
         function updateCooldownUI() {
             const tree = SKILL_TREES[currentTree];
             const pctZ = Math.max(0, Math.min(100, (player.cdZ / tree.z.cd) * 100));
@@ -44062,14 +44259,14 @@
             // v3.3.9 : 공격 버튼도 무기별 기본 쿨타임(해머 1.06초 · 대검 0.91초 · 기본 0.28초) 기준으로 게이지가 차오른다
             const atkMax = basicAttackCooldownMax();
             const pctAtk = atkMax > 0 ? Math.max(0, Math.min(100, (player.attackCooldown / atkMax) * 100)) : 0;
-            document.getElementById('pc-cd-z').style.height = `${pctZ}%`;
-            document.getElementById('pc-cd-x').style.height = `${pctX}%`;
-            document.getElementById('pc-cd-dash').style.height = `${pctDash}%`;
-            document.getElementById('touch-cd-z').style.height = `${pctZ}%`;
-            document.getElementById('touch-cd-x').style.height = `${pctX}%`;
-            document.getElementById('touch-cd-dash').style.height = `${pctDash}%`;
-            const cdAtkEl = document.getElementById('touch-cd-atk');
-            if (cdAtkEl) cdAtkEl.style.height = `${pctAtk}%`;
+            // 원형 스킬창: 부채꼴 어둠(--cd) + 둘레 링(남은 쿨만큼 비고, 차오르면 닫힌다)
+            dpSetCdRing('pc-cd-z', 'pc-ring-z', pctZ);
+            dpSetCdRing('pc-cd-x', 'pc-ring-x', pctX);
+            dpSetCdRing('pc-cd-dash', 'pc-ring-dash', pctDash);
+            dpSetCdRing('touch-cd-z', 'touch-ring-z', pctZ);
+            dpSetCdRing('touch-cd-x', 'touch-ring-x', pctX);
+            dpSetCdRing('touch-cd-dash', 'touch-ring-dash', pctDash);
+            dpSetCdRing('touch-cd-atk', 'touch-ring-atk', pctAtk);
             // v3.3.9 : Z·X 스킬 버튼 가운데에 남은 쿨타임 초를 큼직하게 (2.4s / 1.1s)
             const zNumEl = document.getElementById('touch-cd-z-num');
             if (zNumEl) zNumEl.textContent = player.cdZ > 0.05 ? `${player.cdZ.toFixed(1)}s` : '';
@@ -44086,18 +44283,20 @@
             // v3.6.0 (3차) : Z→X 연계 준비 창이 열려 있으면 X 버튼(모바일)·PC X 칸도 스킬형 색으로 반짝인다
             const linkReadyFx = getZLinkReadyFx();
             const linkBright = !!linkReadyFx && (Math.floor(performance.now() / (linkReadyFx.urgent ? 90 : 190)) % 2 === 0);
-            [xBtnEl, document.getElementById('pc-cd-x')].forEach(el => {
+            [xBtnEl, document.getElementById('pc-slot-x')].forEach(el => {
                 if (!el) return;
                 el.classList.toggle('x-link-ready', !!linkReadyFx);
                 el.classList.toggle('x-link-urgent', !!(linkReadyFx && linkReadyFx.urgent));
                 el.classList.toggle('x-link-bright', linkBright);
-                if (!linkReadyFx) return;
-                // PC 쪽은 색 변수를 칸 전체(#pc-key-x 가 형제)에 물려 줘야 키 배지까지 같이 빛난다
-                const varHost = (el.id === 'pc-cd-x' && el.parentElement) ? el.parentElement : el;
-                varHost.style.setProperty('--xlink-glow', linkReadyFx.glow);
-                varHost.style.setProperty('--xlink-core', linkReadyFx.core);
-                varHost.style.setProperty('--xlink-edge', linkReadyFx.edge);
-                varHost.style.setProperty('--xlink-veil', linkReadyFx.veil);
+            });
+            // 연계 창 노란 링: 남은 시간 비율만큼 둘레가 줄어든다 (터치·PC X 공통)
+            const linkWindow = (player.zLinkTree === 'baldo') ? Math.max(Z_HOLD_LINK_WINDOW, BALDO_Z_LINK_WINDOW) : Z_HOLD_LINK_WINDOW;
+            const linkRatio = linkReadyFx ? Math.max(0, Math.min(1, linkReadyFx.timer / linkWindow)) : 0;
+            ['touch-link-ring', 'pc-link-ring'].forEach(id => {
+                const r = document.getElementById(id);
+                if (!r) return;
+                r.style.strokeDashoffset = ((1 - linkRatio) * 100).toFixed(1);
+                r.style.opacity = linkReadyFx ? (linkReadyFx.urgent && !linkBright ? '0.35' : '1') : '0';
             });
             document.getElementById('mp-bar').style.width = `${(player.mp / player.maxMp) * 100}%`;
             document.getElementById('stamina-bar').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
